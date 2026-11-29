@@ -30,6 +30,7 @@ import { NutritionModule } from './modules/nutrition/nutrition.module';
 import { PhysicalTestsModule } from './modules/physical-tests/physical-tests.module';
 import { ClientNotesModule } from './modules/client-notes/client-notes.module';
 import { ClientRoutinesModule } from './modules/client-routines/client-routines.module';
+import { ClientFollowupsModule } from './modules/client-followups/client-followups.module';
 
 @Module({
   imports: [
@@ -59,6 +60,7 @@ import { ClientRoutinesModule } from './modules/client-routines/client-routines.
     PhysicalTestsModule,
     ClientNotesModule,
     ClientRoutinesModule,
+    ClientFollowupsModule,
   ],
   controllers: [HealthController],
   providers: [

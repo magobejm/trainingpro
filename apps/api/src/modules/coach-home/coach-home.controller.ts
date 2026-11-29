@@ -1,4 +1,5 @@
-import { BadRequestException, Body, Controller, Get, Put, Req, UseGuards } from '@nestjs/common';
+import { BadRequestException, Body, Controller, Get, Put, Query, Req, UseGuards } from '@nestjs/common';
+import { followupDateSchema } from '@trainerpro/shared';
 import { readAuthContext } from '../../common/auth-context/read-auth-context';
 import { Roles } from '../auth/presentation/decorators/roles.decorator';
 import { AuthGuard } from '../auth/presentation/guards/auth.guard';
@@ -13,8 +14,9 @@ export class CoachHomeController {
   constructor(private readonly triage: CoachTriageService) {}
 
   @Get('triage')
-  triageToday(@Req() request: HttpAuthRequest) {
-    return this.triage.execute(readAuthContext(request));
+  triageToday(@Req() request: HttpAuthRequest, @Query('today') today?: string) {
+    if (today !== undefined && !followupDateSchema.safeParse(today).success) throw new BadRequestException('Invalid date');
+    return this.triage.execute(readAuthContext(request), today);
   }
 
   @Put('triage/collapsed')

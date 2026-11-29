@@ -196,7 +196,7 @@ function buildHeaders(config: ApiClientOptions, body?: unknown, extra?: Record<s
   return headers;
 }
 
-function createRequestId(): string {
+export function createRequestId(): string {
   const randomUUID = globalThis.crypto?.randomUUID?.bind(globalThis.crypto);
   if (randomUUID) {
     return randomUUID();

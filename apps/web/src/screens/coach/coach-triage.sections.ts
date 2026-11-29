@@ -1,6 +1,7 @@
 export type TriageCategoryId =
   | 'adherence'
   | 'calls'
+  | 'followups'
   | 'chat'
   | 'incidents'
   | 'mood'
@@ -10,6 +11,7 @@ export type TriageCategoryId =
   | 'wearables';
 
 export type Triage = {
+  followups?: DueClientFollowup[];
   adherence: Array<{ clientId: string; daysWithoutWorkout: null | number; name: string; weekAdherence: null | number }>;
   calls: Array<{ clientId: string; id: string; name: string; status: string; time: string }>;
   chat: Array<{ clientId: string; name: string; since: string }>;
@@ -33,7 +35,7 @@ export type Triage = {
 export type TriageTabId = 'chat' | 'motivation' | 'plan';
 
 export const TRIAGE_TABS: ReadonlyArray<{ categories: TriageCategoryId[]; id: TriageTabId }> = [
-  { categories: ['chat', 'incidents', 'calls'], id: 'chat' },
+  { categories: ['followups', 'chat', 'incidents', 'calls'], id: 'chat' },
   { categories: ['mood', 'adherence', 'reports', 'wearables'], id: 'motivation' },
   { categories: ['routines', 'nutrition'], id: 'plan' },
 ];
@@ -51,3 +53,4 @@ export function openCount(data: Triage | undefined, categories: TriageCategoryId
 export function totalOpenCount(data: Triage | undefined, collapsed: string[]): number {
   return TRIAGE_TABS.reduce((sum, tab) => sum + openCount(data, tab.categories, collapsed), 0);
 }
+import type { DueClientFollowup } from '@trainerpro/shared';

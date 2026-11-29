@@ -2,9 +2,11 @@ import React from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Badge, colors, fontSize, radius, space, type BadgeTone } from '@trainerpro/ui';
+import { Badge, Button, colors, fontSize, radius, space, type BadgeTone } from '@trainerpro/ui';
 import { NO_WORKOUT_DAYS, RISK_ADHERENCE } from '@trainerpro/shared';
 import { useCoachTriage } from '../../data/hooks/useCoachTriage';
+import { useCompleteClientFollowup } from '../../data/hooks/useClientFollowups';
+import { useFormatDate } from '../../i18n/useFormatDate';
 import { openTriageChat, openTriageIncident } from './coach-triage-navigation';
 import type { ShellRoute } from '../../layout/usePersistentShellRoute';
 import {
@@ -18,7 +20,15 @@ import {
 } from './coach-triage.sections';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
-type Item = { detail?: string; key: string; name: string; onPress: () => void; tone?: BadgeTone };
+type Item = {
+  detail?: string;
+  key: string;
+  name: string;
+  onPress: () => void;
+  tone?: BadgeTone;
+  onComplete?: () => void;
+  completing?: boolean;
+};
 type SectionData = { hint?: string; id: TriageCategoryId; items: Item[]; title: string; tone: BadgeTone };
 
 const MAX_ROWS = 6;
@@ -26,9 +36,24 @@ const MAX_ROWS = 6;
 export function CoachTriageScreen(props: { onRouteChange: (route: ShellRoute) => void }): React.JSX.Element {
   const { i18n, t } = useTranslation();
   const { collapse, query } = useCoachTriage();
+  const complete = useCompleteClientFollowup();
+  const formatDate = useFormatDate();
   const [tab, setTab] = React.useState<TriageTabId>('chat');
   const collapsed = query.data?.collapsed ?? [];
   const sections = [
+    {
+      id: 'followups' as const,
+      title: t('followups.title'),
+      tone: 'warning' as const,
+      items: (query.data?.followups ?? []).map((row) => ({
+        key: row.id,
+        name: row.name,
+        detail: `${formatDate(`${row.dueDate}T12:00:00`)} · ${row.note}`,
+        onPress: () => openClient(row.clientId, props.onRouteChange),
+        onComplete: () => complete.mutate({ clientId: row.clientId, id: row.id }),
+        completing: complete.isPending,
+      })),
+    },
     ...buildSections(query.data, t, i18n.language, props.onRouteChange),
     ...buildPlanSections(query.data, t, props.onRouteChange),
   ];
@@ -294,6 +319,16 @@ function Section(
 
 function Row(props: { item: Item }): React.JSX.Element {
   const { item } = props;
+  if (item.onComplete)
+    return (
+      <View style={styles.row}>
+        <Pressable accessibilityRole="button" onPress={item.onPress} style={styles.rowText}>
+          <Text style={styles.name}>{item.name}</Text>
+          <Text style={styles.detail}>{item.detail}</Text>
+        </Pressable>
+        <CompleteFollowupButton item={item} />
+      </View>
+    );
   return (
     <Pressable accessibilityRole="button" onPress={item.onPress} style={styles.row}>
       <View style={styles.rowText}>
@@ -305,6 +340,19 @@ function Row(props: { item: Item }): React.JSX.Element {
       {item.detail && item.tone ? <Badge label={item.detail} tone={item.tone} /> : null}
       <Text style={styles.chevron}>{'›'}</Text>
     </Pressable>
+  );
+}
+
+function CompleteFollowupButton({ item }: { item: Item }) {
+  const { t } = useTranslation();
+  return (
+    <Button
+      variant="secondary"
+      label={t('followups.complete')}
+      accessibilityLabel={`${t('followups.complete')}: ${item.name}, ${item.detail}`}
+      disabled={item.completing}
+      onPress={item.onComplete!}
+    />
   );
 }
 

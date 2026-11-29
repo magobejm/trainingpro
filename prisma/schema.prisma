@@ -194,6 +194,7 @@ model User {
 }
 
 model OrganizationMember {
+  clientFollowups          ClientFollowup[]
   onboardingHidden         Boolean                   @default(false) @map("onboarding_hidden")
   coachHomeCollapsed       String[]                  @default([]) @map("coach_home_collapsed")
   brandAccent              String?                   @map("brand_accent") @db.VarChar(20)
@@ -355,6 +356,7 @@ model GarminWorkoutSync {
 }
 
 model Client {
+  followups                 ClientFollowup[]
   firstWorkoutGuide         Json?                        @map("first_workout_guide")
   id                        String                       @id @default(uuid()) @db.Uuid
   organizationId            String                       @map("organization_id") @db.Uuid
@@ -435,6 +437,22 @@ model Client {
   @@index([email], map: "idx_client_email")
   // Active email uniqueness is the partial index uq_client_org_active_email in migration 0028.
   @@map("client")
+}
+
+model ClientFollowup {
+  id                String             @id @default(uuid()) @db.Uuid
+  clientId          String             @map("client_id") @db.Uuid
+  coachMembershipId String             @map("coach_membership_id") @db.Uuid
+  dueDate           DateTime           @map("due_date") @db.Date
+  note              String             @db.VarChar(500)
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  completedAt       DateTime?          @map("completed_at") @db.Timestamptz(6)
+  client            Client             @relation(fields: [clientId], references: [id], onDelete: Cascade, map: "client_followup_client_fkey")
+  coach             OrganizationMember @relation(fields: [coachMembershipId], references: [id], onDelete: Cascade, map: "client_followup_coach_fkey")
+
+  @@index([coachMembershipId, completedAt, dueDate], map: "idx_client_followup_coach_due")
+  @@index([clientId, completedAt, dueDate], map: "idx_client_followup_client_due")
+  @@map("client_followup")
 }
 
 model ClientRoutineDayColor {

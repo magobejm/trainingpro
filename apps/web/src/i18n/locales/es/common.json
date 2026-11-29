@@ -2461,5 +2461,13 @@
   "coach.clientRoutine.warmup.none": "No hay más calentamientos en la biblioteca.",
   "coach.clientRoutine.warmup.empty": "Este día no tiene calentamiento.",
   "coach.clientRoutine.warmup.noItems": "Este calentamiento no tiene ejercicios.",
-  "coach.clientRoutine.warmup.addExercise": "Añadir ejercicio"
+  "coach.clientRoutine.warmup.addExercise": "Añadir ejercicio",
+  "followups.title": "Seguimientos",
+  "followups.schedule": "Volver a revisar",
+  "followups.date": "Fecha de revisión",
+  "followups.note": "Qué quieres revisar",
+  "followups.save": "Guardar seguimiento",
+  "followups.complete": "Completar",
+  "followups.empty": "No hay seguimientos pendientes.",
+  "followups.retry": "Reintentar carga"
 }

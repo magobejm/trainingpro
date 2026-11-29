@@ -306,3 +306,4 @@ export {
   type WellnessTrendRange,
   type WellnessTrendSession,
 } from './wellness-trend';
+export * from './client-followup';

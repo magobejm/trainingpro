@@ -2461,5 +2461,13 @@
   "coach.clientRoutine.warmup.none": "No more warm-ups in the library.",
   "coach.clientRoutine.warmup.empty": "This day has no warm-up.",
   "coach.clientRoutine.warmup.noItems": "This warm-up has no exercises.",
-  "coach.clientRoutine.warmup.addExercise": "Add exercise"
+  "coach.clientRoutine.warmup.addExercise": "Add exercise",
+  "followups.title": "Follow-ups",
+  "followups.schedule": "Review again",
+  "followups.date": "Review date",
+  "followups.note": "What would you like to review?",
+  "followups.save": "Save follow-up",
+  "followups.complete": "Complete",
+  "followups.empty": "No pending follow-ups.",
+  "followups.retry": "Retry loading"
 }

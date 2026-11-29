@@ -5,6 +5,7 @@ import { resolveCoachMembership } from '../clients/infra/prisma/client.repositor
 import type { AuthContext } from '../../common/auth-context/auth-context';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { IntegrationsService } from '../integrations/integrations.service';
+import { followupView, readDueClientFollowups } from '../client-followups/infra/client-followups.repository';
 import {
   dateOnly,
   readAdherenceSignals,
@@ -23,6 +24,7 @@ export const TRIAGE_CATEGORIES = [
   'wearables',
   'routines',
   'nutrition',
+  'followups',
 ] as const;
 
 @Injectable()
@@ -39,7 +41,7 @@ export class CoachTriageService {
     return { collapsed: valid };
   }
 
-  async execute(context: AuthContext) {
+  async execute(context: AuthContext, followupToday = new Date().toISOString().slice(0, 10)) {
     const membership = await resolveCoachMembership(context, this.prisma);
     const now = new Date();
     const today = dateOnly(now);
@@ -48,33 +50,36 @@ export class CoachTriageService {
       where: { archivedAt: null, coachMembershipId: membership.id },
     });
     const ids = clients.map((client) => client.id);
-    const [chat, adherence, checkins, incidents, reports, calls, routines, noNutrition, member] = await Promise.all([
-      readUnreadChats(this.prisma, membership.id, ids),
-      readAdherenceSignals(this.prisma, clients, now),
-      this.prisma.dailyCheckin.findMany({ where: { coachMembershipId: membership.id, date: today } }),
-      this.prisma.incident.findMany({
-        orderBy: [{ severity: 'desc' }, { createdAt: 'asc' }],
-        take: 30,
-        where: { archivedAt: null, coachMembershipId: membership.id, coachResponse: null, status: IncidentStatus.OPEN },
-      }),
-      this.prisma.weeklyReport.findMany({
-        orderBy: { weekStartDate: 'desc' },
-        take: 30,
-        where: { coachMembershipId: membership.id, reviewedAt: null },
-      }),
-      this.prisma.callProposal.findMany({
-        where: { coachMembershipId: membership.id, date: today, status: { in: ['pending', 'accepted'] } },
-      }),
-      readRoutineAlerts(this.prisma, clients, now),
-      readClientsWithoutNutrition(this.prisma, ids),
-      this.prisma.organizationMember.findUnique({
-        select: { coachHomeCollapsed: true },
-        where: { id: membership.id },
-      }),
-    ]);
+    const [chat, adherence, checkins, incidents, reports, calls, routines, noNutrition, member, followups] =
+      await Promise.all([
+        readUnreadChats(this.prisma, membership.id, ids),
+        readAdherenceSignals(this.prisma, clients, now),
+        this.prisma.dailyCheckin.findMany({ where: { coachMembershipId: membership.id, date: today } }),
+        this.prisma.incident.findMany({
+          orderBy: [{ severity: 'desc' }, { createdAt: 'asc' }],
+          take: 30,
+          where: { archivedAt: null, coachMembershipId: membership.id, coachResponse: null, status: IncidentStatus.OPEN },
+        }),
+        this.prisma.weeklyReport.findMany({
+          orderBy: { weekStartDate: 'desc' },
+          take: 30,
+          where: { coachMembershipId: membership.id, reviewedAt: null },
+        }),
+        this.prisma.callProposal.findMany({
+          where: { coachMembershipId: membership.id, date: today, status: { in: ['pending', 'accepted'] } },
+        }),
+        readRoutineAlerts(this.prisma, clients, now),
+        readClientsWithoutNutrition(this.prisma, ids),
+        this.prisma.organizationMember.findUnique({
+          select: { coachHomeCollapsed: true },
+          where: { id: membership.id },
+        }),
+        readDueClientFollowups(this.prisma, membership.id, followupToday),
+      ]);
     const names = new Map(clients.map((client) => [client.id, `${client.firstName} ${client.lastName}`.trim()]));
     const nameOf = (id: string) => names.get(id) ?? '';
     return {
+      followups: followups.map((row) => ({ ...followupView(row), name: nameOf(row.clientId) })),
       adherence: [...adherence].flatMap(([clientId, signal]) =>
         isLowAdherence(signal) ? [{ clientId, ...signal, name: nameOf(clientId) }] : [],
       ),

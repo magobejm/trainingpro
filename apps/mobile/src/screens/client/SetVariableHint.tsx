@@ -27,7 +27,7 @@ export function SetVariableHint(props: { field: SetFieldKey; label: string }): R
   const close = (): void => setOpen(false);
   return (
     <>
-      <Pressable accessibilityRole={'button'} onPress={() => setOpen(true)}>
+      <Pressable accessibilityRole={'button'} onPress={() => setOpen(true)} style={styles.labelHit}>
         <Text style={styles.label}>{props.label}</Text>
       </Pressable>
       <Modal animationType={'fade'} onRequestClose={close} transparent visible={open}>
@@ -64,11 +64,14 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   closeText: { color: LIGHT.textOnNavy, fontSize: 15, fontWeight: '700' },
+  labelHit: { minHeight: 28 },
   label: {
     color: LIGHT.accentMuted,
     fontSize: 10,
     fontWeight: '700',
+    lineHeight: 13,
     marginBottom: 4,
+    minHeight: 26,
     textAlign: 'center',
     textTransform: 'uppercase',
   },

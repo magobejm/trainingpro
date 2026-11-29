@@ -209,7 +209,9 @@ function SetColumnCell(props: {
   return (
     <View style={[styles.column, clockColumn(props.column.key) ? styles.clockColumn : null]}>
       <SetVariableHint field={props.column.key} label={label} />
-      <Text style={styles.targetValue}>{props.target}</Text>
+      <Text numberOfLines={2} style={styles.targetValue}>
+        {props.target}
+      </Text>
       {props.column.scale === 'rom' ? (
         <Pressable
           accessibilityLabel={label}
@@ -351,7 +353,9 @@ const styles = StyleSheet.create({
     color: LIGHT.textStrong,
     fontSize: 13,
     fontWeight: '700',
+    lineHeight: 16,
     marginBottom: 6,
+    minHeight: 32,
     textAlign: 'center',
   },
   input: { ...SESSION.input, fontSize: 16, justifyContent: 'center', minHeight: HIT },

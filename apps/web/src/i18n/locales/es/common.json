@@ -90,7 +90,7 @@
   "routeError.generic.message": "No hemos podido abrir esta pantalla. Recarga la aplicación para volver a intentarlo.",
   "routeError.reload": "Recargar aplicación",
   "routeError.reload.note": "Los cambios sin guardar podrían perderse al recargar.",
-  "app.title": "FitCoach",
+  "app.title": "TrainerPro",
   "app.brand.subtitle": "Gestión Fitness",
   "app.nav.logout": "Cerrar sesión",
   "unsaved.dirty": "Sin guardar",

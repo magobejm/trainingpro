@@ -201,6 +201,30 @@ projects/${PROJECT_NUMBER}/locations/global/workloadIdentityPools/github-pool/pr
 
 ---
 
+## 5b. Landing (segundo sitio de Firebase Hosting, gratis)
+
+La landing (`apps/landing`) es estática y vive en su propio sitio de Firebase Hosting, dentro del mismo proyecto. `firebase.json` tiene dos targets: `web` (la web del entrenador, sitio `trainerpro-prod`) y `landing` (sitio `trainerpro-landing`, definidos en `.firebaserc`). Si el `siteId` de tu web no es `trainerpro-prod`, cámbialo en `.firebaserc`.
+
+Pasos manuales (una sola vez):
+
+1. Crear el sitio: `pnpm dlx firebase-tools hosting:sites:create trainerpro-landing --project trainerpro-prod`. Si el nombre está ocupado, elige otro y actualiza `.firebaserc`, `index.html`, `robots.txt`, `sitemap.xml` y `VITE_SITE_URL`.
+2. Primer despliegue manual: `pnpm --filter @trainerpro/landing build` y `pnpm dlx firebase-tools deploy --only hosting:landing`. Comprueba después que `hosting:web` sigue sirviendo la web del entrenador.
+3. Variables de GitHub (Settings → Variables): `MOBILE_WEB_URL` (URL de producción de EAS Hosting), `LANDING_APK_URL` (ver más abajo) y `RELEASES_REPO` (por ejemplo `magobejm/trainerpro-releases`).
+4. A partir de aquí el job `deploy-landing` de `deploy.yml` la publica en cada push a `main`, sin depender de la API ni de la base de datos.
+
+Variables de build de la landing: ver `apps/landing/.env.example`. Sin ellas se usan los valores por defecto.
+
+### Distribución del APK
+
+El APK pesa unos 95 MB y el plan gratuito de Firebase Hosting da 360 MB/día de transferencia, así que el APK se sirve desde GitHub Releases:
+
+1. Crea un repo **público** solo para binarios (`magobejm/trainerpro-releases`); los assets de un repo privado no se pueden descargar sin sesión.
+2. Genera el APK con EAS (`eas build --profile production-apk --platform android`) y copia la URL del artefacto.
+3. Lanza el workflow **Release APK** (Actions → Release APK → Run workflow) con esa URL y la versión. Necesita el secret `RELEASES_TOKEN` (token con permiso de contenido en el repo de releases).
+4. La URL estable es `https://github.com/<repo>/releases/latest/download/trainerpro.apk`; ponla en `LANDING_APK_URL`. Con cada versión nueva actualiza las variables de GitHub `LANDING_APK_VERSION` y `LANDING_APK_SIZE` (por ejemplo `1.3.2` y `95 MB`); el siguiente despliegue de la landing las usa. El job manual `build-mobile-apk` de `deploy.yml` construye el perfil `preview` (canal de pruebas); para la landing usa el perfil `production-apk` desde tu equipo.
+
+---
+
 ## 6. Desarrollo local
 
 Usa **Supabase CLI** — te da DB + Auth + Storage + Studio en un solo stack, fiel a producción.

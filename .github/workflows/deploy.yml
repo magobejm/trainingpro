@@ -176,7 +176,35 @@ jobs:
           repoToken: ${{ secrets.GITHUB_TOKEN }}
           firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           projectId: ${{ env.GCP_PROJECT_ID }}
-          target: ${{ env.FIREBASE_SITE }}
+          target: web
+          channelId: live
+
+  deploy-landing:
+    name: Build + deploy landing to Firebase Hosting
+    runs-on: ubuntu-latest
+    # La landing es estática: no depende de la API ni de la base de datos.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile=false
+      - name: Build landing
+        env:
+          VITE_COACH_WEB_URL: https://${{ vars.FIREBASE_SITE }}.web.app
+          VITE_MOBILE_WEB_URL: ${{ vars.MOBILE_WEB_URL }}
+          VITE_APK_URL: ${{ vars.LANDING_APK_URL }}
+          VITE_APK_VERSION: ${{ vars.LANDING_APK_VERSION }}
+          VITE_APK_SIZE: ${{ vars.LANDING_APK_SIZE }}
+        run: pnpm --filter @trainerpro/landing build
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ env.GCP_PROJECT_ID }}
+          target: landing
           channelId: live
 
   deploy-mobile-web:

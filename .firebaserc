@@ -1,5 +1,13 @@
 {
   "projects": {
     "default": "trainerpro-prod"
+  },
+  "targets": {
+    "trainerpro-prod": {
+      "hosting": {
+        "web": ["trainerpro-prod"],
+        "landing": ["trainerpro-landing"]
+      }
+    }
   }
 }

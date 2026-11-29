@@ -1,0 +1,35 @@
+name: Release APK
+
+# Publica el APK de Android en un repo público de releases para que la landing lo enlace
+# con una URL estable: .../releases/latest/download/trainerpro.apk
+# Requiere: repo público RELEASES_REPO y un token con permiso de contenido en ese repo (secret RELEASES_TOKEN).
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: 'URL de descarga del artefacto APK de EAS Build (perfil production-apk)'
+        required: true
+      version:
+        description: 'Versión de la app, por ejemplo 1.3.1'
+        required: true
+
+jobs:
+  release:
+    name: Publish APK to GitHub Releases
+    runs-on: ubuntu-latest
+    env:
+      RELEASES_REPO: ${{ vars.RELEASES_REPO }}
+      GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+      APK_URL: ${{ inputs.apk_url }}
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Download APK
+        run: curl -fL "$APK_URL" -o trainerpro.apk
+      - name: Create release
+        run: |
+          gh release create "v$VERSION" trainerpro.apk \
+            --repo "$RELEASES_REPO" \
+            --title "TrainerPro $VERSION" \
+            --notes "APK de Android de TrainerPro $VERSION." \
+            --latest

@@ -25,11 +25,19 @@ export async function claimClientSeat(tx: Prisma.TransactionClient, organization
     throw new ConflictException('Organization subscription not configured');
   }
   const claimed = await tx.$executeRaw`
-    UPDATE organization_subscription
-    SET active_client_count = active_client_count + 1,
-        updated_at = NOW()
-    WHERE organization_id = ${organizationId}::uuid
-      AND active_client_count < client_limit
+    WITH claimed AS (
+      UPDATE organization_subscription
+      SET active_client_count = active_client_count + 1,
+          updated_at = NOW()
+      WHERE organization_id = ${organizationId}::uuid
+        AND active_client_count < client_limit
+      RETURNING organization_id, active_client_count
+    )
+    INSERT INTO billing_snapshot (id, organization_id, day, active_client_count)
+    SELECT gen_random_uuid(), organization_id, (clock_timestamp() AT TIME ZONE 'UTC')::date, active_client_count
+    FROM claimed
+    ON CONFLICT (organization_id, day) DO UPDATE
+    SET active_client_count = GREATEST(billing_snapshot.active_client_count, EXCLUDED.active_client_count)
   `;
   if (claimed === 0) {
     throw new ConflictException('Client limit reached for organization');
@@ -38,10 +46,24 @@ export async function claimClientSeat(tx: Prisma.TransactionClient, organization
 
 export async function releaseClientSeat(tx: Prisma.TransactionClient, organizationId: string): Promise<void> {
   await tx.$executeRaw`
-    UPDATE organization_subscription
-    SET active_client_count = GREATEST(active_client_count - 1, 0),
-        updated_at = NOW()
-    WHERE organization_id = ${organizationId}::uuid
+    WITH previous AS (
+      SELECT organization_id, active_client_count
+      FROM organization_subscription
+      WHERE organization_id = ${organizationId}::uuid
+      FOR UPDATE
+    ), released AS (
+      UPDATE organization_subscription AS subscription
+      SET active_client_count = GREATEST(previous.active_client_count - 1, 0),
+          updated_at = NOW()
+      FROM previous
+      WHERE subscription.organization_id = previous.organization_id
+      RETURNING previous.organization_id, previous.active_client_count
+    )
+    INSERT INTO billing_snapshot (id, organization_id, day, active_client_count)
+    SELECT gen_random_uuid(), organization_id, (clock_timestamp() AT TIME ZONE 'UTC')::date, active_client_count
+    FROM released
+    ON CONFLICT (organization_id, day) DO UPDATE
+    SET active_client_count = GREATEST(billing_snapshot.active_client_count, EXCLUDED.active_client_count)
   `;
 }
 

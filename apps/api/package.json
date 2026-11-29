@@ -53,6 +53,6 @@
     "test:contracts": "pnpm exec jest --config jest.config.cjs --runInBand test/contracts",
     "typecheck": "pnpm exec tsc -p tsconfig.json --noEmit",
     "build": "pnpm exec tsc -p tsconfig.build.json",
-    "test:session-transitions": "pnpm exec jest --config jest.config.cjs --runInBand test/sessions/session-transitions.postgres.spec.ts test/calendar/routine-handoff.postgres.spec.ts test/sessions/single-connection.postgres.spec.ts test/plans/routine-revisions.postgres.spec.ts"
+    "test:session-transitions": "pnpm exec jest --config jest.config.cjs --runInBand test/sessions/session-transitions.postgres.spec.ts test/calendar/routine-handoff.postgres.spec.ts test/sessions/single-connection.postgres.spec.ts test/plans/routine-revisions.postgres.spec.ts test/clients/billing-peak.postgres.spec.ts test/clients/client-archive-restore.postgres.spec.ts"
   }
 }

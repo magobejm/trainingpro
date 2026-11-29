@@ -79,11 +79,12 @@ export class OrgMetricsService {
   }
 
   private async writeSnapshot(organizationId: string, day: Date, active: number): Promise<void> {
-    await this.prisma.billingSnapshot.upsert({
-      create: { activeClientCount: active, day, organizationId },
-      update: { activeClientCount: active },
-      where: { organizationId_day: { day, organizationId } },
-    });
+    await this.prisma.$executeRaw`
+      INSERT INTO billing_snapshot (id, organization_id, day, active_client_count)
+      VALUES (gen_random_uuid(), ${organizationId}::uuid, ${day}::date, ${active})
+      ON CONFLICT (organization_id, day) DO UPDATE
+      SET active_client_count = GREATEST(billing_snapshot.active_client_count, EXCLUDED.active_client_count)
+    `;
   }
 
   private async monthPeak(organizationId: string, day: Date): Promise<number> {

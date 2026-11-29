@@ -1,8 +1,5 @@
 import { useMemo, useState, useCallback, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { useQueryClient } from '@tanstack/react-query';
-import { createApiClient } from '../../data/api-client';
-import { useAuth } from '../../data/hooks/use-api-auth';
 
 import { useAllCatalogsQuery, UnifiedExerciseItem, UnifiedExercisesFilter } from '../../data/hooks/useUnifiedLibraryQuery';
 import { useUnifiedExercisesPagedQuery } from '../../data/hooks/usePagedResources';
@@ -29,26 +26,6 @@ export function useLibraryScreenState() {
   const deletePlio = useDeletePlioExerciseMutation();
   const deleteMobility = useDeleteMobilityExerciseMutation();
   const deleteSport = useDeleteSportMutation();
-  const auth = useAuth();
-  const queryClient = useQueryClient();
-
-  useEffect(() => {
-    const fixMemberships = async () => {
-      if (!auth) return;
-      try {
-        const client = createApiClient(auth);
-        await client.post('/library/exercises/fix-memberships');
-        await client.post('/library/seed-biomechanics');
-        await client.post('/library/seed-mobility-library');
-        await client.post('/library/seed-sports-library');
-        void queryClient.invalidateQueries({ queryKey: ['library'] });
-        void queryClient.invalidateQueries({ queryKey: ['catalogs'] });
-      } catch (e) {
-        console.error('Failed to fix', e);
-      }
-    };
-    fixMemberships();
-  }, [auth, queryClient]);
 
   const storedFilters = useState(readUnifiedFilters)[0];
   const [expandedCategory, setExpandedCategory] = useState<CategoryKey | null>(storedFilters.expandedCategory);

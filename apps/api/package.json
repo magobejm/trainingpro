@@ -44,6 +44,7 @@
     "db:migrate:status": "pnpm exec prisma migrate status --schema ../../prisma/schema.prisma",
     "db:backfill:routine-assignments": "pnpm exec tsx scripts/backfill-routine-assignments.ts",
     "db:seed": "pnpm exec tsx prisma/seed.ts",
+    "db:seed:library": "pnpm exec tsx scripts/seed-library.ts",
     "db:seed:dev": "pnpm exec tsx prisma/seeds/seed-dev-data.ts",
     "perf:seed": "pnpm exec tsx scripts/perf/perf-seed.ts",
     "perf:teardown": "pnpm exec tsx scripts/perf/perf-teardown.ts",

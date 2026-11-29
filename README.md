@@ -6,6 +6,14 @@
 
 ---
 
+## Mantenimiento del catálogo de la biblioteca
+
+Con `DATABASE_URL` configurada para la base de datos de destino, ejecuta
+`pnpm --filter @trainerpro/api db:seed:library` para preparar los patrones de movimiento,
+los planos anatómicos y las bibliotecas de movilidad y deportes.
+El comando reutiliza las cargas existentes y se puede repetir para completar una ejecución interrumpida.
+La pantalla de biblioteca consulta los datos preparados al abrirse y al cambiar sus filtros.
+
 ## Base de datos local
 
 La BD de desarrollo local es **Supabase CLI** (puerto 54322). Estos comandos arrancan o detienen ese stack y **conservan los datos**:

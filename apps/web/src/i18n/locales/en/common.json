@@ -2469,5 +2469,15 @@
   "followups.save": "Save follow-up",
   "followups.complete": "Complete",
   "followups.empty": "No pending follow-ups.",
-  "followups.retry": "Retry loading"
+  "followups.retry": "Retry loading",
+  "app.nav.coach.help": "Help",
+  "app.menu.coach.help": "Help",
+  "help.needs": "Before you start",
+  "help.steps": "Steps",
+  "help.result": "When finished",
+  "help.openScreen": "Open this screen",
+  "help.allGuides": "All guides",
+  "help.search": "Search for a task or term",
+  "help.noResults": "No guides match your search.",
+  "help.readGuide": "Read guide"
 }

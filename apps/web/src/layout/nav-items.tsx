@@ -60,6 +60,7 @@ function resolveCoachNavItems(): ShellNavItem[] {
     item('coach.evaluator', 'tools', <ScanSearch />, 'var(--tp-primarySoft)'),
     item('coach.notifications', 'tools', <Bell />, 'var(--tp-dangerSoft)'),
     item('coach.glossary', 'tools', <CircleHelp />, 'var(--tp-primarySoft)'),
+    item('coach.help', 'tools', <BookOpen />, 'var(--tp-primarySoft)'),
   ];
 }
 

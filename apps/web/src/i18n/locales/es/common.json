@@ -2469,5 +2469,15 @@
   "followups.save": "Guardar seguimiento",
   "followups.complete": "Completar",
   "followups.empty": "No hay seguimientos pendientes.",
-  "followups.retry": "Reintentar carga"
+  "followups.retry": "Reintentar carga",
+  "app.nav.coach.help": "Ayuda",
+  "app.menu.coach.help": "Ayuda",
+  "help.needs": "Antes de empezar",
+  "help.steps": "Pasos",
+  "help.result": "Al terminar",
+  "help.openScreen": "Abrir esta pantalla",
+  "help.allGuides": "Todas las guías",
+  "help.search": "Buscar una tarea o un término",
+  "help.noResults": "No hay guías que coincidan con la búsqueda.",
+  "help.readGuide": "Leer guía"
 }

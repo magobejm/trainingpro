@@ -3,6 +3,7 @@ import React from 'react';
 type AdminRoute = 'admin.coaches' | 'admin.subscription';
 type CoachRoute =
   | 'coach.home'
+  | 'coach.help'
   | 'coach.clients'
   | 'coach.library.unified'
   | 'coach.library.foods'
@@ -26,6 +27,7 @@ export const SHELL_ROUTES: readonly ShellRoute[] = [
   'admin.coaches',
   'admin.subscription',
   'coach.home',
+  'coach.help',
   'coach.clients',
   'coach.library.unified',
   'coach.library.foods',

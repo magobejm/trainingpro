@@ -25,6 +25,7 @@ export const SHELL_PATHS: Record<ShellRoute, string> = {
   'coach.calendar': '/coach/calendar',
   'coach.chat': '/coach/chat',
   'coach.home': '/coach/home',
+  'coach.help': '/coach/help',
   'coach.clients': '/coach/clients',
   'coach.evaluator': '/coach/evaluator',
   'coach.glossary': '/coach/glossary',

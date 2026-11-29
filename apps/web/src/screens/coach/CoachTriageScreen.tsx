@@ -7,6 +7,7 @@ import { NO_WORKOUT_DAYS, RISK_ADHERENCE } from '@trainerpro/shared';
 import { useCoachTriage } from '../../data/hooks/useCoachTriage';
 import { useCompleteClientFollowup } from '../../data/hooks/useClientFollowups';
 import { useFormatDate } from '../../i18n/useFormatDate';
+import { OnboardingCard } from '../../components/OnboardingGuide';
 import { openTriageChat, openTriageIncident } from './coach-triage-navigation';
 import type { ShellRoute } from '../../layout/usePersistentShellRoute';
 import {
@@ -83,6 +84,7 @@ export function CoachTriageScreen(props: { onRouteChange: (route: ShellRoute) =>
           </Pressable>
         ))}
       </View>
+      <OnboardingCard />
       <View style={styles.grid}>
         {categories.map((id) => {
           const section = sections.find((entry) => entry.id === id);

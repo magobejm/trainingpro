@@ -65,6 +65,9 @@ const NotificationSettingsScreen = React.lazy(() =>
 const GlossaryScreen = React.lazy(() =>
   import('./screens/coach/GlossaryScreen').then((mod) => ({ default: mod.GlossaryScreen })),
 );
+const HelpCenterScreen = React.lazy(() =>
+  import('./screens/coach/HelpCenterScreen').then((mod) => ({ default: mod.HelpCenterScreen })),
+);
 const RoutinePlannerScreen = React.lazy(() =>
   import('./screens/coach/RoutinePlannerScreen').then((mod) => ({ default: mod.RoutinePlannerScreen })),
 );
@@ -260,6 +263,7 @@ function resolveCoachLibraryScreen(route: ShellRoute, setRoute: (route: ShellRou
 }
 
 function resolveCoachMonitoringScreen(route: ShellRoute, setRoute: (route: ShellRoute) => void): null | React.JSX.Element {
+  if (route === 'coach.help') return <HelpCenterScreen />;
   if (route === 'coach.home') return <CoachTriageScreen onRouteChange={setRoute} />;
   if (route === 'coach.progress') return <ProgressScreen onRouteChange={setRoute} />;
   if (route === 'coach.nutrition') return <NutritionScreen />;

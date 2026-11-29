@@ -118,3 +118,16 @@ function fakeResponse(status: number, body: string): unknown {
     text: async () => body,
   };
 }
+
+it('passes the optional cancellation signal through to fetch', async () => {
+  const originalFetch = global.fetch;
+  const fetchMock = jest.fn().mockResolvedValue(fakeResponse(200, '{}'));
+  global.fetch = fetchMock as unknown as typeof fetch;
+  try {
+    const controller = new AbortController();
+    await createApiClient({ activeRole: 'client', signal: controller.signal }).get('/clients/me');
+    expect(fetchMock.mock.calls[0]?.[1].signal).toBe(controller.signal);
+  } finally {
+    global.fetch = originalFetch;
+  }
+});

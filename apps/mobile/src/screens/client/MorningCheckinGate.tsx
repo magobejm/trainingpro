@@ -4,9 +4,12 @@ import { createApiClient } from '../../data/api-client';
 import { useClientThreadQuery, useSendChatMessageMutation } from '../../data/hooks/useChat';
 import { useAuthStore } from '../../store/auth.store';
 import { useDailyCheckinStore } from '../../store/daily-checkin.store';
-import { showToast } from '../../shell/client/feedback';
+import { showError, showToast } from '../../shell/client/feedback';
+import { useDailyCheckinSync } from '../../data/hooks/useDailyCheckinSync';
+import { requestDailyCheckinFlush } from '../../data/offline/daily-checkin-sync';
+import { checkinQueueKey } from '../../data/offline/daily-checkin-queue';
 import { useTodayKey } from './useTodayKey';
-import { formatMorningCheckinChatNotice, readTodayCheckin, type MorningCheckinScores } from './daily-checkin.utils';
+import { readTodayCheckin, type MorningCheckinScores } from './daily-checkin.utils';
 import { MorningCheckinModal } from './MorningCheckinModal';
 
 export function MorningCheckinGate(): React.JSX.Element {
@@ -22,14 +25,16 @@ export function MorningCheckinGate(): React.JSX.Element {
   const dismissToday = useDailyCheckinStore((state) => state.dismissToday);
   const accessToken = useAuthStore((state) => state.accessToken);
   const [initialSleep, setInitialSleep] = useState<number | null>(null);
-  const notifyCoach = useOptionalCoachNotice();
+  useDailyCheckinSync(hydrated);
   const todayEntry = readTodayCheckin(entries, userId, todayKey);
   const visible = hydrated && status === 'signedIn' && userId !== null && todayEntry === null;
 
   useEffect(() => {
-    return useDailyCheckinStore.persist.onFinishHydration(() => {
+    const unsubscribe = useDailyCheckinStore.persist.onFinishHydration(() => {
       setHydrated(true);
     });
+    setHydrated(useDailyCheckinStore.persist.hasHydrated());
+    return unsubscribe;
   }, []);
 
   useEffect(() => {
@@ -47,20 +52,26 @@ export function MorningCheckinGate(): React.JSX.Element {
   }, [accessToken, visible]);
 
   const handleSubmit = useCallback(
-    (scores: MorningCheckinScores) => {
+    async (scores: MorningCheckinScores) => {
       if (!userId || submitLockRef.current) {
         return;
       }
       submitLockRef.current = true;
       setIsSubmitting(true);
-      saveToday(userId, todayKey, scores);
-      showToast(t('mobile.client.checkin.saved'));
-      void createApiClient({ accessToken: accessToken ?? '', activeRole: 'client' })
-        .post('/clients/me/checkins', { date: todayKey, ...scores })
-        .catch(() => undefined);
-      void notifyCoach(formatMorningCheckinChatNotice(scores));
+      try {
+        await saveToday(userId, todayKey, scores);
+        showToast(t('mobile.client.checkin.pending'));
+        await requestDailyCheckinFlush();
+        const pending = useDailyCheckinStore.getState().pending[checkinQueueKey(userId, todayKey)];
+        if (!pending && useAuthStore.getState().userId === userId) showToast(t('mobile.client.checkin.saved'));
+      } catch {
+        showError(t('mobile.client.checkin.storageError'));
+      } finally {
+        submitLockRef.current = false;
+        setIsSubmitting(false);
+      }
     },
-    [accessToken, notifyCoach, saveToday, t, todayKey, userId],
+    [saveToday, t, todayKey, userId],
   );
 
   const handleSkip = useCallback(() => {

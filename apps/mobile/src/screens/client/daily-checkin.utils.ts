@@ -113,10 +113,6 @@ export function scaleFiveToTen(value: number): number {
   return value * 2;
 }
 
-export function formatMorningCheckinChatNotice(scores: MorningCheckinScores): string {
-  return `Check-in diario: Sueño ${scores.sleep}/5, Motivación ${scores.motivation}/5, Recuperación ${scores.recovery}/5.`;
-}
-
 function isFivePointScore(value: null | number): value is number {
   return value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
 }

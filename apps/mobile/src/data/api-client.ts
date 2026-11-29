@@ -1,6 +1,7 @@
 export type ActiveRole = 'admin' | 'coach' | 'client';
 
 export type ApiClientOptions = {
+  signal?: AbortSignal;
   activeRole: ActiveRole;
   accessToken?: string;
   baseUrl?: string;
@@ -96,6 +97,7 @@ async function executeRequest<T>(baseUrl: string, config: ApiClientOptions, requ
     body: serializeBody(request.body),
     headers,
     method: request.method,
+    ...(config.signal ? { signal: config.signal } : {}),
   });
   if (!response.ok) {
     const failure = await rejectResponse(response, request.method, request.path, headers['X-Request-Id']);

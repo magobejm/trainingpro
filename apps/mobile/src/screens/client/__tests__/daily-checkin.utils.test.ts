@@ -1,6 +1,5 @@
 import {
   canSubmitMorningCheckin,
-  formatMorningCheckinChatNotice,
   localDateKey,
   migrateDailyCheckin,
   readTodayCheckin,
@@ -80,12 +79,6 @@ describe('morning check-in', () => {
   it('maps 1-5 scores onto the existing 1-10 session fields', () => {
     expect(scaleFiveToTen(1)).toBe(2);
     expect(scaleFiveToTen(5)).toBe(10);
-  });
-
-  it('formats a chat notice for the coach', () => {
-    expect(formatMorningCheckinChatNotice({ sleep: 4, motivation: 5, recovery: 3 })).toBe(
-      'Check-in diario: Sueño 4/5, Motivación 5/5, Recuperación 3/5.',
-    );
   });
 
   it('uses the prototype emoji scales', () => {

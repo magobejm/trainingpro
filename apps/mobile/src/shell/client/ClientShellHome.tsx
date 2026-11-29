@@ -13,6 +13,7 @@ import { s } from './client-shell.styles';
 import { AvatarImage } from './client-shell.primitives';
 import { HomeNeatCard } from './HomeNeatCard';
 import { WeeklyLoadReminderCard } from './WeeklyLoadReminderCard';
+import { DailyCheckinSyncNotice } from '../../screens/client/DailyCheckinSyncNotice';
 
 function HomeProfileMark(props: { avatarUrl?: null | string }): React.JSX.Element {
   return (
@@ -98,6 +99,7 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
           </View>
         </Pressable>
       </View>
+      <DailyCheckinSyncNotice />
       <WeeklyLoadReminderCard onWrite={props.onOpenLoad} />
       <HomeNeatCard neats={routine?.neats} />
       <View style={s.homeContent}>

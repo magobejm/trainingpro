@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Badge, colors, fontSize, radius, space, type BadgeTone } from '@trainerpro/ui';
 import { NO_WORKOUT_DAYS, RISK_ADHERENCE } from '@trainerpro/shared';
 import { useCoachTriage } from '../../data/hooks/useCoachTriage';
+import { openTriageChat, openTriageIncident } from './coach-triage-navigation';
 import type { ShellRoute } from '../../layout/usePersistentShellRoute';
 import {
   categoryCount,
@@ -90,7 +91,7 @@ function buildSections(
         detail: t('coach.triage.chatSince', { date: formatSince(row.since, language) }),
         key: row.clientId,
         name: row.name,
-        onPress: () => go('coach.chat'),
+        onPress: () => openTriageChat(row.clientId, go),
         tone: 'warning',
       })),
       hint: t('coach.triage.chatHint'),
@@ -103,7 +104,7 @@ function buildSections(
         detail: row.severity,
         key: row.id,
         name: row.name,
-        onPress: () => go('coach.incidents'),
+        onPress: () => openTriageIncident(row.clientId, row.id, go),
         tone: severityTone(row.severity),
       })),
       title: t('coach.triage.incidents'),

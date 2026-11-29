@@ -18,11 +18,11 @@ import {
 } from '../../data/hooks/useIncidents';
 import { clientCardItems } from './client-card-items';
 import { LIST_KEYS } from '../../layout/list-context';
-import { reviveClientId, useListContext, useRouteClient } from '../../layout/useListContext';
+import { useListContext, useRouteClient } from '../../layout/useListContext';
 import { Button, Card, ClientCardRow, TextField, colors, fontSize, radius, space } from '@trainerpro/ui';
 import { styles as clientStyles } from './clients-screen.styles';
 
-type IncidentSelection = { clientId: string; fromProfile: boolean };
+import { prioritizeIncident, reviveIncidentSelection, type IncidentSelection } from './incident-selection';
 
 const VARIANT_SECONDARY = 'secondary' as const;
 const SIZE_SM = 'sm' as const;
@@ -35,7 +35,11 @@ export function IncidentsScreen(): React.JSX.Element {
 function useIncidentsViewModel() {
   const { t } = useTranslation();
   const clientsQuery = useClientsQuery();
-  const [client, setClient] = useListContext(LIST_KEYS.incidents, { clientId: '', fromProfile: false }, reviveIncidents);
+  const [client, setClient] = useListContext<IncidentSelection>(
+    LIST_KEYS.incidents,
+    { clientId: '', fromProfile: false },
+    reviveIncidentSelection,
+  );
   const clientId = client.clientId;
   const setClientId = (nextId: string) =>
     setClient((prev) => ({ clientId: nextId, fromProfile: nextId === prev.clientId && prev.fromProfile }));
@@ -54,6 +58,7 @@ function useIncidentsViewModel() {
   );
   return {
     clientId,
+    incidentId: client.incidentId ?? '',
     clientItems,
     clientName: clientNames.get(clientId) ?? '',
     clientNames,
@@ -98,18 +103,13 @@ function buildActions(actions: ReturnType<typeof useIncidentActions>) {
 
 type ViewModel = ReturnType<typeof useIncidentsViewModel>;
 
-function reviveIncidents(stored: IncidentSelection | null, initial: IncidentSelection): IncidentSelection {
-  const revived = reviveClientId(stored, initial);
-  return { clientId: revived.clientId, fromProfile: Boolean(stored?.clientId && stored.fromProfile) };
-}
-
 function useLeaveProfileOrigin(setClient: React.Dispatch<React.SetStateAction<IncidentSelection>>): void {
   const epoch = useMenuEpoch();
   const seen = useRef(epoch);
   useEffect(() => {
     if (seen.current === epoch) return;
     seen.current = epoch;
-    setClient((prev) => ({ ...prev, fromProfile: false }));
+    setClient((prev) => ({ ...prev, fromProfile: false, incidentId: '' }));
   }, [epoch, setClient]);
 }
 
@@ -153,7 +153,7 @@ function IncidentList(props: ViewModel) {
   const format = useFormatDate();
   return (
     <View {...{ dataSet: { 'density-list': 'true' } }} style={styles.stack}>
-      {props.incidents.map((incident) => (
+      {prioritizeIncident(props.incidents, props.incidentId).map((incident) => (
         <IncidentCard
           clientName={props.clientNames.get(incident.clientId) ?? ''}
           format={format}
@@ -173,7 +173,7 @@ function IncidentCard(props: {
   vm: ViewModel;
 }): React.JSX.Element {
   const { incident, vm } = props;
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(incident.id === vm.incidentId);
   const [reply, setReply] = useState(incident.coachResponse ?? '');
   const [tag, setTag] = useState(incident.tag ?? '');
   const [draft, setDraft] = useState(incident.adjustmentDraft ?? '');

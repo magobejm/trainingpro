@@ -1,5 +1,6 @@
 /* eslint-disable max-lines-per-function */
 import React, { useEffect, useState } from 'react';
+import { PlanningHelp } from '../../../../features/help/PlanningHelp';
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useClientsQuery, useClientObjectivesQuery, type ClientView } from '../../../../data/hooks/useClientsQuery';
 import { matchesSearch } from '../../../../utils/normalize-search';
@@ -169,6 +170,7 @@ export function SaveRoutineModal(props: SaveRoutineModalProps) {
         title={isGlobal ? t('coach.routine.saveModal.assignOnlyTitle') : t('coach.routine.saveModal.title')}
         visible={visible && !handoff.isOpen}
       >
+        <PlanningHelp kind={isGlobal ? 'assign' : 'save'} />
         <ScrollView
           contentContainerStyle={styles.bodyContent}
           keyboardShouldPersistTaps={SCROLL_KEYBOARD_TAPS}

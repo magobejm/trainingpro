@@ -1,4 +1,5 @@
 import { ProgressionContext } from '../RoutineBlockCard/ProgressionContext';
+import { PlanningHelp } from '../../../../features/help/PlanningHelp';
 import { ClientPreviewButton } from '../../../../features/client-preview/ClientPreview';
 import { RoutineDraftPreview } from '../../../../features/client-preview/RoutineDraftPreview';
 import { RoutinePdfButton } from '../../../../features/pdf/PlanPdfButton';
@@ -171,6 +172,7 @@ function RoutineFooterSection(props: LayoutProps) {
   return (
     <>
       <View style={[s.saveBar, { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }]}>
+        <PlanningHelp kind={showAssign ? 'assign' : 'save'} />
         <ClientPreviewButton isDraft={Boolean(props.isDraft)} disabled={props.saveDisabled}>
           <RoutineDraftPreview draft={draftState.draft} />
         </ClientPreviewButton>

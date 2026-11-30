@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { PlanningHelp } from '../../features/help/PlanningHelp';
 import { StyleSheet, Text, View } from 'react-native';
 import type { HandoffWorkout, ProtectedWorkout, RoutineHandoffPreview } from '@trainerpro/shared';
 import type { AskRoutineHandoff, RoutineHandoffRequest } from './routine-handoff';
@@ -38,6 +39,7 @@ export function RoutineHandoffDialog({ request, onCancel, onDone, t }: DialogPro
       }
     >
       <View style={styles.content}>
+        <PlanningHelp kind={review.mode === 'replace' ? 'replace' : 'assign'} />
         <Text style={styles.heading}>{request.clientName}</Text>
         <Text style={styles.message}>{request.routineName}</Text>
         <Text style={styles.message}>{t('coach.routine.handoff.manualPlanning')}</Text>

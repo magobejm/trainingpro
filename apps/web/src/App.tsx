@@ -30,6 +30,7 @@ import { useShellRouter } from './layout/useShellRouter';
 import { useUnsavedLeaveBlocker } from './layout/useUnsavedLeaveBlocker';
 import { useAuthStore } from './store/auth.store';
 import { usePasswordRecoveryStore } from './store/password-recovery.store';
+import { ContextualHelp } from './features/help/ContextualHelp';
 
 const CoachesScreen = React.lazy(() =>
   import('./screens/admin/CoachesScreen').then((mod) => ({ default: mod.CoachesScreen })),
@@ -212,6 +213,7 @@ function ShellContentArea(props: ShellViewProps): React.JSX.Element {
   return (
     <View style={styles.content}>
       <TopBar
+        actions={props.activeRole === 'coach' ? <ContextualHelp route={props.route} /> : undefined}
         compact={compact}
         menuLabel={props.t('app.nav.menu')}
         onMenuPress={compact ? () => props.setDrawerOpen(true) : undefined}

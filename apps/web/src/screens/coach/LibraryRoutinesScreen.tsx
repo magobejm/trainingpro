@@ -1,4 +1,5 @@
 import React from 'react';
+import { HelpTopicLink } from '../../features/help/HelpLinks';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { Button, EmptyState, useBreakpoint } from '@trainerpro/ui';
 import { C, ss } from './LibraryRoutinesScreen.styles';
@@ -170,13 +171,16 @@ function RoutineGrid(props: {
 }) {
   if (!props.queryLoading && !props.queryFailed && !props.hasActiveFilter && props.items.length === 0) {
     return (
-      <EmptyState
-        actionLabel={props.t('coach.routineLib.createRoutine')}
-        icon={<EmptyIllustration kind={'library'} />}
-        message={props.t('coach.routineLib.emptyInvite')}
-        onAction={props.onCreate}
-        title={props.t('coach.routineLib.emptyRoutines')}
-      />
+      <View>
+        <EmptyState
+          actionLabel={props.t('coach.routineLib.createRoutine')}
+          icon={<EmptyIllustration kind={'library'} />}
+          message={props.t('coach.routineLib.emptyInvite')}
+          onAction={props.onCreate}
+          title={props.t('coach.routineLib.emptyRoutines')}
+        />
+        <HelpTopicLink topicId={'routines'} />
+      </View>
     );
   }
   const status = QueryResult({

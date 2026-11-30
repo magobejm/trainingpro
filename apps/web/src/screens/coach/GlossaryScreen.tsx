@@ -1,4 +1,5 @@
-import React from 'react';
+import React, { useEffect } from 'react';
+import { useSearchParams } from 'react-router';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { glossary, glossaryLocale } from '@trainerpro/shared';
@@ -8,6 +9,17 @@ import '../../i18n';
 export function GlossaryScreen(): React.JSX.Element {
   const { i18n, t } = useTranslation();
   const page = glossary(glossaryLocale(i18n.language));
+  const [params] = useSearchParams();
+  const term = params.get('term');
+  useEffect(() => {
+    if (!term) return;
+    const frame = requestAnimationFrame(() => {
+      const node = document.getElementById(`glossary-${term}`);
+      node?.scrollIntoView({ block: 'center' });
+      node?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [term]);
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text style={styles.title}>{t('app.nav.coach.glossary')}</Text>
@@ -16,7 +28,12 @@ export function GlossaryScreen(): React.JSX.Element {
         <View key={group.id} style={styles.group}>
           <Text style={styles.groupTitle}>{group.title}</Text>
           {group.entries.map((entry) => (
-            <View key={entry.id} style={styles.card}>
+            <View
+              key={entry.id}
+              nativeID={`glossary-${entry.id}`}
+              tabIndex={-1}
+              style={[styles.card, entry.id === term && { borderColor: colors.primary }]}
+            >
               <Text style={styles.term}>{entry.term}</Text>
               <Text style={styles.short}>{entry.short}</Text>
               <Text style={styles.body}>{entry.body}</Text>

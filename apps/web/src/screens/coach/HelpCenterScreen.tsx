@@ -3,7 +3,7 @@ import { ScrollView, Text, View } from 'react-native';
 import { Button, Card, TextField, space } from '@trainerpro/ui';
 import { useTranslation } from 'react-i18next';
 import { useSearchParams } from 'react-router';
-import { OnboardingUserEntry } from '../../components/OnboardingGuide';
+import { useHelpPanelStore } from '../../features/help/help-panel.store';
 import { findHelpTopic, helpLocale, searchHelpTopics } from '../../features/help/help-topics';
 import { HelpArticle, helpStyles } from '../../features/help/HelpArticle';
 
@@ -26,7 +26,7 @@ export function HelpCenterScreen() {
       <Text accessibilityRole="header" style={helpStyles.heading}>
         {t('app.nav.coach.help')}
       </Text>
-      <OnboardingUserEntry />
+      <Button label={t('help.firstPlan')} onPress={useHelpPanelStore.getState().startAssistant} />
       {topic ? (
         <>
           <Button variant="secondary" label={t('help.allGuides')} onPress={() => select()} />

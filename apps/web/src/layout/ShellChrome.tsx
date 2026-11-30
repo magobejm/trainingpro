@@ -38,6 +38,7 @@ export function TopBar(props: {
   onMenuPress?: () => void;
   roleLabel: string;
   title: string;
+  actions?: React.ReactNode;
 }): React.JSX.Element {
   return (
     <View style={[styles.topbar, props.compact ? styles.topbarCompact : null]}>
@@ -57,6 +58,7 @@ export function TopBar(props: {
           <Text style={styles.topbarSubtitle}>{props.roleLabel}</Text>
         </View>
       </View>
+      {props.actions}
       {props.compact ? null : (
         <View style={styles.topbarRight}>
           <View style={styles.topbarIconButton} />

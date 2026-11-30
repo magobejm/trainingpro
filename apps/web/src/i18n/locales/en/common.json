@@ -2479,5 +2479,22 @@
   "help.allGuides": "All guides",
   "help.search": "Search for a task or term",
   "help.noResults": "No guides match your search.",
-  "help.readGuide": "Read guide"
+  "help.readGuide": "Read guide",
+  "help.context": "Help on this screen",
+  "help.fullGuide": "Read the full guide",
+  "help.firstPlan": "Prepare my first plan",
+  "help.continuePlan": "Continue first steps",
+  "help.endAssistant": "Exit assistant",
+  "help.term": "View definition",
+  "help.inGlossary": "View in glossary",
+  "help.assistant.client": "Create the client profile and review their goals. The step completes when the client has been saved.",
+  "help.assistant.routine": "Prepare training days and exercises and save a template. You can then assign it to the client.",
+  "help.assistant.assignment": "Select a template for the client and review the summary before confirming. Check the result in their profile.",
+  "help.assistant.message": "Open the client conversation and send a welcome message or their first instructions.",
+  "help.planning.save": "What happens when I save?",
+  "help.planning.saveBody": "Saving keeps a reusable template in the library. To deliver it to a client, use the assignment action and review the preview.",
+  "help.planning.assign": "What happens when I assign?",
+  "help.planning.assignBody": "Assignment delivers the routine to the selected client. Review the client name, content and planning options before confirming.",
+  "help.planning.replace": "What happens when I replace?",
+  "help.planning.replaceBody": "Review which future sessions will be removed and which will be preserved. Replacement takes effect when you confirm this review."
 }

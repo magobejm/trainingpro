@@ -2479,5 +2479,22 @@
   "help.allGuides": "Todas las guías",
   "help.search": "Buscar una tarea o un término",
   "help.noResults": "No hay guías que coincidan con la búsqueda.",
-  "help.readGuide": "Leer guía"
+  "help.readGuide": "Leer guía",
+  "help.context": "Ayuda en esta pantalla",
+  "help.fullGuide": "Ver la guía completa",
+  "help.firstPlan": "Preparar mi primer plan",
+  "help.continuePlan": "Continuar primeros pasos",
+  "help.endAssistant": "Salir del asistente",
+  "help.term": "Ver definición",
+  "help.inGlossary": "Ver en el glosario",
+  "help.assistant.client": "Crea la ficha del cliente y revisa sus objetivos. El paso se completará cuando el alta se haya guardado.",
+  "help.assistant.routine": "Prepara los días y ejercicios y guarda una plantilla. Después podrás asignarla al cliente.",
+  "help.assistant.assignment": "Selecciona una plantilla para el cliente y revisa el resumen antes de confirmar. Comprueba el resultado en su ficha.",
+  "help.assistant.message": "Abre la conversación del cliente y envía un mensaje de bienvenida o sus primeras indicaciones.",
+  "help.planning.save": "¿Qué ocurre al guardar?",
+  "help.planning.saveBody": "Guardar conserva una plantilla reutilizable en la biblioteca. Para entregarla a un cliente, utiliza la acción de asignación y revisa su vista previa.",
+  "help.planning.assign": "¿Qué ocurre al asignar?",
+  "help.planning.assignBody": "La asignación entrega la rutina al cliente seleccionado. Revisa el nombre del cliente, el contenido y las opciones de planificación antes de confirmar.",
+  "help.planning.replace": "¿Qué ocurre al sustituir?",
+  "help.planning.replaceBody": "Revisa en el resumen qué sesiones futuras se retirarán y cuáles se conservarán. La sustitución se aplica cuando confirmas esta revisión."
 }

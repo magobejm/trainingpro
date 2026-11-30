@@ -17,6 +17,7 @@ import { SeriesTableNumericCell } from './SeriesTableNumericCell';
 import { SelectCell } from './SeriesTable.select';
 import { space } from '@trainerpro/ui';
 import { VariableHint } from '../VariableHint';
+import { GlossaryTermLink } from '../../../../features/help/HelpLinks';
 
 interface ColDef {
   key: keyof DraftSet;
@@ -198,9 +199,11 @@ function SeriesHeaderRow({
         return (
           <View key={col.key as string} style={[st.headerCell, { width: col.width + 8 }]}>
             <VariableHint id={col.key as SetVariableKey}>
-              <Text style={[st.headerText, isLocked && st.headerTextLocked]} numberOfLines={1}>
-                {col.label}
-              </Text>
+              <GlossaryTermLink term={String(col.key)}>
+                <Text style={[st.headerText, isLocked && st.headerTextLocked]} numberOfLines={1}>
+                  {col.label}
+                </Text>
+              </GlossaryTermLink>
             </VariableHint>
             {!readOnly && (
               <TouchableOpacity onPress={() => onToggleLock(col.key as string)} style={st.lockBtn}>

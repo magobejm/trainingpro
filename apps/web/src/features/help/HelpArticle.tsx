@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { SHELL_PATHS } from '../../layout/shell-routes';
 import type { HelpLocale, HelpTopic } from './help-topics';
 import { useHelpNavigation } from './useHelpNavigation';
+import { GlossaryTermLink } from './HelpLinks';
 
 export function HelpArticle({
   topic,
@@ -33,6 +34,9 @@ export function HelpArticle({
       <Text style={helpStyles.label}>{t('help.result')}</Text>
       <Text style={helpStyles.text}>{copy.result}</Text>
       <Button label={t('help.openScreen')} onPress={() => navigate(SHELL_PATHS[topic.routes[0]!])} />
+      {topic.terms?.map((term) => (
+        <GlossaryTermLink key={term} term={term} />
+      ))}
       <Button
         label={t('app.nav.coach.glossary')}
         variant="secondary"

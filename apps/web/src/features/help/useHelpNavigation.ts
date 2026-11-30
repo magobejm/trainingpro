@@ -4,10 +4,15 @@ import { approveNextLeave, isUnsavedDirty, requestUnsavedLeave } from '../../lay
 export function useHelpNavigation(onNavigate?: () => void) {
   const navigate = useNavigate();
   const location = useLocation();
-  return (path: string) =>
+  return (path: string) => {
+    if (`${location.pathname}${location.search}` === path) {
+      onNavigate?.();
+      return;
+    }
     requestUnsavedLeave(() => {
       if (`${location.pathname}${location.search}` !== path && isUnsavedDirty()) approveNextLeave();
       onNavigate?.();
       navigate(path);
     });
+  };
 }

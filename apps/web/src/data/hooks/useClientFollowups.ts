@@ -9,7 +9,7 @@ export function useClientFollowups(clientId: string) {
   const cache = useQueryClient();
   const query = useQuery({
     enabled: Boolean(clientId && auth?.activeRole === 'coach'),
-    queryKey: ['client-followups', auth?.accessToken, clientId],
+    queryKey: ['client-followups', auth?.userId, clientId],
     queryFn: () => createApiClient(auth!).get<ClientFollowup[]>(`/clients/${clientId}/followups`),
   });
   const create = useFeedbackMutation({

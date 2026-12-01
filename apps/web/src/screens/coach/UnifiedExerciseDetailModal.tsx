@@ -4,14 +4,11 @@ import { FileText, Dumbbell, Info, Play } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { UnifiedExerciseItem } from '../../data/hooks/useUnifiedLibraryQuery';
 import { resolvePlaceholder } from './components/LibraryMediaViewer';
+import { readYouTubeVideoId } from './library-media.helpers';
 import { detailModalStyles as s, theme } from './UnifiedExerciseDetailModal.styles';
 import { Modal, colors } from '@trainerpro/ui';
 
 const MEDIA_RESIZE_MODE = 'contain' as const;
-const YT_REGEX = new RegExp(
-  '(?:https?:\\/\\/)?(?:www\\.)?(?:youtube\\.com\\/watch\\?v=|' +
-    'youtu\\.be\\/|youtube\\.com\\/embed\\/|youtube\\.com\\/shorts\\/)([^& \\n<?]+)',
-);
 
 export interface ItemWithExtras extends UnifiedExerciseItem {
   alias?: string;
@@ -262,7 +259,7 @@ function useDetailLabels(item: ItemWithExtras, t: (k: string) => string) {
 
 function ModalContent({ item, t }: { item: ItemWithExtras; t: (k: string) => string }) {
   const { catLabel, catValue, equipmentLabel, patternLabel, planeLabel } = useDetailLabels(item, t);
-  const youtubeId = item.youtubeUrl?.match(YT_REGEX)?.[1];
+  const youtubeId = item.youtubeUrl ? (readYouTubeVideoId(item.youtubeUrl) ?? undefined) : undefined;
   const [playingYT, setPlayingYT] = useState(false);
 
   return (

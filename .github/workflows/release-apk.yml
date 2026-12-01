@@ -11,25 +11,97 @@ on:
         description: 'URL de descarga del artefacto APK de EAS Build (perfil production-apk)'
         required: true
       version:
-        description: 'Versión de la app, por ejemplo 1.3.1'
-        required: true
+        description: 'Versión de la app (opcional; por defecto lee expo.version de apps/mobile/app.json)'
+        required: false
 
 jobs:
   release:
     name: Publish APK to GitHub Releases
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      size: ${{ steps.meta.outputs.size }}
     env:
-      RELEASES_REPO: ${{ vars.RELEASES_REPO }}
-      GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+      RELEASES_REPO: ${{ vars.RELEASES_REPO || 'magobejm/trainerpro-releases' }}
       APK_URL: ${{ inputs.apk_url }}
-      VERSION: ${{ inputs.version }}
+      INPUT_VERSION: ${{ inputs.version }}
     steps:
-      - name: Download APK
-        run: curl -fL "$APK_URL" -o trainerpro.apk
-      - name: Create release
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Download APK and resolve metadata
+        id: meta
         run: |
-          gh release create "v$VERSION" trainerpro.apk \
-            --repo "$RELEASES_REPO" \
-            --title "TrainerPro $VERSION" \
-            --notes "APK de Android de TrainerPro $VERSION." \
-            --latest
+          VERSION="${INPUT_VERSION}"
+          if [ -z "$VERSION" ]; then
+            VERSION="$(node -e "const fs=require('fs');const app=JSON.parse(fs.readFileSync('apps/mobile/app.json','utf8'));process.stdout.write(app.expo.version);")"
+          fi
+          if [ -z "$VERSION" ]; then
+            echo "::error::Could not determine APK version."
+            exit 1
+          fi
+          curl -fL "$APK_URL" -o trainerpro.apk
+          BYTES="$(stat -c%s trainerpro.apk)"
+          APK_SIZE="$(node -e "const b=Number(process.argv[1]);process.stdout.write(Number((b/(1024*1024)).toFixed(1))+' MB');" "$BYTES")"
+          {
+            echo "version=$VERSION"
+            echo "size=$APK_SIZE"
+          } >> "$GITHUB_OUTPUT"
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+        run: |
+          TAG="v$VERSION"
+          TITLE="TrainerPro $VERSION"
+          NOTES="APK de Android de TrainerPro $VERSION."
+          if gh release view "$TAG" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" trainerpro.apk --repo "$RELEASES_REPO" --clobber
+            gh release edit "$TAG" --repo "$RELEASES_REPO" --latest --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create "$TAG" trainerpro.apk \
+              --repo "$RELEASES_REPO" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest
+          fi
+      - name: Sync landing APK repository variables
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.meta.outputs.version }}
+          APK_SIZE: ${{ steps.meta.outputs.size }}
+        run: |
+          gh variable set LANDING_APK_VERSION --repo "$GITHUB_REPOSITORY" --body "$VERSION" || \
+            echo "::warning::Could not update LANDING_APK_VERSION repository variable."
+          gh variable set LANDING_APK_SIZE --repo "$GITHUB_REPOSITORY" --body "$APK_SIZE" || \
+            echo "::warning::Could not update LANDING_APK_SIZE repository variable."
+
+  deploy-landing:
+    name: Build + deploy landing to Firebase Hosting
+    runs-on: ubuntu-latest
+    needs: release
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile=false
+      - name: Build landing
+        env:
+          VITE_COACH_WEB_URL: ${{ vars.FIREBASE_SITE != '' && format('https://{0}.web.app', vars.FIREBASE_SITE) || '' }}
+          VITE_MOBILE_WEB_URL: ${{ vars.MOBILE_WEB_URL }}
+          VITE_APK_URL: ${{ vars.LANDING_APK_URL }}
+          VITE_APK_VERSION: ${{ needs.release.outputs.version }}
+          VITE_APK_SIZE: ${{ needs.release.outputs.size }}
+          VITE_CONTACT_EMAIL: ${{ vars.LANDING_CONTACT_EMAIL }}
+        run: pnpm --filter @trainerpro/landing build
+      - uses: FirebaseExtended/action-hosting-deploy@v0
+        with:
+          repoToken: ${{ secrets.GITHUB_TOKEN }}
+          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          projectId: ${{ vars.GCP_PROJECT_ID }}
+          target: landing
+          channelId: live

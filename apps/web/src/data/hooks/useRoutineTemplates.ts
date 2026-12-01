@@ -126,7 +126,7 @@ export function useRoutineTemplatesQuery(options?: { summary?: boolean }) {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => listRoutines(auth, options),
-    queryKey: ['routine-templates', auth?.accessToken, auth?.activeRole, options?.summary],
+    queryKey: ['routine-templates', auth?.userId, auth?.activeRole, options?.summary],
   });
 }
 
@@ -183,7 +183,7 @@ export function useRoutineObjectivesQuery(): UseQueryResult<RoutineObjectiveView
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchRoutineObjectives(auth),
-    queryKey: ['routine-objectives', auth?.activeRole, auth?.accessToken],
+    queryKey: ['routine-objectives', auth?.activeRole, auth?.userId],
   });
 }
 

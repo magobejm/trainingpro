@@ -7,13 +7,14 @@ import type {
 } from '@trainerpro/shared';
 import { createApiClient } from '../api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { decodeUserKey } from '../../theme/appearance.logic';
 import { dateChunks, mergeDailyResults } from '../../screens/coach/progress/dashboard-model';
 import type { DateRange } from '../../screens/coach/progress/progress-screen.types';
 
 function useDashboardAuth() {
   const accessToken = useAuthStore((s) => s.accessToken);
   const activeRole = useAuthStore((s) => s.activeRole);
-  return { accessToken, activeRole };
+  return { accessToken, activeRole, userId: decodeUserKey(accessToken) };
 }
 
 function dashboardApi(auth: ReturnType<typeof useDashboardAuth>) {
@@ -24,7 +25,7 @@ function dashboardApi(auth: ReturnType<typeof useDashboardAuth>) {
 export function useProgressRoutines(clientId: string) {
   const auth = useDashboardAuth();
   return useQuery({
-    queryKey: ['progress-dashboard', auth.accessToken, auth.activeRole, clientId, 'routines'],
+    queryKey: ['progress-dashboard', auth.userId, auth.activeRole, clientId, 'routines'],
     enabled: Boolean(clientId && auth.accessToken && auth.activeRole),
     queryFn: () => dashboardApi(auth).get<ProgressRoutineCatalog>('/progress/routines', { clientId }),
   });
@@ -33,7 +34,7 @@ export function useProgressRoutines(clientId: string) {
 export function useProgressRoutine(clientId: string, assignmentId: string | null) {
   const auth = useDashboardAuth();
   return useQuery({
-    queryKey: ['progress-dashboard', auth.accessToken, auth.activeRole, clientId, assignmentId],
+    queryKey: ['progress-dashboard', auth.userId, auth.activeRole, clientId, assignmentId],
     enabled: Boolean(clientId && assignmentId && auth.accessToken && auth.activeRole),
     queryFn: () =>
       dashboardApi(auth).get<ProgressRoutineDetail>(
@@ -53,7 +54,7 @@ export function useProgressDaily(input: {
 }) {
   const auth = useDashboardAuth();
   return useQuery({
-    queryKey: ['progress-dashboard', auth.accessToken, auth.activeRole, input],
+    queryKey: ['progress-dashboard', auth.userId, auth.activeRole, input],
     enabled: Boolean(input.clientId && input.exercise && auth.accessToken && auth.activeRole),
     queryFn: async () => {
       const results: ProgressExerciseDaily[] = [];
@@ -76,7 +77,7 @@ export function useProgressDaily(input: {
 export function useProgressExercises(clientId: string, range: DateRange, enabled: boolean) {
   const auth = useDashboardAuth();
   return useQuery({
-    queryKey: ['progress-dashboard', auth.accessToken, auth.activeRole, clientId, 'exercises', range],
+    queryKey: ['progress-dashboard', auth.userId, auth.activeRole, clientId, 'exercises', range],
     enabled: Boolean(enabled && clientId && auth.accessToken && auth.activeRole),
     queryFn: async () => {
       const found = new Map<string, ProgressExerciseRef>();

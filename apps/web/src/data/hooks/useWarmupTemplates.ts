@@ -2,7 +2,6 @@ import { useFeedbackMutation } from './useFeedbackMutation';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createApiClient } from '../api-client';
 import { useAuth } from './use-api-auth';
-import { decodeUserKey } from '../../theme/appearance.logic';
 
 type BlockType = 'cardio' | 'isometric' | 'mobility' | 'plio' | 'sport' | 'strength';
 
@@ -71,7 +70,7 @@ export function useWarmupTemplatesQuery(options?: { summary?: boolean }) {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => listTemplates(auth, options),
-    queryKey: ['warmup-templates', auth?.accessToken, auth?.activeRole, options?.summary],
+    queryKey: ['warmup-templates', auth?.userId, auth?.activeRole, options?.summary],
   });
 }
 
@@ -79,14 +78,14 @@ export function useWarmupTemplateQuery(templateId?: string) {
   const auth = useAuth();
   return useQuery({
     enabled: Boolean(auth && templateId),
-    queryKey: ['warmup-template-detail', decodeUserKey(auth?.accessToken ?? null), auth?.activeRole, templateId],
+    queryKey: ['warmup-template-detail', auth?.userId ?? null, auth?.activeRole, templateId],
     queryFn: () => createApiClient(auth!).get<WarmupTemplateView>(`/plans/templates/warmups/${templateId}`),
   });
 }
 
 export function useWarmupTemplatesByIds(templateIds: string[]) {
   const auth = useAuth();
-  const userKey = decodeUserKey(auth?.accessToken ?? null);
+  const userKey = auth?.userId ?? null;
   const ids = [...new Set(templateIds.filter(Boolean))];
   return useQueries({
     queries: ids.map((templateId) => ({

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { config } from '../config';
 
 const links = [
@@ -20,8 +20,25 @@ export function Logo({ size = 30 }: { size?: number }) {
 
 export function Nav() {
   const [open, setOpen] = useState(false);
+  const burgerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setOpen(false);
+        burgerRef.current?.focus();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   return (
     <header className="nav">
+      <a className="skip-link" href="#contenido-principal">
+        Saltar al contenido principal
+      </a>
       <div className="wrap nav-in">
         <Logo />
         <nav aria-label="Principal" className="links">
@@ -34,11 +51,25 @@ export function Nav() {
         <a className="btn btn-primary" href={config.coachWebUrl}>
           Entrar
         </a>
-        <button aria-expanded={open} aria-label="Abrir menú" className="burger" onClick={() => setOpen(!open)} type="button">
+        <button
+          aria-controls="mobile-nav-menu"
+          aria-expanded={open}
+          aria-label={open ? 'Cerrar menú' : 'Abrir menú'}
+          className="burger"
+          onClick={() => setOpen(!open)}
+          ref={burgerRef}
+          type="button"
+        >
           &#9776;
         </button>
       </div>
-      <nav aria-label="Menú móvil" className={open ? 'menu open' : 'menu'} onClick={() => setOpen(false)}>
+      <nav
+        aria-label="Menú móvil"
+        className={open ? 'menu open' : 'menu'}
+        hidden={!open}
+        id="mobile-nav-menu"
+        onClick={() => setOpen(false)}
+      >
         {links.map(([href, label]) => (
           <a href={href} key={href}>
             {label}

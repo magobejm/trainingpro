@@ -1,9 +1,14 @@
+import { readFrontEnv } from './env';
+import { createSupabaseClient } from './supabase-client';
+import { useAuthStore } from '../store/auth.store';
+
 export type ActiveRole = 'admin' | 'coach' | 'client';
 
 export type ApiClientOptions = {
   activeRole: ActiveRole;
   accessToken?: string;
   baseUrl?: string;
+  suppressUnauthorizedEvent?: boolean;
 };
 
 type ResponseSchema<T> = {
@@ -64,6 +69,12 @@ export function createApiClient(config: ApiClientOptions) {
       }),
     get: <T>(path: string, params?: Record<string, string>, headers?: Record<string, string>): Promise<T> =>
       send<T>({ headers, method: 'GET', path, params }),
+    getBlob: (
+      path: string,
+      params?: Record<string, string>,
+      headers?: Record<string, string>,
+    ): Promise<{ blob: Blob; contentDisposition: null | string }> =>
+      executeBlobRequest(baseUrl, config, { headers, method: 'GET', path, params }),
     /** GET que contrasta la respuesta con un esquema compartido y avisa en consola si la API se ha desviado. */
     getParsed: async <T>(path: string, schema: ResponseSchema<T>, params?: Record<string, string>): Promise<T> =>
       checkResponse(path, schema, await send<unknown>({ method: 'GET', path, params })),
@@ -76,22 +87,87 @@ export function createApiClient(config: ApiClientOptions) {
   };
 }
 
-async function executeRequest<T>(baseUrl: string, config: ApiClientOptions, request: RequestOptions): Promise<T> {
-  const headers = buildHeaders(config, request.body, request.headers);
+let inflightRefresh: Promise<string | null> | null = null;
+
+export function resetRefreshStateForTests(): void {
+  inflightRefresh = null;
+}
+
+async function refreshAccessTokenSingleFlight(): Promise<string | null> {
+  if (inflightRefresh) {
+    return inflightRefresh;
+  }
+  inflightRefresh = performRefreshSession().finally(() => {
+    inflightRefresh = null;
+  });
+  return inflightRefresh;
+}
+
+async function performRefreshSession(): Promise<string | null> {
+  try {
+    const { data, error } = await createSupabaseClient().auth.refreshSession();
+    const newToken = !error ? data.session?.access_token : undefined;
+    if (!newToken) {
+      return null;
+    }
+    useAuthStore.getState?.()?.refreshToken?.(newToken);
+    return newToken;
+  } catch {
+    return null;
+  }
+}
+
+async function executeRawRequest(
+  baseUrl: string,
+  config: ApiClientOptions,
+  request: RequestOptions,
+  isRetry = false,
+  overrideToken?: string,
+): Promise<Response> {
+  const headers = buildHeaders(config, request.body, request.headers, overrideToken);
   const url = buildUrl(baseUrl, request.path, request.params);
   const response = await fetch(url, {
     body: serializeBody(request.body),
     headers,
     method: request.method,
   });
-  if (!response.ok) {
-    throw await rejectResponse(response, request.method, request.path, headers['X-Request-Id']);
+  if (response.status === 401 && !isRetry && Boolean(headers.Authorization)) {
+    const refreshedToken = await refreshAccessTokenSingleFlight();
+    if (refreshedToken) {
+      return executeRawRequest(baseUrl, config, request, true, refreshedToken);
+    }
   }
+  if (!response.ok) {
+    throw await rejectResponse(
+      response,
+      request.method,
+      request.path,
+      headers['X-Request-Id'],
+      config.suppressUnauthorizedEvent,
+    );
+  }
+  return response;
+}
+
+async function executeRequest<T>(baseUrl: string, config: ApiClientOptions, request: RequestOptions): Promise<T> {
+  const response = await executeRawRequest(baseUrl, config, request);
   if (response.status === 204) {
     return undefined as unknown as T;
   }
   const text = await response.text();
   return text ? (JSON.parse(text) as T) : (undefined as unknown as T);
+}
+
+async function executeBlobRequest(
+  baseUrl: string,
+  config: ApiClientOptions,
+  request: RequestOptions,
+): Promise<{ blob: Blob; contentDisposition: null | string }> {
+  const response = await executeRawRequest(baseUrl, config, request);
+  return {
+    blob: await response.blob(),
+    contentDisposition: response.headers.get('content-disposition'),
+  };
 }
 
 function resolveBaseUrl(baseUrl?: string): string {
@@ -102,36 +178,21 @@ function resolveBaseUrl(baseUrl?: string): string {
   return env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 }
 
-function readFrontEnv(): Record<string, string | undefined> {
-  return {
-    ...readProcessEnv(),
-    ...readImportMetaEnv(),
-  };
-}
-
-function readImportMetaEnv(): Record<string, string | undefined> {
-  return {
-    EXPO_PUBLIC_API_BASE_URL: import.meta.env?.EXPO_PUBLIC_API_BASE_URL as string | undefined,
-  };
-}
-
-function readProcessEnv(): Record<string, string | undefined> {
-  const scope = globalThis as { process?: { env?: Record<string, string | undefined> } };
-  return scope.process?.env ?? {};
-}
-
 async function rejectResponse(
   response: Response,
   method: string,
   path: string,
   sentRequestId: string | undefined,
+  suppressUnauthorizedEvent?: boolean,
 ): Promise<ApiClientError> {
   const payload = await safeReadText(response);
   const requestId = response.headers.get('x-request-id') || sentRequestId;
   const message = readPublicMessage(payload, fallbackMessage(response.status));
   logClientFailure({ method, path, requestId, status: response.status });
   if (response.status === 401) {
-    emitUnauthorizedEvent();
+    if (!suppressUnauthorizedEvent) {
+      emitUnauthorizedEvent();
+    }
     return new UnauthorizedApiError(message, 401, requestId, payload);
   }
   if (response.status === 403) {
@@ -180,13 +241,18 @@ function emitUnauthorizedEvent(): void {
   scope.dispatchEvent(new Event(UNAUTHORIZED_EVENT));
 }
 
-function buildHeaders(config: ApiClientOptions, body?: unknown, extra?: Record<string, string>): Record<string, string> {
+function buildHeaders(
+  config: ApiClientOptions,
+  body?: unknown,
+  extra?: Record<string, string>,
+  overrideToken?: string,
+): Record<string, string> {
   const headers: Record<string, string> = {
     'X-Active-Role': config.activeRole,
     'X-Request-Id': createRequestId(),
     ...(extra ?? {}),
   };
-  const accessToken = resolveAccessToken(config);
+  const accessToken = resolveAccessToken(config, overrideToken);
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;
   }
@@ -212,7 +278,14 @@ function fallbackRequestId(): string {
   });
 }
 
-function resolveAccessToken(config: ApiClientOptions): string | undefined {
+function resolveAccessToken(config: ApiClientOptions, overrideToken?: string): string | undefined {
+  if (overrideToken) {
+    return overrideToken;
+  }
+  const storeToken = useAuthStore.getState?.()?.accessToken;
+  if (storeToken) {
+    return storeToken;
+  }
   if (config.accessToken) {
     return config.accessToken;
   }

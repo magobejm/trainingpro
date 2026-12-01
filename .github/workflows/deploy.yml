@@ -191,13 +191,21 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: pnpm
       - run: pnpm install --frozen-lockfile=false
+      - name: Resolve latest APK metadata
+        id: apk-meta
+        env:
+          RELEASES_REPO: ${{ vars.RELEASES_REPO }}
+          FALLBACK_APK_VERSION: ${{ vars.LANDING_APK_VERSION }}
+          FALLBACK_APK_SIZE: ${{ vars.LANDING_APK_SIZE }}
+        run: node scripts/resolve-landing-apk-meta.mjs
       - name: Build landing
         env:
-          VITE_COACH_WEB_URL: https://${{ vars.FIREBASE_SITE }}.web.app
+          VITE_COACH_WEB_URL: ${{ vars.FIREBASE_SITE != '' && format('https://{0}.web.app', vars.FIREBASE_SITE) || '' }}
           VITE_MOBILE_WEB_URL: ${{ vars.MOBILE_WEB_URL }}
           VITE_APK_URL: ${{ vars.LANDING_APK_URL }}
-          VITE_APK_VERSION: ${{ vars.LANDING_APK_VERSION }}
-          VITE_APK_SIZE: ${{ vars.LANDING_APK_SIZE }}
+          VITE_APK_VERSION: ${{ steps.apk-meta.outputs.version }}
+          VITE_APK_SIZE: ${{ steps.apk-meta.outputs.size }}
+          VITE_CONTACT_EMAIL: ${{ vars.LANDING_CONTACT_EMAIL }}
         run: pnpm --filter @trainerpro/landing build
       - uses: FirebaseExtended/action-hosting-deploy@v0
         with:

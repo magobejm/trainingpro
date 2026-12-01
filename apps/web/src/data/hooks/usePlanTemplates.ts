@@ -42,7 +42,7 @@ export function usePlanTemplatesQuery(options?: { summary?: boolean }) {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => listTemplates(auth, options),
-    queryKey: ['plan-templates', auth?.accessToken, auth?.activeRole, options?.summary],
+    queryKey: ['plan-templates', auth?.userId, auth?.activeRole, options?.summary],
   });
 }
 

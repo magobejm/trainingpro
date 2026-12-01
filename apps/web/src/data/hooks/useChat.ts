@@ -2,7 +2,6 @@ import { useFeedbackMutation } from './useFeedbackMutation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ChatCallProposal, ChatMessage } from '@trainerpro/shared';
 import { createApiClient } from '../api-client';
-import { readFrontEnv } from '../env';
 import { useAuth } from './use-api-auth';
 
 export type { ChatCallProposal, ChatMessage };
@@ -52,7 +51,7 @@ export function useSendChatMessageMutation(threadId: string) {
 
 export async function postChatUpload(
   auth: { accessToken: string; activeRole: 'admin' | 'coach' | 'client' },
-  threadId: string,
+  _threadId: string,
   form: FormData,
 ): Promise<{
   fileName: string;
@@ -61,19 +60,12 @@ export async function postChatUpload(
   sizeBytes: number;
   storagePath: string;
 }> {
-  const baseUrl = readFrontEnv().EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
-  const response = await fetch(`${baseUrl}/files/chat-upload`, {
-    body: form,
-    headers: {
-      Authorization: `Bearer ${auth.accessToken}`,
-      'X-Active-Role': auth.activeRole,
-    },
-    method: 'POST',
-  });
-  if (!response.ok) {
+  let body: unknown;
+  try {
+    body = await createApiClient(auth).post<unknown>('/files/chat-upload', form);
+  } catch {
     throw new Error('Chat upload failed');
   }
-  const body: unknown = await response.json();
   if (!isUploadedChatFile(body)) {
     throw new Error('Chat upload failed');
   }

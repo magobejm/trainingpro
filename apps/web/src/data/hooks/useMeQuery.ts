@@ -1,13 +1,9 @@
 import { useEffect } from 'react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { usableRoles } from '@trainerpro/shared';
-import {
-  createApiClient,
-  ForbiddenApiError,
-  type ActiveRole,
-  UnauthorizedApiError,
-} from '../api-client';
+import { createApiClient, ForbiddenApiError, type ActiveRole } from '../api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { decodeUserKey } from '../../theme/appearance.logic';
 
 type MeApiResponse = {
   email: string;
@@ -29,7 +25,7 @@ export function useMeQuery(): UseQueryResult<MeQueryData, Error> {
   const query = useQuery({
     enabled: Boolean(accessToken),
     queryFn: () => fetchMeWithFallback(accessToken ?? '', activeRole),
-    queryKey: ['users', 'me', activeRole, accessToken],
+    queryKey: ['users', 'me', activeRole, decodeUserKey(accessToken)],
   });
   useSyncAuthState(query.data, setAvailableRoles);
   return query;
@@ -45,10 +41,7 @@ function useSyncAuthState(data: MeQueryData | undefined, setAvailableRoles: (rol
   }, [data, setAvailableRoles]);
 }
 
-async function fetchMeWithFallback(
-  accessToken: string,
-  preferredRole: ActiveRole | null,
-): Promise<MeQueryData> {
+export async function fetchMeWithFallback(accessToken: string, preferredRole: ActiveRole | null): Promise<MeQueryData> {
   let lastError: Error | null = null;
   for (const role of buildRoleCandidates(preferredRole)) {
     try {
@@ -88,7 +81,7 @@ function fetchMe(accessToken: string, activeRole: ActiveRole): Promise<MeApiResp
 }
 
 function isRoleError(error: unknown): boolean {
-  return error instanceof UnauthorizedApiError || error instanceof ForbiddenApiError;
+  return error instanceof ForbiddenApiError;
 }
 
 function asError(error: unknown): Error {

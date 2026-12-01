@@ -3,9 +3,25 @@
 const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
+const exclusionList = require('metro-config/src/defaults/exclusionList');
+
 const config = getDefaultConfig(__dirname);
 const workspaceRoot = path.resolve(__dirname, '../..');
 config.watchFolders = [...(config.watchFolders ?? []), workspaceRoot];
+// The workspace root is watched so shared packages reload. These directories are
+// huge and not source; the Windows watcher gives up before the bundle starts.
+const heavyDirectories = exclusionList([
+  /[/\\]\.pnpm-store[/\\].*/,
+  /[/\\]\.run[/\\].*/,
+  /[/\\]output[/\\].*/,
+  /[/\\]\.firebase[/\\].*/,
+  /[/\\]\.playwright-cli[/\\].*/,
+  /[/\\]\.cursor[/\\].*/,
+]);
+const currentBlockList = config.resolver.blockList;
+config.resolver.blockList = currentBlockList
+  ? new RegExp(`${currentBlockList.source}|${heavyDirectories.source}`, currentBlockList.flags)
+  : heavyDirectories;
 config.resolver.nodeModulesPaths = [path.resolve(__dirname, 'node_modules'), path.resolve(workspaceRoot, 'node_modules')];
 config.resolver.extraNodeModules = {
   ...(config.resolver.extraNodeModules ?? {}),

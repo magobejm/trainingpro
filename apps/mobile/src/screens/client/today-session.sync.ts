@@ -13,6 +13,7 @@ import {
 import { useSessionDraft, type EnqueueResult } from '../../data/hooks/useSessionDraft';
 import type { SessionOpInput } from '../../data/offline/session-draft';
 import { createDiscardSessionClient, discardStartedSession } from './session-discard.client';
+import type { LogPayload } from './active-exercise.helpers';
 import { freezeWorkoutDuration, finishSessionBody, formatSessionRpeChatNotice, sessionRpeBand } from './session-rpe.utils';
 
 export type FinishInput = { comment: string | null; sessionRpe: number | null };
@@ -143,6 +144,24 @@ function intervalInput(sessionId: string, input: LogIntervalMutationInput): Sess
     kind: 'log-interval',
     path: sessionWritePath(sessionId, 'log-interval'),
   };
+}
+
+type SetLogActions = {
+  handleLogInterval: (input: LogIntervalMutationInput) => Promise<EnqueueResult | 'missing'>;
+  handleLogIsometricSet: (input: LogIsometricSetMutationInput) => Promise<EnqueueResult | 'missing'>;
+  handleLogMobilitySet: (input: LogMobilitySetMutationInput) => Promise<EnqueueResult | 'missing'>;
+  handleLogPlioSet: (input: LogPlioSetMutationInput) => Promise<EnqueueResult | 'missing'>;
+  handleLogSet: (input: LogSetMutationInput) => Promise<EnqueueResult | 'missing'>;
+  handleLogSport: (input: LogSportMutationInput) => Promise<EnqueueResult | 'missing'>;
+};
+
+export function saveLoggedSet(actions: SetLogActions, payload: LogPayload): Promise<EnqueueResult | 'missing'> {
+  if ('sessionItemId' in payload) return Promise.resolve(actions.handleLogSet(payload));
+  if ('sessionPlioBlockId' in payload) return Promise.resolve(actions.handleLogPlioSet(payload));
+  if ('sessionMobilityBlockId' in payload) return Promise.resolve(actions.handleLogMobilitySet(payload));
+  if ('sessionIsometricBlockId' in payload) return Promise.resolve(actions.handleLogIsometricSet(payload));
+  if ('sessionCardioBlockId' in payload) return Promise.resolve(actions.handleLogInterval(payload));
+  return Promise.resolve(actions.handleLogSport(payload));
 }
 
 function sportInput(sessionId: string, input: LogSportMutationInput): SessionOpInput {

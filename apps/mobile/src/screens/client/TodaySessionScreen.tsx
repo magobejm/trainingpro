@@ -30,7 +30,8 @@ import { SessionRpeModal } from './SessionRpeModal';
 import { SessionAdjustmentNote } from './SessionAdjustmentNote';
 import { SessionSyncBanner } from './SessionSyncBanner';
 import { useRecordExerciseOrder } from './exercise-order.queue';
-import { useOfflineSessionActions, notifyFinishedSession, type FinishInput } from './today-session.sync';
+import { finishDayWithPendingRest } from './day-finish-rest';
+import { saveLoggedSet, useOfflineSessionActions, notifyFinishedSession, type FinishInput } from './today-session.sync';
 import { WorkoutSummaryScreen } from './WorkoutSummaryScreen';
 import { usePersistedSessionTimers, useWorkoutElapsed } from './today-session.timers';
 import { useRestEndNotification } from '../../features/timers/rest-notification';
@@ -289,14 +290,21 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
       const { sessionRpe } = input;
       if (finishBusy) return;
       setFinishBusy(true);
-      void actions
-        .enqueueFinish(input, finishDurationSeconds.current, finishInstant.current)
-        .then(async (outcome) => {
-          if (outcome === 'conflict' || outcome === 'missing') {
+      void finishDayWithPendingRest({
+        clearTimers: () => timers.clearSessionTimers(),
+        finish: () => actions.enqueueFinish(input, finishDurationSeconds.current, finishInstant.current),
+        items: session?.items ?? [],
+        now: Date.now(),
+        rest: timers.restState,
+        save: (payload) => saveLoggedSet(actions, payload),
+      })
+        .then(async (closed) => {
+          if (closed.status === 'rest-failed') return;
+          if (closed.status !== 'finished') {
             setRpeVisible(false);
             return;
           }
-          timers.clearSessionTimers();
+          const { outcome } = closed;
           setRpeVisible(false);
           if (sessionRpe == null) {
             if (outcome === 'pending') showToast(t('mobile.client.sync.savedOffline'));
@@ -316,7 +324,7 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
         })
         .finally(() => setFinishBusy(false));
     },
-    [actions, finishBusy, handleMutationError, notifyCoach, onFinishedDay, t, timers.clearSessionTimers],
+    [actions, finishBusy, handleMutationError, notifyCoach, onFinishedDay, session?.items, t, timers],
   );
 
   React.useEffect(() => {

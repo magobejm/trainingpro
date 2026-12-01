@@ -15,7 +15,8 @@ import { PhysicalTestsRepository } from '../infra/prisma/physical-tests.reposito
 export class PhysicalTestsService {
   constructor(private readonly repository: PhysicalTestsRepository) {}
 
-  async listCatalog(): Promise<PhysicalTestView[]> {
+  async listCatalog(context: AuthContext): Promise<PhysicalTestView[]> {
+    await this.repository.resolveCoachMembership(context);
     return this.repository.listCatalog();
   }
 

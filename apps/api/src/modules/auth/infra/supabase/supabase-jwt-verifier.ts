@@ -19,19 +19,19 @@ export class SupabaseJwtVerifier implements TokenVerifierPort {
   async verify(token: string): Promise<AuthenticatedUser> {
     try {
       const jose = await import('jose');
-      const jwks = (await this.resolveJwks(jose.createRemoteJWKSet)) as Parameters<
-        typeof jose.jwtVerify
-      >[1];
-      const { payload } = await jose.jwtVerify(token, jwks);
+      const jwks = (await this.resolveJwks(jose.createRemoteJWKSet)) as Parameters<typeof jose.jwtVerify>[1];
+      const issuer = `${getSupabaseUrl().replace(/\/+$/, '')}/auth/v1`;
+      const { payload } = await jose.jwtVerify(token, jwks, {
+        audience: 'authenticated',
+        issuer,
+      });
       return this.mapPayload(payload as Record<string, unknown>);
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }
   }
 
-  private async resolveJwks(
-    createRemoteJWKSet: (url: URL) => unknown,
-  ): Promise<unknown> {
+  private async resolveJwks(createRemoteJWKSet: (url: URL) => unknown): Promise<unknown> {
     if (this.jwks) {
       return this.jwks;
     }
@@ -64,7 +64,6 @@ export class SupabaseJwtVerifier implements TokenVerifierPort {
       roles.add(rootRole.toLowerCase());
     }
     this.addFromClaim(roles, payload.app_metadata);
-    this.addFromClaim(roles, payload.user_metadata);
     return [...roles];
   }
 

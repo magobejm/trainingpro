@@ -1,5 +1,6 @@
 :root {
   --p: #3355ff;
+  --p-text: #2540e0;
   --ph: #2540e0;
   --ps: #eef1ff;
   --v: #7c5cff;
@@ -8,8 +9,9 @@
   --t: #0e1525;
   --tm: #5b6478;
   --ok: #0e9f6e;
+  --ok-text: #046c4e;
   --oks: #e6f7f0;
-  --grad: linear-gradient(135deg, #3355ff 0%, #5b4bff 55%, #7c5cff 100%);
+  --grad: linear-gradient(135deg, #2140d6 0%, #3b36d6 55%, #5538d6 100%);
 }
 * {
   box-sizing: border-box;
@@ -71,17 +73,37 @@ a {
 }
 .btn-white {
   background: #fff;
-  color: var(--p);
+  color: var(--p-text);
 }
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.18);
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.4);
+  border-color: rgba(255, 255, 255, 0.45);
 }
 .btn-outline {
   background: #fff;
   color: var(--t);
   border-color: var(--b);
+}
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 10px;
+  z-index: 100;
+  padding: 10px 16px;
+  border-radius: 8px;
+  background: var(--t);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 8px 24px rgba(14, 21, 37, 0.25);
+}
+.skip-link:focus,
+.skip-link:focus-visible {
+  position: fixed;
+  left: 12px;
+  top: 10px;
 }
 .nav {
   position: sticky;
@@ -177,7 +199,7 @@ a {
   margin: 0 0 12px;
 }
 .hero .eyebrow {
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.94);
 }
 .hero h1 {
   font-size: 52px;
@@ -190,7 +212,7 @@ a {
   font-size: 17px;
   line-height: 1.55;
   margin: 0 0 24px;
-  color: rgba(255, 255, 255, 0.88);
+  color: rgba(255, 255, 255, 0.94);
   max-width: 460px;
 }
 .ctas {
@@ -201,7 +223,7 @@ a {
 .trust {
   margin: 16px 0 0;
   font-size: 13px;
-  color: rgba(255, 255, 255, 0.8);
+  color: rgba(255, 255, 255, 0.94);
 }
 .visual {
   position: relative;
@@ -234,7 +256,7 @@ a {
   padding: 3px 8px;
   border-radius: 999px;
   background: var(--ps);
-  color: var(--p);
+  color: var(--p-text);
   white-space: nowrap;
 }
 .row {
@@ -306,7 +328,7 @@ a {
 .set.done {
   background: var(--oks);
   border-color: transparent;
-  color: var(--ok);
+  color: var(--ok-text);
   font-weight: 600;
 }
 .mini {
@@ -348,7 +370,7 @@ a {
   background: var(--bg);
 }
 .sec .eyebrow {
-  color: var(--p);
+  color: var(--p-text);
   margin-bottom: 8px;
 }
 .sec h2 {
@@ -375,7 +397,7 @@ a {
   height: 36px;
   border-radius: 10px;
   background: var(--ps);
-  color: var(--p);
+  color: var(--p-text);
   display: grid;
   place-items: center;
   margin-bottom: 10px;
@@ -429,7 +451,7 @@ a {
   height: 22px;
   border-radius: 50%;
   background: var(--oks);
-  color: var(--ok);
+  color: var(--ok-text);
   display: grid;
   place-items: center;
   font-size: 12px;
@@ -524,7 +546,7 @@ a {
   font-weight: 700;
 }
 .step.on .step-t {
-  color: var(--p);
+  color: var(--p-text);
 }
 .step-d {
   display: block;
@@ -686,7 +708,7 @@ a {
   font-size: 34px;
   font-weight: 800;
   letter-spacing: -0.03em;
-  color: var(--p);
+  color: var(--p-text);
 }
 .total span {
   font-size: 12px;
@@ -733,7 +755,7 @@ a {
 .final p {
   margin: 0;
   font-size: 14px;
-  color: rgba(255, 255, 255, 0.85);
+  color: rgba(255, 255, 255, 0.94);
 }
 .foot {
   display: flex;

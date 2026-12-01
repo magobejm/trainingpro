@@ -7,7 +7,7 @@ export const config = {
   apkUrl: env.VITE_APK_URL || 'https://github.com/magobejm/trainerpro-releases/releases/latest/download/trainerpro.apk',
   apkVersion: env.VITE_APK_VERSION || '1.3.1',
   apkSize: env.VITE_APK_SIZE || '95 MB',
-  contactEmail: env.VITE_CONTACT_EMAIL || 'hola@trainerpro.app',
+  contactEmail: env.VITE_CONTACT_EMAIL || 'jose_manuel_gonzalez_benito@hotmail.com',
 };
 
 export const brand = {

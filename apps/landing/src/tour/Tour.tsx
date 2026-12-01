@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState, type FocusEvent, type RefObject } from 'react';
 import { config } from '../config';
 import { webSteps, appSteps, type TourStep } from './steps';
 
@@ -6,7 +6,34 @@ type Tab = 'web' | 'app';
 
 const INTERVAL_MS = 4500;
 
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const prefersReducedMotion = () =>
+  typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function useTourVisibility(tourRef: RefObject<HTMLDivElement | null>) {
+  const [inView, setInView] = useState(true);
+  const [pageVisible, setPageVisible] = useState(() =>
+    typeof document === 'undefined' ? true : document.visibilityState === 'visible',
+  );
+
+  useEffect(() => {
+    const el = tourRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
+    const observer = new IntersectionObserver((entries) => setInView(entries.some((entry) => entry.isIntersecting)), {
+      threshold: 0.1,
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [tourRef]);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return undefined;
+    const onVisibilityChange = () => setPageVisible(document.visibilityState === 'visible');
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
+  }, []);
+
+  return { inView, pageVisible };
+}
 
 function BrowserFrame({ step }: { step: TourStep }) {
   return (
@@ -29,18 +56,25 @@ function PhoneFrame({ step }: { step: TourStep }) {
     </div>
   );
 }
+
 export function Tour() {
   const [tab, setTab] = useState<Tab>('web');
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(() => !prefersReducedMotion());
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const tourRef = useRef<HTMLDivElement>(null);
+  const { inView, pageVisible } = useTourVisibility(tourRef);
+
   const steps = tab === 'web' ? webSteps : appSteps;
   const current = steps[index] ?? steps[0];
+  const effectivePlaying = playing && !hovered && !focused && inView && pageVisible;
 
   useEffect(() => {
-    if (!playing) return undefined;
+    if (!effectivePlaying) return undefined;
     const id = setInterval(() => setIndex((i) => (i + 1) % steps.length), INTERVAL_MS);
     return () => clearInterval(id);
-  }, [playing, steps.length]);
+  }, [effectivePlaying, steps.length]);
 
   useEffect(() => {
     steps.forEach((s) => {
@@ -49,6 +83,7 @@ export function Tour() {
   }, [steps]);
 
   if (!current) return null;
+
   const choose = (i: number) => {
     setIndex((i + steps.length) % steps.length);
     setPlaying(false);
@@ -56,6 +91,11 @@ export function Tour() {
   const pick = (t: Tab) => {
     setTab(t);
     setIndex(0);
+  };
+  const handleBlur = (e: FocusEvent<HTMLDivElement>) => {
+    if (!e.currentTarget.contains(e.relatedTarget)) {
+      setFocused(false);
+    }
   };
 
   return (
@@ -73,7 +113,14 @@ export function Tour() {
           {playing ? 'Pausar recorrido' : 'Reproducir recorrido'}
         </button>
       </div>
-      <div className="tour">
+      <div
+        className="tour"
+        onBlur={handleBlur}
+        onFocus={() => setFocused(true)}
+        onMouseEnter={() => setHovered(true)}
+        onMouseLeave={() => setHovered(false)}
+        ref={tourRef}
+      >
         <div aria-label="Pasos del recorrido" className="steps" role="group">
           {steps.map((s, i) => (
             <button
@@ -92,7 +139,7 @@ export function Tour() {
             </button>
           ))}
         </div>
-        <div aria-live="polite" style={{ minWidth: 0 }}>
+        <div aria-live={effectivePlaying ? 'off' : 'polite'} style={{ minWidth: 0 }}>
           {tab === 'web' ? <BrowserFrame step={current} /> : <PhoneFrame step={current} />}
         </div>
         <div className="tour-caption">

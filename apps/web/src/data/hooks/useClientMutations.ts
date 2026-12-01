@@ -245,18 +245,11 @@ async function uploadAvatar(auth: ReturnType<typeof useAuth>, clientId: string, 
   }
   const form = new FormData();
   form.append('file', file);
-  const response = await fetch(`${resolveApiBaseUrl()}/clients/${clientId}/avatar`, {
-    body: form,
-    headers: {
-      Authorization: `Bearer ${auth.accessToken}`,
-      'X-Active-Role': auth.activeRole,
-    },
-    method: 'POST',
-  });
-  if (!response.ok) {
+  try {
+    return await createApiClient(auth).post<{ avatarUrl: string }>(`/clients/${clientId}/avatar`, form);
+  } catch {
     throw new Error('Avatar upload failed');
   }
-  return (await response.json()) as { avatarUrl: string };
 }
 
 async function resetClientPassword(
@@ -299,25 +292,9 @@ async function uploadClientProgressPhoto(auth: ReturnType<typeof useAuth>, clien
   }
   const form = new FormData();
   form.append('file', file);
-  const uploadUrl = `${resolveApiBaseUrl()}/clients/${clientId}/progress-photos/upload`;
-  const response = await fetch(uploadUrl, {
-    body: form,
-    headers: {
-      Authorization: `Bearer ${auth.accessToken}`,
-      'X-Active-Role': auth.activeRole,
-    },
-    method: 'POST',
-  });
-  if (!response.ok) {
+  try {
+    await createApiClient(auth).post(`/clients/${clientId}/progress-photos/upload`, form);
+  } catch {
     throw new Error('Progress photo upload failed');
   }
-}
-
-function resolveApiBaseUrl(): string {
-  const scope = globalThis as {
-    process?: { env?: Record<string, string | undefined> };
-  };
-  const processEnv = scope.process?.env ?? {};
-  const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
-  return metaEnv.EXPO_PUBLIC_API_BASE_URL ?? processEnv.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 }

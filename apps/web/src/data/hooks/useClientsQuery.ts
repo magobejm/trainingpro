@@ -23,7 +23,7 @@ export function useClientsQuery(): UseQueryResult<ClientView[], Error> {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchClients(auth),
-    queryKey: ['clients', 'list', auth?.activeRole, auth?.accessToken],
+    queryKey: ['clients', 'list', auth?.activeRole, auth?.userId],
     refetchInterval: PRIVATE_MEDIA_REFRESH_MS,
   });
 }
@@ -33,7 +33,7 @@ export function useClientByIdQuery(clientId: string): UseQueryResult<ClientView,
   return useQuery({
     enabled: Boolean(auth) && clientId.length > 0,
     queryFn: () => fetchClientById(auth, clientId),
-    queryKey: ['clients', 'detail', clientId, auth?.activeRole, auth?.accessToken],
+    queryKey: ['clients', 'detail', clientId, auth?.activeRole, auth?.userId],
     refetchInterval: PRIVATE_MEDIA_REFRESH_MS,
   });
 }
@@ -58,7 +58,7 @@ export function useClientMeasurementsQuery(clientId: string): UseQueryResult<Cli
   return useQuery({
     enabled: Boolean(auth) && clientId.length > 0,
     queryFn: () => fetchMeasurements(auth, clientId),
-    queryKey: ['clients', 'measurements', clientId, auth?.accessToken],
+    queryKey: ['clients', 'measurements', clientId, auth?.userId],
   });
 }
 
@@ -67,7 +67,7 @@ export function useClientObjectivesQuery(): UseQueryResult<ClientObjectiveView[]
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchClientObjectives(auth),
-    queryKey: ['clients', 'objectives', auth?.activeRole, auth?.accessToken],
+    queryKey: ['clients', 'objectives', auth?.activeRole, auth?.userId],
   });
 }
 

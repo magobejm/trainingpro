@@ -30,7 +30,7 @@ export function useClientManagementSectionsQuery(clientId: string): UseQueryResu
   return useQuery({
     enabled: Boolean(auth) && clientId.length > 0,
     queryFn: () => fetchSections(auth, clientId),
-    queryKey: ['clients', 'management-sections', clientId, auth?.activeRole, auth?.accessToken],
+    queryKey: ['clients', 'management-sections', clientId, auth?.activeRole, auth?.userId],
   });
 }
 

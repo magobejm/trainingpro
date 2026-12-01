@@ -157,7 +157,7 @@ export function useLibraryCardioMethodsQuery(filter: {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchLibraryList<CardioMethodLibraryItem>(auth, '/library/cardio-methods', filter),
-    queryKey: ['library', 'cardio-methods', filter, auth?.activeRole, auth?.accessToken],
+    queryKey: ['library', 'cardio-methods', filter, auth?.activeRole, auth?.userId],
   });
 }
 
@@ -169,7 +169,7 @@ export function useLibraryExercisesQuery(filter: {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchLibraryList<ExerciseLibraryItem>(auth, '/library/exercises', filter),
-    queryKey: ['library', 'exercises', filter, auth?.activeRole, auth?.accessToken],
+    queryKey: ['library', 'exercises', filter, auth?.activeRole, auth?.userId],
   });
 }
 
@@ -183,7 +183,7 @@ export function useLibraryFoodsQuery(filter: {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchLibraryList<FoodLibraryItem>(auth, '/library/foods', filter),
-    queryKey: ['library', 'foods', filter, auth?.activeRole, auth?.accessToken],
+    queryKey: ['library', 'foods', filter, auth?.activeRole, auth?.userId],
   });
 }
 
@@ -195,7 +195,7 @@ export function useLibraryIsometricExercisesQuery(filter: {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchLibraryList<IsometricExerciseLibraryItem>(auth, '/library/isometrics', filter),
-    queryKey: ['library', 'isometrics', filter, auth?.activeRole, auth?.accessToken],
+    queryKey: ['library', 'isometrics', filter, auth?.activeRole, auth?.userId],
   });
 }
 
@@ -207,7 +207,7 @@ export function useLibraryPlioExercisesQuery(filter: {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchLibraryList<PlioExerciseLibraryItem>(auth, '/library/plyometrics', filter),
-    queryKey: ['library', 'plyometrics', filter, auth?.activeRole, auth?.accessToken],
+    queryKey: ['library', 'plyometrics', filter, auth?.activeRole, auth?.userId],
   });
 }
 
@@ -219,7 +219,7 @@ export function useLibraryMobilityExercisesQuery(filter: {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchLibraryList<MobilityExerciseLibraryItem>(auth, '/library/mobility', filter),
-    queryKey: ['library', 'mobility', filter, auth?.activeRole, auth?.accessToken],
+    queryKey: ['library', 'mobility', filter, auth?.activeRole, auth?.userId],
   });
 }
 
@@ -228,7 +228,7 @@ export function useLibrarySportsQuery(): UseQueryResult<SportLibraryItem[], Erro
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchLibraryList<SportLibraryItem>(auth, '/library/sports', {}),
-    queryKey: ['library', 'sports', auth?.activeRole, auth?.accessToken],
+    queryKey: ['library', 'sports', auth?.activeRole, auth?.userId],
   });
 }
 
@@ -239,7 +239,7 @@ function useCatalogQuery(
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchLibraryList<LibraryCatalogItem>(auth, `/library/catalogs/${resource}`, {}),
-    queryKey: ['library', 'catalogs', resource, auth?.activeRole, auth?.accessToken],
+    queryKey: ['library', 'catalogs', resource, auth?.activeRole, auth?.userId],
   });
 }
 

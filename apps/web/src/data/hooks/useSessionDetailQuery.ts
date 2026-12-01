@@ -22,7 +22,7 @@ export function useSessionDetailQuery(sessionId: string | null) {
   return useQuery({
     enabled: Boolean(auth) && Boolean(sessionId),
     queryFn: () => fetchSessionDetail(auth, sessionId!),
-    queryKey: ['sessions', sessionId, auth?.accessToken],
+    queryKey: ['sessions', sessionId, auth?.userId],
   });
 }
 

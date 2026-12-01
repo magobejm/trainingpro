@@ -68,7 +68,7 @@ export function usePhysicalTestsCatalogQuery(): UseQueryResult<PhysicalTestView[
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchCatalog(auth),
-    queryKey: ['physical-tests', 'catalog', auth?.activeRole, auth?.accessToken],
+    queryKey: ['physical-tests', 'catalog', auth?.activeRole, auth?.userId],
   });
 }
 
@@ -77,7 +77,7 @@ export function useClientPhysicalTestsQuery(clientId: string): UseQueryResult<Cl
   return useQuery({
     enabled: Boolean(auth) && clientId.length > 0,
     queryFn: () => fetchClientAssignments(auth, clientId),
-    queryKey: ['physical-tests', 'client', clientId, auth?.activeRole, auth?.accessToken],
+    queryKey: ['physical-tests', 'client', clientId, auth?.activeRole, auth?.userId],
   });
 }
 

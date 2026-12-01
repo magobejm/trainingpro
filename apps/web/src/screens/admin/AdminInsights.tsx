@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
 import { createApiClient } from '../../data/api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { decodeUserKey } from '../../theme/appearance.logic';
 
 type CoachMetric = {
   activeClients: number | null;
@@ -29,7 +30,7 @@ export function CoachMetricsCard(props: { t: Translate }): React.JSX.Element {
     enabled: Boolean(accessToken),
     queryFn: () =>
       createApiClient({ accessToken: accessToken ?? '', activeRole: 'admin' }).get<Metrics>('/org/coaches/metrics'),
-    queryKey: ['org', 'coach-metrics', accessToken],
+    queryKey: ['org', 'coach-metrics', decodeUserKey(accessToken)],
   });
   return (
     <View style={{ gap: space.xs, marginBottom: space.md }}>
@@ -55,7 +56,7 @@ export function BillingEstimateCard(props: { t: Translate }): React.JSX.Element 
       createApiClient({ accessToken: accessToken ?? '', activeRole: 'admin' }).get<Billing>(
         '/org/subscription/billing-estimate',
       ),
-    queryKey: ['org', 'billing-estimate', accessToken],
+    queryKey: ['org', 'billing-estimate', decodeUserKey(accessToken)],
   });
   const billing = query.data;
   const currency = props.t('admin.billing.currency');

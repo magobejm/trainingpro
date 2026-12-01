@@ -6,6 +6,7 @@ import { Button, TextField, colors, fontSize, space } from '@trainerpro/ui';
 import { createApiClient } from '../../data/api-client';
 import { useClientMeasurementsQuery, type ClientMeasurementView } from '../../data/hooks/useClientsQuery';
 import { useAuthStore } from '../../store/auth.store';
+import { decodeUserKey } from '../../theme/appearance.logic';
 import { styles as profileStyles } from './ClientProfileEditScreen.styles';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
@@ -99,7 +100,7 @@ export function ClientIntakeStatus(props: { clientId: string; t: Translate }): R
       createApiClient({ accessToken: accessToken ?? '', activeRole: 'coach' }).get<{ status?: string } | null>(
         `/clients/${props.clientId}/intake`,
       ),
-    queryKey: ['clients', 'intake', props.clientId, accessToken],
+    queryKey: ['clients', 'intake', props.clientId, decodeUserKey(accessToken)],
   });
   if (!query.data?.status) return null;
   const key = query.data.status === 'COMPLETED' ? 'coach.intake.completed' : 'coach.intake.pending';

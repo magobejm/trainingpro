@@ -11,6 +11,7 @@ import {
   fontSize,
 } from '@trainerpro/ui';
 import { type ClientRoutine, type ClientRoutineExercise } from '@trainerpro/shared';
+import { readFrontEnv } from '../../data/env';
 
 export function ClientPreviewButton(props: {
   isDraft: boolean;
@@ -127,7 +128,7 @@ function PreviewExercise(props: {
   const { t } = useTranslation();
   const [info, setInfo] = useState<string | null>(null);
   const media = props.exercise.mediaUrl;
-  const base = import.meta.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
+  const base = readFrontEnv().EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
   const placeholders = {
     strength: 'routine-placeholder.jpg',
     cardio: 'cardio-bg.jpg',

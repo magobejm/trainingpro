@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { BrandAccent } from '@trainerpro/ui';
 import { useAuthStore } from '../../store/auth.store';
+import { decodeUserKey } from '../../theme/appearance.logic';
 import { createApiClient } from '../api-client';
 import { brandingRefreshInterval } from '../branding-refresh';
 
@@ -8,7 +9,7 @@ export type CoachBranding = { brandAccent: BrandAccent | null; brandLogoUrl: str
 function useBrandingAuth() {
   const token = useAuthStore((state) => state.accessToken);
   const role = useAuthStore((state) => state.activeRole);
-  return { token, role, queryKey: ['coach', 'branding', token, role] as const };
+  return { token, role, queryKey: ['coach', 'branding', decodeUserKey(token), role] as const };
 }
 export function useBranding() {
   const { token, role, queryKey } = useBrandingAuth();

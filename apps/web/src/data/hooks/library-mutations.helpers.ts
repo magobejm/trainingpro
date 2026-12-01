@@ -1,4 +1,4 @@
-import { createApiClient } from '../api-client';
+import { ApiClientError, createApiClient } from '../api-client';
 import type { Auth } from './use-api-auth';
 
 export async function writeItem<TInput>(auth: Auth | null, resource: string, method: 'PATCH' | 'POST', input: TInput) {
@@ -38,49 +38,27 @@ export async function uploadLibraryImage(auth: Auth | null, file: File): Promise
   }
   const form = new FormData();
   form.append('file', file);
-  const response = await fetch(`${resolveApiBaseUrl()}/library/media-image`, {
-    body: form,
-    headers: {
-      Authorization: `Bearer ${auth.accessToken}`,
-      'X-Active-Role': auth.activeRole,
-    },
-    method: 'POST',
-  });
-  if (!response.ok) {
-    throw new Error(await mapLibraryUploadError(response));
+  try {
+    return await createApiClient(auth).post<{ imageUrl: string }>('/library/media-image', form);
+  } catch (error) {
+    throw new Error(mapLibraryUploadError(error));
   }
-  return (await response.json()) as { imageUrl: string };
 }
 
-async function mapLibraryUploadError(response: Response): Promise<string> {
-  if (response.status === 400) {
-    const payload = (await safeReadText(response)).toLowerCase();
-    if (payload.includes('size limit')) {
-      return 'coach.library.media.errors.imageTooLarge';
+function mapLibraryUploadError(error: unknown): string {
+  if (error instanceof ApiClientError) {
+    if (error.status === 400) {
+      const payload = error.responseText.toLowerCase();
+      if (payload.includes('size limit')) {
+        return 'coach.library.media.errors.imageTooLarge';
+      }
+      if (payload.includes('image format')) {
+        return 'coach.library.media.errors.invalidImageType';
+      }
     }
-    if (payload.includes('image format')) {
-      return 'coach.library.media.errors.invalidImageType';
+    if (error.status === 401) {
+      return 'auth.login.error';
     }
-  }
-  if (response.status === 401) {
-    return 'auth.login.error';
   }
   return 'coach.library.media.errors.uploadFailed';
-}
-
-async function safeReadText(response: Response): Promise<string> {
-  try {
-    return await response.text();
-  } catch {
-    return '';
-  }
-}
-
-function resolveApiBaseUrl(): string {
-  const scope = globalThis as {
-    process?: { env?: Record<string, string | undefined> };
-  };
-  const processEnv = scope.process?.env ?? {};
-  const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
-  return metaEnv.EXPO_PUBLIC_API_BASE_URL ?? processEnv.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 }

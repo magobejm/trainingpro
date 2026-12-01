@@ -316,7 +316,7 @@ model WearableActivity {
   matchedSessionId String?              @map("matched_session_id") @db.Uuid
   client           Client               @relation(fields: [clientId], references: [id], onDelete: Cascade)
 
-  @@unique([source, externalId], map: "uq_wearable_activity_source_external")
+  @@unique([clientId, source, externalId], map: "uq_wearable_activity_client_source_external")
   @@index([clientId, startAt], map: "idx_wearable_activity_client_start")
   @@map("wearable_activity")
 }

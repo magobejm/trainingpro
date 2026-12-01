@@ -1,0 +1,120 @@
+import { BadRequestException } from '@nestjs/common';
+import { PrivateMediaUrlSigner } from '../../src/modules/files/domain/private-media-url-signer';
+import { NutritionLogService } from '../../src/modules/nutrition/application/nutrition-log.service';
+import { NutritionLogRepository } from '../../src/modules/nutrition/infra/prisma/nutrition-log.repository';
+
+const clientContext = { activeRole: 'client' as const, email: 'ana@example.com', roles: ['client' as const], subject: 'u1' };
+
+describe('NutritionLogRepository.save photoPath validation', () => {
+  const prisma = {
+    client: { findFirst: jest.fn() },
+    nutritionMealLog: { upsert: jest.fn() },
+    nutritionPlan: { findFirst: jest.fn() },
+  };
+  let repo: NutritionLogRepository;
+
+  beforeEach(() => {
+    prisma.client.findFirst.mockReset().mockResolvedValue({ id: 'client-1', organizationId: 'org-1' });
+    prisma.nutritionPlan.findFirst.mockReset().mockResolvedValue({ id: 'plan-1' });
+    prisma.nutritionMealLog.upsert.mockReset().mockImplementation(async ({ create }) => ({ id: 'log-1', ...create }));
+    repo = new NutritionLogRepository(prisma as never);
+  });
+
+  it('normalizes and stores valid meal photoPath for the owning client', async () => {
+    await repo.save(clientContext, {
+      date: '2026-12-01',
+      mealKey: 'lunch',
+      mealName: 'Lunch',
+      photoPath: '/clients/nutrition/client-1/meal.jpg',
+      planId: 'plan-1',
+      status: 'DONE',
+    });
+
+    expect(prisma.nutritionMealLog.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({ photoPath: 'clients/nutrition/client-1/meal.jpg' }),
+        update: expect.objectContaining({ photoPath: 'clients/nutrition/client-1/meal.jpg' }),
+      }),
+    );
+  });
+
+  it.each([
+    'clients/nutrition/client-2/meal.jpg',
+    'clients/avatars/client-1/avatar.jpg',
+    'clients/nutrition/client-1/../client-2/meal.jpg',
+    'library/images/meal.jpg',
+  ])('rejects invalid or cross-tenant photoPath %s', async (badPath) => {
+    await expect(
+      repo.save(clientContext, {
+        date: '2026-12-01',
+        mealKey: 'lunch',
+        mealName: 'Lunch',
+        photoPath: badPath,
+        planId: 'plan-1',
+        status: 'DONE',
+      }),
+    ).rejects.toThrow(new BadRequestException('Invalid meal photo path'));
+    expect(prisma.nutritionMealLog.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe('NutritionLogService photo signing isolation', () => {
+  it('signs only meal photos belonging to the log clientId and returns null otherwise', async () => {
+    const signer = new PrivateMediaUrlSigner({
+      baseUrl: 'http://localhost:8080',
+      now: () => 1_700_000_000_000,
+      secret: 'test-secret',
+      ttlSeconds: 3600,
+    });
+    const logs = {
+      listForClient: jest.fn().mockResolvedValue([
+        {
+          aiEstimate: null,
+          clientId: 'client-1',
+          comment: null,
+          date: new Date('2026-12-01T00:00:00.000Z'),
+          eatenItems: null,
+          id: 'log-ok',
+          mealKey: 'breakfast',
+          mealName: 'Breakfast',
+          photoPath: 'clients/nutrition/client-1/a.jpg',
+          planId: 'plan-1',
+          status: 'DONE',
+        },
+        {
+          aiEstimate: null,
+          clientId: 'client-1',
+          comment: null,
+          date: new Date('2026-12-01T00:00:00.000Z'),
+          eatenItems: null,
+          id: 'log-evil',
+          mealKey: 'lunch',
+          mealName: 'Lunch',
+          photoPath: 'clients/nutrition/client-2/secret.jpg',
+          planId: 'plan-1',
+          status: 'DONE',
+        },
+        {
+          aiEstimate: null,
+          clientId: 'client-1',
+          comment: null,
+          date: new Date('2026-12-01T00:00:00.000Z'),
+          eatenItems: null,
+          id: 'log-avatar',
+          mealKey: 'dinner',
+          mealName: 'Dinner',
+          photoPath: 'clients/avatars/client-1/avatar.jpg',
+          planId: 'plan-1',
+          status: 'DONE',
+        },
+      ]),
+    };
+    const service = new NutritionLogService(logs as never, {} as never, signer, {} as never, {} as never);
+
+    const views = await service.listMine(clientContext, '2026-12-01', '2026-12-01');
+
+    expect(views[0]?.photoUrl).toContain('/files/private/clients/nutrition/client-1/a.jpg');
+    expect(views[1]?.photoUrl).toBeNull();
+    expect(views[2]?.photoUrl).toBeNull();
+  });
+});

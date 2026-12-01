@@ -101,7 +101,7 @@ export class IntegrationsService {
       for (const session of sessions) {
         const externalId = `session:${session.id}`;
         const existing = await this.prisma.wearableActivity.findUnique({
-          where: { source_externalId: { externalId, source: 'STRAVA' } },
+          where: { clientId_source_externalId: { clientId: connection.clientId, externalId, source: 'STRAVA' } },
         });
         if (existing) continue;
         await this.prisma.wearableActivity.create({
@@ -142,7 +142,7 @@ export class IntegrationsService {
       await this.prisma.wearableActivity.upsert({
         create: { ...data, clientId: client.id, externalId: activity.externalId, source },
         update: data,
-        where: { source_externalId: { externalId: activity.externalId, source } },
+        where: { clientId_source_externalId: { clientId: client.id, externalId: activity.externalId, source } },
       });
     }
     return { saved: activities.length };

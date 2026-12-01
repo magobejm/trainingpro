@@ -18,6 +18,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { parsePlanDayBatch } from './plan-day-batch';
 import { readAuthContext } from '../../../../common/auth-context/read-auth-context';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
@@ -107,7 +108,8 @@ export class ClientSelfController {
   }
 
   @Post('me/avatar')
-  @UseInterceptors(FileInterceptor('file'))
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2_000_000, files: 1 } }))
   async uploadMyAvatar(@UploadedFile() file: UploadedPhoto | undefined, @Req() request: HttpAuthRequest) {
     return this.clientSelfProfileService.uploadAvatar(readAuthContext(request), file);
   }
@@ -125,7 +127,8 @@ export class ClientSelfController {
   }
 
   @Post('me/progress-photos/upload')
-  @UseInterceptors(FileInterceptor('file'))
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 4_000_000, files: 1 } }))
   async uploadMyProgressPhoto(
     @UploadedFile() file: UploadedPhoto | undefined,
     @Body('pose') pose: unknown,

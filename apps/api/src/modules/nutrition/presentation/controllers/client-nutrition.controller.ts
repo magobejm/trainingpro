@@ -15,6 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { readAuthContext } from '../../../../common/auth-context/read-auth-context';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
 import { AuthGuard } from '../../../auth/presentation/guards/auth.guard';
@@ -79,6 +80,7 @@ export class ClientNutritionController {
   }
 
   @Post('me/nutrition/logs/photo')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 4_000_000, files: 1 } }))
   async uploadPhoto(@UploadedFile() file: Express.Multer.File | undefined, @Req() request: HttpAuthRequest) {
     if (!file) throw new BadRequestException('Unsupported meal photo');
@@ -86,6 +88,7 @@ export class ClientNutritionController {
   }
 
   @Post('me/nutrition/logs/photo/estimate')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 4_000_000, files: 1 } }))
   async uploadPhotoWithEstimate(@UploadedFile() file: Express.Multer.File | undefined, @Req() request: HttpAuthRequest) {
     if (!file) throw new BadRequestException('Unsupported meal photo');
@@ -100,6 +103,7 @@ export class ClientNutritionController {
   }
 
   @Post('me/nutrition/foods/label')
+  @Throttle({ default: { limit: 10, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 4_000_000, files: 1 } }))
   async foodFromLabel(
     @UploadedFile() file: Express.Multer.File | undefined,

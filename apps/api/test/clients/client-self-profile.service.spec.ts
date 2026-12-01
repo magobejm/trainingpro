@@ -47,11 +47,12 @@ it('updates only the name, phone and health notes of the signed-in client', asyn
 });
 
 it('stores the avatar on the signed-in client and returns a signed url', async () => {
+  const pngMagic = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
   const result = await service().uploadAvatar(context, {
-    buffer: Buffer.from('img'),
+    buffer: pngMagic,
     mimetype: 'image/png',
     originalname: 'Cara.png',
-    size: 3,
+    size: pngMagic.length,
   });
 
   expect(storage.upload).toHaveBeenCalledWith(
@@ -70,6 +71,14 @@ it('stores the avatar on the signed-in client and returns a signed url', async (
 it('rejects an avatar that is not an image', async () => {
   await expect(
     service().uploadAvatar(context, { buffer: Buffer.from('x'), mimetype: 'text/plain', originalname: 'a.txt', size: 1 }),
+  ).rejects.toBeInstanceOf(BadRequestException);
+  await expect(
+    service().uploadAvatar(context, {
+      buffer: Buffer.from('not-png'),
+      mimetype: 'image/png',
+      originalname: 'a.png',
+      size: 7,
+    }),
   ).rejects.toBeInstanceOf(BadRequestException);
   expect(prisma.client.update).not.toHaveBeenCalled();
 });

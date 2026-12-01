@@ -1,5 +1,6 @@
 import { BadRequestException, Body, Controller, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { readAuthContext } from '../../../../common/auth-context/read-auth-context';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
 import { AuthGuard } from '../../../auth/presentation/guards/auth.guard';
@@ -36,7 +37,8 @@ export class ChatUploadPolicyController {
   }
 
   @Post('chat-upload')
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: VIDEO_MAX_SIZE_BYTES } }))
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: VIDEO_MAX_SIZE_BYTES, files: 1 } }))
   uploadChatFile(
     @UploadedFile() file: UploadedChatPayload | undefined,
     @Body() body: UploadedChatBody,

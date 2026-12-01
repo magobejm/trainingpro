@@ -12,6 +12,7 @@ import type { AuthContext } from '../../../common/auth-context/auth-context';
 import { PRIVATE_FILE_STORAGE, type PrivateFileStoragePort } from '../../files/domain/private-file-storage.port';
 import { PrivateMediaUrlSigner } from '../../files/domain/private-media-url-signer';
 import { normalizeStoragePath } from '../../files/domain/private-storage-path';
+import { validateFileMagicBytes } from '../../files/domain/validate-file-magic-bytes';
 import { NutritionRepository } from '../infra/prisma/nutrition.repository';
 import { NutritionLogRepository } from '../infra/prisma/nutrition-log.repository';
 import { aiEstimateSchema, NutritionAiService, type AiMealEstimate, type ProductNutrition } from './nutrition-ai.service';
@@ -110,6 +111,7 @@ export class NutritionLogService {
     if (!PHOTO_TYPES.includes(file.mimetype) || file.size <= 0 || file.size > 4_000_000) {
       throw new BadRequestException('Unsupported meal photo');
     }
+    validateFileMagicBytes(file.buffer, file.mimetype, 'Unsupported meal photo');
     const clientPlans = await this.plans.getClientAssignedPlans(context);
     const clientId = clientPlans[0]?.clientId;
     if (!clientId) throw new BadRequestException('Nutrition plan not found');
@@ -139,6 +141,7 @@ export class NutritionLogService {
     if (!PHOTO_TYPES.includes(file.mimetype) || file.size <= 0 || file.size > 4_000_000) {
       throw new BadRequestException('Unsupported label photo');
     }
+    validateFileMagicBytes(file.buffer, file.mimetype, 'Unsupported label photo');
     const product: ProductNutrition | null = await this.ai.readLabel(file.buffer, file.mimetype);
     if (!product) return null;
     return toFoodItem(await this.logs.createScannedFood(context, { ...product, barcode: barcode ?? null }));

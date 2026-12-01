@@ -1,5 +1,6 @@
 import { Body, Controller, Post, Req, UploadedFile, UseFilters, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { z } from 'zod';
 import { readAuthContext } from '../../../common/auth-context/read-auth-context';
 import { Roles } from '../../auth/presentation/decorators/roles.decorator';
@@ -18,12 +19,13 @@ const attachmentBody = z.object({
 @Controller('ai-evaluator')
 @UseGuards(AuthGuard, RolesGuard)
 @Roles('coach')
+@Throttle({ default: { limit: 10, ttl: 60_000 } })
 export class AiEvaluatorController {
   constructor(private readonly analyzeUseCase: AnalyzeTechniqueUseCase) {}
 
   @Post('analyze')
   @UseFilters(EvaluatorUploadFilter)
-  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: EVALUATOR_MAX_BYTES } }))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: EVALUATOR_MAX_BYTES, files: 1 } }))
   async analyze(
     @UploadedFile() file: Express.Multer.File | undefined,
     @Req() request: HttpAuthRequest,

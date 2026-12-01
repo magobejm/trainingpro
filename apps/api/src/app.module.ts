@@ -1,5 +1,6 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
-import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_INTERCEPTOR } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { HttpErrorFilter } from './common/logging/http-error.filter';
 import { RequestIdMiddleware } from './common/logging/request-id.middleware';
 import { RequestLoggingInterceptor } from './common/logging/request-logging.interceptor';
@@ -34,6 +35,7 @@ import { ClientFollowupsModule } from './modules/client-followups/client-followu
 
 @Module({
   imports: [
+    ThrottlerModule.forRoot([{ name: 'default', ttl: 60_000, limit: 180 }]),
     PrismaModule,
     AuthModule,
     FilesModule,
@@ -65,6 +67,7 @@ import { ClientFollowupsModule } from './modules/client-followups/client-followu
   controllers: [HealthController],
   providers: [
     { provide: APP_FILTER, useClass: HttpErrorFilter },
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
     { provide: APP_INTERCEPTOR, useClass: RequestLoggingInterceptor },
   ],
 })

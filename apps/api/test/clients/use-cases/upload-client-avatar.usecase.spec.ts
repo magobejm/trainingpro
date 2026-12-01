@@ -22,10 +22,13 @@ beforeEach(() => {
   useCase = new UploadClientAvatarUseCase(mockStorage as never, mockSigner as never, mockUpdateClientUseCase as never);
 });
 
+const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+const WEBP_MAGIC = Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBP')]);
+
 it('should upload a valid avatar and update client avatarUrl', async () => {
   const context = { subject: 'coach-1', role: 'coach' } as never;
   const file = {
-    buffer: Buffer.from('data'),
+    buffer: JPEG_MAGIC,
     mimetype: 'image/jpeg',
     originalname: 'avatar.jpg',
     size: 100_000,
@@ -86,10 +89,23 @@ it('should throw BadRequestException for zero-size files', async () => {
   await expect(useCase.execute(context, 'client-123', file)).rejects.toThrow(BadRequestException);
 });
 
+it('should throw BadRequestException for spoofed magic bytes', async () => {
+  const context = { subject: 'coach-1', role: 'coach' } as never;
+  const file = {
+    buffer: Buffer.from('<svg>not-a-jpeg</svg>'),
+    mimetype: 'image/jpeg',
+    originalname: 'avatar.jpg',
+    size: 100_000,
+  };
+
+  await expect(useCase.execute(context, 'client-123', file)).rejects.toThrow(BadRequestException);
+  expect(mockStorage.upload).not.toHaveBeenCalled();
+});
+
 it('should propagate storage errors and not update the client', async () => {
   const context = { subject: 'coach-1', role: 'coach' } as never;
   const file = {
-    buffer: Buffer.from('data'),
+    buffer: WEBP_MAGIC,
     mimetype: 'image/webp',
     originalname: 'avatar.webp',
     size: 100_000,

@@ -118,3 +118,62 @@ describe('NutritionLogService photo signing isolation', () => {
     expect(views[2]?.photoUrl).toBeNull();
   });
 });
+
+describe('NutritionLogService magic-bytes upload validation', () => {
+  const signer = new PrivateMediaUrlSigner({
+    baseUrl: 'http://localhost:8080',
+    now: () => 1_700_000_000_000,
+    secret: 'test-secret',
+    ttlSeconds: 3600,
+  });
+
+  function setup() {
+    const plans = { getClientAssignedPlans: jest.fn().mockResolvedValue([{ clientId: 'client-1' }]) };
+    const ai = {
+      estimateMeal: jest.fn().mockResolvedValue({ caloriesKcal: 400 }),
+      readLabel: jest.fn().mockResolvedValue(null),
+    };
+    const storage = { upload: jest.fn().mockResolvedValue({ path: 'ok' }) };
+    const service = new NutritionLogService({} as never, plans as never, signer, ai as never, storage as never);
+    return { ai, service, storage };
+  }
+
+  it('accepts valid JPEG meal and label photos and rejects spoofed buffers', async () => {
+    const { ai, service, storage } = setup();
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+
+    const meal = await service.uploadPhoto(clientContext, {
+      buffer: jpeg,
+      mimetype: 'image/jpeg',
+      originalname: 'meal.jpg',
+      size: jpeg.length,
+    });
+    expect(meal.photoPath).toMatch(/^clients\/nutrition\/client-1\//);
+    expect(storage.upload).toHaveBeenCalledTimes(1);
+
+    await expect(
+      service.uploadPhoto(clientContext, {
+        buffer: Buffer.from('<script>alert(1)</script>'),
+        mimetype: 'image/png',
+        originalname: 'meal.png',
+        size: 25,
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    await expect(
+      service.foodFromLabel(clientContext, {
+        buffer: Buffer.from('not-an-image'),
+        mimetype: 'image/jpeg',
+        size: 12,
+      }),
+    ).rejects.toThrow(BadRequestException);
+    expect(ai.readLabel).not.toHaveBeenCalled();
+
+    await service.foodFromLabel(clientContext, {
+      buffer: jpeg,
+      mimetype: 'image/jpeg',
+      size: jpeg.length,
+    });
+    expect(ai.readLabel).toHaveBeenCalledTimes(1);
+  });
+});

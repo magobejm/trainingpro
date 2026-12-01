@@ -15,6 +15,7 @@ import {
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { readAuthContext } from '../../../../common/auth-context/read-auth-context';
 import { withNextCursor } from '../../../../common/pagination/page-query';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
@@ -244,8 +245,9 @@ export class ClientsController {
   }
 
   @Post(':clientId/progress-photos/upload')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseGuards(ClientOwnershipGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 4_000_000, files: 1 } }))
   async uploadProgressPhoto(
     @Param() params: ClientIdParamDto,
     @UploadedFile() file: UploadedAvatarFile | undefined,
@@ -292,8 +294,9 @@ export class ClientsController {
   }
 
   @Post(':clientId/avatar')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseGuards(ClientOwnershipGuard)
-  @UseInterceptors(FileInterceptor('file'))
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2_000_000, files: 1 } }))
   async uploadAvatar(
     @Param() params: ClientIdParamDto,
     @UploadedFile() file: UploadedAvatarFile | undefined,

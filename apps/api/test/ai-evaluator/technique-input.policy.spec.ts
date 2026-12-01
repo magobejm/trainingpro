@@ -18,8 +18,14 @@ describe('technique upload policy', () => {
     );
   });
 
-  test('accepts a jpeg within the size limit', () => {
+  test('accepts a jpeg within the size limit and rejects spoofed magic bytes', () => {
     expect(() => assertTechniqueFile({ mimetype: 'image/jpeg', size: EVALUATOR_MAX_BYTES })).not.toThrow();
+    expect(() =>
+      assertTechniqueFile({ buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]), mimetype: 'image/jpeg', size: 4 }),
+    ).not.toThrow();
+    expect(() => assertTechniqueFile({ buffer: Buffer.from('not-a-jpeg'), mimetype: 'image/jpeg', size: 10 })).toThrow(
+      BadRequestException,
+    );
   });
 });
 

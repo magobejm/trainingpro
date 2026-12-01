@@ -15,14 +15,18 @@ const coach: AuthContext = {
   subject: 'coach-1',
 };
 
+const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+const PDF_MAGIC = Buffer.from('%PDF-1.7\n');
+const MP3_MAGIC = Buffer.from('ID3\x03\x00');
+
 describe('UploadChatFileUseCase', () => {
   it('stores an image, a pdf and an audio file and returns the thread path', async () => {
     const storage = new MemoryStorage();
     const useCase = createUseCase(storage);
 
-    const image = await useCase.execute(coach, fileInput('photo.jpg', 'image/jpeg', Buffer.from('img')));
-    const pdf = await useCase.execute(coach, fileInput('note.pdf', 'application/pdf', Buffer.from('pdf')));
-    const audio = await useCase.execute(coach, fileInput('voice.mp3', 'audio/mpeg', Buffer.from('mp3')));
+    const image = await useCase.execute(coach, fileInput('photo.jpg', 'image/jpeg', JPEG_MAGIC));
+    const pdf = await useCase.execute(coach, fileInput('note.pdf', 'application/pdf', PDF_MAGIC));
+    const audio = await useCase.execute(coach, fileInput('voice.mp3', 'audio/mpeg', MP3_MAGIC));
 
     expect(image.kind).toBe('IMAGE');
     expect(pdf.kind).toBe('PDF');
@@ -53,6 +57,16 @@ describe('UploadChatFileUseCase', () => {
     expect(storage.objects.size).toBe(0);
   });
 
+  it('rejects a spoofed file whose magic bytes do not match its mime type before writing storage', async () => {
+    const storage = new MemoryStorage();
+    const useCase = createUseCase(storage);
+
+    await expect(
+      useCase.execute(coach, fileInput('fake.png', 'image/png', Buffer.from('<html>evil</html>'))),
+    ).rejects.toBeInstanceOf(BadRequestException);
+    expect(storage.objects.size).toBe(0);
+  });
+
   it('rejects a caller outside the thread before writing storage', async () => {
     const storage = new MemoryStorage();
     const access = {
@@ -60,7 +74,7 @@ describe('UploadChatFileUseCase', () => {
     };
     const useCase = new UploadChatFileUseCase(access as unknown as ChatThreadAccessService, new FileUploadPolicy(), storage);
 
-    await expect(useCase.execute(coach, fileInput('photo.jpg', 'image/jpeg', Buffer.from('img')))).rejects.toBeInstanceOf(
+    await expect(useCase.execute(coach, fileInput('photo.jpg', 'image/jpeg', JPEG_MAGIC))).rejects.toBeInstanceOf(
       ForbiddenException,
     );
     expect(storage.objects.size).toBe(0);
@@ -71,7 +85,7 @@ describe('UploadChatFileUseCase', () => {
     storage.dropOnDownload = true;
     const useCase = createUseCase(storage);
 
-    await expect(useCase.execute(coach, fileInput('photo.jpg', 'image/jpeg', Buffer.from('img')))).rejects.toThrow(
+    await expect(useCase.execute(coach, fileInput('photo.jpg', 'image/jpeg', JPEG_MAGIC))).rejects.toThrow(
       'Uploaded file could not be verified',
     );
     expect(storage.objects.size).toBe(0);

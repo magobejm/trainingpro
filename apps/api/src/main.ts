@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import express from 'express';
+import helmet from 'helmet';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ZodValidationPipe } from './common/zod-validation.pipe';
@@ -12,6 +13,8 @@ loadEnvFiles();
 
 async function bootstrap(): Promise<void> {
   const app = await NestFactory.create(AppModule);
+  (app.getHttpAdapter().getInstance() as { set: (k: string, v: unknown) => void }).set('trust proxy', 1);
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.enableCors({
     allowedHeaders: ['Content-Type', 'Authorization', 'X-Active-Role', 'X-Occurred-At', 'X-Request-Id', 'X-Timezone-Offset'],
     exposedHeaders: ['X-Request-Id'],

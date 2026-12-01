@@ -1,6 +1,7 @@
 import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { AuthContext } from '../../../../common/auth-context/auth-context';
 import { PRIVATE_FILE_STORAGE, type PrivateFileStoragePort } from '../../../files/domain/private-file-storage.port';
+import { validateFileMagicBytes } from '../../../files/domain/validate-file-magic-bytes';
 import type { ClientProgressPhoto, ProgressPhotoMeta } from '../../domain/client-progress-photo';
 import { CreateClientProgressPhotoUseCase } from './create-client-progress-photo.usecase';
 
@@ -38,13 +39,14 @@ export class UploadClientProgressPhotoUseCase {
   }
 }
 
-function validatePhotoFile(file: { mimetype: string; size: number }): void {
+function validatePhotoFile(file: { buffer: Buffer; mimetype: string; size: number }): void {
   if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
     throw new BadRequestException('Unsupported progress photo format');
   }
   if (file.size <= 0 || file.size > 4_000_000) {
     throw new BadRequestException('Progress photo exceeds size limit');
   }
+  validateFileMagicBytes(file.buffer, file.mimetype, 'Unsupported progress photo format');
 }
 
 function buildPhotoPath(clientId: string, file: { mimetype: string; originalname: string }): string {

@@ -2,7 +2,7 @@ import { BadRequestException, Injectable, NotFoundException, ServiceUnavailableE
 import { Prisma, WearableProviderKind } from '@prisma/client';
 import { mapCardioToGarminWorkout, mergeDailyMetrics, visibleToCoach, type WearableSource } from '@trainerpro/shared';
 import type { AuthContext } from '../../common/auth-context/auth-context';
-import { decryptToken, encryptToken, readState, signState } from '../../common/crypto/token-cipher';
+import { decryptToken, encryptToken, readState, safeSecretEqual, signState } from '../../common/crypto/token-cipher';
 import { PrismaService } from '../../common/prisma/prisma.service';
 import { resolveCoachMembership } from '../clients/infra/prisma/client.repository.prisma.ops';
 import { GetClientMeUseCase } from '../clients/application/use-cases/get-client-me.usecase';
@@ -260,8 +260,8 @@ export class IntegrationsService {
   }
 
   private webhookAllowed(provider: CloudProvider, mockSecret: string | undefined): boolean {
-    if (providerConfigured(provider)) return mockSecret === process.env.CRON_SECRET && Boolean(mockSecret);
-    return process.env.NODE_ENV !== 'production' && mockSecret === process.env.CRON_SECRET && Boolean(mockSecret);
+    if (providerConfigured(provider)) return safeSecretEqual(mockSecret, process.env.CRON_SECRET);
+    return process.env.NODE_ENV !== 'production' && safeSecretEqual(mockSecret, process.env.CRON_SECRET);
   }
 
   private secret(): string {

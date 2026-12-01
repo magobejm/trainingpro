@@ -17,10 +17,13 @@ beforeEach(() => {
   useCase = new UploadClientProgressPhotoUseCase(mockStorage as never, mockCreatePhotoUseCase as never);
 });
 
+const JPEG_MAGIC = Buffer.from([0xff, 0xd8, 0xff, 0xe0]);
+const WEBP_MAGIC = Buffer.concat([Buffer.from('RIFF'), Buffer.from([0, 0, 0, 0]), Buffer.from('WEBP')]);
+
 it('should upload a valid photo and create progress photo record', async () => {
   const context = { subject: 'coach-1', role: 'coach' } as never;
   const file = {
-    buffer: Buffer.from('data'),
+    buffer: JPEG_MAGIC,
     mimetype: 'image/jpeg',
     originalname: 'progress.jpg',
     size: 500_000,
@@ -43,7 +46,7 @@ it('should upload a valid photo and create progress photo record', async () => {
 it('should forward pose and uploader when provided', async () => {
   const context = { subject: 'client-1', activeRole: 'client' } as never;
   const file = {
-    buffer: Buffer.from('data'),
+    buffer: JPEG_MAGIC,
     mimetype: 'image/jpeg',
     originalname: 'side.jpg',
     size: 500_000,
@@ -99,10 +102,23 @@ it('should throw BadRequestException for zero-size files', async () => {
   await expect(useCase.execute(context, 'client-123', file)).rejects.toThrow(BadRequestException);
 });
 
+it('should throw BadRequestException for spoofed magic bytes', async () => {
+  const context = { subject: 'coach-1', role: 'coach' } as never;
+  const file = {
+    buffer: Buffer.from('<html>spoofed</html>'),
+    mimetype: 'image/png',
+    originalname: 'photo.png',
+    size: 500_000,
+  };
+
+  await expect(useCase.execute(context, 'client-123', file)).rejects.toThrow(BadRequestException);
+  expect(mockStorage.upload).not.toHaveBeenCalled();
+});
+
 it('should propagate storage errors and not create DB record', async () => {
   const context = { subject: 'coach-1', role: 'coach' } as never;
   const file = {
-    buffer: Buffer.from('data'),
+    buffer: WEBP_MAGIC,
     mimetype: 'image/webp',
     originalname: 'photo.webp',
     size: 300_000,

@@ -1,4 +1,5 @@
 import { Body, Controller, Delete, Get, Param, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import type { Response } from 'express';
 import { z } from 'zod';
 import { readAuthContext } from '../../common/auth-context/read-auth-context';
@@ -143,6 +144,7 @@ export class PublicIntegrationsController {
   }
 
   @Post('webhooks/:provider')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   webhook(@Param('provider') provider: string, @Body() body: unknown, @Req() request: HttpAuthRequest) {
     const parsed = z.object({ payload: z.unknown(), type: z.string().min(1).max(80) }).parse(body);
     const secret = request.header('x-cron-secret');

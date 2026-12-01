@@ -89,19 +89,20 @@ export class ClientProductivityService {
   ) {
     const now = new Date();
     if (!existing) {
-      const record = await tx.clientIntake.upsert({
-        create: { answers: parsed, clientId, completedAt: now, status: 'COMPLETED' },
-        update: { answers: parsed, completedAt: now, status: 'COMPLETED' },
-        where: { clientId },
+      await tx.clientIntake.createMany({
+        data: [{ answers: parsed, clientId, status: 'PENDING' }],
+        skipDuplicates: true,
       });
-      return { newlyCompleted: true, record };
     }
     const claimed = await tx.clientIntake.updateMany({
       data: { answers: parsed, completedAt: now, status: 'COMPLETED' },
       where: { clientId, status: { not: 'COMPLETED' } },
     });
-    const record = (await tx.clientIntake.findUnique({ where: { clientId } })) ?? existing;
-    return { newlyCompleted: claimed.count > 0, record };
+    const record = await tx.clientIntake.findUnique({ where: { clientId } });
+    if (!record) {
+      throw new NotFoundException('Client intake not found');
+    }
+    return { newlyCompleted: claimed.count === 1, record };
   }
 
   private async applyCompletedIntake(

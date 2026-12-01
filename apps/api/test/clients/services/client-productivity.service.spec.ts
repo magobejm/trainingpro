@@ -8,6 +8,7 @@ function buildService() {
   const tx = {
     client: { update: jest.fn().mockResolvedValue({ id: CLIENT.id }) },
     clientIntake: {
+      createMany: jest.fn().mockResolvedValue({ count: 1 }),
       findUnique: jest.fn(),
       updateMany: jest.fn().mockResolvedValue({ count: 1 }),
       upsert: jest.fn(),
@@ -66,6 +67,29 @@ describe('ClientProductivityService transactions and idempotency', () => {
     expect(tx.clientMeasurement.create).toHaveBeenCalledTimes(1);
     expect(tx.incident.create).toHaveBeenCalledTimes(1);
     expect(tx.clientIntake.updateMany).toHaveBeenCalledTimes(1);
+  });
+
+  it('creates PENDING intake via createMany(skipDuplicates) when missing and prevents concurrent double-complete', async () => {
+    const { service, tx } = buildService();
+    const completedRow = {
+      answers: { parq: { q1: true }, weightKg: 78 },
+      clientId: CLIENT.id,
+      completedAt: new Date('2026-12-01T10:00:00.000Z'),
+      id: 'intake-1',
+      status: 'COMPLETED',
+    };
+    tx.clientIntake.findUnique.mockResolvedValueOnce(null).mockResolvedValueOnce(completedRow);
+    tx.clientIntake.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    const result = await service.saveIntake(CONTEXT, { parq: { q1: true }, weightKg: 78 }, true);
+    expect(result).toEqual(completedRow);
+    expect(tx.clientIntake.createMany).toHaveBeenCalledWith({
+      data: [{ answers: expect.objectContaining({ weightKg: 78 }), clientId: CLIENT.id, status: 'PENDING' }],
+      skipDuplicates: true,
+    });
+    expect(tx.client.update).not.toHaveBeenCalled();
+    expect(tx.clientMeasurement.create).not.toHaveBeenCalled();
+    expect(tx.incident.create).not.toHaveBeenCalled();
   });
 
   it('updates client.weightKg only when measuredAt >= latest measurement date', async () => {

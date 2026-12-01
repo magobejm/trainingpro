@@ -15,7 +15,7 @@ export function useCoachesQuery(): UseQueryResult<CoachView[], Error> {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchCoaches(auth),
-    queryKey: ['coaches', 'list', 'active', auth?.activeRole, auth?.accessToken],
+    queryKey: ['coaches', 'list', 'active', auth?.activeRole, auth?.userId],
   });
 }
 
@@ -24,7 +24,7 @@ export function useArchivedCoachesQuery(): UseQueryResult<CoachView[], Error> {
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchArchivedCoaches(auth),
-    queryKey: ['coaches', 'list', 'archived', auth?.activeRole, auth?.accessToken],
+    queryKey: ['coaches', 'list', 'archived', auth?.activeRole, auth?.userId],
   });
 }
 

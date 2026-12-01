@@ -17,7 +17,7 @@ export function useClientsPagedQuery(filter: { objective?: string; search?: stri
   return usePagedList<ClientView>({
     enabled: Boolean(auth),
     fetchPage: (cursor) => fetchClientsPage(auth, { ...filter, cursor, search }),
-    queryKey: ['clients', 'paged', search, filter.objective ?? '', filter.sort, auth?.accessToken],
+    queryKey: ['clients', 'paged', search, filter.objective ?? '', filter.sort, auth?.userId],
   });
 }
 
@@ -29,7 +29,7 @@ export function useArchivedClientsPagedQuery(searchValue: string, enabled = true
   return usePagedList<ArchivedClientView>({
     enabled: Boolean(auth) && enabled,
     fetchPage: (cursor) => fetchItemsPage<ArchivedClientView>(auth, '/clients/archived', { cursor, search }),
-    queryKey: ['clients', 'archived', 'paged', search, auth?.accessToken],
+    queryKey: ['clients', 'archived', 'paged', search, auth?.userId],
   });
 }
 
@@ -43,7 +43,7 @@ export function useNotesPagedQuery(filter: {
   return usePagedList<NoteData>({
     enabled: Boolean(auth),
     fetchPage: (cursor) => fetchNotesPage(auth, { ...filter, cursor }),
-    queryKey: ['notes', 'paged', filter, auth?.accessToken],
+    queryKey: ['notes', 'paged', filter, auth?.userId],
   });
 }
 
@@ -65,16 +65,7 @@ export function useFoodsPagedQuery(filter: {
         query: search,
         servingUnit: filter.servingUnit,
       }),
-    queryKey: [
-      'library',
-      'foods',
-      'paged',
-      search,
-      filter.foodCategory,
-      filter.foodType,
-      filter.servingUnit,
-      auth?.accessToken,
-    ],
+    queryKey: ['library', 'foods', 'paged', search, filter.foodCategory, filter.foodType, filter.servingUnit, auth?.userId],
   });
 }
 
@@ -85,7 +76,7 @@ export function useUnifiedExercisesPagedQuery(filter: UnifiedExercisesFilter) {
   return usePagedList<UnifiedExerciseItem>({
     enabled: Boolean(auth),
     fetchPage: (cursor) => fetchUnifiedPage(auth, stable, cursor),
-    queryKey: ['library', 'exercises', 'unified', 'paged', stable, auth?.accessToken],
+    queryKey: ['library', 'exercises', 'unified', 'paged', stable, auth?.userId],
   });
 }
 
@@ -95,7 +86,7 @@ export function useRoutineTemplatesPagedQuery(search: string) {
   return usePagedList<RoutineTemplateView>({
     enabled: Boolean(auth),
     fetchPage: (cursor) => fetchItemsPage<RoutineTemplateView>(auth, '/plans/templates/routines', { cursor, search: query }),
-    queryKey: ['routine-templates', 'paged', query, auth?.accessToken],
+    queryKey: ['routine-templates', 'paged', query, auth?.userId],
   });
 }
 
@@ -105,7 +96,7 @@ export function useWarmupTemplatesPagedQuery(search: string) {
   return usePagedList<WarmupTemplateView>({
     enabled: Boolean(auth),
     fetchPage: (cursor) => fetchItemsPage<WarmupTemplateView>(auth, '/plans/templates/warmups', { cursor, search: query }),
-    queryKey: ['warmup-templates', 'paged', query, auth?.accessToken],
+    queryKey: ['warmup-templates', 'paged', query, auth?.userId],
   });
 }
 

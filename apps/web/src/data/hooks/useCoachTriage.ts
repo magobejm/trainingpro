@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { createApiClient } from '../api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { decodeUserKey } from '../../theme/appearance.logic';
 import type { Triage } from '../../screens/coach/coach-triage.sections';
 import { followupLocalDay } from '@trainerpro/shared';
 
@@ -8,7 +9,7 @@ export function useCoachTriage() {
   const accessToken = useAuthStore((state) => state.accessToken);
   const activeRole = useAuthStore((state) => state.activeRole);
   const client = useQueryClient();
-  const queryKey = ['coach', 'triage', accessToken];
+  const queryKey = ['coach', 'triage', decodeUserKey(accessToken)];
   const api = () => createApiClient({ accessToken: accessToken ?? '', activeRole: activeRole ?? 'coach' });
   const query = useQuery({
     enabled: Boolean(accessToken && activeRole === 'coach'),

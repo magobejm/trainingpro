@@ -1,6 +1,6 @@
 import { useMutation } from '@tanstack/react-query';
+import { createApiClient } from '../api-client';
 import { useAuth } from './use-api-auth';
-import { readFrontEnv } from '../env';
 
 type ExportReportPdfInput = {
   clientId: string;
@@ -19,25 +19,13 @@ async function downloadReportPdf(auth: ReturnType<typeof useAuth>, input: Export
   if (!auth) {
     throw new Error('Missing authenticated context');
   }
-  const query = new URLSearchParams({ clientId: input.clientId, from: input.from, to: input.to });
-  const response = await fetch(`${resolveBaseUrl()}/reports/export/pdf?${query.toString()}`, {
-    headers: {
-      Authorization: `Bearer ${auth.accessToken}`,
-      'X-Active-Role': auth.activeRole,
-    },
-    method: 'GET',
+  const result = await createApiClient(auth).getBlob('/reports/export/pdf', {
+    clientId: input.clientId,
+    from: input.from,
+    to: input.to,
   });
-  if (!response.ok) {
-    throw new Error(await readErrorMessage(response));
-  }
-  const blob = await response.blob();
-  const fileName = resolveFileName(response.headers.get('content-disposition'));
-  triggerDownload(blob, fileName);
-}
-
-function resolveBaseUrl(): string {
-  const env = readFrontEnv();
-  return env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
+  const fileName = resolveFileName(result.contentDisposition);
+  triggerDownload(result.blob, fileName);
 }
 
 function resolveFileName(contentDisposition: null | string): string {
@@ -57,12 +45,4 @@ function triggerDownload(blob: Blob, fileName: string): void {
   link.click();
   link.remove();
   URL.revokeObjectURL(objectUrl);
-}
-
-async function readErrorMessage(response: Response): Promise<string> {
-  try {
-    return (await response.text()) || 'Unexpected API error';
-  } catch {
-    return 'Unexpected API error';
-  }
 }

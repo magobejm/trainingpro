@@ -12,10 +12,11 @@ export function readFrontEnv(): FrontEnv {
 }
 
 function readViteEnv(): FrontEnv {
+  const metaEnv = (import.meta as ImportMeta & { env?: FrontEnv }).env ?? {};
   return {
-    EXPO_PUBLIC_API_BASE_URL: import.meta.env.EXPO_PUBLIC_API_BASE_URL,
-    EXPO_PUBLIC_SUPABASE_ANON_KEY: import.meta.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-    EXPO_PUBLIC_SUPABASE_URL: import.meta.env.EXPO_PUBLIC_SUPABASE_URL,
+    EXPO_PUBLIC_API_BASE_URL: metaEnv.EXPO_PUBLIC_API_BASE_URL,
+    EXPO_PUBLIC_SUPABASE_ANON_KEY: metaEnv.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+    EXPO_PUBLIC_SUPABASE_URL: metaEnv.EXPO_PUBLIC_SUPABASE_URL,
   };
 }
 

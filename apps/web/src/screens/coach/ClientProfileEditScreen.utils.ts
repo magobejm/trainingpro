@@ -1,5 +1,6 @@
 import React from 'react';
 import { formatDate } from '@trainerpro/shared';
+import { readFrontEnv } from '../../data/env';
 
 export type ProgressPhoto = {
   archived?: boolean;
@@ -41,12 +42,7 @@ function isPrivateStoragePath(value: string): boolean {
 }
 
 function resolveApiBaseUrl(): string {
-  const scope = globalThis as {
-    process?: { env?: Record<string, string | undefined> };
-  };
-  const processEnv = scope.process?.env ?? {};
-  const metaEnv = (import.meta as ImportMeta & { env?: Record<string, string | undefined> }).env ?? {};
-  return metaEnv.EXPO_PUBLIC_API_BASE_URL ?? processEnv.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
+  return readFrontEnv().EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080';
 }
 
 export function calculateAge(birthDate: string): null | number {

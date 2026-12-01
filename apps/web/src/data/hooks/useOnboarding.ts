@@ -1,13 +1,14 @@
 import { useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/auth.store';
+import { decodeUserKey } from '../../theme/appearance.logic';
 import { createApiClient } from '../api-client';
 import { subscribeOnboardingRefresh, type CoachOnboarding } from '../onboarding';
 
 function useOnboardingAuth() {
   const token = useAuthStore((state) => state.accessToken);
   const role = useAuthStore((state) => state.activeRole);
-  return { token, role, queryKey: ['coach', 'onboarding', token, role] as const };
+  return { token, role, queryKey: ['coach', 'onboarding', decodeUserKey(token), role] as const };
 }
 
 export function useOnboarding() {

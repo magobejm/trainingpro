@@ -18,7 +18,7 @@ export function useOrgSubscriptionOccupancyQuery() {
       }
       return fetchOccupancy(auth);
     },
-    queryKey: ['org', 'subscription', 'occupancy', auth?.activeRole, auth?.accessToken],
+    queryKey: ['org', 'subscription', 'occupancy', auth?.activeRole, auth?.userId],
   });
 }
 

@@ -67,7 +67,7 @@ export function useAllCatalogsQuery(): UseQueryResult<AllCatalogs, Error> {
       const client = createApiClient(auth);
       return client.get<AllCatalogs>('/library/catalogs');
     },
-    queryKey: ['library', 'catalogs', 'all', auth?.accessToken],
+    queryKey: ['library', 'catalogs', 'all', auth?.userId],
     staleTime: 5 * 60 * 1000,
   });
 }
@@ -105,7 +105,7 @@ export function useUnifiedExercisesQuery(filter: UnifiedExercisesFilter): UseQue
       const res = await createApiClient(auth).get<{ items: UnifiedExerciseItem[] }>(path);
       return res.items;
     },
-    queryKey: ['library', 'exercises', 'unified', filter, auth?.accessToken],
+    queryKey: ['library', 'exercises', 'unified', filter, auth?.userId],
   });
 }
 

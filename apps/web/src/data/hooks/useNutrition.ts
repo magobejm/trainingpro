@@ -20,7 +20,7 @@ export function useNutritionMealsQuery(): UseQueryResult<NutritionMeal[], Error>
       const response = await createApiClient(auth!).get<ListResponse<NutritionMeal>>('/nutrition/meals');
       return response.items;
     },
-    queryKey: ['nutrition', 'meals', auth?.activeRole, auth?.accessToken],
+    queryKey: ['nutrition', 'meals', auth?.activeRole, auth?.userId],
   });
 }
 
@@ -60,7 +60,7 @@ export function useNutritionPlansQuery(): UseQueryResult<NutritionPlan[], Error>
       const response = await createApiClient(auth!).get<ListResponse<NutritionPlan>>('/nutrition/plans');
       return response.items;
     },
-    queryKey: ['nutrition', 'plans', auth?.activeRole, auth?.accessToken],
+    queryKey: ['nutrition', 'plans', auth?.activeRole, auth?.userId],
   });
 }
 
@@ -127,7 +127,7 @@ export function useClientNutritionPlansQuery(clientId: string): UseQueryResult<N
       const response = await createApiClient(auth!).get<ListResponse<NutritionPlan>>(`/nutrition/clients/${clientId}/plans`);
       return response.items;
     },
-    queryKey: ['nutrition', 'client-plans', clientId, auth?.activeRole, auth?.accessToken],
+    queryKey: ['nutrition', 'client-plans', clientId, auth?.activeRole, auth?.userId],
   });
 }
 
@@ -141,7 +141,7 @@ export function useNutritionCheckpointsQuery(planId: string): UseQueryResult<Nut
       );
       return response.items;
     },
-    queryKey: ['nutrition', 'checkpoints', planId, auth?.activeRole, auth?.accessToken],
+    queryKey: ['nutrition', 'checkpoints', planId, auth?.activeRole, auth?.userId],
   });
 }
 
@@ -151,7 +151,7 @@ export function useNutritionAdherenceQuery(clientId: string, from: string, to: s
     enabled: Boolean(auth) && Boolean(clientId),
     queryFn: () =>
       createApiClient(auth!).get<NutritionAdherence>(`/nutrition/clients/${clientId}/adherence?from=${from}&to=${to}`),
-    queryKey: ['nutrition', 'adherence', clientId, from, to, auth?.accessToken],
+    queryKey: ['nutrition', 'adherence', clientId, from, to, auth?.userId],
   });
 }
 

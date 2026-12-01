@@ -1,20 +1,31 @@
-import { createClient } from '@supabase/supabase-js';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { readFrontEnv } from './env';
 
-export function createSupabaseClient() {
+const clients = new Map<string, SupabaseClient>();
+
+export function createSupabaseClient(): SupabaseClient {
   const env = readFrontEnv();
   const supabaseUrl = env.EXPO_PUBLIC_SUPABASE_URL;
   const anonKey = env.EXPO_PUBLIC_SUPABASE_ANON_KEY;
   if (!supabaseUrl || !anonKey) {
-    throw new Error(
-      `Missing Supabase public env vars: url=${Boolean(supabaseUrl)} key=${Boolean(anonKey)}`,
-    );
+    throw new Error(`Missing Supabase public env vars: url=${Boolean(supabaseUrl)} key=${Boolean(anonKey)}`);
   }
-  return createClient(supabaseUrl, anonKey, {
+  const cacheKey = `${supabaseUrl}::${anonKey}`;
+  const existing = clients.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+  const client = createClient(supabaseUrl, anonKey, {
     auth: {
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
     },
   });
+  clients.set(cacheKey, client);
+  return client;
+}
+
+export function resetSupabaseClientForTests(): void {
+  clients.clear();
 }

@@ -37,7 +37,7 @@ export function App() {
   return (
     <div id="top">
       <Nav />
-      <main>
+      <main id="contenido-principal">
         <Hero />
         <CoachSection />
         <ClientSection />

@@ -4,10 +4,11 @@ import { config } from '../config';
 
 type Platform = 'android' | 'ios' | 'other';
 
-function detectPlatform(): Platform {
-  const ua = navigator.userAgent;
+export function detectPlatform(nav: Pick<Navigator, 'userAgent' | 'platform' | 'maxTouchPoints'> = navigator): Platform {
+  const ua = nav.userAgent;
   if (/android/i.test(ua)) return 'android';
   if (/iphone|ipad|ipod/i.test(ua)) return 'ios';
+  if (/mac/i.test(nav.platform) && nav.maxTouchPoints > 1) return 'ios';
   return 'other';
 }
 

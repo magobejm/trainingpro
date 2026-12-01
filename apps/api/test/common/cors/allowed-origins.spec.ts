@@ -1,4 +1,5 @@
-import { originIsAllowed } from '../../../src/common/cors/allowed-origins';
+import { ForbiddenException } from '@nestjs/common';
+import { corsOriginCallback, originIsAllowed } from '../../../src/common/cors/allowed-origins';
 
 describe('CORS origins', () => {
   it('allows the local web, the local mobile web, and requests without an origin', () => {
@@ -33,5 +34,26 @@ describe('CORS origins', () => {
     expect(originIsAllowed('https://trainerpro-preview.firebaseapp.com', env)).toBe(true);
     expect(originIsAllowed('https://trainerpro-preview--qa.web.app', env)).toBe(true);
     expect(originIsAllowed('https://evil.web.app', env)).toBe(false);
+  });
+
+  it('blocks LOCAL_ORIGINS in production while allowing them outside production', () => {
+    expect(originIsAllowed('http://localhost:5173', { NODE_ENV: 'development' })).toBe(true);
+    expect(originIsAllowed('http://127.0.0.1:19006', { NODE_ENV: 'test' })).toBe(true);
+    expect(originIsAllowed('http://localhost:5173', { NODE_ENV: 'production' })).toBe(false);
+    expect(originIsAllowed('http://127.0.0.1:19006', { NODE_ENV: 'production' })).toBe(false);
+  });
+
+  it('passes ForbiddenException (403) in corsOriginCallback for disallowed origins', () => {
+    const allowedCb = jest.fn();
+    corsOriginCallback('https://trainerpro-prod.web.app', allowedCb);
+    expect(allowedCb).toHaveBeenCalledWith(null, true);
+
+    const deniedCb = jest.fn();
+    corsOriginCallback('https://evil.example', deniedCb);
+    expect(deniedCb).toHaveBeenCalledTimes(1);
+    const [err, allow] = deniedCb.mock.calls[0] as [unknown, boolean];
+    expect(allow).toBe(false);
+    expect(err).toBeInstanceOf(ForbiddenException);
+    expect((err as ForbiddenException).getStatus()).toBe(403);
   });
 });

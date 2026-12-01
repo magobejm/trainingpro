@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { Request } from 'express';
+import { safeSecretEqual } from '../../../../common/crypto/token-cipher';
 
 @Injectable()
 export class CronSecretGuard implements CanActivate {
@@ -19,7 +20,7 @@ export class CronSecretGuard implements CanActivate {
     if (typeof headerValue !== 'string') {
       throw new UnauthorizedException('Missing X-CRON-SECRET header');
     }
-    if (headerValue !== secret) {
+    if (!safeSecretEqual(headerValue, secret)) {
       throw new ForbiddenException('Invalid cron secret');
     }
     return true;

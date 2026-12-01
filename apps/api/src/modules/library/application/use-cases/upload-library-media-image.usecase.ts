@@ -3,6 +3,7 @@ import { Role } from '@prisma/client';
 import type { AuthContext } from '../../../../common/auth-context/auth-context';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import { FILE_STORAGE, type FileStoragePort } from '../../../files/domain/file-storage.port';
+import { validateFileMagicBytes } from '../../../files/domain/validate-file-magic-bytes';
 
 const MAX_IMAGE_SIZE_BYTES = 1_000_000;
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -34,11 +35,11 @@ export class UploadLibraryMediaImageUseCase {
     context: AuthContext,
     file: { buffer: Buffer; mimetype: string; originalname: string; size: number },
   ): Promise<{ imageUrl: string }> {
-    validateImageFile(file);
+    const detectedMime = validateImageFile(file);
     const coachMembershipId = await resolveCoachMembershipId(this.prisma, context.subject);
-    const path = buildImagePath(coachMembershipId, file);
+    const path = buildImagePath(coachMembershipId, { ...file, mimetype: detectedMime });
     await this.storage.upload({
-      contentType: file.mimetype,
+      contentType: detectedMime,
       data: file.buffer,
       path,
       upsert: true,
@@ -47,11 +48,7 @@ export class UploadLibraryMediaImageUseCase {
   }
 }
 
-function validateImageFile(file: {
-  mimetype: string;
-  originalname: string;
-  size: number;
-}): void {
+function validateImageFile(file: { buffer: Buffer; mimetype: string; originalname: string; size: number }): string {
   const detectedMime = detectImageMime(file.mimetype, file.originalname);
   if (!detectedMime) {
     throw new BadRequestException('Unsupported image format');
@@ -59,6 +56,8 @@ function validateImageFile(file: {
   if (file.size <= 0 || file.size > MAX_IMAGE_SIZE_BYTES) {
     throw new BadRequestException('Image exceeds size limit');
   }
+  validateFileMagicBytes(file.buffer, detectedMime, 'Unsupported image format');
+  return detectedMime;
 }
 
 function detectImageMime(rawMime: string, originalname: string): null | string {
@@ -89,10 +88,7 @@ function detectMimeFromExtension(filename: string): null | string {
   return ALLOWED_MIME_TYPES.includes(mime) ? mime : null;
 }
 
-async function resolveCoachMembershipId(
-  prisma: PrismaService,
-  subject: string,
-): Promise<string> {
+async function resolveCoachMembershipId(prisma: PrismaService, subject: string): Promise<string> {
   const membership = await prisma.organizationMember.findFirst({
     where: {
       archivedAt: null,
@@ -108,10 +104,7 @@ async function resolveCoachMembershipId(
   return membership.id;
 }
 
-function buildImagePath(
-  coachMembershipId: string,
-  file: { mimetype: string; originalname: string },
-): string {
+function buildImagePath(coachMembershipId: string, file: { mimetype: string; originalname: string }): string {
   const extension = FILE_EXTENSIONS[file.mimetype] ?? 'jpg';
   const safeName = sanitizeName(file.originalname);
   return `library/images/${coachMembershipId}/${Date.now()}-${safeName}.${extension}`;
@@ -119,6 +112,9 @@ function buildImagePath(
 
 function sanitizeName(input: string): string {
   const base = input.replace(/\.[a-z0-9]+$/i, '');
-  const normalized = base.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const normalized = base
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '-');
   return normalized.length > 0 ? normalized : 'image';
 }

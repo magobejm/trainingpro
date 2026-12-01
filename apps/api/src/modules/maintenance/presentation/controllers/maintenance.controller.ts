@@ -1,4 +1,5 @@
 import { Controller, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import { DispatchNotificationsUseCase } from '../../../notifications/application/use-cases/dispatch-notifications.usecase';
 import { RunNotificationBatchJobsUseCase } from '../../../notifications/application/use-cases/run-notification-batch-jobs.usecase';
 import { IntegrationsService } from '../../../integrations/integrations.service';
@@ -17,6 +18,7 @@ export class MaintenanceController {
   ) {}
 
   @Post('dispatch')
+  @Throttle({ default: { limit: 30, ttl: 60_000 } })
   @UseGuards(CronSecretGuard)
   async dispatch() {
     const chatPurge = await this.purgeExpiredChatDataUseCase.execute();

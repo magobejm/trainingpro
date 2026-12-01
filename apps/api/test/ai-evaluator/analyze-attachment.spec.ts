@@ -45,7 +45,7 @@ describe('AnalyzeTechniqueUseCase.executeForAttachment', () => {
   it('sends the stored image to Gemini with the exercise name', async () => {
     const { gemini, useCase } = build({
       attachment: image,
-      stored: { contentType: 'image/jpeg', data: Buffer.from('jpg') },
+      stored: { contentType: 'image/jpeg', data: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) },
     });
     await expect(useCase.executeForAttachment(coach, ATTACHMENT, 'Sentadilla')).resolves.toEqual({ score_seguridad: 80 });
     const call = gemini.generateJson.mock.calls[0]?.[0] as { parts: Array<{ text?: string }> };
@@ -56,7 +56,7 @@ describe('AnalyzeTechniqueUseCase.executeForAttachment', () => {
     const { useCase } = build({
       attachment: image,
       configured: false,
-      stored: { contentType: 'image/jpeg', data: Buffer.from('jpg') },
+      stored: { contentType: 'image/jpeg', data: Buffer.from([0xff, 0xd8, 0xff, 0xe0]) },
     });
     await expect(useCase.executeForAttachment(coach, ATTACHMENT)).rejects.toMatchObject({ status: 503 });
   });

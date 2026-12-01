@@ -1,4 +1,5 @@
 import { BadRequestException, ServiceUnavailableException } from '@nestjs/common';
+import { validateFileMagicBytes } from '../../files/domain/validate-file-magic-bytes';
 
 export const EVALUATOR_MAX_BYTES = 20 * 1024 * 1024;
 export const EVALUATOR_MAX_DURATION_SECONDS = 30;
@@ -9,6 +10,7 @@ export const EVALUATOR_PROVIDER_TIMEOUT_MS = 30_000;
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'video/mp4', 'video/quicktime', 'video/webm']);
 
 export type TechniqueUpload = {
+  buffer?: Buffer;
   mimetype: string;
   size: number;
 };
@@ -22,6 +24,9 @@ export function assertTechniqueFile(file: TechniqueUpload | undefined): void {
   }
   if (file.size > EVALUATOR_MAX_BYTES) {
     throw new BadRequestException('El archivo no puede superar 20 MB.');
+  }
+  if (file.buffer) {
+    validateFileMagicBytes(file.buffer, file.mimetype, 'El archivo debe ser JPG, PNG, MP4, MOV o WEBM.');
   }
 }
 

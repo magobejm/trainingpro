@@ -4,6 +4,7 @@ import type { AuthContext } from '../../../../common/auth-context/auth-context';
 import { FILE_ALLOWED_MIME_TYPES } from '../../../files/domain/file.constants';
 import { FileUploadPolicy } from '../../../files/domain/policies/file-upload.policy';
 import { PRIVATE_FILE_STORAGE, type PrivateFileStoragePort } from '../../../files/domain/private-file-storage.port';
+import { validateFileMagicBytes } from '../../../files/domain/validate-file-magic-bytes';
 import { ChatThreadAccessService } from '../../infra/prisma/chat-thread-access.service';
 
 export type UploadChatFileInput = {
@@ -55,6 +56,7 @@ export class UploadChatFileUseCase {
     }
     const fileName = readFileName(input.fileName);
     const policy = this.uploadPolicy.createPolicy({ fileName, mimeType, sizeBytes, threadId });
+    validateFileMagicBytes(input.buffer, mimeType);
     await this.storage.upload({
       contentType: mimeType,
       data: input.buffer,

@@ -1,5 +1,6 @@
 import { Body, Controller, Delete, Get, Patch, Post, Req, UploadedFile, UseGuards, UseInterceptors } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
+import { Throttle } from '@nestjs/throttler';
 import { readAuthContext } from '../../../../common/auth-context/read-auth-context';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
 import { AuthGuard } from '../../../auth/presentation/guards/auth.guard';
@@ -14,7 +15,9 @@ export class CoachBrandingController {
   constructor(private readonly branding: CoachBrandingService) {}
 
   @Get()
-  get(@Req() request: HttpAuthRequest) { return this.branding.get(readAuthContext(request)); }
+  get(@Req() request: HttpAuthRequest) {
+    return this.branding.get(readAuthContext(request));
+  }
 
   @Patch()
   patch(@Req() request: HttpAuthRequest, @Body() body: unknown) {
@@ -22,11 +25,14 @@ export class CoachBrandingController {
   }
 
   @Post('logo')
+  @Throttle({ default: { limit: 20, ttl: 60_000 } })
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024, files: 1 } }))
   upload(@Req() request: HttpAuthRequest, @UploadedFile() file: Express.Multer.File | undefined) {
     return this.branding.uploadLogo(readAuthContext(request), file);
   }
 
   @Delete('logo')
-  remove(@Req() request: HttpAuthRequest) { return this.branding.removeLogo(readAuthContext(request)); }
+  remove(@Req() request: HttpAuthRequest) {
+    return this.branding.removeLogo(readAuthContext(request));
+  }
 }

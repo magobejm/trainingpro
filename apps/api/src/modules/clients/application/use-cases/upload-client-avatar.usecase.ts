@@ -2,6 +2,7 @@ import { BadRequestException, Inject, Injectable } from '@nestjs/common';
 import type { AuthContext } from '../../../../common/auth-context/auth-context';
 import { PRIVATE_FILE_STORAGE, type PrivateFileStoragePort } from '../../../files/domain/private-file-storage.port';
 import { PrivateMediaUrlSigner } from '../../../files/domain/private-media-url-signer';
+import { validateFileMagicBytes } from '../../../files/domain/validate-file-magic-bytes';
 import { UpdateClientUseCase } from './update-client.usecase';
 
 const ALLOWED_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
@@ -38,13 +39,14 @@ export class UploadClientAvatarUseCase {
   }
 }
 
-export function validateAvatarFile(file: { mimetype: string; size: number }): void {
+export function validateAvatarFile(file: { buffer: Buffer; mimetype: string; size: number }): void {
   if (!ALLOWED_MIME_TYPES.includes(file.mimetype)) {
     throw new BadRequestException('Unsupported avatar format');
   }
   if (file.size <= 0 || file.size > 2_000_000) {
     throw new BadRequestException('Avatar exceeds size limit');
   }
+  validateFileMagicBytes(file.buffer, file.mimetype, 'Unsupported avatar format');
 }
 
 export function buildAvatarPath(clientId: string, file: { mimetype: string; originalname: string }): string {

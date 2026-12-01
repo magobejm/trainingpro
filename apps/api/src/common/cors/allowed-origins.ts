@@ -1,3 +1,5 @@
+import { ForbiddenException } from '@nestjs/common';
+
 /**
  * Hosts that may call the API from a browser. This list is not authentication
  * and does not decide who owns a resource.
@@ -27,8 +29,9 @@ export function originIsAllowed(origin: string | undefined, env: NodeJS.ProcessE
     return true;
   }
   const normalized = origin.toLowerCase();
+  const allowLocal = env.NODE_ENV !== 'production';
   return (
-    LOCAL_ORIGINS.has(normalized) ||
+    (allowLocal && LOCAL_ORIGINS.has(normalized)) ||
     envOrigins(env).includes(normalized) ||
     firebaseOriginAllowed(normalized, env) ||
     expoOriginAllowed(normalized)
@@ -43,7 +46,7 @@ export function corsOriginCallback(
     callback(null, true);
     return;
   }
-  callback(new Error(`Origin not allowed by CORS: ${origin}`), false);
+  callback(new ForbiddenException(`Origin not allowed by CORS: ${origin}`), false);
 }
 
 function envOrigins(env: NodeJS.ProcessEnv): string[] {

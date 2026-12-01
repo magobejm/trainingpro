@@ -23,9 +23,9 @@ function build(membership: { id: string } | null) {
 }
 
 const jpegFile = {
-  buffer: Buffer.from('jpg'),
+  buffer: Buffer.from([0xff, 0xd8, 0xff, 0xe0]),
   mimetype: 'image/jpeg',
-  size: 3,
+  size: 4,
 } as Express.Multer.File;
 
 describe('AnalyzeTechniqueUseCase.execute', () => {

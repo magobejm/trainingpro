@@ -1,8 +1,13 @@
 import { ArgumentsHost, Catch, ExceptionFilter, HttpException, Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
+import { ZodError } from 'zod';
+import { formatZodError } from '../zod-validation.pipe';
 import { readRequestContext } from './request-context';
-import { publicLogMessage, writeRequestLog } from './request-log';
+import { publicLogMessage, sanitizeLogText, writeRequestLog } from './request-log';
 import { isStaticPath, moduleOf, routeOf } from './request-route';
+
+const MAX_ERROR_MESSAGE_LENGTH = 500;
+const MAX_STACK_LENGTH = 1500;
 
 @Catch()
 @Injectable()
@@ -34,10 +39,21 @@ function statusOf(exception: unknown): number {
   if (exception instanceof HttpException) {
     return exception.getStatus();
   }
+  if (exception instanceof ZodError) {
+    return 400;
+  }
   return 500;
 }
 
 function errorBody(exception: unknown, status: number, requestId: string): Record<string, unknown> {
+  if (exception instanceof ZodError) {
+    return {
+      error: 'Bad Request',
+      message: formatZodError(exception),
+      requestId,
+      statusCode: 400,
+    };
+  }
   if (!(exception instanceof HttpException) || status >= 500) {
     return {
       error: 'Internal Server Error',
@@ -59,12 +75,22 @@ function errorFields(
   exception: unknown,
   status: number,
   body: Record<string, unknown>,
-): { errorName?: string; message?: string; prismaCode?: string } {
+): { errorMessage?: string; errorName?: string; message?: string; prismaCode?: string; stack?: string } {
   if (status < 500) {
     const message = publicLogMessage(body.message);
     return message ? { message } : {};
   }
-  const fields: { errorName?: string; prismaCode?: string } = { errorName: errorName(exception) };
+  const fields: { errorMessage?: string; errorName?: string; prismaCode?: string; stack?: string } = {
+    errorName: errorName(exception),
+  };
+  const errorMessage = sanitizeLogText(readErrorMessage(exception), MAX_ERROR_MESSAGE_LENGTH);
+  if (errorMessage) {
+    fields.errorMessage = errorMessage;
+  }
+  const stack = sanitizeLogText(readErrorStack(exception), MAX_STACK_LENGTH);
+  if (stack) {
+    fields.stack = stack;
+  }
   const prismaCode = readPrismaCode(exception);
   if (prismaCode) {
     fields.prismaCode = prismaCode;
@@ -77,6 +103,23 @@ function errorName(exception: unknown): string {
     return exception.name;
   }
   return 'Error';
+}
+
+function readErrorMessage(exception: unknown): string | undefined {
+  if (exception instanceof Error && exception.message) {
+    return exception.message;
+  }
+  if (typeof exception === 'string' && exception.trim()) {
+    return exception;
+  }
+  return undefined;
+}
+
+function readErrorStack(exception: unknown): string | undefined {
+  if (exception instanceof Error && typeof exception.stack === 'string' && exception.stack.trim()) {
+    return exception.stack;
+  }
+  return undefined;
 }
 
 function readPrismaCode(exception: unknown): string | undefined {

@@ -1,4 +1,4 @@
-import { Controller, Get, Post, Patch, Param, Body, Query, UseGuards, Req } from '@nestjs/common';
+import { Controller, Get, Post, Patch, Param, ParseUUIDPipe, Body, Query, UseGuards, Req } from '@nestjs/common';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
 import { AuthGuard } from '../../../auth/presentation/guards/auth.guard';
 import { RolesGuard } from '../../../auth/presentation/guards/roles.guard';
@@ -20,7 +20,7 @@ export class LibraryUnifiedController {
   @Post('exercises/unified/:category/:id/copy')
   async copyUnifiedItem(
     @Param('category') category: UnifiedCategory,
-    @Param('id') id: string,
+    @Param('id', ParseUUIDPipe) id: string,
     @Body() body: unknown,
     @Req() req: HttpAuthRequest,
   ) {
@@ -44,7 +44,11 @@ export class LibraryUnifiedController {
   }
 
   @Patch('exercises/unified/:id')
-  async updateUnifiedItem(@Param('id') id: string, @Body() dto: UnifiedExerciseDto, @Req() req: HttpAuthRequest) {
+  async updateUnifiedItem(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UnifiedExerciseDto,
+    @Req() req: HttpAuthRequest,
+  ) {
     return this.service.updateUnifiedItem(id, dto, readAuthContext(req).subject);
   }
 

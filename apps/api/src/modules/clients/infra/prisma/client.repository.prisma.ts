@@ -12,7 +12,8 @@ import {
 } from '../../../plans/infra/prisma/routine-revision.prisma';
 import { readLastClientActivities } from './client-last-activity.prisma';
 import { readClientStatusFacts, statusForClient } from './client-status.prisma';
-import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { isPostgresUuid } from '../../../../common/zod/postgres-uuid.schema';
 import { LibraryItemScope, Prisma, Role } from '@prisma/client';
 import {
   buildArchiveAuditFields,
@@ -92,6 +93,9 @@ export class ClientRepositoryPrisma implements ClientsRepositoryPort {
   }
 
   async canCoachAccessClient(coachSubject: string, clientId: string): Promise<boolean> {
+    if (!isPostgresUuid(clientId)) {
+      throw new BadRequestException('Validation failed (uuid is expected)');
+    }
     const client = await this.prisma.client.findFirst({
       where: {
         archivedAt: null,

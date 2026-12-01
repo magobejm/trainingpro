@@ -61,23 +61,28 @@ export class NotificationDispatchRepositoryPrisma implements NotificationDispatc
   }
 
   async fanOut(now: Date): Promise<number> {
-    const events = await this.prisma.notificationEventLog.findMany({
-      orderBy: { createdAt: 'asc' },
-      take: FAN_OUT_LIMIT,
-      where: { processedAt: null },
+    return this.prisma.$transaction(async (tx) => {
+      const events = await tx.notificationEventLog.findMany({
+        orderBy: { createdAt: 'asc' },
+        take: FAN_OUT_LIMIT,
+        where: { processedAt: null },
+      });
+      if (events.length === 0) {
+        return 0;
+      }
+      const tokens = await this.loadTokens(
+        events.map((event) => event.organizationId),
+        tx,
+      );
+      const preferences = await this.loadPreferences(events, tx);
+      const planned = planDeliveries(events.map(toRecipientEvent), tokens, preferences);
+      const count = await this.insertDeliveries(planned, now, tx);
+      await tx.notificationEventLog.updateMany({
+        data: { processedAt: now },
+        where: { id: { in: events.map((event) => event.id) }, processedAt: null },
+      });
+      return count;
     });
-    if (events.length === 0) {
-      return 0;
-    }
-    const tokens = await this.loadTokens(events.map((event) => event.organizationId));
-    const preferences = await this.loadPreferences(events);
-    const planned = planDeliveries(events.map(toRecipientEvent), tokens, preferences);
-    const count = await this.insertDeliveries(planned, now);
-    await this.prisma.notificationEventLog.updateMany({
-      data: { processedAt: now },
-      where: { id: { in: events.map((event) => event.id) }, processedAt: null },
-    });
-    return count;
   }
 
   async listReceiptsDue(before: Date, limit: number): Promise<ReceiptDue[]> {
@@ -121,11 +126,15 @@ export class NotificationDispatchRepositoryPrisma implements NotificationDispatc
     });
   }
 
-  private async insertDeliveries(planned: Array<{ deviceTokenId: string; eventId: string }>, now: Date): Promise<number> {
+  private async insertDeliveries(
+    planned: Array<{ deviceTokenId: string; eventId: string }>,
+    now: Date,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<number> {
     if (planned.length === 0) {
       return 0;
     }
-    const created = await this.prisma.notificationDelivery.createMany({
+    const created = await client.notificationDelivery.createMany({
       data: planned.map((row) => ({
         deviceTokenId: row.deviceTokenId,
         eventId: row.eventId,
@@ -139,12 +148,15 @@ export class NotificationDispatchRepositoryPrisma implements NotificationDispatc
     return created.count;
   }
 
-  private async loadPreferences(events: Array<{ coachMembershipId: string | null }>): Promise<RecipientPreference[]> {
+  private async loadPreferences(
+    events: Array<{ coachMembershipId: string | null }>,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<RecipientPreference[]> {
     const ids = unique(events.flatMap((event) => (event.coachMembershipId ? [event.coachMembershipId] : [])));
     if (ids.length === 0) {
       return [];
     }
-    const rows = await this.prisma.notificationPreference.findMany({
+    const rows = await client.notificationPreference.findMany({
       where: { coachMembershipId: { in: ids } },
     });
     return rows.map((row) => ({
@@ -154,8 +166,11 @@ export class NotificationDispatchRepositoryPrisma implements NotificationDispatc
     }));
   }
 
-  private async loadTokens(organizationIds: string[]): Promise<RecipientToken[]> {
-    const rows = await this.prisma.notificationDeviceToken.findMany({
+  private async loadTokens(
+    organizationIds: string[],
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<RecipientToken[]> {
+    const rows = await client.notificationDeviceToken.findMany({
       where: { isActive: true, organizationId: { in: unique(organizationIds) } },
     });
     return rows.flatMap((row) => {

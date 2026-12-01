@@ -2,6 +2,7 @@ import { ArgumentsHost } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { Request, Response } from 'express';
 import request from 'supertest';
+import { z } from 'zod';
 import { AppModule } from '../../../src/app.module';
 import { HttpErrorFilter } from '../../../src/common/logging/http-error.filter';
 import { bindRequestContext } from '../../../src/common/logging/request-context';
@@ -17,11 +18,11 @@ if (!process.env.SUPABASE_PRIVATE_STORAGE_BUCKET?.trim()) {
 }
 
 describe('request log', () => {
-  it('hides internal 500 details and keeps the request id', () => {
+  it('hides internal 500 details from the response and logs sanitized message and stack', () => {
     const logs = captureStdout();
-    const secret = 'connection string Bearer secret-token';
+    const secret = 'postgres://admin:supersecret@db.local/app Bearer secret-token';
     const failure = new Error(secret);
-    failure.stack = `Error: ${secret}\n    at secret.ts:1`;
+    failure.stack = `Error: ${secret}\n    at handler.ts:1`;
     const response = jsonResponse();
     const httpRequest = loggedRequest();
     new HttpErrorFilter().catch(failure, host(httpRequest, response as unknown as Response));
@@ -32,7 +33,8 @@ describe('request log', () => {
       requestId: REQUEST_ID,
       statusCode: 500,
     });
-    expect(JSON.stringify(body)).not.toContain('secret');
+    expect(JSON.stringify(body)).not.toContain('supersecret');
+    expect(JSON.stringify(body)).not.toContain('secret-token');
     expect(JSON.stringify(body)).not.toContain('stack');
     const line = logs.events().find((event) => event.requestId === REQUEST_ID);
     expect(line).toMatchObject({
@@ -41,12 +43,17 @@ describe('request log', () => {
       route: '/sessions/:sessionId/log-set',
       status: 500,
     });
-    expect(JSON.stringify(line)).not.toContain('secret');
+    expect(typeof line?.errorMessage).toBe('string');
+    expect(typeof line?.stack).toBe('string');
+    expect(line?.errorMessage).toContain('bearer [redacted]');
+    expect(line?.errorMessage).toContain('postgres://[redacted]@db.local/app');
+    expect(JSON.stringify(line)).not.toContain('supersecret');
+    expect(JSON.stringify(line)).not.toContain('secret-token');
     expect(JSON.stringify(line)).not.toContain('Bearer');
     logs.stop();
   });
 
-  it('logs a prisma code without the driver message', () => {
+  it('logs a prisma code and redacts emails from errorMessage on 500', () => {
     const logs = captureStdout();
     const failure = new Error('unique violation on email user@example.com');
     failure.name = 'PrismaClientKnownRequestError';
@@ -57,10 +64,37 @@ describe('request log', () => {
     expect(body).not.toContain('user@example.com');
     const line = logs.events().find((event) => event.status === 500);
     expect(line).toMatchObject({ errorName: 'PrismaClientKnownRequestError', prismaCode: 'P2002' });
+    expect(line?.errorMessage).toContain('[redacted-email]');
     expect(JSON.stringify(line)).not.toContain('user@example.com');
     logs.stop();
   });
 
+  it('maps uncaught ZodError to 400 Bad Request with formatted issues', () => {
+    const logs = captureStdout();
+    const response = jsonResponse();
+    let caught: unknown;
+    try {
+      z.object({ clientId: z.string().uuid() }).parse({ clientId: 'not-a-uuid' });
+    } catch (error) {
+      caught = error;
+    }
+    new HttpErrorFilter().catch(caught, host(loggedRequest(), response as unknown as Response));
+    expect(response.status).toHaveBeenCalledWith(400);
+    const body = response.json.mock.calls[0]?.[0] as Record<string, unknown>;
+    expect(body).toMatchObject({
+      error: 'Bad Request',
+      requestId: REQUEST_ID,
+      statusCode: 400,
+    });
+    expect(String(body.message)).toContain('clientId:');
+    const line = logs.events().find((event) => event.requestId === REQUEST_ID && event.status === 400);
+    expect(line).toMatchObject({ status: 400 });
+    expect(String(line?.message)).toContain('clientId:');
+    logs.stop();
+  });
+});
+
+describe('request log integration', () => {
   it('follows a rejected log-set from the request id to the sessions log', async () => {
     const logs = captureStdout();
     const moduleRef = await Test.createTestingModule({ imports: [AppModule] })

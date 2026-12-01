@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Post, Req, UseGuards } from '@nestjs/common';
 import { readAuthContext } from '../../../../common/auth-context/read-auth-context';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
 import { AuthGuard } from '../../../auth/presentation/guards/auth.guard';
@@ -21,7 +21,7 @@ export class PhysicalTestsController {
   }
 
   @Get('clients/:clientId/physical-tests')
-  async listClientAssignments(@Param('clientId') clientId: string, @Req() request: HttpAuthRequest) {
+  async listClientAssignments(@Param('clientId', ParseUUIDPipe) clientId: string, @Req() request: HttpAuthRequest) {
     const context = readAuthContext(request);
     return this.physicalTestsService.listClientAssignmentsForCoach(context, clientId);
   }
@@ -40,14 +40,14 @@ export class PhysicalTestsController {
   }
 
   @Get('clients/:clientId/physical-test-schedules')
-  async listSchedules(@Param('clientId') clientId: string, @Req() request: HttpAuthRequest) {
+  async listSchedules(@Param('clientId', ParseUUIDPipe) clientId: string, @Req() request: HttpAuthRequest) {
     const context = readAuthContext(request);
     return this.physicalTestsService.listSchedulesForCoach(context, clientId);
   }
 
   @Post('clients/:clientId/physical-test-schedules')
   async scheduleTest(
-    @Param('clientId') clientId: string,
+    @Param('clientId', ParseUUIDPipe) clientId: string,
     @Body() body: SchedulePhysicalTestDto,
     @Req() request: HttpAuthRequest,
   ) {
@@ -57,8 +57,8 @@ export class PhysicalTestsController {
 
   @Delete('clients/:clientId/physical-test-schedules/:scheduleId')
   async archiveSchedule(
-    @Param('clientId') clientId: string,
-    @Param('scheduleId') scheduleId: string,
+    @Param('clientId', ParseUUIDPipe) clientId: string,
+    @Param('scheduleId', ParseUUIDPipe) scheduleId: string,
     @Req() request: HttpAuthRequest,
   ) {
     const context = readAuthContext(request);

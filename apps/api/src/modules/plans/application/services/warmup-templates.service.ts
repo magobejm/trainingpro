@@ -38,17 +38,16 @@ export class WarmupTemplatesService {
     if (existingId) return this.getOne(context, existingId);
     const templateId = randomUUID();
     try {
-      await this.insertWarmupTemplate(templateId, membership, context, input);
+      await this.prisma.$transaction(async (tx) => {
+        await this.insertWarmupTemplate(templateId, membership, context, input, tx);
+        await this.replaceItems(templateId, input.items, input.groups, tx);
+      });
     } catch (error) {
       if (!isUniqueViolation(error)) throw error;
       const savedId = await this.findByClientSaveId(membership.id, input.clientSaveId);
       if (!savedId) throw error;
       return this.getOne(context, savedId);
     }
-    if (!templateId) {
-      throw new NotFoundException('Warmup template could not be created');
-    }
-    await this.replaceItems(templateId, input.items, input.groups);
     return this.getOne(context, templateId);
   }
 
@@ -57,8 +56,9 @@ export class WarmupTemplatesService {
     membership: { id: string; organizationId: string },
     context: AuthContext,
     input: Input,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
   ): Promise<void> {
-    await this.prisma.$executeRawUnsafe(
+    await client.$executeRawUnsafe(
       `INSERT INTO warmup_template (
         id, scope, organization_id, coach_membership_id, name, template_version,
         created_by, updated_by, updated_at, client_save_id
@@ -205,22 +205,24 @@ export class WarmupTemplatesService {
 
   async update(context: AuthContext, templateId: string, input: Input) {
     await this.assertMutableTemplate(context, templateId);
-    await this.assertCurrentVersion(templateId, input.expectedTemplateVersion);
-    const updated = await this.prisma.$executeRawUnsafe(
-      `UPDATE warmup_template
-       SET name = $1, template_version = template_version + 1, updated_at = now()
-       WHERE id = $2::uuid
-         AND archived_at IS NULL
-         AND ($3::int IS NULL OR template_version = $3::int)`,
-      input.name.trim(),
-      templateId,
-      input.expectedTemplateVersion ?? null,
-    );
-    if (updated === 0) {
-      await this.assertCurrentVersion(templateId, input.expectedTemplateVersion);
-      throw new NotFoundException('Warmup template not found');
-    }
-    await this.replaceItems(templateId, input.items, input.groups);
+    await this.prisma.$transaction(async (tx) => {
+      await this.assertCurrentVersion(templateId, input.expectedTemplateVersion, tx);
+      const updated = await tx.$executeRawUnsafe(
+        `UPDATE warmup_template
+         SET name = $1, template_version = template_version + 1, updated_at = now()
+         WHERE id = $2::uuid
+           AND archived_at IS NULL
+           AND ($3::int IS NULL OR template_version = $3::int)`,
+        input.name.trim(),
+        templateId,
+        input.expectedTemplateVersion ?? null,
+      );
+      if (updated === 0) {
+        await this.assertCurrentVersion(templateId, input.expectedTemplateVersion, tx);
+        throw new NotFoundException('Warmup template not found');
+      }
+      await this.replaceItems(templateId, input.items, input.groups, tx);
+    });
     return this.getOne(context, templateId);
   }
 
@@ -372,8 +374,12 @@ export class WarmupTemplatesService {
     return rows[0]?.id ?? null;
   }
 
-  private async assertCurrentVersion(templateId: string, expected?: number): Promise<void> {
-    const rows = await this.prisma.$queryRawUnsafe<{ templateVersion: number }[]>(
+  private async assertCurrentVersion(
+    templateId: string,
+    expected?: number,
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
+  ): Promise<void> {
+    const rows = await client.$queryRawUnsafe<{ templateVersion: number }[]>(
       `SELECT template_version AS "templateVersion" FROM warmup_template WHERE id = $1::uuid`,
       templateId,
     );
@@ -386,15 +392,16 @@ export class WarmupTemplatesService {
     templateId: string,
     items: UpsertWarmupTemplateDto['items'],
     groups?: UpsertWarmupTemplateDto['groups'],
+    client: Prisma.TransactionClient | PrismaService = this.prisma,
   ) {
-    await this.prisma.$executeRawUnsafe(`DELETE FROM warmup_template_item WHERE template_id = $1::uuid`, templateId);
-    await this.prisma.$executeRawUnsafe(`DELETE FROM warmup_template_group WHERE template_id = $1::uuid`, templateId);
+    await client.$executeRawUnsafe(`DELETE FROM warmup_template_item WHERE template_id = $1::uuid`, templateId);
+    await client.$executeRawUnsafe(`DELETE FROM warmup_template_group WHERE template_id = $1::uuid`, templateId);
 
     const groupIdMap = new Map<string, string>();
     for (const group of groups ?? []) {
       const realId = randomUUID();
       groupIdMap.set(group.id, realId);
-      await this.prisma.$executeRawUnsafe(
+      await client.$executeRawUnsafe(
         `INSERT INTO warmup_template_group (id, template_id, group_type, note, sort_order, updated_at)
          VALUES ($1::uuid, $2::uuid, $3, $4, $5, now())`,
         realId,
@@ -407,7 +414,7 @@ export class WarmupTemplatesService {
 
     for (const item of items) {
       const resolvedGroupId = item.groupId ? (groupIdMap.get(item.groupId) ?? null) : null;
-      await this.prisma.$executeRawUnsafe(
+      await client.$executeRawUnsafe(
         `INSERT INTO warmup_template_item (
           id,
           template_id,

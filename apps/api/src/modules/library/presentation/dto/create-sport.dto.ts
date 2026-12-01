@@ -1,30 +1,17 @@
-import { IsNotEmpty, IsOptional, IsString, IsUrl, MaxLength } from 'class-validator';
+import { z } from 'zod';
 
 export class CreateSportDto {
-  @IsNotEmpty()
-  @IsString()
-  @MaxLength(120)
-  name!: string;
+  static schema = z.object({
+    description: z.string().nullable().optional(),
+    icon: z.string().trim().min(1).max(10),
+    mediaUrl: z.string().max(500).nullable().optional(),
+    name: z.string().trim().min(1).max(120),
+    youtubeUrl: z.string().url().max(500).nullable().optional(),
+  });
 
-  @IsNotEmpty()
-  @IsString()
-  @MaxLength(10)
-  @IsNotEmpty()
-  @IsString()
+  description?: null | string;
   icon!: string;
-
-  @IsOptional()
-  @IsString()
-  description?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  mediaUrl?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsUrl()
-  @MaxLength(500)
-  youtubeUrl?: string;
+  mediaUrl?: null | string;
+  name!: string;
+  youtubeUrl?: null | string;
 }

@@ -1,5 +1,6 @@
 export type RequestLogEvent = {
   durationMs: number;
+  errorMessage?: string;
   errorName?: string;
   message?: string;
   method: string;
@@ -7,6 +8,7 @@ export type RequestLogEvent = {
   prismaCode?: string;
   requestId: string;
   route: string;
+  stack?: string;
   status: number;
 };
 
@@ -25,18 +27,33 @@ export function writeRequestLog(event: RequestLogEvent): void {
   if (event.errorName !== undefined) {
     line.errorName = event.errorName;
   }
+  if (event.errorMessage !== undefined) {
+    line.errorMessage = event.errorMessage;
+  }
   if (event.prismaCode !== undefined) {
     line.prismaCode = event.prismaCode;
+  }
+  if (event.stack !== undefined) {
+    line.stack = event.stack;
   }
   process.stdout.write(`${JSON.stringify(line)}\n`);
 }
 
 export function publicLogMessage(message: unknown): string | undefined {
-  const text = messageText(message);
+  return sanitizeLogText(message, 500);
+}
+
+export function sanitizeLogText(value: unknown, maxLength: number): string | undefined {
+  const text = messageText(value);
   if (!text) {
     return undefined;
   }
-  return text.replace(/bearer\s+\S+/gi, 'bearer [redacted]');
+  const scrubbed = text
+    .replace(/bearer\s+\S+/gi, 'bearer [redacted]')
+    .replace(/:\/\/[^@\s]+@/g, '://[redacted]@')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[redacted-email]')
+    .replace(/\b(password|secret|token|apiKey)\s*[:=]\s*\S+/gi, '$1=[redacted]');
+  return scrubbed.length > maxLength ? `${scrubbed.slice(0, maxLength)}…` : scrubbed;
 }
 
 function messageText(message: unknown): string | undefined {

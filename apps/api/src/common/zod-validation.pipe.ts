@@ -1,19 +1,12 @@
-import {
-  ArgumentMetadata,
-  BadRequestException,
-  Injectable,
-  type PipeTransform,
-} from '@nestjs/common';
+import { ArgumentMetadata, BadRequestException, Injectable, type PipeTransform } from '@nestjs/common';
 import { ZodError, type ZodIssue, type ZodSchema } from 'zod';
 
 type ZodDtoClass = {
   schema?: ZodSchema<unknown>;
 };
 
-function formatZodError(error: ZodError): string {
-  return error.issues
-    .map((issue: ZodIssue) => `${issue.path.join('.') || 'root'}: ${issue.message}`)
-    .join('; ');
+export function formatZodError(error: ZodError): string {
+  return error.issues.map((issue: ZodIssue) => `${issue.path.join('.') || 'root'}: ${issue.message}`).join('; ');
 }
 
 @Injectable()

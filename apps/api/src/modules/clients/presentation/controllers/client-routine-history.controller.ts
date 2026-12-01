@@ -1,4 +1,4 @@
-import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
 import { normalizeRoutineSetVariables, compareRoutineContent } from '@trainerpro/shared';
 import { z } from 'zod';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
@@ -6,7 +6,6 @@ import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
 import { AuthGuard } from '../../../auth/presentation/guards/auth.guard';
 import { RolesGuard } from '../../../auth/presentation/guards/roles.guard';
 import { ClientOwnershipGuard } from '../guards/client-ownership.guard';
-import { ClientIdParamDto } from '../dto/client-id-param.dto';
 import { readRoutineContent } from '../../../plans/infra/prisma/routine-revision.prisma';
 
 @Controller('clients/:clientId/routine-assignments')
@@ -16,15 +15,15 @@ export class ClientRoutineHistoryController {
   constructor(private readonly db: PrismaService) {}
 
   @Get('current')
-  async current(@Param() params: ClientIdParamDto) {
+  async current(@Param('clientId', ParseUUIDPipe) clientId: string) {
     const client = await this.db.client.findUniqueOrThrow({
-      where: { id: params.clientId },
+      where: { id: clientId },
       include: { activeRoutineAssignment: { include: { revision: true } } },
     });
     const content =
       normalizeRoutineSetVariables(client.activeRoutineAssignment?.revision.content) ??
       (client.trainingPlanId ? await readRoutineContent(this.db, client.trainingPlanId) : null);
-    return content && typeof content === 'object' ? this.withOwnDays(params.clientId, content) : content;
+    return content && typeof content === 'object' ? this.withOwnDays(clientId, content) : content;
   }
 
   /** Adds the days the coach created only for this client, so the calendar can schedule them. */
@@ -54,15 +53,13 @@ export class ClientRoutineHistoryController {
   }
 
   @Get()
-  async list(@Param() params: ClientIdParamDto, @Query('before') rawBefore?: string) {
+  async list(@Param('clientId', ParseUUIDPipe) clientId: string, @Query('before') rawBefore?: string) {
     const before = z.string().uuid().optional().parse(rawBefore);
-    const cursor = before
-      ? await this.db.routineAssignment.findFirst({ where: { id: before, clientId: params.clientId } })
-      : null;
+    const cursor = before ? await this.db.routineAssignment.findFirst({ where: { id: before, clientId } }) : null;
     if (before && !cursor) throw new NotFoundException('Assignment not found');
-    const client = await this.db.client.findUniqueOrThrow({ where: { id: params.clientId } });
+    const client = await this.db.client.findUniqueOrThrow({ where: { id: clientId } });
     const rows = await this.db.routineAssignment.findMany({
-      where: { clientId: params.clientId },
+      where: { clientId },
       include: { revision: { select: { name: true, templateId: true, version: true } } },
       orderBy: [{ appliedAt: 'desc' }, { id: 'desc' }],
       take: 21,
@@ -83,15 +80,17 @@ export class ClientRoutineHistoryController {
   }
 
   @Get(':assignmentId')
-  async detail(@Param() params: { clientId: string; assignmentId: string }) {
-    const id = z.string().uuid().parse(params.assignmentId);
+  async detail(
+    @Param('clientId', ParseUUIDPipe) clientId: string,
+    @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
+  ) {
     const row = await this.db.routineAssignment.findFirst({
-      where: { id, clientId: params.clientId },
+      where: { id: assignmentId, clientId },
       include: { revision: true },
     });
     if (!row) throw new NotFoundException('Assignment not found');
     const client = await this.db.client.findUniqueOrThrow({
-      where: { id: params.clientId },
+      where: { id: clientId },
       include: { activeRoutineAssignment: { include: { revision: true } } },
     });
     return {

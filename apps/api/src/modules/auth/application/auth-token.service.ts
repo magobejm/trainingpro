@@ -26,7 +26,9 @@ export class AuthTokenService {
   }
 
   private async membershipRoles(supabaseUid: string): Promise<AppRole[]> {
-    if (process.env.NODE_ENV === 'test' && !process.env.DATABASE_URL) {
+    // CI starts the real client with no DATABASE_URL. Skip only that client so a
+    // unit test can still pass a fake and read membership roles.
+    if (process.env.NODE_ENV === 'test' && !process.env.DATABASE_URL && isPrismaClient(this.prisma)) {
       return [];
     }
     const rows = await this.prisma.organizationMember.findMany({
@@ -40,4 +42,8 @@ export class AuthTokenService {
 function appRoles(roles: readonly string[]): AppRole[] {
   const allowed = new Set<string>(APP_ROLES);
   return roles.map((role) => role.toLowerCase()).filter((role): role is AppRole => allowed.has(role));
+}
+
+function isPrismaClient(prisma: PrismaService): boolean {
+  return typeof (prisma as { $connect?: unknown }).$connect === 'function';
 }

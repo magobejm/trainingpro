@@ -24,8 +24,12 @@ export class AiEvaluatorController {
   @Post('analyze')
   @UseFilters(EvaluatorUploadFilter)
   @UseInterceptors(FileInterceptor('file', { limits: { fileSize: EVALUATOR_MAX_BYTES } }))
-  async analyze(@UploadedFile() file: Express.Multer.File | undefined, @Body('exerciseName') exerciseName?: string) {
-    return this.analyzeUseCase.execute(file, exerciseName);
+  async analyze(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Req() request: HttpAuthRequest,
+    @Body('exerciseName') exerciseName?: string,
+  ) {
+    return this.analyzeUseCase.execute(readAuthContext(request), file, exerciseName);
   }
 
   @Post('analyze-attachment')

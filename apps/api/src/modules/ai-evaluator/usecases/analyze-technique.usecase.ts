@@ -1,5 +1,14 @@
-import { BadRequestException, HttpException, Inject, Injectable, Logger, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  HttpException,
+  Inject,
+  Injectable,
+  Logger,
+  NotFoundException,
+} from '@nestjs/common';
 import { Type } from '@google/genai';
+import { Role } from '@prisma/client';
 import type { AuthContext } from '../../../common/auth-context/auth-context';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 import { GeminiService } from '../../ai/gemini.service';
@@ -25,10 +34,29 @@ export class AnalyzeTechniqueUseCase {
     @Inject(PRIVATE_FILE_STORAGE) private readonly storage: PrivateFileStoragePort,
   ) {}
 
-  async execute(file: Express.Multer.File | undefined, exerciseName?: string) {
+  async execute(context: AuthContext, file: Express.Multer.File | undefined, exerciseName?: string) {
+    await this.assertCoachMembership(context);
     assertTechniqueFile(file);
     if (!file) throw toEvaluatorProviderFailure();
     return this.analyzeBuffer(file, exerciseName);
+  }
+
+  private async assertCoachMembership(context: AuthContext): Promise<void> {
+    if (context.activeRole !== 'coach') {
+      throw new ForbiddenException('Only coach can analyze technique');
+    }
+    const membership = await this.prisma.organizationMember.findFirst({
+      where: {
+        archivedAt: null,
+        isActive: true,
+        role: Role.COACH,
+        user: { supabaseUid: context.subject },
+      },
+      select: { id: true },
+    });
+    if (!membership) {
+      throw new ForbiddenException('Coach membership not found');
+    }
   }
 
   /** Analyzes a video/image the client already sent in a chat thread the coach can access. */

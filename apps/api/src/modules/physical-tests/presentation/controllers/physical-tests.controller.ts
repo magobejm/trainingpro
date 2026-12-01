@@ -16,8 +16,8 @@ export class PhysicalTestsController {
   constructor(private readonly physicalTestsService: PhysicalTestsService) {}
 
   @Get('physical-tests')
-  async listCatalog() {
-    return this.physicalTestsService.listCatalog();
+  async listCatalog(@Req() request: HttpAuthRequest) {
+    return this.physicalTestsService.listCatalog(readAuthContext(request));
   }
 
   @Get('clients/:clientId/physical-tests')

@@ -86,6 +86,7 @@ jobs:
             -e NODE_ENV=production \
             -e DATABASE_URL=postgresql://stub:stub@localhost:5432/stub \
             -e DIRECT_URL=postgresql://stub:stub@localhost:5432/stub \
+            -e MEDIA_URL_SIGNING_SECRET=ci-smoke-test-secret \
             trainerpro-api:ci
           for i in $(seq 1 20); do
             if curl -fsS http://localhost:8080/health; then

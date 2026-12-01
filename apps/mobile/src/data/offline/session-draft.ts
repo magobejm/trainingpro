@@ -1,4 +1,5 @@
 import { normalizeLegacyLockedFields, type SessionView } from '@trainerpro/shared';
+import { createAppKvBackend } from '../app-storage';
 import { createChunkedStorage, type KvBackend } from '../chunked-storage';
 
 export const SESSION_DRAFT_VERSION = 2;
@@ -51,8 +52,6 @@ export type SessionOpInput = {
   kind: SessionOpKind;
   path: string;
 };
-
-const memoryItems = new Map<string, string>();
 
 export function sessionWritePath(sessionId: string, kind: SessionOpKind, blockId?: string): string {
   if (kind === 'cardio-distance') return `/sessions/${sessionId}/cardio-blocks/${blockId ?? ''}/distance`;
@@ -143,67 +142,7 @@ export async function rememberSession(session: SessionView, backend: KvBackend =
 }
 
 export function defaultDraftBackend(): KvBackend {
-  const storage = (globalThis as unknown as { localStorage?: WebStorage }).localStorage;
-  if (storage && typeof storage.getItem === 'function') {
-    return wrapWebStorage(storage);
-  }
-  if (process.env['JEST_WORKER_ID']) {
-    return mapBackend(memoryItems);
-  }
-  return createSecureDraftBackend();
-}
-
-function createSecureDraftBackend(): KvBackend {
-  return {
-    getItem: (key) => readSecureItem(key),
-    removeItem: (key) => removeSecureItem(key),
-    setItem: (key, value) => writeSecureItem(key, value),
-  };
-}
-
-async function readSecureItem(key: string): Promise<string | null> {
-  const secureStore = await import('expo-secure-store');
-  return secureStore.getItemAsync(key);
-}
-
-async function writeSecureItem(key: string, value: string): Promise<void> {
-  const secureStore = await import('expo-secure-store');
-  await secureStore.setItemAsync(key, value);
-}
-
-async function removeSecureItem(key: string): Promise<void> {
-  const secureStore = await import('expo-secure-store');
-  await secureStore.deleteItemAsync(key);
-}
-
-type WebStorage = {
-  getItem: (key: string) => string | null;
-  removeItem: (key: string) => void;
-  setItem: (key: string, value: string) => void;
-};
-
-function wrapWebStorage(storage: WebStorage): KvBackend {
-  return {
-    getItem: async (key) => storage.getItem(key),
-    removeItem: async (key) => {
-      storage.removeItem(key);
-    },
-    setItem: async (key, value) => {
-      storage.setItem(key, value);
-    },
-  };
-}
-
-function mapBackend(items: Map<string, string>): KvBackend {
-  return {
-    getItem: async (key) => items.get(key) ?? null,
-    removeItem: async (key) => {
-      items.delete(key);
-    },
-    setItem: async (key, value) => {
-      items.set(key, value);
-    },
-  };
+  return createAppKvBackend();
 }
 
 function parseDraft(raw: string): SessionDraft | null {

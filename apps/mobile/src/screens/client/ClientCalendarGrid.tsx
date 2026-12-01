@@ -2,7 +2,15 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
-import { dayChips, workoutChipTone, type DayChip, type DayData, type GridCell } from './client-calendar.helpers';
+import {
+  dayChips,
+  orderedWeekdayKeys,
+  workoutChipTone,
+  type DayChip,
+  type DayData,
+  type GridCell,
+} from './client-calendar.helpers';
+import type { WeekStartDay } from '../../features/timers/rest-sound.types';
 import { LIGHT } from '../../theme/light';
 import { CALL_COLOR, COACH_NOTE_COLOR } from './calendar-fixed-colors';
 
@@ -39,13 +47,12 @@ export function MonthHeader({ label, onBack, onNext, onPrev }: MonthHeaderProps)
   );
 }
 
-const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
-
-function WeekdayHeader(): React.JSX.Element {
+function WeekdayHeader({ weekStart }: { weekStart: WeekStartDay }): React.JSX.Element {
   const { t } = useTranslation();
+  const keys = orderedWeekdayKeys(weekStart);
   return (
     <View style={styles.weekdayRow}>
-      {WEEKDAY_KEYS.map((d) => (
+      {keys.map((d) => (
         <Text key={d} style={styles.weekdayLabel}>
           {t(`client.calendar.weekday.${d}`)}
         </Text>
@@ -130,12 +137,13 @@ type MonthGridProps = {
   dayData: Map<string, DayData>;
   onSelectDay: (dateStr: string) => void;
   todayStr: string;
+  weekStart?: WeekStartDay;
 };
 
-export function MonthGrid({ cells, dayData, onSelectDay, todayStr }: MonthGridProps): React.JSX.Element {
+export function MonthGrid({ cells, dayData, onSelectDay, todayStr, weekStart = 'mon' }: MonthGridProps): React.JSX.Element {
   return (
     <View>
-      <WeekdayHeader />
+      <WeekdayHeader weekStart={weekStart} />
       <View style={styles.grid}>
         {cells.map((cell) => (
           <DayCell

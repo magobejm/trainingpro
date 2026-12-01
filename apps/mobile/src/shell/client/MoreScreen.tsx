@@ -11,6 +11,7 @@ type MoreScreenProps = {
 };
 
 const MORE_ITEMS: { emoji: string; id: MoreMenuId; labelKey: string }[] = [
+  { emoji: '🛠️', id: 'tools', labelKey: 'mobile.client.more.tools' },
   { emoji: '❔', id: 'help', labelKey: 'mobile.guide.helpTitle' },
   { emoji: '📖', id: 'glossary', labelKey: 'mobile.client.more.glossary' },
   { emoji: '⚠️', id: 'incidents', labelKey: 'mobile.client.more.incidents' },
@@ -34,17 +35,21 @@ export function MoreScreen(props: MoreScreenProps): React.JSX.Element {
       <View style={s.moreList}>
         {MORE_ITEMS.map((item) => (
           <Pressable
+            accessibilityLabel={t(item.labelKey)}
+            accessibilityRole="button"
             key={item.id}
             onPress={() => props.onNavigate(item.id)}
             style={({ pressed }) => [s.moreItem, pressed && { opacity: 0.9 }]}
           >
             <View style={s.moreItemLeft}>
-              <View style={s.moreItemIcon}>
+              <View accessible={false} style={s.moreItemIcon}>
                 <Text style={{ fontSize: 22 }}>{item.emoji}</Text>
               </View>
               <Text style={s.moreItemLabel}>{t(item.labelKey)}</Text>
             </View>
-            <Text style={{ color: '#93c5fd', fontSize: 18 }}>{'›'}</Text>
+            <Text accessible={false} style={{ color: '#93c5fd', fontSize: 18 }}>
+              {'›'}
+            </Text>
           </Pressable>
         ))}
         <HealthConnectRow />

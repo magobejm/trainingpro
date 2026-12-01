@@ -11,7 +11,16 @@ import { useClientRoutineQuery, usePlanDaysForDates, type ClientRoutineDay } fro
 import { DayDetailModal } from './ClientCalendarDayDetail';
 import { MonthGrid, MonthHeader } from './ClientCalendarGrid';
 import { CalendarWeekView } from './ClientCalendarWeekView';
-import { buildMonthGrid, mergeDayData, toDateStr, type DayData, type PlanDayView } from './client-calendar.helpers';
+import {
+  buildMonthGrid,
+  buildWeekDates,
+  mergeDayData,
+  monthGridRangeFor,
+  toDateStr,
+  type DayData,
+  type PlanDayView,
+} from './client-calendar.helpers';
+import { useClientPreferencesStore } from '../../store/client-preferences.store';
 import { LIGHT } from '../../theme/light';
 import { SCREEN } from '../../theme/sessionStyles';
 
@@ -28,10 +37,11 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(new Date()));
   const [popupDate, setPopupDate] = useState<string | null>(null);
+  const weekStart = useClientPreferencesStore((state) => state.weekStart);
   const routineQuery = useClientRoutineQuery();
 
   const visibleMonth = showMonth ? currentMonth : startOfMonth(selectedDate);
-  const grid = useMemo(() => monthGridRange(visibleMonth), [visibleMonth]);
+  const grid = useMemo(() => monthGridRangeFor(visibleMonth, weekStart), [visibleMonth, weekStart]);
   const selectedMonthStart = toDateStr(startOfMonth(selectedDate));
   const selectedMonthEnd = toDateStr(new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0));
 
@@ -88,7 +98,13 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
       )}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {showMonth ? (
-          <MonthGrid cells={buildMonthGrid(currentMonth)} dayData={dayData} onSelectDay={setPopupDate} todayStr={todayStr} />
+          <MonthGrid
+            cells={buildMonthGrid(currentMonth, weekStart)}
+            dayData={dayData}
+            onSelectDay={setPopupDate}
+            todayStr={todayStr}
+            weekStart={weekStart}
+          />
         ) : (
           <CalendarWeekView
             data={selectedDay}
@@ -101,7 +117,8 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
             selectedDate={selectedDate}
             summary={summaryQuery.data}
             todayStr={todayStr}
-            week={weekDates(selectedDate)}
+            week={buildWeekDates(selectedDate, weekStart)}
+            weekStart={weekStart}
           />
         )}
       </ScrollView>
@@ -175,26 +192,8 @@ function exerciseCountFor(
   return day ? day.exercises.length : null;
 }
 
-function weekDates(date: Date): Date[] {
-  const day = date.getDay();
-  const offset = day === 0 ? -6 : 1;
-  const monday = new Date(date.getFullYear(), date.getMonth(), date.getDate() - day + offset);
-  return Array.from(
-    { length: 7 },
-    (_, index) => new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + index),
-  );
-}
-
 function startOfMonth(date: Date): Date {
   return new Date(date.getFullYear(), date.getMonth(), 1);
-}
-
-function monthGridRange(month: Date): { from: string; to: string } {
-  const first = new Date(month.getFullYear(), month.getMonth(), 1);
-  const mondayOffset = (first.getDay() + 6) % 7;
-  const start = new Date(first.getFullYear(), first.getMonth(), first.getDate() - mondayOffset);
-  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 41);
-  return { from: toDateStr(start), to: toDateStr(end) };
 }
 
 function shiftMonth(month: Date, delta: number): Date {

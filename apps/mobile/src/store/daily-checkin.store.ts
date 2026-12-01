@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, type PersistOptions } from 'zustand/middleware';
-import { createAuthStateStorage } from '../data/auth-storage';
+import { createAppStateStorage } from '../data/app-storage';
 import {
   writeTodayCheckin,
   type DailyCheckinEntries,
@@ -28,10 +28,10 @@ type PersistedDailyCheckin = {
 };
 
 const STORAGE_KEY = 'trainerpro.mobile.daily-checkin';
-const storage = createAuthStateStorage();
+const storage = createAppStateStorage();
 let lastWrite = Promise.resolve();
 
-// Serialize secure-storage writes so an older snapshot cannot replace a newer queue.
+// Serialize storage writes so an older snapshot cannot replace a newer queue.
 const durableStorage = {
   getItem: (name: string) => storage.getItem(name),
   removeItem: (name: string) => storage.removeItem(name),

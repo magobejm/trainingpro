@@ -76,7 +76,17 @@
           "photosPermission": "Trainer Pro accede a tus fotos para adjuntarlas."
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "sounds": [
+            "./assets/sounds/rest_bell.wav",
+            "./assets/sounds/rest_beep.wav",
+            "./assets/sounds/rest_chime.wav",
+            "./assets/sounds/rest_gong.wav"
+          ]
+        }
+      ],
       [
         "expo-camera",
         {

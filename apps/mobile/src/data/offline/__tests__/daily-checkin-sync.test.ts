@@ -1,5 +1,5 @@
 import { createApiClient } from '../../api-client';
-import { createAuthStateStorage } from '../../auth-storage';
+import { createAppStateStorage } from '../../app-storage';
 import { useAuthStore } from '../../../store/auth.store';
 import { useDailyCheckinStore } from '../../../store/daily-checkin.store';
 import { requestDailyCheckinFlush } from '../daily-checkin-sync';
@@ -23,7 +23,7 @@ it('keeps an offline check-in across hydration and sends it once after reconnect
   post.mockRejectedValueOnce(new Error('offline'));
   await requestDailyCheckinFlush();
   expect(Object.keys(state().pending)).toHaveLength(1);
-  const storage = createAuthStateStorage();
+  const storage = createAppStateStorage();
   const snapshot = await storage.getItem('trainerpro.mobile.daily-checkin');
   useDailyCheckinStore.setState({ pending: {} });
   await state().persistPending();

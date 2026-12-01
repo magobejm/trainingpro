@@ -1,6 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useClientPreferencesStore } from '../../store/client-preferences.store';
 import { LIGHT } from '../../theme/light';
 import { CircularCountdown } from './CircularCountdown';
 
@@ -13,8 +14,6 @@ type RestTimerOverlayProps = {
   onShift: (deltaSeconds: number) => void;
 };
 
-const SHIFT_SECONDS = 15;
-
 export function RestTimerOverlay({
   remaining,
   totalSeconds,
@@ -24,6 +23,7 @@ export function RestTimerOverlay({
   onShift,
 }: RestTimerOverlayProps): React.JSX.Element | null {
   const { t } = useTranslation();
+  const shiftSeconds = useClientPreferencesStore((state) => state.restShiftSeconds);
 
   if (!visible) return null;
 
@@ -33,11 +33,11 @@ export function RestTimerOverlay({
         <Text style={styles.label}>{t('client.today.restTimer')}</Text>
         <CircularCountdown remaining={remaining} size={220} strokeWidth={14} totalSeconds={totalSeconds} />
         <View style={styles.shiftRow}>
-          <Pressable onPress={() => onShift(-SHIFT_SECONDS)} style={styles.shiftBtn}>
-            <Text style={styles.shiftText}>{t('mobile.client.rest.minus15')}</Text>
+          <Pressable onPress={() => onShift(-shiftSeconds)} style={styles.shiftBtn}>
+            <Text style={styles.shiftText}>{t('mobile.client.rest.minusSeconds', { seconds: shiftSeconds })}</Text>
           </Pressable>
-          <Pressable onPress={() => onShift(SHIFT_SECONDS)} style={styles.shiftBtn}>
-            <Text style={styles.shiftText}>{t('mobile.client.rest.plus15')}</Text>
+          <Pressable onPress={() => onShift(shiftSeconds)} style={styles.shiftBtn}>
+            <Text style={styles.shiftText}>{t('mobile.client.rest.plusSeconds', { seconds: shiftSeconds })}</Text>
           </Pressable>
         </View>
         <View style={styles.actions}>

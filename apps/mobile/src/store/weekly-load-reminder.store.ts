@@ -6,7 +6,7 @@ import {
   postponeLoadReminder,
   type WeeklyLoadReminderState,
 } from '@trainerpro/shared';
-import { createAuthStateStorage } from '../data/auth-storage';
+import { createAppStateStorage } from '../data/app-storage';
 
 type WeeklyLoadReminderStore = {
   dismiss: (userId: string) => void;
@@ -20,7 +20,7 @@ type Persisted = { states: Record<string, WeeklyLoadReminderState> };
 const persistOptions: PersistOptions<WeeklyLoadReminderStore, Persisted> = {
   name: 'trainerpro.mobile.weekly-load-reminder',
   partialize: (state) => ({ states: state.states }),
-  storage: createJSONStorage(createAuthStateStorage),
+  storage: createJSONStorage(createAppStateStorage),
   version: 1,
 };
 

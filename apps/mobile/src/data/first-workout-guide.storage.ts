@@ -1,7 +1,7 @@
-import { createAuthStateStorage } from './auth-storage';
+import { createAppStateStorage } from './app-storage';
 import { parseGuideEntry, type GuideEntry } from './first-workout-guide.state';
 
-const storage = createAuthStateStorage();
+const storage = createAppStateStorage();
 const tails = new Map<string, Promise<unknown>>();
 
 export function updateStoredGuide(scope: string, update: (entry: GuideEntry) => GuideEntry): Promise<GuideEntry> {

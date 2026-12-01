@@ -9,6 +9,7 @@ import { useTodayKey } from '../../screens/client/useTodayKey';
 import { resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
 import { ActionCard, IconUser } from '../../theme/primitives';
 import { LIGHT } from '../../theme/light';
+import { getCurrentLocale } from '../../i18n/locale';
 import { s } from './client-shell.styles';
 import { AvatarImage } from './client-shell.primitives';
 import { HomeNeatCard } from './HomeNeatCard';
@@ -54,7 +55,7 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
     return resolveRoutineWeekSchedule(routine.planDays, calendarQuery.data?.data ?? [], today);
   }, [calendarQuery.data?.data, routine, today]);
 
-  const dateLabel = today.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' });
+  const dateLabel = today.toLocaleDateString(getCurrentLocale(), { weekday: 'long', day: 'numeric' });
   const focusLabel = useMemo(() => {
     if (!schedule) return '—';
     if (schedule.mode === 'assigned') {

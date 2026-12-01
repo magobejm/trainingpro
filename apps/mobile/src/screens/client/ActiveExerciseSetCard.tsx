@@ -5,6 +5,7 @@ import type { TFunction } from 'i18next';
 import type { ExerciseHistoryEntry } from '@trainerpro/shared';
 import { LIGHT } from '../../theme/light';
 import { useRestPreferencesStore } from '../../store/rest-preferences.store';
+import { unlockRestAudio } from '../../features/timers/rest-sound';
 import { saveSetAndMaybeRest } from '../../features/timers/rest-shift';
 import { CircularCountdown } from './CircularCountdown';
 import { CurrentSetFields, SetRestControl, SetSaveButton } from './ActiveExerciseSetPanel';
@@ -50,7 +51,8 @@ export function ExerciseSetCard(props: {
     props.draft.drafts[props.setIndex],
     props.save.restSeconds.current[props.setIndex],
   );
-  const rest = useSetRest(props, view.setKey);
+  const defaultRestSeconds = useRestPreferencesStore((state) => state.defaultRestSeconds);
+  const rest = useSetRest(props, view.setKey, defaultRestSeconds);
   const autoStart = useRestPreferencesStore((state) => state.autoStartRest);
   const heart = useHeartRateProposal(props.screen.item.type, props.setIndex, props.draft);
   const values = setCopy(props);
@@ -67,7 +69,10 @@ export function ExerciseSetCard(props: {
             countdown={<RestCountdown remaining={props.remaining} total={rest.seconds} />}
             disabled={props.screen.readOnly === true || (props.screen.restState != null && !rest.active)}
             onExpand={props.screen.onExpandRest}
-            onStart={() => props.screen.onStartRest(view.setKey, rest.seconds)}
+            onStart={() => {
+              unlockRestAudio();
+              props.screen.onStartRest(view.setKey, rest.seconds);
+            }}
             remaining={rest.active ? props.remaining : null}
             restSeconds={rest.seconds}
             t={props.t}
@@ -119,8 +124,8 @@ function formatSuggestion(suggested: null | number | undefined, plannedKg: null 
   return delta > 0 ? `+${text}` : `-${text}`;
 }
 
-function useSetRest(props: { screen: SetCardScreen; setIndex: number }, setKey: string) {
-  const seconds = getRestSeconds(props.screen.item, props.setIndex);
+function useSetRest(props: { screen: SetCardScreen; setIndex: number }, setKey: string, defaultRestSeconds: number) {
+  const seconds = getRestSeconds(props.screen.item, props.setIndex, defaultRestSeconds);
   const active = props.screen.restState?.setKey === setKey;
   const markedDone = props.screen.completedRestKeys.includes(setKey);
   return { active, done: markedDone || restWasRecorded(props.screen.item, props.setIndex), seconds };
@@ -133,6 +138,7 @@ function saveCurrentSet(
   setKey: string,
   autoStart: boolean,
 ): void {
+  unlockRestAudio();
   void saveSetAndMaybeRest({
     enabled: autoStart,
     readOnly: props.screen.readOnly === true,

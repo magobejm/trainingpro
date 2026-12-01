@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import type { ClientListResponse } from '@trainerpro/shared';
 import { FlatList, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { getCurrentLocale } from '../../i18n/locale';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, ui } from './CoachUi';
@@ -65,7 +66,7 @@ export function CoachIncidentsScreen({ clientId }: { clientId?: string }) {
             {item.category ? ' · ' + t('coachWorkspace.category.' + item.category, { defaultValue: item.category }) : ''}
           </Text>
           <Text style={ui.text}>{item.description}</Text>
-          <Text style={ui.muted}>{new Date(item.createdAt).toLocaleDateString('es-ES')}</Text>
+          <Text style={ui.muted}>{new Date(item.createdAt).toLocaleDateString(getCurrentLocale())}</Text>
           <CoachButton label={t('coachWorkspace.open')} onPress={() => setSelected(item)} />
         </View>
       )}

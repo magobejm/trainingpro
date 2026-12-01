@@ -1,5 +1,6 @@
 import type { SessionOutcome } from '@trainerpro/shared';
 import { formatClock, toSetDisplayValue } from '@trainerpro/shared';
+import { getCurrentLocale } from '../../i18n/locale';
 export type Adherence = {
   cutoffDate: string;
   percent: number | null;
@@ -38,7 +39,7 @@ const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 
 export function formatDateValue(value: string): string {
   const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? value : date.toLocaleString('es-ES');
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString(getCurrentLocale());
 }
 
 export function progressValueText(key: string, value: unknown, t: Translate, _minuteDuration = false): string[] | null {

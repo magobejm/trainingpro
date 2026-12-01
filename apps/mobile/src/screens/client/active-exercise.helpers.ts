@@ -148,12 +148,12 @@ function formatTargetSeconds(value: null | number | undefined): string {
   return value == null ? '-' : formatRestLabel(value);
 }
 
-export function getRestSeconds(item: SessionItem, setIndex: number): number {
+export function getRestSeconds(item: SessionItem, setIndex: number, defaultRestSeconds = 0): number {
   if (isRestFieldLocked(resolveLockedFields(item.type, item.lockedFields))) return 0;
   const planned = resolvePlannedSet(item.plannedSets, setIndex)?.restSeconds;
   if (planned != null && planned > 0) return planned;
   if ('restSeconds' in item && item.restSeconds != null && item.restSeconds > 0) return item.restSeconds;
-  return 0;
+  return defaultRestSeconds > 0 ? defaultRestSeconds : 0;
 }
 
 export function elapsedRestSeconds(endAt: number, totalSeconds: number, now = Date.now()): number {

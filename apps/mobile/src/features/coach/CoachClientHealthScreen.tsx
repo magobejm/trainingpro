@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Image, Text, View } from 'react-native';
 import type { ClientProgressPhoto, ClientView } from '@trainerpro/shared';
 import { useTranslation } from 'react-i18next';
+import { getCurrentLocale } from '../../i18n/locale';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import type { ClientWellnessResponse } from '../../data/hooks/useClientWellness';
@@ -100,7 +101,7 @@ function MeasurementHistory({ clientId, revision }: { clientId: string; revision
       <CoachStatus query={query} empty={items.length === 0} />
       {items.map((item) => (
         <View key={item.id} style={ui.card}>
-          <Text style={ui.label}>{new Date(item.measuredAt).toLocaleDateString('es-ES')}</Text>
+          <Text style={ui.label}>{new Date(item.measuredAt).toLocaleDateString(getCurrentLocale())}</Text>
           <Text style={ui.text}>
             {t('coachWorkspace.field.weightKg') + ': ' + value(item.weightKg)}
             {' · ' + t('coachWorkspace.field.waistCm') + ': ' + value(item.waistCm)}

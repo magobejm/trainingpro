@@ -34,6 +34,7 @@ import { useOfflineSessionActions, notifyFinishedSession, type FinishInput } fro
 import { WorkoutSummaryScreen } from './WorkoutSummaryScreen';
 import { usePersistedSessionTimers, useWorkoutElapsed } from './today-session.timers';
 import { useRestEndNotification } from '../../features/timers/rest-notification';
+import { useWorkoutKeepAwake } from '../../features/timers/useKeepAwake';
 import { localDateKey, readTodayCheckin } from './daily-checkin.utils';
 import { useAuthStore } from '../../store/auth.store';
 import { useDailyCheckinStore } from '../../store/daily-checkin.store';
@@ -167,9 +168,11 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
   const timers = usePersistedSessionTimers(sessionId, session, sessionQuery.data?.status);
   useRestEndNotification(timers.hydrated ? timers.restState : undefined, {
     body: t('mobile.client.rest.doneBody'),
+    channelName: t('mobile.client.tools.restChannelName'),
     title: t('mobile.client.rest.doneTitle'),
   });
   const workoutElapsed = useWorkoutElapsed(session);
+  useWorkoutKeepAwake(session?.status === 'IN_PROGRESS');
   const [finishedExerciseIds, setFinishedExerciseIds] = useState<Set<string>>(() => new Set());
   const recordExerciseOrder = useRecordExerciseOrder(
     session,

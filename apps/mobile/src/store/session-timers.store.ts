@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
-import { createAuthStateStorage } from '../data/auth-storage';
+import { createAppStateStorage } from '../data/app-storage';
 
 export const SESSION_TIMERS_STORAGE_KEY = 'trainerpro.mobile.session-timers';
 export const SESSION_TIMER_MAX_AGE_MS = 24 * 60 * 60 * 1000;
@@ -67,7 +67,7 @@ export function createSessionTimersStore(storage: StateStorage) {
   );
 }
 
-export const useSessionTimersStore = createSessionTimersStore(createAuthStateStorage());
+export const useSessionTimersStore = createSessionTimersStore(createAppStateStorage());
 
 export function pruneSessionTimers(
   bySession: Record<string, SessionTimerEntry>,

@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { WorkoutGuideProvider } from '../../screens/client/WorkoutGuideContext';
 import { WorkoutHelpScreen } from '../../screens/client/WorkoutHelpScreen';
 import { ClientGlossaryScreen } from '../../screens/client/ClientGlossaryScreen';
+import { ClientToolsScreen } from '../../screens/client/tools/ClientToolsScreen';
+import { useGlobalRestWatcher } from '../../features/timers/useGlobalRestWatcher';
 import { Animated, Platform, SafeAreaView, StatusBar } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
@@ -253,6 +255,7 @@ function dispatchMoreMenu(
   else if (id === 'planning') openOverlay('planning');
   else if (id === 'library') openOverlay('library');
   else if (id === 'notes') openOverlay('notes');
+  else if (id === 'tools') openOverlay('tools');
   else if (id === 'volume') openProgress('volume');
 }
 
@@ -273,6 +276,7 @@ function ClientShellBody(): React.JSX.Element {
   useHardwareBack(st);
   useClientNotification(st.openSession);
   usePendingDraftFlush();
+  useGlobalRestWatcher(st.overlay === 'session');
   const showBottomNav = st.overlay === null;
 
   return (
@@ -307,6 +311,11 @@ function ClientShellBody(): React.JSX.Element {
       {st.overlay === 'glossary' && (
         <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
           <ClientGlossaryScreen onClose={st.closeOverlay} />
+        </Animated.View>
+      )}
+      {st.overlay === 'tools' && (
+        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+          <ClientToolsScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
 

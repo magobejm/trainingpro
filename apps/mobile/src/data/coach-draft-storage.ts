@@ -1,5 +1,5 @@
-import { createAuthStateStorage } from './auth-storage';
-const storage = createAuthStateStorage();
+import { createAppStateStorage } from './app-storage';
+const storage = createAppStateStorage();
 const registryKey = 'tp.coach.draft-index';
 let writes: Promise<unknown> = Promise.resolve();
 let generation = 0;

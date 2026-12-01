@@ -1,6 +1,6 @@
 import { persistQueryClient, type PersistedClient, type Persister } from '@tanstack/react-query-persist-client';
 import type { QueryClient } from '@tanstack/react-query';
-import { createAuthStateStorage } from './auth-storage';
+import { createAppStateStorage } from './app-storage';
 import { useAuthStore } from '../store/auth.store';
 
 export const QUERY_CACHE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -26,7 +26,7 @@ export function startQueryPersistence(queryClient: QueryClient, userId: string):
 
 export async function clearPersistedQueryCache(userId: string | null): Promise<void> {
   if (!userId) return;
-  await createAuthStateStorage().removeItem(cacheKey(userId));
+  await createAppStateStorage().removeItem(cacheKey(userId));
 }
 
 export function persistedUserId(): string | null {
@@ -34,7 +34,7 @@ export function persistedUserId(): string | null {
 }
 
 function createQueryPersister(userId: string): Persister {
-  const storage = createAuthStateStorage();
+  const storage = createAppStateStorage();
   const key = cacheKey(userId);
   return {
     persistClient: async (client: PersistedClient) => {

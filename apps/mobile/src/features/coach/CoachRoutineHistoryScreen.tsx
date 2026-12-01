@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { createApiClient } from '../../data/api-client';
 import { useCoachAuth } from '../../data/hooks/useCoachData';
+import { getCurrentLocale } from '../../i18n/locale';
 import { CoachButton, CoachPage, CoachStatus, ui } from './CoachUi';
 import { useReadonlyCopy } from './coach-readonly-copy';
 
@@ -41,7 +42,7 @@ export function CoachRoutineHistoryScreen({ clientId }: { clientId: string }) {
           <Text style={ui.label}>
             {`${item.name} · v${item.version}${item.active ? ' · ' + c('routineHistory.current') : ''}`}
           </Text>
-          <Text style={ui.text}>{new Date(item.appliedAt).toLocaleString('es-ES')}</Text>
+          <Text style={ui.text}>{new Date(item.appliedAt).toLocaleString(getCurrentLocale())}</Text>
           {item.initial ? <Text style={ui.muted}>{c('routineHistory.initial')}</Text> : null}
         </View>
       ))}

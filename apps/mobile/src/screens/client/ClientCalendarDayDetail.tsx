@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
+import { getCurrentLocale } from '../../i18n/locale';
 import type { DayData, PlanDayView } from './client-calendar.helpers';
 import { MOOD_EMOJI } from './client-calendar.helpers';
 import { CalendarWorkoutList } from './ClientCalendarWorkouts';
@@ -35,7 +36,7 @@ export function DayDetailModal({
 }: DayDetailModalProps): React.JSX.Element {
   const { t } = useTranslation();
   const date = new Date(`${dateStr}T12:00:00`);
-  const dateLabel = date.toLocaleDateString('es-ES', { day: 'numeric', month: 'long', weekday: 'long' });
+  const dateLabel = date.toLocaleDateString(getCurrentLocale(), { day: 'numeric', month: 'long', weekday: 'long' });
   const moodEmoji = data?.mood !== null && data?.mood !== undefined ? (MOOD_EMOJI[data.mood] ?? null) : null;
   const hasWorkout = (data?.workouts.length ?? 0) > 0;
 

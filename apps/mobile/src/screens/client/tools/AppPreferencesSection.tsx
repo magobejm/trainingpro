@@ -1,0 +1,151 @@
+import React, { useState } from 'react';
+import { Linking, Platform, Pressable, Switch, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import { useAuthStore } from '../../../store/auth.store';
+import { useClientPreferencesStore } from '../../../store/client-preferences.store';
+import { toggleDevicePushNotifications } from '../../../data/use-push-registration';
+import type { AppLanguage, WeekStartDay } from '../../../features/timers/rest-sound.types';
+import { toolsStyles as ts } from './tools.styles';
+
+export function AppPreferencesSection(): React.JSX.Element {
+  const { t } = useTranslation();
+  const prefs = useClientPreferencesStore();
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const [pushBusy, setPushBusy] = useState(false);
+  const [permissionDenied, setPermissionDenied] = useState(false);
+
+  const handleTogglePush = async (next: boolean) => {
+    if (!accessToken || (activeRole !== 'client' && activeRole !== 'coach')) return;
+    setPushBusy(true);
+    setPermissionDenied(false);
+    try {
+      const outcome = await toggleDevicePushNotifications(next, { accessToken, activeRole });
+      if (outcome === 'denied') setPermissionDenied(true);
+    } finally {
+      setPushBusy(false);
+    }
+  };
+
+  return (
+    <View style={{ gap: 10 }}>
+      <Text style={ts.sectionTitle}>{t('mobile.client.tools.appSection')}</Text>
+      <View style={ts.card}>
+        <View style={ts.settingRow}>
+          <View style={ts.settingMeta}>
+            <Text style={ts.settingLabel}>{t('mobile.client.tools.keepAwake')}</Text>
+            <Text style={ts.hint}>{t('mobile.client.tools.keepAwakeHint')}</Text>
+          </View>
+          <Switch
+            accessibilityLabel={t('mobile.client.tools.keepAwake')}
+            onValueChange={prefs.setKeepScreenAwake}
+            value={prefs.keepScreenAwake}
+          />
+        </View>
+        <View style={ts.divider} />
+        <SegmentPreference
+          label={t('mobile.client.tools.languageLabel')}
+          onSelect={(val) => prefs.setLanguage(val as AppLanguage)}
+          options={[
+            { id: 'es', label: t('mobile.client.tools.langEs') },
+            { id: 'en', label: t('mobile.client.tools.langEn') },
+          ]}
+          selected={prefs.language}
+        />
+        <View style={ts.divider} />
+        <SegmentPreference
+          label={t('mobile.client.tools.weekStartLabel')}
+          onSelect={(val) => prefs.setWeekStart(val as WeekStartDay)}
+          options={[
+            { id: 'mon', label: t('mobile.client.tools.weekMonday') },
+            { id: 'sun', label: t('mobile.client.tools.weekSunday') },
+          ]}
+          selected={prefs.weekStart}
+        />
+        <View style={ts.divider} />
+        <PushRow
+          busy={pushBusy}
+          enabled={prefs.pushNotificationsEnabled}
+          onToggle={(next) => void handleTogglePush(next)}
+          permissionDenied={permissionDenied}
+        />
+        <View style={ts.divider} />
+        <ComingSoonRow hint={t('mobile.client.tools.unitsHint')} label={t('mobile.client.tools.unitsLabel')} />
+        <View style={ts.divider} />
+        <ComingSoonRow hint={t('mobile.client.tools.themeHint')} label={t('mobile.client.tools.themeLabel')} />
+      </View>
+    </View>
+  );
+}
+
+function SegmentPreference(props: {
+  label: string;
+  onSelect: (id: string) => void;
+  options: { id: string; label: string }[];
+  selected: string;
+}) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Text style={ts.settingLabel}>{props.label}</Text>
+      <View style={ts.segmentRow}>
+        {props.options.map((opt) => {
+          const active = props.selected === opt.id;
+          return (
+            <Pressable
+              accessibilityRole="button"
+              key={opt.id}
+              onPress={() => props.onSelect(opt.id)}
+              style={[ts.segmentBtn, active && ts.segmentBtnActive]}
+            >
+              <Text style={[ts.segmentText, active && ts.segmentTextActive]}>{opt.label}</Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+function PushRow(props: { busy: boolean; enabled: boolean; onToggle: (next: boolean) => void; permissionDenied: boolean }) {
+  const { t } = useTranslation();
+  const isWeb = Platform.OS === 'web';
+  return (
+    <View style={{ gap: 10 }}>
+      <View style={[ts.settingRow, isWeb && ts.disabledRow]}>
+        <View style={ts.settingMeta}>
+          <Text style={ts.settingLabel}>{t('mobile.client.tools.pushLabel')}</Text>
+          <Text style={ts.hint}>{isWeb ? t('mobile.client.tools.nativeOnlyHint') : t('mobile.client.tools.pushHint')}</Text>
+        </View>
+        <Switch
+          accessibilityLabel={t('mobile.client.tools.pushLabel')}
+          disabled={isWeb || props.busy}
+          onValueChange={props.onToggle}
+          value={isWeb ? false : props.enabled}
+        />
+      </View>
+      {props.permissionDenied ? (
+        <View style={ts.warningBox}>
+          <Text style={ts.warningText}>{t('mobile.client.tools.pushPermissionDenied')}</Text>
+          <Pressable accessibilityRole="button" onPress={() => void Linking.openSettings()} style={ts.linkButton}>
+            <Text style={ts.linkButtonText}>{t('coach.notifications.openSettings')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+function ComingSoonRow({ hint, label }: { hint: string; label: string }) {
+  const { t } = useTranslation();
+  return (
+    <View style={[ts.settingRow, ts.disabledRow]}>
+      <View style={ts.settingMeta}>
+        <Text style={ts.settingLabel}>{label}</Text>
+        <Text style={ts.hint}>{hint}</Text>
+      </View>
+      <View style={ts.badgeSoon}>
+        <Text style={ts.badgeSoonText}>{t('mobile.client.tools.comingSoon')}</Text>
+      </View>
+    </View>
+  );
+}

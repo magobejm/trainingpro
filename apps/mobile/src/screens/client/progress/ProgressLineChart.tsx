@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-nati
 import Svg, { Circle, Defs, Line, LinearGradient, Path, Stop, Text as SvgText } from 'react-native-svg';
 import { colors } from '@trainerpro/ui';
 import type { DashboardMetricDef, DashboardPoint } from '@trainerpro/shared';
+import { getCurrentLocale } from '../../../i18n/locale';
 import { LIGHT } from '../../../theme/light';
 
 const PAD_LEFT = 44;
@@ -29,7 +30,7 @@ export function metricData(
 }
 
 function fmt(value: number): string {
-  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value);
+  return new Intl.NumberFormat(getCurrentLocale(), { maximumFractionDigits: 1 }).format(value);
 }
 
 function polyline(

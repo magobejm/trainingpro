@@ -19,6 +19,7 @@ export type OverlayId =
   | 'routineDay'
   | 'scheduledTest'
   | 'session'
+  | 'tools'
   | null;
 
 export type ProgressMode = 'progress' | 'volume';
@@ -35,6 +36,7 @@ export type MoreMenuId =
   | 'notes'
   | 'physicalTests'
   | 'planning'
+  | 'tools'
   | 'volume';
 
 export const SPRING = { damping: 25, stiffness: 200, useNativeDriver: false } as const;

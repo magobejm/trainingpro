@@ -1,0 +1,201 @@
+import { StyleSheet } from 'react-native';
+import { LIGHT } from '../../../theme/light';
+
+export const toolsStyles = StyleSheet.create({
+  badgeSoon: {
+    backgroundColor: LIGHT.bgSoft,
+    borderColor: LIGHT.borderStrong,
+    borderRadius: LIGHT.radiusFull,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  badgeSoonText: {
+    color: LIGHT.textMuted,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  card: {
+    backgroundColor: LIGHT.bgCard,
+    borderColor: LIGHT.border,
+    borderRadius: LIGHT.radiusXl,
+    borderWidth: 1,
+    gap: 14,
+    padding: 16,
+  },
+  chip: {
+    backgroundColor: LIGHT.bgSoft,
+    borderColor: LIGHT.border,
+    borderRadius: LIGHT.radiusFull,
+    borderWidth: 1,
+    minHeight: 38,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+  },
+  chipActive: {
+    backgroundColor: LIGHT.accent,
+    borderColor: LIGHT.accent,
+  },
+  chipDisabled: {
+    opacity: 0.45,
+  },
+  chipGrid: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  chipText: {
+    color: LIGHT.textStrong,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  chipTextActive: {
+    color: LIGHT.textOnNavy,
+  },
+  disabledRow: {
+    opacity: 0.65,
+  },
+  divider: {
+    backgroundColor: LIGHT.border,
+    height: 1,
+  },
+  headerRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 10,
+    justifyContent: 'space-between',
+  },
+  hint: {
+    color: LIGHT.textMuted,
+    fontSize: 12,
+    lineHeight: 17,
+  },
+  linkButton: {
+    alignSelf: 'flex-start',
+    backgroundColor: LIGHT.accentSoft,
+    borderRadius: LIGHT.radiusMd,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  linkButtonText: {
+    color: LIGHT.accentDark,
+    fontSize: 13,
+    fontWeight: '700',
+  },
+  root: {
+    backgroundColor: LIGHT.bgSoft,
+    flex: 1,
+  },
+  scrollContent: {
+    gap: 16,
+    padding: 16,
+    paddingBottom: 48,
+  },
+  sectionTitle: {
+    color: LIGHT.textMuted,
+    fontSize: 12,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+    paddingHorizontal: 4,
+    textTransform: 'uppercase',
+  },
+  segmentBtn: {
+    alignItems: 'center',
+    backgroundColor: LIGHT.bgSoft,
+    borderColor: LIGHT.border,
+    borderRadius: LIGHT.radiusMd,
+    borderWidth: 1,
+    flex: 1,
+    justifyContent: 'center',
+    minHeight: 40,
+    paddingHorizontal: 8,
+    paddingVertical: 8,
+  },
+  segmentBtnActive: {
+    backgroundColor: LIGHT.accent,
+    borderColor: LIGHT.accent,
+  },
+  segmentRow: {
+    flexDirection: 'row',
+    gap: 8,
+  },
+  segmentText: {
+    color: LIGHT.textStrong,
+    fontSize: 13,
+    fontWeight: '700',
+    textAlign: 'center',
+  },
+  segmentTextActive: {
+    color: LIGHT.textOnNavy,
+  },
+  settingLabel: {
+    color: LIGHT.textStrong,
+    fontSize: 15,
+    fontWeight: '700',
+  },
+  settingMeta: {
+    flex: 1,
+    gap: 2,
+    paddingRight: 8,
+  },
+  settingRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+  },
+  testBtn: {
+    backgroundColor: LIGHT.accentSoft,
+    borderRadius: LIGHT.radiusFull,
+    minHeight: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+  },
+  testBtnText: {
+    color: LIGHT.accentDark,
+    fontSize: 13,
+    fontWeight: '800',
+  },
+  utilityBtn: {
+    alignItems: 'center',
+    backgroundColor: LIGHT.bgCard,
+    borderColor: LIGHT.border,
+    borderRadius: LIGHT.radiusXl,
+    borderWidth: 1,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    padding: 16,
+  },
+  utilityLeft: {
+    alignItems: 'center',
+    flex: 1,
+    flexDirection: 'row',
+    gap: 12,
+  },
+  utilityIconBox: {
+    alignItems: 'center',
+    backgroundColor: LIGHT.accentSoft,
+    borderRadius: LIGHT.radiusMd,
+    height: 46,
+    justifyContent: 'center',
+    width: 46,
+  },
+  utilityChevron: {
+    color: LIGHT.accentMuted,
+    fontSize: 20,
+    fontWeight: '700',
+  },
+  warningBox: {
+    backgroundColor: LIGHT.redSoft,
+    borderRadius: LIGHT.radiusMd,
+    gap: 8,
+    padding: 12,
+  },
+  warningText: {
+    color: LIGHT.error,
+    fontSize: 12,
+    fontWeight: '600',
+    lineHeight: 17,
+  },
+});

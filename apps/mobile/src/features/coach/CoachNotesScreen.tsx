@@ -2,6 +2,7 @@ import { useCoachEditor } from './useCoachEditor';
 import React, { useState } from 'react';
 import { FlatList, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { getCurrentLocale } from '../../i18n/locale';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import {
@@ -103,7 +104,7 @@ export function CoachNotesScreen({ clientId }: { clientId?: string }) {
       }
       renderItem={({ item }) => (
         <View style={ui.card}>
-          <Text style={ui.muted}>{new Date(item.createdAt).toLocaleDateString('es-ES')}</Text>
+          <Text style={ui.muted}>{new Date(item.createdAt).toLocaleDateString(getCurrentLocale())}</Text>
           <Text style={ui.text}>{item.content}</Text>
           <CoachButton label={t('coachWorkspace.edit')} onPress={() => setEditing(item)} />
           <CoachButton

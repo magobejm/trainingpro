@@ -7,6 +7,7 @@ import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useLogout } from '../../data/hooks/useAuthMutations';
 import type { NotificationPreference } from '../../data/hooks/useNotificationPreferences';
 import { useAuthStore } from '../../store/auth.store';
+import { useClientPreferencesStore } from '../../store/client-preferences.store';
 import { getSupabaseClient } from '../../data/supabase-client';
 import { CoachButton, CoachPage, CoachSelect, CoachStatus, ui } from './CoachUi';
 import { PasswordChangeForm } from '../../screens/auth/PasswordChangeForm';
@@ -84,7 +85,11 @@ export function CoachAccountScreen() {
       <CoachSelect
         label={t('coachWorkspace.language')}
         value={i18n.language.startsWith('en') ? 'en' : 'es'}
-        onChange={(language) => void i18n.changeLanguage(language)}
+        onChange={(language) => {
+          const next = language === 'en' ? 'en' : 'es';
+          useClientPreferencesStore.getState().setLanguage(next);
+          void i18n.changeLanguage(next);
+        }}
         options={[
           { value: 'es', label: 'Español' },
           { value: 'en', label: 'English' },

@@ -8,10 +8,9 @@ import { CALL_COLOR, COACH_NOTE_COLOR } from './calendar-fixed-colors';
 import { ClientNoteEditor } from './ClientCalendarDayDetail';
 import { CalendarCallPanel } from './ClientCalendarCallPanel';
 import { KpiStrip } from './ClientCalendarKpiStrip';
-import { weekDayLabel, type DayData, type PlanDayView } from './client-calendar.helpers';
+import { orderedWeekdayKeys, weekDayLabel, type DayData, type PlanDayView } from './client-calendar.helpers';
+import type { WeekStartDay } from '../../features/timers/rest-sound.types';
 import { CalendarWorkoutList } from './ClientCalendarWorkouts';
-
-const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
 type Props = {
   data: DayData | undefined;
@@ -25,10 +24,12 @@ type Props = {
   summary: ClientCalendarSummary | undefined;
   todayStr: string;
   week: Date[];
+  weekStart?: WeekStartDay;
 };
 
 export function CalendarWeekView(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const weekdayKeys = orderedWeekdayKeys(props.weekStart);
   const dateKey = formatKey(props.selectedDate);
   const [notesOpen, toggleNotes] = useRememberedOpen(dateKey, Boolean(props.data?.clientNote));
   const [callOpen, toggleCall] = useRememberedOpen(dateKey, Boolean(props.data?.call));
@@ -79,7 +80,7 @@ export function CalendarWeekView(props: Props): React.JSX.Element {
               t('client.calendar.chip.rest'),
               t('client.calendar.week.note'),
             )}
-            letter={t(`client.calendar.weekday.${WEEKDAY_KEYS[index]}`)}
+            letter={t(`client.calendar.weekday.${weekdayKeys[index] ?? 'mon'}`)}
             onPress={() => props.onSelectDate(date)}
           />
         ))}

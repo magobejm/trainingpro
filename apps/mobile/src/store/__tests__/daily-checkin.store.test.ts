@@ -1,8 +1,8 @@
-import { createAuthStateStorage } from '../../data/auth-storage';
+import { createAppStateStorage } from '../../data/app-storage';
 import { migrateDailyCheckinQueue } from '../../data/offline/daily-checkin-queue';
 import { useDailyCheckinStore } from '../daily-checkin.store';
 
-jest.mock('../../data/auth-storage', () => {
+jest.mock('../../data/app-storage', () => {
   const entries = new Map<string, string>();
   const storage = {
     getItem: (key: string) => entries.get(key) ?? null,
@@ -13,11 +13,11 @@ jest.mock('../../data/auth-storage', () => {
       entries.delete(key);
     },
   };
-  return { createAuthStateStorage: () => storage };
+  return { createAppStateStorage: () => storage };
 });
 
 const scores = { sleep: 4, motivation: 3, recovery: 5 };
-const storage = createAuthStateStorage();
+const storage = createAppStateStorage();
 const write = storage.setItem as jest.Mock;
 const state = () => useDailyCheckinStore.getState();
 

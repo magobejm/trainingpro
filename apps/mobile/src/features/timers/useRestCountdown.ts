@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import { remainingSeconds, rewindEndAt } from './countdown';
-import { pulseRestEnd } from './rest-feedback';
+import { triggerCountdownTick, triggerRestEndFeedback } from './rest-feedback';
 
 export type RestClock = {
   endAt: number;
@@ -18,6 +18,7 @@ export function useRestCountdown(
   const onAdjustRef = useRef(onAdjust);
   const onFinishRef = useRef(onFinish);
   const finishedFor = useRef<number | null>(null);
+  const lastTickSecond = useRef<number | null>(null);
   restRef.current = rest;
   onAdjustRef.current = onAdjust;
   onFinishRef.current = onFinish;
@@ -25,6 +26,7 @@ export function useRestCountdown(
 
   useEffect(() => {
     const current = restRef.current;
+    lastTickSecond.current = null;
     if (!current) {
       setRemaining(null);
       return;
@@ -44,9 +46,13 @@ export function useRestCountdown(
       }
       const next = remainingSeconds(endAt, live.seconds, now);
       setRemaining(next);
+      if (next >= 1 && next <= 3 && lastTickSecond.current !== next && isForeground()) {
+        lastTickSecond.current = next;
+        triggerCountdownTick(next);
+      }
       if (next > 0 || finishedFor.current === endAt) return;
       finishedFor.current = endAt;
-      pulseRestEnd();
+      triggerRestEndFeedback(`rest:${endAt}`);
       onFinishRef.current();
     };
     tick();
@@ -65,6 +71,10 @@ export function useRestCountdown(
   }, [rest?.endAt, rest?.seconds, rest == null]);
 
   return remaining;
+}
+
+function isForeground(): boolean {
+  return Platform.OS === 'web' || AppState.currentState === 'active';
 }
 
 function readRemaining(rest: RestClock | null): number | null {

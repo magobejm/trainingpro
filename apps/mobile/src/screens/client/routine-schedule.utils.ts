@@ -1,4 +1,5 @@
 import { microcycleIndex, microcycleStart } from '@trainerpro/shared';
+import { getCurrentLocale } from '../../i18n/locale';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import type { ClientCalendarEvent } from '../../data/hooks/useClientCalendar';
 
@@ -168,7 +169,7 @@ export function scheduledWorkoutToRoutineDay(workout: ScheduledWorkout): ClientR
   };
 }
 
-export function formatScheduledDateLabel(dateStr: string, locale = 'es-ES'): string {
+export function formatScheduledDateLabel(dateStr: string, locale = getCurrentLocale()): string {
   const parts = dateStr.split('-').map(Number);
   const year = parts[0] ?? 0;
   const month = parts[1] ?? 1;

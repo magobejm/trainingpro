@@ -6,6 +6,7 @@ import { CalendarEditor, CalendarEventCard, type CoachCalendarEvent } from '../.
 import { countClientsWithOpenIncidents } from '../../features/coach/coach-triage-model';
 import { CoachPage, CoachButton, CoachStatus } from '../../features/coach/CoachUi';
 import { LIGHT } from '../../theme/light';
+import { getCurrentLocale } from '../../i18n/locale';
 import { useCoachCopy } from './coach-copy';
 export function CoachHomeScreen(props: {
   onOpen: (feature: string, clientId?: string) => void;
@@ -39,7 +40,7 @@ export function CoachHomeScreen(props: {
   return (
     <CoachPage title={c('home')}>
       <Text style={styles.title}>{c('today')}</Text>
-      <Text style={styles.subtitle}>{now.toLocaleDateString('es-ES')}</Text>
+      <Text style={styles.subtitle}>{now.toLocaleDateString(getCurrentLocale())}</Text>
       <View style={styles.stats}>
         <View style={styles.stat}>
           <Text style={styles.value}>{clients.data?.items.length ?? '–'}</Text>

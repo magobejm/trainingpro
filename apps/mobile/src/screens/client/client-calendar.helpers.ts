@@ -6,6 +6,7 @@ import {
   type WorkoutShift,
 } from '@trainerpro/shared';
 import type { ClientCalendarEvent, ClientSessionSummary } from '../../data/hooks/useClientCalendar';
+import type { WeekStartDay } from '../../features/timers/rest-sound.types';
 
 export type DayWorkout = {
   color: string | null;
@@ -105,11 +106,35 @@ export function toDateStr(d: Date): string {
   return `${d.getFullYear()}-${month}-${day}`;
 }
 
-export function buildMonthGrid(month: Date): GridCell[] {
+const MON_WEEKDAYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
+const SUN_WEEKDAYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
+
+export type WeekdayKey = (typeof MON_WEEKDAYS)[number];
+
+export function orderedWeekdayKeys(weekStart: WeekStartDay = 'mon'): readonly WeekdayKey[] {
+  return weekStart === 'sun' ? SUN_WEEKDAYS : MON_WEEKDAYS;
+}
+
+export function buildWeekDates(date: Date, weekStart: WeekStartDay = 'mon'): Date[] {
+  const day = date.getDay();
+  const offset = weekStart === 'sun' ? day : (day + 6) % 7;
+  const start = new Date(date.getFullYear(), date.getMonth(), date.getDate() - offset);
+  return Array.from({ length: 7 }, (_, index) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + index));
+}
+
+export function monthGridRangeFor(month: Date, weekStart: WeekStartDay = 'mon'): { from: string; to: string } {
+  const first = new Date(month.getFullYear(), month.getMonth(), 1);
+  const startOffset = weekStart === 'sun' ? first.getDay() : (first.getDay() + 6) % 7;
+  const start = new Date(first.getFullYear(), first.getMonth(), first.getDate() - startOffset);
+  const end = new Date(start.getFullYear(), start.getMonth(), start.getDate() + 41);
+  return { from: toDateStr(start), to: toDateStr(end) };
+}
+
+export function buildMonthGrid(month: Date, weekStart: WeekStartDay = 'mon'): GridCell[] {
   const year = month.getFullYear();
   const m = month.getMonth();
   const first = new Date(year, m, 1);
-  const startOffset = (first.getDay() + 6) % 7;
+  const startOffset = weekStart === 'sun' ? first.getDay() : (first.getDay() + 6) % 7;
   const start = new Date(first);
   start.setDate(1 - startOffset);
   const cells: GridCell[] = [];

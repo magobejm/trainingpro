@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { AppState, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { pulseRestEnd } from '../../features/timers/rest-feedback';
+import { triggerCountdownTick, triggerRestEndFeedback } from '../../features/timers/rest-feedback';
 import { LIGHT } from '../../theme/light';
 import { formatRestLabel } from './session-completion.utils';
 
@@ -14,22 +14,36 @@ type MiniRestTimerProps = {
 export function MiniRestTimer({ endAt, onPress, onFinish }: MiniRestTimerProps): React.JSX.Element {
   const { t } = useTranslation();
   const finished = useRef(false);
+  const lastTickSecond = useRef<number | null>(null);
+  const onFinishRef = useRef(onFinish);
+  onFinishRef.current = onFinish;
   const [remaining, setRemaining] = useState(() => Math.max(0, Math.ceil((endAt - Date.now()) / 1000)));
 
   useEffect(() => {
     finished.current = false;
+    lastTickSecond.current = null;
     const tick = () => {
       const next = Math.max(0, Math.ceil((endAt - Date.now()) / 1000));
       setRemaining(next);
+      if (next >= 1 && next <= 3 && lastTickSecond.current !== next && isForeground()) {
+        lastTickSecond.current = next;
+        triggerCountdownTick(next);
+      }
       if (next > 0 || finished.current) return;
       finished.current = true;
-      pulseRestEnd();
-      onFinish();
+      triggerRestEndFeedback(`rest:${endAt}`);
+      onFinishRef.current();
     };
     tick();
     const interval = setInterval(tick, 1000);
-    return () => clearInterval(interval);
-  }, [endAt, onFinish]);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') tick();
+    });
+    return () => {
+      clearInterval(interval);
+      sub.remove();
+    };
+  }, [endAt]);
 
   return (
     <Pressable style={styles.bar} onPress={onPress}>
@@ -38,6 +52,10 @@ export function MiniRestTimer({ endAt, onPress, onFinish }: MiniRestTimerProps):
       <Text style={styles.time}>{formatRestLabel(remaining)}</Text>
     </Pressable>
   );
+}
+
+function isForeground(): boolean {
+  return Platform.OS === 'web' || AppState.currentState === 'active';
 }
 
 const styles = StyleSheet.create({

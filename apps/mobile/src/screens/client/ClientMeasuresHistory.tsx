@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { getCurrentLocale } from '../../i18n/locale';
 import '../../i18n';
 import { LIGHT } from '../../theme/light';
 import { formatDelta, previousMeasure, type MeasurementKey } from './client-measures.helpers';
@@ -59,7 +60,7 @@ function fieldsLine(item: ClientMeasurement, items: ClientMeasurement[], index: 
 function formatWhen(iso: string): string {
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString('es-ES', { day: 'numeric', month: 'short' });
+  return date.toLocaleDateString(getCurrentLocale(), { day: 'numeric', month: 'short' });
 }
 
 const styles = StyleSheet.create({

@@ -58,8 +58,9 @@ export class PrivateMediaUrlSigner {
 
 export function privateMediaExpiry(nowMs: number, ttlSeconds: number): number {
   const nowSeconds = Math.floor(nowMs / 1000);
-  const windowStart = Math.floor(nowSeconds / ttlSeconds) * ttlSeconds;
-  return windowStart + ttlSeconds;
+  const step = Math.max(1, Math.floor(ttlSeconds / 2));
+  const aligned = (Math.floor(nowSeconds / step) + 1) * step;
+  return aligned - nowSeconds < step ? aligned + step : aligned;
 }
 
 function signPayload(secret: string, path: string, exp: number): string {
@@ -68,8 +69,7 @@ function signPayload(secret: string, path: string, exp: number): string {
 
 function readSigningSecret(env: NodeJS.ProcessEnv): string {
   const secret = env.MEDIA_URL_SIGNING_SECRET?.trim();
-  const supabaseConfigured = Boolean(env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY && env.SUPABASE_STORAGE_BUCKET);
-  if (env.NODE_ENV === 'production' && supabaseConfigured && !secret) {
+  if (env.NODE_ENV === 'production' && !secret) {
     throw new Error('Missing required env var: MEDIA_URL_SIGNING_SECRET');
   }
   return secret || DEV_SIGNING_SECRET;

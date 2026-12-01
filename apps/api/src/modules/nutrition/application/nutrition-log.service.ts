@@ -11,6 +11,7 @@ import {
 import type { AuthContext } from '../../../common/auth-context/auth-context';
 import { PRIVATE_FILE_STORAGE, type PrivateFileStoragePort } from '../../files/domain/private-file-storage.port';
 import { PrivateMediaUrlSigner } from '../../files/domain/private-media-url-signer';
+import { normalizeStoragePath } from '../../files/domain/private-storage-path';
 import { NutritionRepository } from '../infra/prisma/nutrition.repository';
 import { NutritionLogRepository } from '../infra/prisma/nutrition-log.repository';
 import { aiEstimateSchema, NutritionAiService, type AiMealEstimate, type ProductNutrition } from './nutrition-ai.service';
@@ -183,6 +184,7 @@ export class NutritionLogService {
 
   private toView(row: {
     aiEstimate?: Prisma.JsonValue | null;
+    clientId: string;
     comment: string | null;
     date: Date;
     eatenItems: Prisma.JsonValue | null;
@@ -202,7 +204,7 @@ export class NutritionLogService {
       mealKey: row.mealKey,
       mealName: row.mealName,
       photoPath: row.photoPath,
-      photoUrl: signPhoto(this.signer, row.photoPath),
+      photoUrl: signPhoto(this.signer, row.clientId, row.photoPath),
       planId: row.planId,
       status: row.status,
     };
@@ -300,10 +302,14 @@ function repeatStatuses(totals: { changed: number; done: number; skipped: number
   ];
 }
 
-function signPhoto(signer: PrivateMediaUrlSigner, path: string | null): string | null {
+function signPhoto(signer: PrivateMediaUrlSigner, clientId: string, path: string | null): string | null {
   if (!path) return null;
   try {
-    return signer.sign(path);
+    const normalized = normalizeStoragePath(path);
+    if (!normalized.startsWith(`clients/nutrition/${clientId}/`)) {
+      return null;
+    }
+    return signer.sign(normalized);
   } catch {
     return null;
   }

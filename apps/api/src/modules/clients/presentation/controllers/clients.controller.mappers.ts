@@ -34,7 +34,9 @@ export function mapManagementSection(item: ClientManagementSection) {
 
 export function mapProgressPhotoOutput(photo: ClientProgressPhoto, urls?: StoredFileUrls) {
   const imageValue = photo.imageUrl;
-  const resolvedImageUrl = resolveStoredFileUrl(imageValue, urls);
+  const resolvedImageUrl = resolveStoredFileUrl(imageValue, urls, {
+    allowedPrivatePrefixes: [`clients/progress/${photo.clientId}/`],
+  });
   return {
     archived: photo.archived,
     clientId: photo.clientId,
@@ -68,8 +70,13 @@ export function mapMeasurementOutput(item: ClientMeasurement) {
 }
 
 function mapClientCoreOutput(client: Client, urls?: StoredFileUrls) {
+  const resolvedAvatarUrl = client.avatarUrl
+    ? resolveStoredFileUrl(client.avatarUrl, urls, {
+        allowedPrivatePrefixes: [`clients/avatars/${client.id}/`],
+      })
+    : '';
   return {
-    avatarUrl: client.avatarUrl ? resolveStoredFileUrl(client.avatarUrl, urls) : resolveDefaultAvatarUrl(client.id),
+    avatarUrl: resolvedAvatarUrl || resolveDefaultAvatarUrl(client.id),
     birthDate: formatDate(client.birthDate),
     coachMembershipId: client.coachMembershipId,
     createdAt: formatIso(client.createdAt),

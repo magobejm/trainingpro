@@ -1,7 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { LibraryItemScope, NutritionMealStatus, Prisma, type NutritionMealLog } from '@prisma/client';
 import type { AuthContext } from '../../../../common/auth-context/auth-context';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
+import { normalizeStoragePath } from '../../../files/domain/private-storage-path';
 
 export type MealLogWrite = {
   comment?: string | null;
@@ -31,6 +32,7 @@ export class NutritionLogRepository {
   async save(context: AuthContext, input: MealLogWrite): Promise<NutritionMealLog> {
     const client = await this.requireClient(context);
     await this.requireOwnPlan(client.id, input.planId);
+    const photoPath = normalizeMealPhotoPath(client.id, input.photoPath);
     const date = new Date(`${input.date}T00:00:00.000Z`);
     return this.prisma.nutritionMealLog.upsert({
       create: {
@@ -42,7 +44,7 @@ export class NutritionLogRepository {
         mealKey: input.mealKey,
         mealName: input.mealName,
         organizationId: client.organizationId,
-        photoPath: blank(input.photoPath),
+        photoPath,
         planId: input.planId,
         status: input.status,
       },
@@ -51,7 +53,7 @@ export class NutritionLogRepository {
         comment: blank(input.comment),
         eatenItems: jsonOrNull(input.eatenItems),
         mealName: input.mealName,
-        photoPath: blank(input.photoPath),
+        photoPath,
         status: input.status,
       },
       where: {
@@ -155,6 +157,21 @@ export class NutritionLogRepository {
     });
     if (!plan) throw new NotFoundException('Nutrition plan not found');
   }
+}
+
+function normalizeMealPhotoPath(clientId: string, rawPath: string | null | undefined): string | null {
+  const trimmed = blank(rawPath);
+  if (!trimmed) return null;
+  let normalized: string;
+  try {
+    normalized = normalizeStoragePath(trimmed);
+  } catch {
+    throw new BadRequestException('Invalid meal photo path');
+  }
+  if (!normalized.startsWith(`clients/nutrition/${clientId}/`)) {
+    throw new BadRequestException('Invalid meal photo path');
+  }
+  return normalized;
 }
 
 function blank(value: string | null | undefined): string | null {

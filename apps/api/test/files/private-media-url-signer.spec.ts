@@ -37,7 +37,7 @@ describe('PrivateMediaUrlSigner', () => {
     expect(later.verify(PATH, exp, sig)).toBe(false);
   });
 
-  it('rejects path traversal and prefixes outside clients or chat', () => {
+  it('rejects path traversal and prefixes outside clients, chat, or coaches', () => {
     const signer = signerAt(nowMs);
     expect(() => signer.sign('clients/../chat/other/file.jpg')).toThrow('Invalid storage path');
     expect(signer.verify('clients/../chat/other/file.jpg', '1700003700', 'ab')).toBe(false);
@@ -45,11 +45,21 @@ describe('PrivateMediaUrlSigner', () => {
     expect(() => signer.sign('library/images/coach/photo.jpg')).toThrow('Invalid private storage path');
   });
 
-  it('rounds expiry to the end of the current window', () => {
-    expect(privateMediaExpiry(1_700_000_100_000, 3600)).toBe(Math.floor(1_700_000_100 / 3600) * 3600 + 3600);
+  it('guarantees at least half TTL and at most full TTL remaining, including at xx:59:59', () => {
+    const ttlSeconds = 3600;
+    const atBoundary = 3_599_000; // xx:59:59
+    const expiry = privateMediaExpiry(atBoundary, ttlSeconds);
+    const remaining = expiry - Math.floor(atBoundary / 1000);
+    expect(remaining).toBeGreaterThanOrEqual(ttlSeconds / 2);
+    expect(remaining).toBeLessThanOrEqual(ttlSeconds);
+
+    const signer = signerAt(atBoundary, ttlSeconds);
+    const url = new URL(signer.sign(PATH));
+    expect(signer.verify(PATH, url.searchParams.get('exp') ?? '', url.searchParams.get('sig') ?? '')).toBe(true);
   });
 
-  it('requires the signing secret in production when Supabase is configured', () => {
+  it('requires the signing secret in production even without Supabase env vars', () => {
+    expect(() => PrivateMediaUrlSigner.fromEnv({ NODE_ENV: 'production' })).toThrow('MEDIA_URL_SIGNING_SECRET');
     expect(() =>
       PrivateMediaUrlSigner.fromEnv({
         NODE_ENV: 'production',

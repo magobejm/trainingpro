@@ -20,9 +20,7 @@ export class ClientAuthProvisionerService {
     return { created: true, temporaryPassword, userId: created.id };
   }
 
-  async rotateClientAuthPassword(
-    email: string,
-  ): Promise<{ temporaryPassword: string; userId: string }> {
+  async rotateClientAuthPassword(email: string): Promise<{ temporaryPassword: string; userId: string }> {
     const normalizedEmail = normalizeEmail(email);
     const existing = await this.findUserByEmail(normalizedEmail);
     const temporaryPassword = this.generateTemporaryPassword();
@@ -39,10 +37,7 @@ export class ClientAuthProvisionerService {
     const perPage = 200;
     let hasMore = true;
     while (hasMore) {
-      const response = await this.callSupabase(
-        `/auth/v1/admin/users?page=${page}&per_page=${perPage}`,
-        { method: 'GET' },
-      );
+      const response = await this.callSupabase(`/auth/v1/admin/users?page=${page}&per_page=${perPage}`, { method: 'GET' });
       if (!response.ok) {
         throw new InternalServerErrorException('Unable to check auth user by email');
       }
@@ -118,7 +113,7 @@ export class ClientAuthProvisionerService {
   }
 
   private readSupabaseUrl(): string {
-    const value = process.env.SUPABASE_URL;
+    const value = process.env.SUPABASE_URL?.trim();
     if (!value) {
       throw new InternalServerErrorException('Missing SUPABASE_URL');
     }

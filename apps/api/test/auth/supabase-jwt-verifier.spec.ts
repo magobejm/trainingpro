@@ -86,6 +86,23 @@ describe('SupabaseJwtVerifier', () => {
     });
   });
 
+  it('trims a trailing newline from the supabase url before checking the issuer', async () => {
+    process.env.SUPABASE_URL = 'https://example.supabase.co\r\n';
+    mockJwtVerify.mockResolvedValue({
+      payload: {
+        sub: 'user-4',
+      },
+    });
+    const verifier = new SupabaseJwtVerifier();
+
+    await verifier.verify('token-4');
+
+    expect(mockJwtVerify).toHaveBeenCalledWith('token-4', expect.anything(), {
+      audience: 'authenticated',
+      issuer: 'https://example.supabase.co/auth/v1',
+    });
+  });
+
   it('throws UnauthorizedException when token has no sub', async () => {
     mockJwtVerify.mockResolvedValue({
       payload: {

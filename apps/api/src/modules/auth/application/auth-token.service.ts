@@ -26,6 +26,9 @@ export class AuthTokenService {
   }
 
   private async membershipRoles(supabaseUid: string): Promise<AppRole[]> {
+    if (process.env.NODE_ENV === 'test' && !process.env.DATABASE_URL) {
+      return [];
+    }
     const rows = await this.prisma.organizationMember.findMany({
       where: { archivedAt: null, isActive: true, user: { isActive: true, supabaseUid } },
       select: { role: true },

@@ -110,7 +110,7 @@ export class CoachAuthProvisionerService {
   }
 
   private readSupabaseUrl(): string {
-    const value = process.env.SUPABASE_URL;
+    const value = process.env.SUPABASE_URL?.trim();
     if (!value) {
       throw new InternalServerErrorException('Missing SUPABASE_URL');
     }

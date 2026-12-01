@@ -3,7 +3,7 @@ import type { AuthenticatedUser } from '../../domain/authenticated-user';
 import type { TokenVerifierPort } from '../../domain/token-verifier.port';
 
 function getSupabaseUrl(): string {
-  const value = process.env.SUPABASE_URL;
+  const value = process.env.SUPABASE_URL?.trim();
   if (!value) {
     throw new Error('Missing required env var: SUPABASE_URL');
   }

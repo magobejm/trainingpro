@@ -1,35 +1,21 @@
-import { IsIn, IsNotEmpty, IsOptional, IsString, IsUrl, MaxLength } from 'class-validator';
+import { z } from 'zod';
 
 const MOBILITY_TYPES = ['completo', 'parcial', 'minimo', 'undefined'] as const;
 
 export class CreateMobilityExerciseDto {
-  @IsNotEmpty()
-  @IsString()
-  @MaxLength(120)
+  static schema = z.object({
+    description: z.string().nullable().optional(),
+    mediaType: z.string().max(20).nullable().optional(),
+    mediaUrl: z.string().max(500).nullable().optional(),
+    mobilityType: z.enum(MOBILITY_TYPES).nullable().optional(),
+    name: z.string().trim().min(1).max(120),
+    youtubeUrl: z.string().url().max(500).nullable().optional(),
+  });
+
+  description?: null | string;
+  mediaType?: null | string;
+  mediaUrl?: null | string;
+  mobilityType?: null | string;
   name!: string;
-
-  @IsOptional()
-  @IsString()
-  description?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsIn(MOBILITY_TYPES)
-  mobilityType?: string;
-
-  @IsOptional()
-  @IsString()
-  @IsUrl()
-  @MaxLength(500)
-  youtubeUrl?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(500)
-  mediaUrl?: string;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(20)
-  mediaType?: string;
+  youtubeUrl?: null | string;
 }

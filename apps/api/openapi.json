@@ -14934,6 +14934,23 @@
         "x-roles": []
       }
     },
+    "/health/ready": {
+      "get": {
+        "operationId": "get_health_ready",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Respuesta correcta"
+          }
+        },
+        "summary": "GET /health/ready",
+        "x-controller": "HealthController",
+        "x-filters": [],
+        "x-guards": [],
+        "x-pagination": [],
+        "x-roles": []
+      }
+    },
     "/incidents": {
       "get": {
         "operationId": "get_incidents",

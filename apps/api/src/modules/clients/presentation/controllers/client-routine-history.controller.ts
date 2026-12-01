@@ -1,4 +1,4 @@
-import { Controller, Get, NotFoundException, Param, Query, UseGuards } from '@nestjs/common';
+import { Controller, Get, NotFoundException, Param, ParseUUIDPipe, Query, UseGuards } from '@nestjs/common';
 import { normalizeRoutineSetVariables, compareRoutineContent } from '@trainerpro/shared';
 import { z } from 'zod';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
@@ -83,15 +83,17 @@ export class ClientRoutineHistoryController {
   }
 
   @Get(':assignmentId')
-  async detail(@Param() params: { clientId: string; assignmentId: string }) {
-    const id = z.string().uuid().parse(params.assignmentId);
+  async detail(
+    @Param('clientId', ParseUUIDPipe) clientId: string,
+    @Param('assignmentId', ParseUUIDPipe) assignmentId: string,
+  ) {
     const row = await this.db.routineAssignment.findFirst({
-      where: { id, clientId: params.clientId },
+      where: { id: assignmentId, clientId },
       include: { revision: true },
     });
     if (!row) throw new NotFoundException('Assignment not found');
     const client = await this.db.client.findUniqueOrThrow({
-      where: { id: params.clientId },
+      where: { id: clientId },
       include: { activeRoutineAssignment: { include: { revision: true } } },
     });
     return {

@@ -186,7 +186,7 @@ export class ClientSelfController {
 
   @Get('me/plan-days/:planDayId')
   async getMyPlanDay(
-    @Param('planDayId') planDayId: string,
+    @Param('planDayId', ParseUUIDPipe) planDayId: string,
     @Query('on') on: string | undefined,
     @Req() request: HttpAuthRequest,
   ) {
@@ -196,7 +196,7 @@ export class ClientSelfController {
 
   @Get('me/exercises/:sourceExerciseId/history')
   async getExerciseHistory(
-    @Param('sourceExerciseId') sourceExerciseId: string,
+    @Param('sourceExerciseId', ParseUUIDPipe) sourceExerciseId: string,
     @Query('limit') limit: string | undefined,
     @Query('excludeSessionId', new ParseUUIDPipe({ optional: true })) excludeSessionId: string | undefined,
     @Req() request: HttpAuthRequest,

@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post, Req, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseUUIDPipe, Patch, Post, Req, UseGuards } from '@nestjs/common';
 import { z } from 'zod';
 import { readAuthContext } from '../../../../common/auth-context/read-auth-context';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
@@ -8,7 +8,6 @@ import type { HttpAuthRequest } from '../../../auth/presentation/http-auth-reque
 import { ClientProductivityService } from '../../application/services/client-productivity.service';
 
 const score = z.number().int().min(1).max(5);
-const clientId = z.object({ clientId: z.string().uuid() });
 
 class CheckinDto {
   static schema = z.object({
@@ -94,20 +93,27 @@ export class ClientProductivityController {
 
   @Get(':clientId/intake')
   @Roles('coach')
-  clientIntake(@Param() params: { clientId: string }, @Req() request: HttpAuthRequest) {
-    return this.productivity.readClientIntake(readAuthContext(request), clientId.parse(params).clientId);
+  clientIntake(@Param('clientId', ParseUUIDPipe) clientId: string, @Req() request: HttpAuthRequest) {
+    return this.productivity.readClientIntake(readAuthContext(request), clientId);
   }
 
   @Post(':clientId/measurements')
   @Roles('coach')
-  measurement(@Param() params: { clientId: string }, @Body() body: MeasurementDto, @Req() request: HttpAuthRequest) {
-    const id = clientId.parse(params).clientId;
-    return this.productivity.recordMeasurement(readAuthContext(request), id, MeasurementDto.schema.parse(body));
+  measurement(
+    @Param('clientId', ParseUUIDPipe) clientId: string,
+    @Body() body: MeasurementDto,
+    @Req() request: HttpAuthRequest,
+  ) {
+    return this.productivity.recordMeasurement(readAuthContext(request), clientId, MeasurementDto.schema.parse(body));
   }
 
   @Patch(':clientId/weekly-reports/:reportId/review')
   @Roles('coach')
-  review(@Param() params: { clientId: string; reportId: string }, @Req() request: HttpAuthRequest) {
-    return this.productivity.reviewReport(readAuthContext(request), params.clientId, params.reportId);
+  review(
+    @Param('clientId', ParseUUIDPipe) clientId: string,
+    @Param('reportId', ParseUUIDPipe) reportId: string,
+    @Req() request: HttpAuthRequest,
+  ) {
+    return this.productivity.reviewReport(readAuthContext(request), clientId, reportId);
   }
 }

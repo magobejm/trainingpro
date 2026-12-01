@@ -28,6 +28,7 @@ async function bootstrap(): Promise<void> {
   app.use('/uploads', express.static(resolveUploadsPath()));
   app.useGlobalPipes(new ZodValidationPipe());
   app.useGlobalInterceptors(new PublicAssetUrlInterceptor());
+  app.enableShutdownHooks();
   await app.listen(readPort());
 }
 

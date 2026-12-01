@@ -47,9 +47,11 @@ export class IntegrationsService {
   async disconnect(context: AuthContext, provider: CloudProvider) {
     const client = await this.getMe.execute(context);
     const kind = toPrismaProvider(provider);
-    await this.prisma.wearableActivity.deleteMany({ where: { clientId: client.id, source: kind } });
-    await this.prisma.dailyHealthMetric.deleteMany({ where: { clientId: client.id, source: kind } });
-    await this.prisma.wearableConnection.deleteMany({ where: { clientId: client.id, provider: kind } });
+    await this.prisma.$transaction(async (tx) => {
+      await tx.wearableActivity.deleteMany({ where: { clientId: client.id, source: kind } });
+      await tx.dailyHealthMetric.deleteMany({ where: { clientId: client.id, source: kind } });
+      await tx.wearableConnection.deleteMany({ where: { clientId: client.id, provider: kind } });
+    });
     return { status: 'revoked' };
   }
 

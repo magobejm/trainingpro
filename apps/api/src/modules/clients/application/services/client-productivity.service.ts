@@ -60,13 +60,57 @@ export class ClientProductivityService {
   async saveIntake(context: AuthContext, answers: unknown, complete: boolean) {
     const client = await this.getMe.execute(context);
     const parsed = clientIntakeAnswersSchema.parse(answers);
-    const intake = await this.prisma.clientIntake.upsert({
-      create: { answers: parsed, clientId: client.id, status: complete ? 'COMPLETED' : 'PENDING' },
-      update: { answers: parsed, ...(complete ? { completedAt: new Date(), status: 'COMPLETED' as const } : {}) },
-      where: { clientId: client.id },
+    return this.prisma.$transaction(async (tx) => {
+      const existing = await tx.clientIntake.findUnique({ where: { clientId: client.id } });
+      if (complete && existing?.status === 'COMPLETED') {
+        return existing;
+      }
+      if (!complete) {
+        return tx.clientIntake.upsert({
+          create: { answers: parsed, clientId: client.id, status: 'PENDING' },
+          update: { answers: parsed },
+          where: { clientId: client.id },
+        });
+      }
+      const intake = await this.completeIntakeRecord(tx, client.id, parsed, existing);
+      if (!intake.newlyCompleted) {
+        return intake.record;
+      }
+      await this.applyCompletedIntake(tx, client, context.subject, parsed);
+      return intake.record;
     });
-    if (!complete) return intake;
-    await this.prisma.client.update({
+  }
+
+  private async completeIntakeRecord(
+    tx: Prisma.TransactionClient,
+    clientId: string,
+    parsed: Prisma.InputJsonValue,
+    existing: Awaited<ReturnType<PrismaService['clientIntake']['findUnique']>>,
+  ) {
+    const now = new Date();
+    if (!existing) {
+      const record = await tx.clientIntake.upsert({
+        create: { answers: parsed, clientId, completedAt: now, status: 'COMPLETED' },
+        update: { answers: parsed, completedAt: now, status: 'COMPLETED' },
+        where: { clientId },
+      });
+      return { newlyCompleted: true, record };
+    }
+    const claimed = await tx.clientIntake.updateMany({
+      data: { answers: parsed, completedAt: now, status: 'COMPLETED' },
+      where: { clientId, status: { not: 'COMPLETED' } },
+    });
+    const record = (await tx.clientIntake.findUnique({ where: { clientId } })) ?? existing;
+    return { newlyCompleted: claimed.count > 0, record };
+  }
+
+  private async applyCompletedIntake(
+    tx: Prisma.TransactionClient,
+    client: { coachMembershipId: string; id: string; organizationId: string },
+    subject: string,
+    parsed: ReturnType<typeof clientIntakeAnswersSchema.parse>,
+  ) {
+    await tx.client.update({
       data: {
         allergies: parsed.allergies || null,
         availableDays: parsed.availableDays,
@@ -77,7 +121,7 @@ export class ClientProductivityService {
       where: { id: client.id },
     });
     if (parsed.weightKg != null || parsed.waistCm != null) {
-      await this.prisma.clientMeasurement.create({
+      await tx.clientMeasurement.create({
         data: {
           clientId: client.id,
           heightCm: parsed.heightCm,
@@ -88,8 +132,7 @@ export class ClientProductivityService {
         },
       });
     }
-    if (parqNeedsCoachReview(parsed)) await this.openParqIncident(client, context.subject);
-    return intake;
+    if (parqNeedsCoachReview(parsed)) await this.openParqIncident(tx, client, subject);
   }
 
   async readMyIntake(context: AuthContext) {
@@ -110,27 +153,37 @@ export class ClientProductivityService {
       where: { archivedAt: null, coachMembershipId: membership.id, id: clientId },
     });
     if (!client) throw new NotFoundException('Client not found');
-    const row = await this.prisma.clientMeasurement.create({
-      data: {
-        ...input,
-        clientId,
-        measuredAt: new Date(input.measuredAt),
-        recordedBy: 'coach',
-        skinfoldsJson: input.skinfoldsJson ?? Prisma.JsonNull,
-      },
+    const measuredAt = new Date(input.measuredAt);
+    return this.prisma.$transaction(async (tx) => {
+      const latest = await tx.clientMeasurement.findFirst({
+        orderBy: { measuredAt: 'desc' },
+        select: { measuredAt: true },
+        where: { clientId },
+      });
+      const row = await tx.clientMeasurement.create({
+        data: {
+          ...input,
+          clientId,
+          measuredAt,
+          recordedBy: 'coach',
+          skinfoldsJson: input.skinfoldsJson ?? Prisma.JsonNull,
+        },
+      });
+      if (!latest || measuredAt.getTime() >= latest.measuredAt.getTime()) {
+        await tx.client.update({
+          data: {
+            fcMax: input.fcMax ?? undefined,
+            fcRest: input.fcRest ?? undefined,
+            heightCm: input.heightCm ?? undefined,
+            hipCm: input.hipCm == null ? undefined : Math.round(input.hipCm),
+            waistCm: input.waistCm == null ? undefined : Math.round(input.waistCm),
+            weightKg: input.weightKg ?? undefined,
+          },
+          where: { id: clientId },
+        });
+      }
+      return row;
     });
-    await this.prisma.client.update({
-      data: {
-        fcMax: input.fcMax ?? undefined,
-        fcRest: input.fcRest ?? undefined,
-        heightCm: input.heightCm ?? undefined,
-        hipCm: input.hipCm == null ? undefined : Math.round(input.hipCm),
-        waistCm: input.waistCm == null ? undefined : Math.round(input.waistCm),
-        weightKg: input.weightKg ?? undefined,
-      },
-      where: { id: clientId },
-    });
-    return row;
   }
 
   async reviewReport(context: AuthContext, clientId: string, reportId: string) {
@@ -190,8 +243,12 @@ export class ClientProductivityService {
     });
   }
 
-  private openParqIncident(client: { coachMembershipId: string; id: string; organizationId: string }, subject: string) {
-    return this.prisma.incident.create({
+  private openParqIncident(
+    tx: Prisma.TransactionClient,
+    client: { coachMembershipId: string; id: string; organizationId: string },
+    subject: string,
+  ) {
+    return tx.incident.create({
       data: {
         clientId: client.id,
         coachMembershipId: client.coachMembershipId,

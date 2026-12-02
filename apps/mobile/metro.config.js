@@ -7,9 +7,11 @@ const exclusionList = require('metro-config/src/defaults/exclusionList');
 
 const config = getDefaultConfig(__dirname);
 const workspaceRoot = path.resolve(__dirname, '../..');
-config.watchFolders = [...(config.watchFolders ?? []), workspaceRoot];
-// The workspace root is watched so shared packages reload. These directories are
-// huge and not source; the Windows watcher gives up before the bundle starts.
+// Watch only the workspace packages this app imports. Watching the repo root
+// makes the Windows fallback watcher time out before Metro can bundle.
+config.watchFolders = [path.resolve(workspaceRoot, 'packages/shared'), path.resolve(workspaceRoot, 'packages/ui')];
+// These directories are huge and not source. Keep them out of the file map if a
+// watch root still reaches them.
 const heavyDirectories = exclusionList([
   /[/\\]\.pnpm-store[/\\].*/,
   /[/\\]\.run[/\\].*/,

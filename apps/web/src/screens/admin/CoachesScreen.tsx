@@ -1,9 +1,9 @@
-import { EmptyIllustration } from '../../components/EmptyIllustrations';
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useFormatDate } from '../../i18n/useFormatDate';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { Button, EmptyState, useToast } from '@trainerpro/ui';
+import { Button, useToast } from '@trainerpro/ui';
+import { QueryResult } from '../../components/AsyncStatus';
 import '../../i18n';
 import {
   useArchiveCoachMutation,
@@ -86,6 +86,8 @@ function useCoachesViewModel() {
     activeItems,
     activeTab,
     archivedItems,
+    archivedQuery,
+    coachesQuery,
     createMutation,
     createResult,
     onArchive,
@@ -110,23 +112,35 @@ function CoachesView(props: ViewProps): React.JSX.Element {
     <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps={'handled'}>
       <View style={styles.container}>
         <Header
-          activeCount={props.activeItems.filter((c) => c.isActive).length}
+          activeCount={props.coachesQuery.isLoading ? undefined : props.activeItems.filter((c) => c.isActive).length}
           onCreatePress={() => props.setShowCreateModal(true)}
           t={props.t}
-          totalCount={props.totalCount}
+          totalCount={props.coachesQuery.isLoading || props.archivedQuery.isLoading ? undefined : props.totalCount}
         />
         <CoachMetricsCard t={props.t} />
         <TabBar activeTab={props.activeTab} onSelect={props.setActiveTab} t={props.t} />
         {props.activeTab === 'active' ? (
           <ActiveList
+            error={props.coachesQuery.error}
+            isError={props.coachesQuery.isError}
+            isLoading={props.coachesQuery.isLoading}
             items={props.activeItems}
             onArchive={props.onArchive}
             onCreate={() => props.setShowCreateModal(true)}
+            onRetry={() => void props.coachesQuery.refetch()}
             onToggle={props.onToggle}
             t={props.t}
           />
         ) : (
-          <ArchivedList items={props.archivedItems} onRestore={props.onRestore} t={props.t} />
+          <ArchivedList
+            error={props.archivedQuery.error}
+            isError={props.archivedQuery.isError}
+            isLoading={props.archivedQuery.isLoading}
+            items={props.archivedItems}
+            onRestore={props.onRestore}
+            onRetry={() => void props.archivedQuery.refetch()}
+            t={props.t}
+          />
         )}
       </View>
       <CreateCoachModal
@@ -150,11 +164,12 @@ function CoachesView(props: ViewProps): React.JSX.Element {
 }
 
 function Header(props: {
-  activeCount: number;
+  activeCount?: number;
   onCreatePress: () => void;
   t: (key: string) => string;
-  totalCount: number;
+  totalCount?: number;
 }): React.JSX.Element {
+  const formatCount = (value: number | undefined) => (value === undefined ? '—' : String(value));
   return (
     <View style={styles.hero}>
       <View style={styles.heroTop}>
@@ -165,8 +180,8 @@ function Header(props: {
         <Button label={props.t('admin.coaches.create')} onPress={props.onCreatePress} />
       </View>
       <View style={styles.pillsRow}>
-        <Pill label={props.t('admin.coaches.total')} value={String(props.totalCount)} />
-        <Pill label={props.t('admin.coaches.status.active')} value={String(props.activeCount)} />
+        <Pill label={props.t('admin.coaches.total')} value={formatCount(props.totalCount)} />
+        <Pill label={props.t('admin.coaches.status.active')} value={formatCount(props.activeCount)} />
       </View>
     </View>
   );
@@ -207,21 +222,30 @@ function TabButton(props: { active: boolean; label: string; onPress: () => void 
 }
 
 function ActiveList(props: {
+  error: unknown;
+  isError: boolean;
+  isLoading: boolean;
   items: CoachView[];
   onArchive: (id: string) => void;
   onCreate: () => void;
+  onRetry: () => void;
   onToggle: (coach: CoachView) => void;
   t: (key: string) => string;
 }): React.JSX.Element {
-  if (props.items.length === 0) {
-    return (
-      <EmptyState
-        icon={<EmptyIllustration kind={'generic'} />}
-        actionLabel={props.t('admin.coaches.create')}
-        onAction={props.onCreate}
-        title={props.t('admin.coaches.empty')}
-      />
-    );
+  const status = QueryResult({
+    emptyActionLabel: props.t('admin.coaches.create'),
+    emptyIllustration: 'generic',
+    emptyTitle: props.t('admin.coaches.empty'),
+    error: props.error,
+    isError: props.isError,
+    isLoading: props.isLoading,
+    itemCount: props.items.length,
+    onEmptyAction: props.onCreate,
+    onRetry: props.onRetry,
+    skeleton: 'rows',
+  });
+  if (status) {
+    return status;
   }
   return (
     <View style={styles.list}>
@@ -239,12 +263,26 @@ function ActiveList(props: {
 }
 
 function ArchivedList(props: {
+  error: unknown;
+  isError: boolean;
+  isLoading: boolean;
   items: CoachView[];
   onRestore: (id: string) => void;
+  onRetry: () => void;
   t: (key: string) => string;
 }): React.JSX.Element {
-  if (props.items.length === 0) {
-    return <EmptyState icon={<EmptyIllustration kind={'generic'} />} title={props.t('admin.coaches.archivedEmpty')} />;
+  const status = QueryResult({
+    emptyIllustration: 'generic',
+    emptyTitle: props.t('admin.coaches.archivedEmpty'),
+    error: props.error,
+    isError: props.isError,
+    isLoading: props.isLoading,
+    itemCount: props.items.length,
+    onRetry: props.onRetry,
+    skeleton: 'rows',
+  });
+  if (status) {
+    return status;
   }
   return (
     <View style={styles.list}>

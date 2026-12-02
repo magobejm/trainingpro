@@ -1,5 +1,7 @@
 import { useFeedbackMutation } from './useFeedbackMutation';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useTranslation } from 'react-i18next';
+import { useToast } from '@trainerpro/ui';
 import type { ChatCallProposal, ChatMessage } from '@trainerpro/shared';
 import { createApiClient } from '../api-client';
 import { useAuth } from './use-api-auth';
@@ -26,7 +28,9 @@ export { useChatHistoryQuery as useChatMessagesQuery } from './useChatHistoryQue
 export function useSendChatMessageMutation(threadId: string) {
   const auth = useAuth();
   const queryClient = useQueryClient();
-  return useFeedbackMutation({
+  const toast = useToast();
+  const { t } = useTranslation();
+  return useMutation({
     mutationFn: (input: {
       attachments?: Array<{
         fileName: string;
@@ -41,6 +45,9 @@ export function useSendChatMessageMutation(threadId: string) {
         throw new Error('Missing authenticated context');
       }
       return createApiClient(auth).post('/chat/messages', { ...input, threadId });
+    },
+    onError: () => {
+      toast.error(t('common.mutationError'));
     },
     onSuccess: () => {
       const queryKey = ['chat-messages', auth?.activeRole, threadId];
@@ -136,12 +143,17 @@ export function useCounterCallProposalMutation() {
 
 export function useUploadPolicyMutation() {
   const auth = useAuth();
-  return useFeedbackMutation({
+  const toast = useToast();
+  const { t } = useTranslation();
+  return useMutation({
     mutationFn: (input: { fileName: string; mimeType: string; sizeBytes: number; threadId: string }) => {
       if (!auth) {
         throw new Error('Missing authenticated context');
       }
       return createApiClient(auth).post<UploadPolicy>('/files/upload-policy', input);
+    },
+    onError: () => {
+      toast.error(t('common.mutationError'));
     },
   });
 }

@@ -61,8 +61,6 @@ export function TopBar(props: {
       {props.actions}
       {props.compact ? null : (
         <View style={styles.topbarRight}>
-          <View style={styles.topbarIconButton} />
-          <View style={styles.topbarIconButton} />
           <View style={styles.topbarStatus}>
             <View style={styles.onlineDot} />
             <Text style={styles.topbarStatusLabel}>{props.roleLabel}</Text>
@@ -141,14 +139,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: space.lg,
     paddingVertical: space.md,
-  },
-  topbarIconButton: {
-    backgroundColor: colors.background,
-    borderColor: colors.border,
-    borderRadius: 999,
-    borderWidth: 1,
-    height: 34,
-    width: 34,
   },
   topbarRight: {
     alignItems: 'center',

@@ -4,6 +4,8 @@ import { Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Badge, Button, colors, fontSize, radius, space, type BadgeTone } from '@trainerpro/ui';
 import { NO_WORKOUT_DAYS, RISK_ADHERENCE } from '@trainerpro/shared';
+import { AsyncStatus, LoadingState } from '../../components/AsyncStatus';
+import { classifyQueryStatus } from '../../data/classify-query-status';
 import { useCoachTriage } from '../../data/hooks/useCoachTriage';
 import { useCompleteClientFollowup } from '../../data/hooks/useClientFollowups';
 import { useFormatDate } from '../../i18n/useFormatDate';
@@ -61,47 +63,73 @@ export function CoachTriageScreen(props: { onRouteChange: (route: ShellRoute) =>
   const categories = TRIAGE_TABS.find((entry) => entry.id === tab)?.categories ?? [];
   const toggle = (id: TriageCategoryId) =>
     collapse.mutate(collapsed.includes(id) ? collapsed.filter((value) => value !== id) : [...collapsed, id]);
+  const failureStatus = classifyQueryStatus({ error: query.error, isError: true, isLoading: false, itemCount: 0 });
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.header}>
         <View style={styles.titleRow}>
           <Text style={styles.title}>{t('coach.triage.title')}</Text>
-          <Badge label={t('coach.triage.pending', { count: totalOpenCount(query.data, collapsed) })} tone="danger" />
+          {query.data ? (
+            <Badge label={t('coach.triage.pending', { count: totalOpenCount(query.data, collapsed) })} tone="danger" />
+          ) : null}
         </View>
         <Text style={styles.subtitle}>{t('coach.triage.subtitle')}</Text>
       </View>
-      <View accessibilityRole="tablist" style={styles.tabs}>
-        {TRIAGE_TABS.map((entry) => (
-          <Pressable
-            accessibilityRole="tab"
-            accessibilityState={{ selected: entry.id === tab }}
-            key={entry.id}
-            onPress={() => setTab(entry.id)}
-            style={[styles.tab, entry.id === tab && styles.tabOn]}
-          >
-            <Text style={[styles.tabText, entry.id === tab && styles.tabTextOn]}>{t(`coach.triage.tab.${entry.id}`)}</Text>
-            <Badge label={String(openCount(query.data, entry.categories, collapsed))} tone="neutral" />
-          </Pressable>
-        ))}
-      </View>
-      <OnboardingCard />
-      <View style={styles.grid}>
-        {categories.map((id) => {
-          const section = sections.find((entry) => entry.id === id);
-          return section ? (
-            <Section
-              {...section}
-              collapsed={collapsed.includes(id)}
-              count={categoryCount(query.data, id)}
-              key={id}
-              onToggle={() => toggle(id)}
-              t={t}
-            />
-          ) : null;
-        })}
-      </View>
-      {query.isError ? <Text style={styles.error}>{t('coach.triage.error')}</Text> : null}
+      {query.isLoading ? (
+        <LoadingState label={t('common.loading')} variant="cards" />
+      ) : query.isError && !query.data ? (
+        <AsyncStatus
+          emptyTitle={''}
+          kind={failureStatus === 'ready' ? 'server' : failureStatus}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        <>
+          {query.isError && query.data ? <TriageErrorBanner onRetry={() => void query.refetch()} t={t} /> : null}
+          <View accessibilityRole="tablist" style={styles.tabs}>
+            {TRIAGE_TABS.map((entry) => (
+              <Pressable
+                accessibilityRole="tab"
+                accessibilityState={{ selected: entry.id === tab }}
+                key={entry.id}
+                onPress={() => setTab(entry.id)}
+                style={[styles.tab, entry.id === tab && styles.tabOn]}
+              >
+                <Text style={[styles.tabText, entry.id === tab && styles.tabTextOn]}>
+                  {t(`coach.triage.tab.${entry.id}`)}
+                </Text>
+                <Badge label={String(openCount(query.data, entry.categories, collapsed))} tone="neutral" />
+              </Pressable>
+            ))}
+          </View>
+          <OnboardingCard />
+          <View style={styles.grid}>
+            {categories.map((id) => {
+              const section = sections.find((entry) => entry.id === id);
+              return section ? (
+                <Section
+                  {...section}
+                  collapsed={collapsed.includes(id)}
+                  count={categoryCount(query.data, id)}
+                  key={id}
+                  onToggle={() => toggle(id)}
+                  t={t}
+                />
+              ) : null;
+            })}
+          </View>
+        </>
+      )}
     </ScrollView>
+  );
+}
+
+function TriageErrorBanner(props: { onRetry: () => void; t: Translate }): React.JSX.Element {
+  return (
+    <View accessibilityRole="alert" style={styles.errorBanner}>
+      <Text style={styles.errorBannerText}>{props.t('coach.triage.error')}</Text>
+      <Button label={props.t('common.retry')} onPress={props.onRetry} size="sm" variant="secondary" />
+    </View>
   );
 }
 
@@ -381,6 +409,21 @@ const styles = {
   emptyMark: { color: colors.success, fontSize: fontSize.md, fontWeight: '700' },
   emptyRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm, paddingVertical: space.sm },
   error: { color: colors.danger, fontSize: fontSize.sm, marginTop: space.md },
+  errorBanner: {
+    alignItems: 'center',
+    backgroundColor: colors.dangerSoft,
+    borderColor: colors.danger,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.sm,
+    justifyContent: 'space-between',
+    marginBottom: space.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  errorBannerText: { color: colors.danger, flex: 1, fontSize: fontSize.sm, fontWeight: '600' },
   eye: { alignItems: 'center', borderRadius: radius.md, height: 28, justifyContent: 'center', width: 28 },
   grid: { alignItems: 'flex-start', flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   header: { gap: space.xs, marginBottom: space.md },

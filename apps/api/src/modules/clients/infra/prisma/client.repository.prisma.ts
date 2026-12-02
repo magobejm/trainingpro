@@ -242,10 +242,11 @@ export class ClientRepositoryPrisma implements ClientsRepositoryPort {
     const membership = await resolveCoachMembership(context, this.prisma);
     const { after: cursor, take } = queryPageWindow(query);
     const activitySort = query.sort === 'activity';
-    const filters = [Prisma.sql`archived_at IS NULL`, Prisma.sql`coach_membership_id = ${membership.id}::uuid`];
-    if (query.objective && query.objective !== 'ALL') filters.push(Prisma.sql`objective_label = ${query.objective}`);
+    const baseFilters = [Prisma.sql`archived_at IS NULL`, Prisma.sql`coach_membership_id = ${membership.id}::uuid`];
+    if (query.objective && query.objective !== 'ALL') baseFilters.push(Prisma.sql`objective_label = ${query.objective}`);
     const needle = query.search ? normalizeSearch(query.search) : undefined;
-    if (needle) filters.push(Prisma.sql`name_sort LIKE ${`%${needle}%`}`);
+    if (needle) baseFilters.push(Prisma.sql`name_sort LIKE ${`%${needle}%`}`);
+    const filters = [...baseFilters];
     if (cursor) {
       if (activitySort) {
         filters.push(
@@ -265,6 +266,21 @@ export class ClientRepositoryPrisma implements ClientsRepositoryPort {
 
     return this.prisma.$transaction(
       async (tx) => {
+        const [countRow] = await tx.$queryRaw<Array<{ total: number }>>(Prisma.sql`
+        WITH eligible AS (
+          SELECT c.id AS client_id,
+            c.archived_at,
+            c.coach_membership_id,
+            o.label AS objective_label,
+            normalize_search(concat_ws(' ', c.first_name, c.last_name)) AS name_sort
+          FROM client c
+          JOIN client_objective o ON o.id = c.objective_id
+        )
+        SELECT COUNT(*)::int AS total
+        FROM eligible
+        WHERE ${Prisma.join(baseFilters, ' AND ')}
+      `);
+        const total = Number(countRow?.total ?? 0);
         const candidates = await tx.$queryRaw<Array<{ id: string; sort: string }>>(Prisma.sql`
         WITH activity AS (
           SELECT client_id,
@@ -304,7 +320,7 @@ export class ClientRepositoryPrisma implements ClientsRepositoryPort {
           sort: (client) => client.sort,
         });
         const visible = page.items;
-        if (!visible.length) return { items: [], nextCursor: null };
+        if (!visible.length) return { items: [], nextCursor: null, total };
         const clientIds = visible.map(({ id }) => id);
         const rows = await tx.client.findMany({
           include: CLIENT_LIST_INCLUDE,
@@ -338,6 +354,7 @@ export class ClientRepositoryPrisma implements ClientsRepositoryPort {
         return {
           items,
           nextCursor: page.nextCursor ?? null,
+          total,
         };
       },
       { isolationLevel: Prisma.TransactionIsolationLevel.RepeatableRead },

@@ -1,5 +1,5 @@
 import React from 'react';
-import { View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useBreakpoint } from '@trainerpro/ui';
 import { DeleteItemModal } from './components/DeleteItemModal';
 import { useLibraryScreenState } from './useLibraryScreenState';
@@ -11,9 +11,8 @@ export function UnifiedExerciseLibraryScreen(): React.JSX.Element {
   const breakpoint = useBreakpoint();
   const compact = breakpoint !== 'lg';
   const stacked = breakpoint === 'sm';
-
-  return (
-    <View style={[styles.root, stacked && styles.rootStacked]}>
+  const content = (
+    <>
       <LibraryHeader
         search={st.search}
         setSearch={st.setSearch}
@@ -27,6 +26,18 @@ export function UnifiedExerciseLibraryScreen(): React.JSX.Element {
         <LibrarySidebar st={st} />
         <LibraryMainGrid st={st} />
       </View>
+    </>
+  );
+
+  return (
+    <View style={styles.root}>
+      {stacked ? (
+        <ScrollView onScroll={st.onMainScroll} scrollEventThrottle={200} style={styles.mobileScroll}>
+          {content}
+        </ScrollView>
+      ) : (
+        content
+      )}
       <LibraryModals st={st} />
       <DeleteItemModal
         error={st.deleteError}

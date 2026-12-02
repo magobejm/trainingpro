@@ -8,6 +8,7 @@ const LOAD_NEXT_DISTANCE = 280;
 export type PagedResponse<T> = {
   items: T[];
   nextCursor?: string | null;
+  total?: number;
 };
 
 export function useDebouncedValue<T>(value: T, delayMs: number): T {
@@ -31,7 +32,7 @@ export function usePagedList<T>(options: {
     queryFn: ({ pageParam }) => options.fetchPage(pageParam),
     queryKey: options.queryKey,
   });
-  return { ...query, items: flattenPages(query.data?.pages) };
+  return { ...query, items: flattenPages(query.data?.pages), total: query.data?.pages[0]?.total };
 }
 
 export function flattenPages<T>(pages: Array<PagedResponse<T>> | undefined): T[] {

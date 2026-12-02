@@ -5,6 +5,7 @@ import { CopyItemModal } from './components/CopyItemModal';
 import { exerciseCopyTarget } from '../../data/hooks/useCopyLibraryItem';
 import { useTranslation } from 'react-i18next';
 import { QueryResult } from '../../components/AsyncStatus';
+import { PagedListFooter } from '../../components/PagedListFooter';
 import { UnifiedExerciseItem, UnifiedExercisesFilter } from '../../data/hooks/useUnifiedLibraryQuery';
 import { styles } from './UnifiedExerciseLibraryScreen.styles';
 import { resolvePlaceholder } from './components/LibraryMediaViewer';
@@ -334,27 +335,35 @@ export function LibraryMainGrid({ st }: { st: LibraryScreenState }) {
     skeleton: 'cards',
   });
   const grid = status ?? (
-    <View {...{ dataSet: { 'density-list': 'true' } }} style={styles.cardGrid}>
-      {(st.exercises ?? []).map((item) => (
-        <ExerciseCard
-          key={`${item.kind}-${item.id}`}
-          item={item}
-          hovered={st.hoveredCard === item.id}
-          setHovered={(h) => st.setHoveredCard(h ? item.id : null)}
-          onCopy={() => st.setCopyTarget(exerciseCopyTarget(item))}
-          onDetail={() => {
-            st.setItemForDetail(item);
-            st.setDetailVisible(true);
-          }}
-          onEdit={() => {
-            st.setItemToEdit(item);
-            st.setIsModalVisible(true);
-          }}
-          onDelete={() => st.setPendingDelete({ id: item.id, kind: item.kind })}
-          deletionDisabled={false}
-        />
-      ))}
-    </View>
+    <>
+      <View {...{ dataSet: { 'density-list': 'true' } }} style={styles.cardGrid}>
+        {(st.exercises ?? []).map((item) => (
+          <ExerciseCard
+            key={`${item.kind}-${item.id}`}
+            item={item}
+            hovered={st.hoveredCard === item.id}
+            setHovered={(h) => st.setHoveredCard(h ? item.id : null)}
+            onCopy={() => st.setCopyTarget(exerciseCopyTarget(item))}
+            onDetail={() => {
+              st.setItemForDetail(item);
+              st.setDetailVisible(true);
+            }}
+            onEdit={() => {
+              st.setItemToEdit(item);
+              st.setIsModalVisible(true);
+            }}
+            onDelete={() => st.setPendingDelete({ id: item.id, kind: item.kind })}
+            deletionDisabled={false}
+          />
+        ))}
+      </View>
+      <PagedListFooter
+        hasNextPage={st.hasNextPage}
+        isFetchingNextPage={st.isFetchingNextPage}
+        isFetchNextPageError={st.isFetchNextPageError}
+        onLoadMore={st.onLoadMore}
+      />
+    </>
   );
   if (stacked) {
     return <View style={styles.mainContentInner}>{grid}</View>;

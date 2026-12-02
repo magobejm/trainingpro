@@ -9,6 +9,7 @@ import { type WarmupTemplateView } from '../../data/hooks/useWarmupTemplates';
 
 import { QueryResult } from '../../components/AsyncStatus';
 import { EmptyIllustration } from '../../components/EmptyIllustrations';
+import { PagedListFooter } from '../../components/PagedListFooter';
 import { ActionConfirmModal } from './components/ActionConfirmModal';
 import { CopyItemModal } from './components/CopyItemModal';
 import { SaveRoutineModal } from './components/RoutinePlanner/SaveRoutineModal';
@@ -31,6 +32,7 @@ type VM = ReturnType<typeof useViewModel>;
 /* ── Screen view ── */
 
 function ScreenView({ vm }: { vm: VM }): React.JSX.Element {
+  const activeQuery = vm.tab === 'warmups' ? vm.warmupsQuery : vm.routinesQuery;
   return (
     <ScrollView contentContainerStyle={ss.container} onScroll={vm.onListScroll} scrollEventThrottle={200}>
       <ScreenHeader vm={vm} />
@@ -50,7 +52,7 @@ function ScreenView({ vm }: { vm: VM }): React.JSX.Element {
           onRetry={() => void vm.routinesQuery.refetch()}
           onView={vm.onViewRoutine}
           queryError={vm.routinesQuery.error}
-          queryFailed={vm.routinesQuery.isError}
+          queryFailed={vm.routinesQuery.isError && vm.filteredRoutines.length === 0}
           queryLoading={vm.routinesQuery.isLoading}
           t={vm.t}
         />
@@ -67,11 +69,17 @@ function ScreenView({ vm }: { vm: VM }): React.JSX.Element {
           onRetry={() => void vm.warmupsQuery.refetch()}
           onView={vm.onViewWarmup}
           queryError={vm.warmupsQuery.error}
-          queryFailed={vm.warmupsQuery.isError}
+          queryFailed={vm.warmupsQuery.isError && vm.filteredWarmups.length === 0}
           queryLoading={vm.warmupsQuery.isLoading}
           t={vm.t}
         />
       )}
+      <PagedListFooter
+        hasNextPage={activeQuery.hasNextPage}
+        isFetchingNextPage={activeQuery.isFetchingNextPage}
+        isFetchNextPageError={activeQuery.isFetchNextPageError}
+        onLoadMore={() => void activeQuery.fetchNextPage()}
+      />
       <CopyItemModal onClose={() => vm.setCopyTarget(null)} target={vm.copyTarget} />
       <ActionConfirmModal
         cancelLabel={vm.t('coach.routine.delete.cancel')}

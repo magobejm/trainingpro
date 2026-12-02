@@ -12,6 +12,7 @@ import { formatLibraryDeleteError } from './library-delete';
 import { useFoodsPagedQuery } from '../../data/hooks/usePagedResources';
 import { loadNextPage } from '../../data/hooks/usePagedList';
 import { QueryResult } from '../../components/AsyncStatus';
+import { PagedListFooter } from '../../components/PagedListFooter';
 import { FoodLibraryRow } from './components/FoodLibraryRow';
 import { FoodMicronutrientChips } from './components/FoodMicronutrientChips';
 import { FoodCreateFields } from './components/LibraryCreateFormFields';
@@ -294,7 +295,7 @@ function renderList(props: ViewModel): React.JSX.Element {
     skeleton: 'rows',
     error: props.listQuery.error,
     hasActiveFilter: filtered,
-    isError: props.listQuery.isError,
+    isError: props.listQuery.isError && items.length === 0,
     isLoading: props.listQuery.isLoading,
     itemCount: items.length,
     onRetry: () => void props.listQuery.refetch(),
@@ -321,6 +322,12 @@ function renderList(props: ViewModel): React.JSX.Element {
           t={props.t}
         />
       ))}
+      <PagedListFooter
+        hasNextPage={props.listQuery.hasNextPage}
+        isFetchingNextPage={props.listQuery.isFetchingNextPage}
+        isFetchNextPageError={props.listQuery.isFetchNextPageError}
+        onLoadMore={() => void props.listQuery.fetchNextPage()}
+      />
     </View>
   );
 }

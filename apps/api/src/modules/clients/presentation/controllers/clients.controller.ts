@@ -17,7 +17,8 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import { Throttle } from '@nestjs/throttler';
 import { readAuthContext } from '../../../../common/auth-context/read-auth-context';
-import { withNextCursor } from '../../../../common/pagination/page-query';
+import { withNextCursor, type PageSlice } from '../../../../common/pagination/page-query';
+import type { Client } from '../../domain/client';
 import { Roles } from '../../../auth/presentation/decorators/roles.decorator';
 import { AuthGuard } from '../../../auth/presentation/guards/auth.guard';
 import { RolesGuard } from '../../../auth/presentation/guards/roles.guard';
@@ -119,13 +120,13 @@ export class ClientsController {
   async list(@Query() query: ListClientsQueryDto, @Req() request: HttpAuthRequest) {
     const auth = readAuthContext(request);
     const parsed = ListClientsQueryDto.schema.parse(query);
-    const page = parsed.limit
+    const page: PageSlice<Client> = parsed.limit
       ? await this.listClientsUseCase.executePage(auth, { ...parsed, limit: parsed.limit })
       : { items: await this.listClientsUseCase.execute(auth, parsed), nextCursor: undefined };
-    return withNextCursor(
-      { items: page.items.map((client) => mapClientOutput(client, this.storedFiles())) },
-      page.nextCursor,
-    );
+    return {
+      ...withNextCursor({ items: page.items.map((client) => mapClientOutput(client, this.storedFiles())) }, page.nextCursor),
+      ...(page.total !== undefined ? { total: page.total } : {}),
+    };
   }
 
   @Get('archived')

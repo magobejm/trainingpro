@@ -1,4 +1,6 @@
 import { QueryResult } from '../../components/AsyncStatus';
+import { PagedListFooter } from '../../components/PagedListFooter';
+import { loadNextPage, shouldLoadNextPage } from '../../data/hooks/usePagedList';
 import { useTranslation } from 'react-i18next';
 import { WebBox } from '@trainerpro/ui';
 import {
@@ -207,7 +209,11 @@ export type HistorySidebarProps = {
   stacked?: boolean;
   notesQuery: {
     error: unknown;
+    fetchNextPage: () => unknown;
+    hasNextPage: boolean;
     isError: boolean;
+    isFetchingNextPage: boolean;
+    isFetchNextPageError: boolean;
     isLoading: boolean;
     refetch: () => unknown;
   };
@@ -240,7 +246,7 @@ export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
       onEmptyAction: props.onCreateNote,
       skeleton: 'rows',
       isLoading: props.notesQuery.isLoading,
-      isError: props.notesQuery.isError,
+      isError: props.notesQuery.isError && displayedNotes.length === 0,
       error: props.notesQuery.error,
       itemCount: displayedNotes.length,
       hasActiveFilter: filtered,
@@ -256,6 +262,25 @@ export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
     displayedNotes.map((note: NoteData) => (
       <HistoryNoteRow key={note.id} note={note} onDelete={props.onDeleteNote} onEdit={props.onEditNote} t={t} />
     ));
+  const footer = (
+    <PagedListFooter
+      hasNextPage={props.notesQuery.hasNextPage}
+      isFetchingNextPage={props.notesQuery.isFetchingNextPage}
+      isFetchNextPageError={props.notesQuery.isFetchNextPageError}
+      onLoadMore={() => void props.notesQuery.fetchNextPage()}
+    />
+  );
+  const handleWebScroll = (event: React.UIEvent<HTMLDivElement>) => {
+    const el = event.currentTarget;
+    const nearEnd = shouldLoadNextPage({
+      contentHeight: el.scrollHeight,
+      offsetY: el.scrollTop,
+      viewportHeight: el.clientHeight,
+    });
+    if (nearEnd && props.notesQuery.hasNextPage && !props.notesQuery.isFetchingNextPage) {
+      void props.notesQuery.fetchNextPage();
+    }
+  };
   const layoutStyle19 = getLayoutStyle19(
     props.stacked ? '100%' : 380,
     props.stacked ? HISTORY_STACKED_HEIGHT : undefined,
@@ -279,12 +304,19 @@ export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
         t={t}
       />
       {Platform.OS === 'web' ? (
-        <WebBox data-density-list={'true'} style={historyScrollStyle}>
+        <WebBox data-density-list={'true'} onScroll={handleWebScroll} style={historyScrollStyle}>
           {historyList}
+          {footer}
         </WebBox>
       ) : (
-        <ScrollView style={layoutStyle20} contentContainerStyle={layoutStyle21}>
+        <ScrollView
+          style={layoutStyle20}
+          contentContainerStyle={layoutStyle21}
+          onScroll={(event) => loadNextPage(event, props.notesQuery)}
+          scrollEventThrottle={200}
+        >
           {historyList}
+          {footer}
         </ScrollView>
       )}
       <View style={layoutStyle22}>

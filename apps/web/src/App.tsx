@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { LoadingState } from './components/AsyncStatus';
+import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -96,7 +97,7 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     const onUnauthorized = () => {
       markSessionExpired();
-      void clearAuthContext(clearSession, queryClient.clear);
+      void clearAuthContext(clearSession, () => queryClient.clear());
     };
     window.addEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
     return () => window.removeEventListener(UNAUTHORIZED_EVENT, onUnauthorized);
@@ -112,7 +113,7 @@ export function App(): React.JSX.Element {
   if (!hasRole) {
     return <RoleSelectScreen />;
   }
-  return <Shell activeRole={activeRole} onLogout={() => clearAuthContext(clearSession, queryClient.clear)} />;
+  return <Shell activeRole={activeRole} onLogout={() => clearAuthContext(clearSession, () => queryClient.clear())} />;
 }
 
 function Shell(props: { activeRole: 'admin' | 'coach'; onLogout: () => Promise<void> }): React.JSX.Element {
@@ -221,9 +222,16 @@ function ShellContentArea(props: ShellViewProps): React.JSX.Element {
         title={props.t(resolveRouteTitleKey(props.route))}
       />
       <View ref={bodyRef} style={styles.contentBody}>
-        <React.Suspense fallback={<LoadingState label={props.t('common.loading')} />}>
-          {resolveRouteScreen(props.route, props.activeRole, props.goTo)}
-        </React.Suspense>
+        <ScreenErrorBoundary
+          resetKey={`${props.route}:${pathname}`}
+          title={props.t('common.screenError.title')}
+          message={props.t('common.screenError.message')}
+          retryLabel={props.t('common.retry')}
+        >
+          <React.Suspense fallback={<LoadingState label={props.t('common.loading')} />}>
+            {resolveRouteScreen(props.route, props.activeRole, props.goTo)}
+          </React.Suspense>
+        </ScreenErrorBoundary>
       </View>
       <QuickCreateButton
         compact={compact}

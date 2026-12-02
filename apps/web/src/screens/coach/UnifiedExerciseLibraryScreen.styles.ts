@@ -2,9 +2,9 @@ import { StyleSheet } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
 
 export const styles = StyleSheet.create({
-  body: { flex: 1, flexDirection: 'row' },
+  body: { flex: 1, flexDirection: 'row', minHeight: 0 },
   bodyCompact: { flexDirection: 'column' },
-  bodyStacked: { flexGrow: 0, flexShrink: 0 },
+  bodyStacked: { flexBasis: 'auto', flexGrow: 0, flexShrink: 0 },
   cardMd: { width: 'calc(50% - 12px)' as unknown as number },
   cardSm: { width: '100%' },
   headerCompact: {
@@ -172,10 +172,10 @@ export const styles = StyleSheet.create({
     backgroundColor: 'var(--tp-overlay)',
   },
   loadingText: { color: colors.textMuted, fontSize: fontSize.sm, paddingVertical: space.xxxl },
-  mainContent: { flex: 1 },
+  mainContent: { flex: 1, minHeight: 0 },
   mainContentInner: { padding: space.xl },
-  root: { backgroundColor: colors.surfaceMuted, flex: 1 },
-  rootStacked: { flexGrow: 0, flexShrink: 0 },
+  mobileScroll: { flex: 1, minHeight: 0 },
+  root: { backgroundColor: colors.surfaceMuted, flex: 1, minHeight: 0 },
   searchContainer: {
     width: 240,
   },

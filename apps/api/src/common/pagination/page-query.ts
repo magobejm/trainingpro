@@ -18,6 +18,7 @@ export type PageDirection = 'asc' | 'desc';
 export type PageSlice<T> = {
   items: T[];
   nextCursor?: string | null;
+  total?: number;
 };
 
 /** Cursor values for a database query. `take` includes one lookahead row. */

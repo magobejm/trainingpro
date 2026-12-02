@@ -36,6 +36,7 @@ import { CrumbBar } from './ClientsScreen.crumbs';
 import { useRoutinePlannerContextStore } from '../../store/routinePlannerContext.store';
 import { useQuickCreateStore } from '../../store/quickCreate.store';
 import { OnboardingCard } from '../../components/OnboardingGuide';
+import { PagedListFooter } from '../../components/PagedListFooter';
 import { ArchivedClientsDrawer } from './components/ArchivedClientsDrawer';
 
 const MODE_NUTRITION = 'nutrition' as const;
@@ -102,10 +103,15 @@ function buildClientsViewModel(
   return {
     ...refs.form,
     clients: refs.clientsQuery.items,
-    clientsError: refs.clientsQuery.error,
+    clientsError: refs.clientsQuery.items.length > 0 ? null : refs.clientsQuery.error,
+    clientsFetchNextPageError: refs.clientsQuery.isFetchNextPageError,
+    clientsFetchingNextPage: refs.clientsQuery.isFetchingNextPage,
+    clientsHasNextPage: refs.clientsQuery.hasNextPage,
     clientsLoading: refs.clientsQuery.isLoading,
+    clientsTotal: refs.clientsQuery.total,
     objectiveOptions: refs.objectiveOptions,
     onListScroll: (event: Parameters<typeof loadNextPage>[0]) => loadNextPage(event, refs.clientsQuery),
+    onLoadMoreClients: () => void refs.clientsQuery.fetchNextPage(),
     onRetryClients: () => void refs.clientsQuery.refetch(),
     ...actions,
     onRouteChange,
@@ -241,7 +247,7 @@ function renderMainContent(props: ViewProps): React.JSX.Element {
   }
   return (
     <>
-      <Header count={props.clients.length} onToggleArchived={props.onToggleArchived} t={props.t} />
+      <Header count={props.clientsTotal ?? props.clients.length} onToggleArchived={props.onToggleArchived} t={props.t} />
       <OnboardingCard />
       <View style={styles.formCard}>{renderCta(props)}</View>
       {renderCreateResult(props)}
@@ -262,6 +268,12 @@ function renderMainContent(props: ViewProps): React.JSX.Element {
           searchValue={props.searchValue}
           selectedClientId={props.selectedClientId}
           t={props.t}
+        />
+        <PagedListFooter
+          hasNextPage={props.clientsHasNextPage}
+          isFetchingNextPage={props.clientsFetchingNextPage}
+          isFetchNextPageError={props.clientsFetchNextPageError}
+          onLoadMore={props.onLoadMoreClients}
         />
       </View>
       <ArchivedClientsDrawer onClose={props.onToggleArchived} t={props.t} visible={props.showArchived} />

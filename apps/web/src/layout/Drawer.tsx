@@ -38,6 +38,9 @@ export function Drawer(props: {
     <Modal animationType={'none'} onRequestClose={props.onClose} transparent visible={props.visible}>
       <View style={[styles.overlay, styles.motion, { opacity: revealed ? 1 : 0 }]}>
         <View
+          accessibilityViewIsModal
+          aria-label={props.closeLabel}
+          aria-modal={true}
           ref={panelRef}
           role={DIALOG}
           style={[styles.panel, styles.motion, { transform: [{ translateX: revealed ? 0 : -DRAWER_WIDTH }] }]}

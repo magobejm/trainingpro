@@ -36,6 +36,8 @@ function resolveFileName(contentDisposition: null | string): string {
   return match?.[1] ?? 'weekly-report.pdf';
 }
 
+export const REVOKE_DELAY_MS = 10_000;
+
 function triggerDownload(blob: Blob, fileName: string): void {
   const objectUrl = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -44,5 +46,5 @@ function triggerDownload(blob: Blob, fileName: string): void {
   document.body.append(link);
   link.click();
   link.remove();
-  URL.revokeObjectURL(objectUrl);
+  setTimeout(() => URL.revokeObjectURL(objectUrl), REVOKE_DELAY_MS);
 }

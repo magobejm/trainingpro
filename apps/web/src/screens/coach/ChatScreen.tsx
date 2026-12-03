@@ -222,19 +222,19 @@ function ChatComposer(props: ViewModel) {
 }
 
 function renderClientStrip(props: ChatModel): React.JSX.Element {
-  const status = QueryResult({
-    emptyTitle: props.t('coach.clients.empty'),
-    skeleton: 'rows',
-    error: props.clientsQuery.error,
-    isError: props.clientsQuery.isError,
-    isLoading: props.clientsQuery.isLoading,
-    itemCount: props.clientItems.length,
-    onRetry: () => void props.clientsQuery.refetch(),
-  });
-  if (status) {
-    return status;
-  }
-  return <ClientCardRow items={props.clientItems} onItemPress={props.setClientId} selectedId={props.clientId} />;
+  return (
+    <QueryResult
+      emptyTitle={props.t('coach.clients.empty')}
+      skeleton={'rows'}
+      error={props.clientsQuery.error}
+      isError={props.clientsQuery.isError}
+      isLoading={props.clientsQuery.isLoading}
+      itemCount={props.clientItems.length}
+      onRetry={() => void props.clientsQuery.refetch()}
+    >
+      <ClientCardRow items={props.clientItems} onItemPress={props.setClientId} selectedId={props.clientId} />
+    </QueryResult>
+  );
 }
 
 function ChatMessagesPanel(props: ViewModel): React.JSX.Element | null {
@@ -244,22 +244,22 @@ function ChatMessagesPanel(props: ViewModel): React.JSX.Element | null {
     return null;
   }
   const waitingForThread = props.clientId.length > 0 && props.threadId.length === 0 && !props.threadQuery.isError;
-  const status = QueryResult({
-    emptyTitle: props.t('coach.chat.empty'),
-    skeleton: 'rows',
-    error: props.threadQuery.error ?? props.messagesQuery.error,
-    isError: props.threadQuery.isError || props.messagesQuery.isError,
-    isLoading: props.threadQuery.isLoading || props.messagesQuery.isLoading || waitingForThread,
-    itemCount: messages.length || (!props.messagesQuery.isLoading && !props.messagesQuery.isError ? 1 : 0),
-    onRetry: () => {
-      void props.threadQuery.refetch();
-      void props.messagesQuery.refetch();
-    },
-  });
-  if (status) {
-    return status;
-  }
-  return <ChatHistoryPanel key={props.threadId} query={props.messagesQuery} sentVersion={props.sentVersion} t={props.t} />;
+  return (
+    <QueryResult
+      emptyTitle={props.t('coach.chat.empty')}
+      skeleton={'rows'}
+      error={props.threadQuery.error ?? props.messagesQuery.error}
+      isError={props.threadQuery.isError || props.messagesQuery.isError}
+      isLoading={props.threadQuery.isLoading || props.messagesQuery.isLoading || waitingForThread}
+      itemCount={messages.length || (!props.messagesQuery.isLoading && !props.messagesQuery.isError ? 1 : 0)}
+      onRetry={() => {
+        void props.threadQuery.refetch();
+        void props.messagesQuery.refetch();
+      }}
+    >
+      <ChatHistoryPanel key={props.threadId} query={props.messagesQuery} sentVersion={props.sentVersion} t={props.t} />
+    </QueryResult>
+  );
 }
 
 const styles = StyleSheet.create({

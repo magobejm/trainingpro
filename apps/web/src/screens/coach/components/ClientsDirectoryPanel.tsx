@@ -1,20 +1,13 @@
 import React, { useMemo } from 'react';
 import { View } from 'react-native';
-import { ClientCardRow, EmptyState, Select, TextField, useBreakpoint } from '@trainerpro/ui';
+import { ClientCardRow, EmptyState, Select, TextField, useBreakpoint, type ClientCardItem } from '@trainerpro/ui';
 import { QueryResult } from '../../../components/AsyncStatus';
 import { EmptyIllustration } from '../../../components/EmptyIllustrations';
 import type { ClientView } from '../../../data/hooks/useClientsQuery';
-import type { ClientSelectorItem } from './ClientSelectionStrip';
 import { clientStatusDot } from '../client-card-items';
 import type { ClientSort } from '../clients-sort';
 import type { Translate } from './bulk/BulkActionFields';
-import {
-  BulkSelectionBar,
-  BulkSelectionOverlay,
-  BulkSelectionToolbar,
-  useBulkSelection,
-  type BulkSelection,
-} from './bulk/useBulkSelection';
+import { BulkSelectionBar, BulkSelectionOverlay, BulkSelectionToolbar, useBulkSelection } from './bulk/useBulkSelection';
 import { styles } from './ClientsDirectoryPanel.styles';
 
 type Props = {
@@ -39,78 +32,13 @@ export function ClientsDirectoryPanel(props: Props): React.JSX.Element {
   const vm = useDirectoryModel(props);
   const selection = useBulkSelection(props.clients);
   const hasActiveFilter = props.searchValue.trim().length > 0 || props.objectiveFilter !== 'ALL';
-  const isEmpty = !props.clientsLoading && !props.clientsError && !hasActiveFilter && vm.items.length === 0;
-  const status = isEmpty ? (
-    <EmptyState
-      actionLabel={props.onCreateClient ? props.t('coach.clients.emptyAction') : undefined}
-      icon={<EmptyIllustration kind={'clients'} />}
-      message={props.t('coach.clients.emptyHint')}
-      onAction={props.onCreateClient}
-      title={props.t('coach.clients.empty')}
-    />
-  ) : (
-    QueryResult({
-      emptyIllustration: 'clients',
-      emptyTitle: props.t('coach.clients.empty'),
-      error: props.clientsError,
-      hasActiveFilter,
-      isError: Boolean(props.clientsError),
-      isLoading: props.clientsLoading,
-      itemCount: vm.items.length,
-      onRetry: props.onRetry,
-      onClearFilters: () => {
-        props.onSearchValueChange('');
-        props.onObjectiveFilterChange('ALL');
-      },
-      skeleton: 'cards',
-    })
-  );
-  if (status) {
-    return (
-      <View>
-        <DirectoryHeader
-          order={vm.order}
-          onOrderChange={vm.setOrder}
-          objectiveFilter={vm.objectiveFilter}
-          objectives={vm.objectives}
-          onObjectiveFilterChange={vm.setObjectiveFilter}
-          onSearchValueChange={vm.setSearchValue}
-          searchValue={vm.searchValue}
-          t={props.t}
-        />
-        {status}
-      </View>
-    );
-  }
-  return renderDirectory(props, vm, selection);
-}
-
-function useDirectoryModel(props: Props) {
-  const objectives = props.objectiveOptions ?? readObjectiveOptions(props.clients, props.t);
-  const items = useMemo(() => props.clients.map((client) => toCard(client, props.t)), [props.clients, props.t]);
-  return {
-    order: props.order,
-    setOrder: props.onOrderChange,
-    emptyLabel: props.t('coach.clients.empty'),
-    items,
-    objectiveFilter: props.objectiveFilter,
-    objectives,
-    searchValue: props.searchValue,
-    setObjectiveFilter: props.onObjectiveFilterChange,
-    setSearchValue: props.onSearchValueChange,
-  };
-}
-
-function renderDirectory(
-  props: Props,
-  vm: ReturnType<typeof useDirectoryModel>,
-  selection: BulkSelection,
-): React.JSX.Element {
+  const isEmpty = !props.clientsLoading && !props.clientsError && !hasActiveFilter && vm.cardItems.length === 0;
   const bulkT = props.t as Translate;
+  const showBulk = !props.clientsLoading && !props.clientsError && vm.cardItems.length > 0;
   return (
     <View>
-      <BulkSelectionToolbar selection={selection} t={bulkT} />
-      <BulkSelectionBar selection={selection} t={bulkT} />
+      {showBulk ? <BulkSelectionToolbar selection={selection} t={bulkT} /> : null}
+      {showBulk ? <BulkSelectionBar selection={selection} t={bulkT} /> : null}
       <DirectoryHeader
         order={vm.order}
         onOrderChange={vm.setOrder}
@@ -121,29 +49,62 @@ function renderDirectory(
         searchValue={vm.searchValue}
         t={props.t}
       />
-      <ClientCardRow
-        items={vm.items.map((item) => ({
-          id: item.id,
-          title: item.name,
-          subtitle: item.weightLabel ?? '',
-          avatarUrl: item.avatarUrl,
-          objective: item.objective,
-          statusDot: statusFor(props.clients, item.id, props.t),
-          statusTone: item.statusTone,
-          statusLabel:
-            item.statusTone === 'success'
-              ? props.t('coach.clients.card.planAssigned')
-              : props.t('coach.clients.card.planPending'),
-        }))}
-        onItemPress={props.onSelectClient}
-        onToggleSelect={selection.toggle}
-        selectedId={props.selectedClientId}
-        selectedIds={selection.selectedIds}
-        selectionMode={selection.active}
-      />
-      <BulkSelectionOverlay selection={selection} t={bulkT} />
+      {isEmpty ? (
+        <EmptyState
+          actionLabel={props.onCreateClient ? props.t('coach.clients.emptyAction') : undefined}
+          icon={<EmptyIllustration kind={'clients'} />}
+          message={props.t('coach.clients.emptyHint')}
+          onAction={props.onCreateClient}
+          title={props.t('coach.clients.empty')}
+        />
+      ) : (
+        <QueryResult
+          emptyIllustration={'clients'}
+          emptyTitle={props.t('coach.clients.empty')}
+          error={props.clientsError}
+          hasActiveFilter={hasActiveFilter}
+          isError={Boolean(props.clientsError)}
+          isLoading={props.clientsLoading}
+          itemCount={vm.cardItems.length}
+          onRetry={props.onRetry}
+          onClearFilters={() => {
+            props.onSearchValueChange('');
+            props.onObjectiveFilterChange('ALL');
+          }}
+          skeleton={'cards'}
+        >
+          <ClientCardRow
+            items={vm.cardItems}
+            onItemPress={props.onSelectClient}
+            onToggleSelect={selection.toggle}
+            selectedId={props.selectedClientId}
+            selectedIds={selection.selectedIds}
+            selectionMode={selection.active}
+          />
+          <BulkSelectionOverlay selection={selection} t={bulkT} />
+        </QueryResult>
+      )}
     </View>
   );
+}
+
+function useDirectoryModel(props: Props) {
+  const objectives = props.objectiveOptions ?? readObjectiveOptions(props.clients, props.t);
+  const cardItems = useMemo(
+    () => props.clients.map((client) => toClientCardItem(client, props.t)),
+    [props.clients, props.t],
+  );
+  return {
+    order: props.order,
+    setOrder: props.onOrderChange,
+    emptyLabel: props.t('coach.clients.empty'),
+    cardItems,
+    objectiveFilter: props.objectiveFilter,
+    objectives,
+    searchValue: props.searchValue,
+    setObjectiveFilter: props.onObjectiveFilterChange,
+    setSearchValue: props.onSearchValueChange,
+  };
 }
 
 function DirectoryHeader(props: {
@@ -218,22 +179,17 @@ function ObjectiveSelect(props: {
   );
 }
 
-function statusFor(clients: ClientView[], clientId: string, t: Props['t']) {
-  const client = clients.find((item) => item.id === clientId);
-  return client ? clientStatusDot(client, t) : undefined;
-}
-
-function toCard(client: ClientView, t: (key: string) => string): ClientSelectorItem {
+function toClientCardItem(client: ClientView, t: Props['t']): ClientCardItem {
+  const hasPlan = Boolean(client.trainingPlanId);
   return {
-    avatarUrl: client.avatarUrl,
     id: client.id,
-    name: `${client.firstName} ${client.lastName}`.trim(),
+    title: `${client.firstName} ${client.lastName}`.trim(),
+    subtitle: readWeightLabel(client.weightKg, t),
+    avatarUrl: client.avatarUrl,
     objective: readObjective(client, t),
-    progressLabel: t('coach.clients.card.progressEmpty'),
-    progressTitle: t('coach.clients.card.progress'),
-    statusTone: client.trainingPlanId ? 'success' : 'warning',
-    weightLabel: readWeightLabel(client.weightKg, t),
-    weightTitle: t('coach.clients.card.weight'),
+    statusDot: clientStatusDot(client, t),
+    statusTone: hasPlan ? 'success' : 'warning',
+    statusLabel: hasPlan ? t('coach.clients.card.planAssigned') : t('coach.clients.card.planPending'),
   };
 }
 

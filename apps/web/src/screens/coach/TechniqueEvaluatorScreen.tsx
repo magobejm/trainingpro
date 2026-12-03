@@ -3,17 +3,16 @@ import React, { useState, useEffect } from 'react';
 import { Text, View, ScrollView } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useDropzone } from 'react-dropzone';
-import { motion, AnimatePresence } from 'framer-motion';
 
 import { AsyncStatus } from '../../components/AsyncStatus';
 import { LOADING_MESSAGE_KEYS, resolveFailureKind } from './technique-evaluator.logic';
 import { useAnalyzeTechniqueMutation, type TechniqueAnalysisResult } from '../../data/hooks/ai/useAnalyzeTechniqueMutation';
 import type { TFunction } from 'i18next';
-import { Button, SkeletonList } from '@trainerpro/ui';
+import { Button, SkeletonList, useReducedMotion } from '@trainerpro/ui';
 
 const EVALUATOR_MAX_BYTES = 20 * 1024 * 1024;
 
-import { styles, stylesHtml } from './TechniqueEvaluatorScreen.styles';
+import { getLoaderTransitionStyle, styles, stylesHtml } from './TechniqueEvaluatorScreen.styles';
 
 export function TechniqueEvaluatorScreen(): React.JSX.Element {
   const { t } = useTranslation();
@@ -22,6 +21,13 @@ export function TechniqueEvaluatorScreen(): React.JSX.Element {
   const [dropError, setDropError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const analyzeMutation = useAnalyzeTechniqueMutation();
+
+  useEffect(
+    () => () => {
+      if (fileUrl?.startsWith('blob:')) URL.revokeObjectURL(fileUrl);
+    },
+    [fileUrl],
+  );
 
   const onDrop = (acceptedFiles: File[]) => {
     const firstFile = acceptedFiles[0];
@@ -147,30 +153,37 @@ export function TechniqueEvaluatorScreen(): React.JSX.Element {
 
 function EntertainingLoader() {
   const { t } = useTranslation();
+  const reduced = useReducedMotion();
   const [index, setIndex] = useState(0);
+  const [visible, setVisible] = useState(true);
 
   useEffect(() => {
+    if (reduced) {
+      const interval = setInterval(() => {
+        setIndex((prev) => (prev + 1) % LOADING_MESSAGE_KEYS.length);
+      }, 2800);
+      return () => clearInterval(interval);
+    }
+    let fadeTimeout: ReturnType<typeof setTimeout> | undefined;
     const interval = setInterval(() => {
-      setIndex((prev) => (prev + 1) % LOADING_MESSAGE_KEYS.length);
+      setVisible(false);
+      fadeTimeout = setTimeout(() => {
+        setIndex((prev) => (prev + 1) % LOADING_MESSAGE_KEYS.length);
+        setVisible(true);
+      }, 250);
     }, 2800);
-    return () => clearInterval(interval);
-  }, []);
+    return () => {
+      clearInterval(interval);
+      if (fadeTimeout) clearTimeout(fadeTimeout);
+    };
+  }, [reduced]);
 
   return (
     <View style={styles.loaderContainer}>
       <SkeletonList variant="panel" />
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={index}
-          initial={{ opacity: 0, y: 15 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -15 }}
-          transition={{ duration: 0.5 }}
-          style={stylesHtml.motionWrapper}
-        >
-          <Text style={styles.loaderText}>{t(LOADING_MESSAGE_KEYS[index] ?? '')}</Text>
-        </motion.div>
-      </AnimatePresence>
+      <div style={getLoaderTransitionStyle(visible, reduced)}>
+        <Text style={styles.loaderText}>{t(LOADING_MESSAGE_KEYS[index] ?? '')}</Text>
+      </div>
       <Text style={styles.loaderSubtext}>{t('app.evaluator.waitSubtext')}</Text>
     </View>
   );

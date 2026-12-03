@@ -51,6 +51,7 @@ function HeroMedia({
         <iframe
           src={src}
           style={{ width: '100%', height: '100%', border: 'none' }}
+          title={item.name || t('coach.library.actions.playTutorial')}
           // eslint-disable-next-line no-restricted-syntax
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
           allowFullScreen

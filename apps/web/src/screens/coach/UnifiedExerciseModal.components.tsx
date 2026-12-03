@@ -164,10 +164,12 @@ function YTPlayer({
   youtubeId,
   videoPlaying,
   setVideoPlaying,
+  title,
 }: {
   youtubeId: string;
   videoPlaying: boolean;
   setVideoPlaying: (v: boolean) => void;
+  title: string;
 }) {
   const thumbUri = `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`;
   return (
@@ -176,6 +178,7 @@ function YTPlayer({
         <iframe
           src={`https://www.youtube.com/embed/${youtubeId}?autoplay=1`}
           style={{ width: '100%', height: '100%', border: 'none' }}
+          title={title}
           allow={YT_ALLOW}
           allowFullScreen
         />
@@ -216,7 +219,12 @@ function MediaVideoSection({
       </View>
       {youtubeId && (
         <View style={[styles.fieldSection, styles.videoPreviewWrapper]}>
-          <YTPlayer youtubeId={youtubeId} videoPlaying={videoPlaying} setVideoPlaying={setVideoPlaying} />
+          <YTPlayer
+            title={t('coach.library.fields.videoLabel')}
+            youtubeId={youtubeId}
+            videoPlaying={videoPlaying}
+            setVideoPlaying={setVideoPlaying}
+          />
         </View>
       )}
     </View>

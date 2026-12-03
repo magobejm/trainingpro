@@ -232,33 +232,31 @@ function ActiveList(props: {
   onToggle: (coach: CoachView) => void;
   t: (key: string) => string;
 }): React.JSX.Element {
-  const status = QueryResult({
-    emptyActionLabel: props.t('admin.coaches.create'),
-    emptyIllustration: 'generic',
-    emptyTitle: props.t('admin.coaches.empty'),
-    error: props.error,
-    isError: props.isError,
-    isLoading: props.isLoading,
-    itemCount: props.items.length,
-    onEmptyAction: props.onCreate,
-    onRetry: props.onRetry,
-    skeleton: 'rows',
-  });
-  if (status) {
-    return status;
-  }
   return (
-    <View style={styles.list}>
-      {props.items.map((coach) => (
-        <CoachRow
-          coach={coach}
-          key={coach.coachMembershipId}
-          onArchive={props.onArchive}
-          onToggle={props.onToggle}
-          t={props.t}
-        />
-      ))}
-    </View>
+    <QueryResult
+      emptyActionLabel={props.t('admin.coaches.create')}
+      emptyIllustration={'generic'}
+      emptyTitle={props.t('admin.coaches.empty')}
+      error={props.error}
+      isError={props.isError}
+      isLoading={props.isLoading}
+      itemCount={props.items.length}
+      onEmptyAction={props.onCreate}
+      onRetry={props.onRetry}
+      skeleton={'rows'}
+    >
+      <View style={styles.list}>
+        {props.items.map((coach) => (
+          <CoachRow
+            coach={coach}
+            key={coach.coachMembershipId}
+            onArchive={props.onArchive}
+            onToggle={props.onToggle}
+            t={props.t}
+          />
+        ))}
+      </View>
+    </QueryResult>
   );
 }
 
@@ -271,25 +269,23 @@ function ArchivedList(props: {
   onRetry: () => void;
   t: (key: string) => string;
 }): React.JSX.Element {
-  const status = QueryResult({
-    emptyIllustration: 'generic',
-    emptyTitle: props.t('admin.coaches.archivedEmpty'),
-    error: props.error,
-    isError: props.isError,
-    isLoading: props.isLoading,
-    itemCount: props.items.length,
-    onRetry: props.onRetry,
-    skeleton: 'rows',
-  });
-  if (status) {
-    return status;
-  }
   return (
-    <View style={styles.list}>
-      {props.items.map((coach) => (
-        <ArchivedCoachRow coach={coach} key={coach.coachMembershipId} onRestore={props.onRestore} t={props.t} />
-      ))}
-    </View>
+    <QueryResult
+      emptyIllustration={'generic'}
+      emptyTitle={props.t('admin.coaches.archivedEmpty')}
+      error={props.error}
+      isError={props.isError}
+      isLoading={props.isLoading}
+      itemCount={props.items.length}
+      onRetry={props.onRetry}
+      skeleton={'rows'}
+    >
+      <View style={styles.list}>
+        {props.items.map((coach) => (
+          <ArchivedCoachRow coach={coach} key={coach.coachMembershipId} onRestore={props.onRestore} t={props.t} />
+        ))}
+      </View>
+    </QueryResult>
   );
 }
 

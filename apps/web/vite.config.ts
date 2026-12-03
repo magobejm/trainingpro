@@ -7,21 +7,22 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
-          if (id.includes('commonjsHelpers.js') || id.includes('vite/preload-helper')) {
+          const normalizedId = id.replace(/\\/g, '/');
+          if (normalizedId.includes('commonjsHelpers.js') || normalizedId.includes('vite/preload-helper')) {
             return 'vendor';
           }
           const pdfPackages =
             /node_modules\/(jspdf(?:-autotable)?|fflate|fast-png|iobuffer|pako|canvg|rgbcolor|raf|svg-pathdata|stackblur-canvas|html2canvas|dompurify|text-segmentation|utrie|css-line-break|base64-arraybuffer)\//;
-          if (pdfPackages.test(id.replace(/\\/g, '/'))) {
+          if (pdfPackages.test(normalizedId)) {
             return 'pdf';
           }
-          if (id.includes('node_modules/recharts') || id.includes('node_modules/framer-motion')) {
+          if (normalizedId.includes('node_modules/recharts')) {
             return 'charts';
           }
-          if (id.includes('node_modules/lucide-react')) {
+          if (normalizedId.includes('node_modules/lucide-react')) {
             return 'icons';
           }
-          if (id.includes('node_modules')) {
+          if (normalizedId.includes('node_modules/')) {
             return 'vendor';
           }
           return undefined;

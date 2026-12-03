@@ -140,29 +140,29 @@ function IncidentOriginBar(props: { clientId: string; clientName: string; t: Vie
 }
 
 function IncidentList(props: ViewModel) {
-  const status = QueryResult({
-    emptyTitle: props.t('coach.incidents.empty'),
-    skeleton: 'rows',
-    error: props.error,
-    isError: props.isError,
-    isLoading: props.isLoading,
-    itemCount: props.incidents.length,
-    onRetry: props.onRetry,
-  });
-  if (status) return status;
   const format = useFormatDate();
   return (
-    <View {...{ dataSet: { 'density-list': 'true' } }} style={styles.stack}>
-      {prioritizeIncident(props.incidents, props.incidentId).map((incident) => (
-        <IncidentCard
-          clientName={props.clientNames.get(incident.clientId) ?? ''}
-          format={format}
-          incident={incident}
-          key={incident.id}
-          vm={props}
-        />
-      ))}
-    </View>
+    <QueryResult
+      emptyTitle={props.t('coach.incidents.empty')}
+      skeleton={'rows'}
+      error={props.error}
+      isError={props.isError}
+      isLoading={props.isLoading}
+      itemCount={props.incidents.length}
+      onRetry={props.onRetry}
+    >
+      <View {...{ dataSet: { 'density-list': 'true' } }} style={styles.stack}>
+        {prioritizeIncident(props.incidents, props.incidentId).map((incident) => (
+          <IncidentCard
+            clientName={props.clientNames.get(incident.clientId) ?? ''}
+            format={format}
+            incident={incident}
+            key={incident.id}
+            vm={props}
+          />
+        ))}
+      </View>
+    </QueryResult>
   );
 }
 

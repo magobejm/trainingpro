@@ -237,31 +237,33 @@ export type HistorySidebarProps = {
 export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
   const { displayedNotes, showAllHistory, t } = props;
   const filtered = Boolean(props.dateFrom || props.dateTo || props.historyFilter !== 'all' || props.selectedClient);
-  const historyList =
-    QueryResult({
-      emptyIllustration: 'notes',
-      emptyTitle: t('coach.notes.history.empty'),
-      emptyMessage: t('coach.notes.history.emptyInvite'),
-      emptyActionLabel: t('coach.notes.private.title'),
-      onEmptyAction: props.onCreateNote,
-      skeleton: 'rows',
-      isLoading: props.notesQuery.isLoading,
-      isError: props.notesQuery.isError && displayedNotes.length === 0,
-      error: props.notesQuery.error,
-      itemCount: displayedNotes.length,
-      hasActiveFilter: filtered,
-      onRetry: () => void props.notesQuery.refetch(),
-      onClearFilters: () => {
+  const historyList = (
+    <QueryResult
+      emptyIllustration={'notes'}
+      emptyTitle={t('coach.notes.history.empty')}
+      emptyMessage={t('coach.notes.history.emptyInvite')}
+      emptyActionLabel={t('coach.notes.private.title')}
+      onEmptyAction={props.onCreateNote}
+      skeleton={'rows'}
+      isLoading={props.notesQuery.isLoading}
+      isError={props.notesQuery.isError && displayedNotes.length === 0}
+      error={props.notesQuery.error}
+      itemCount={displayedNotes.length}
+      hasActiveFilter={filtered}
+      onRetry={() => void props.notesQuery.refetch()}
+      onClearFilters={() => {
         props.setDateFrom('');
         props.setDateTo('');
         props.setHistoryFilter('all');
         props.setShowAllHistory(true);
         props.onClearClient();
-      },
-    }) ??
-    displayedNotes.map((note: NoteData) => (
-      <HistoryNoteRow key={note.id} note={note} onDelete={props.onDeleteNote} onEdit={props.onEditNote} t={t} />
-    ));
+      }}
+    >
+      {displayedNotes.map((note: NoteData) => (
+        <HistoryNoteRow key={note.id} note={note} onDelete={props.onDeleteNote} onEdit={props.onEditNote} t={t} />
+      ))}
+    </QueryResult>
+  );
   const footer = (
     <PagedListFooter
       hasNextPage={props.notesQuery.hasNextPage}

@@ -191,38 +191,36 @@ function RoutineGrid(props: {
       </View>
     );
   }
-  const status = QueryResult({
-    emptyIllustration: 'library',
-    emptyTitle: props.t('coach.routineLib.emptyRoutines'),
-    skeleton: 'cards',
-    error: props.queryError,
-    hasActiveFilter: props.hasActiveFilter,
-    isError: props.queryFailed,
-    isLoading: props.queryLoading,
-    itemCount: props.items.length,
-    onRetry: props.onRetry,
-    onClearFilters: props.onClearFilters,
-  });
-  if (status) {
-    return status;
-  }
   return (
-    <View {...{ dataSet: { 'density-list': 'true' } }} style={ss.grid}>
-      {props.items.map((tpl) => (
-        <RoutineCard
-          clientId={props.clientId}
-          key={tpl.id}
-          tpl={tpl}
-          mediaUrl={pickRoutineImage(tpl, props.mediaMap)}
-          onAssign={props.onAssign}
-          onCopy={props.onCopy}
-          onView={props.onView}
-          onEdit={props.onEdit}
-          onDelete={props.onDelete}
-          t={props.t}
-        />
-      ))}
-    </View>
+    <QueryResult
+      emptyIllustration={'library'}
+      emptyTitle={props.t('coach.routineLib.emptyRoutines')}
+      skeleton={'cards'}
+      error={props.queryError}
+      hasActiveFilter={props.hasActiveFilter}
+      isError={props.queryFailed}
+      isLoading={props.queryLoading}
+      itemCount={props.items.length}
+      onRetry={props.onRetry}
+      onClearFilters={props.onClearFilters}
+    >
+      <View {...{ dataSet: { 'density-list': 'true' } }} style={ss.grid}>
+        {props.items.map((tpl) => (
+          <RoutineCard
+            clientId={props.clientId}
+            key={tpl.id}
+            tpl={tpl}
+            mediaUrl={pickRoutineImage(tpl, props.mediaMap)}
+            onAssign={props.onAssign}
+            onCopy={props.onCopy}
+            onView={props.onView}
+            onEdit={props.onEdit}
+            onDelete={props.onDelete}
+            t={props.t}
+          />
+        ))}
+      </View>
+    </QueryResult>
   );
 }
 
@@ -253,36 +251,34 @@ function WarmupGrid(props: {
       />
     );
   }
-  const status = QueryResult({
-    emptyIllustration: 'library',
-    emptyTitle: props.t('coach.routineLib.emptyWarmups'),
-    skeleton: 'cards',
-    error: props.queryError,
-    hasActiveFilter: props.hasActiveFilter,
-    isError: props.queryFailed,
-    isLoading: props.queryLoading,
-    itemCount: props.items.length,
-    onRetry: props.onRetry,
-    onClearFilters: props.onClearFilters,
-  });
-  if (status) {
-    return status;
-  }
   return (
-    <View {...{ dataSet: { 'density-list': 'true' } }} style={ss.grid}>
-      {props.items.map((tpl) => (
-        <WarmupCard
-          key={tpl.id}
-          tpl={tpl}
-          mediaUrl={pickWarmupImage(tpl, props.mediaMap)}
-          onCopy={props.onCopy}
-          onView={props.onView}
-          onEdit={props.onEdit}
-          onDelete={props.onDelete}
-          t={props.t}
-        />
-      ))}
-    </View>
+    <QueryResult
+      emptyIllustration={'library'}
+      emptyTitle={props.t('coach.routineLib.emptyWarmups')}
+      skeleton={'cards'}
+      error={props.queryError}
+      hasActiveFilter={props.hasActiveFilter}
+      isError={props.queryFailed}
+      isLoading={props.queryLoading}
+      itemCount={props.items.length}
+      onRetry={props.onRetry}
+      onClearFilters={props.onClearFilters}
+    >
+      <View {...{ dataSet: { 'density-list': 'true' } }} style={ss.grid}>
+        {props.items.map((tpl) => (
+          <WarmupCard
+            key={tpl.id}
+            tpl={tpl}
+            mediaUrl={pickWarmupImage(tpl, props.mediaMap)}
+            onCopy={props.onCopy}
+            onView={props.onView}
+            onEdit={props.onEdit}
+            onDelete={props.onDelete}
+            t={props.t}
+          />
+        ))}
+      </View>
+    </QueryResult>
   );
 }
 

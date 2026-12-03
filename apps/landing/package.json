@@ -17,7 +17,8 @@
     "dev": "pnpm exec vite --host 0.0.0.0 --port 5174",
     "lint": "pnpm exec eslint src --ext .ts,.tsx",
     "typecheck": "pnpm exec tsc -p tsconfig.json --noEmit",
-    "build": "pnpm exec tsc -p tsconfig.json --noEmit && pnpm exec vite build",
+    "build": "pnpm exec tsc -p tsconfig.json --noEmit && pnpm exec vite build && node scripts/prerender.mjs",
+    "test": "node --test scripts/landing.test.mjs",
     "preview": "pnpm exec vite preview --host 0.0.0.0 --port 4174"
   }
 }

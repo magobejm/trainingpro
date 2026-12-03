@@ -1,5 +1,5 @@
-import QRCode from 'qrcode';
 import { useEffect, useState } from 'react';
+import { apkQrSvg } from 'virtual:apk-qr';
 import { config } from '../config';
 
 type Platform = 'android' | 'ios' | 'other';
@@ -13,16 +13,12 @@ export function detectPlatform(nav: Pick<Navigator, 'userAgent' | 'platform' | '
 }
 
 function ApkQr() {
-  const [svg, setSvg] = useState('');
-  useEffect(() => {
-    QRCode.toString(config.apkUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }).then(setSvg, () => setSvg(''));
-  }, []);
-  if (!svg) return null;
+  if (!apkQrSvg) return null;
   return (
     <div
       aria-label="Código QR para descargar el APK desde el móvil"
       className="qr"
-      dangerouslySetInnerHTML={{ __html: svg }}
+      dangerouslySetInnerHTML={{ __html: apkQrSvg }}
       role="img"
     />
   );

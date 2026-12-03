@@ -1,5 +1,5 @@
 import { jacksonPollock3 } from '../anthropometry/body-fat';
-import { estimateBilling } from '../billing/pricing-tier';
+import { BILLING_TIERS, estimateBilling } from '../billing/pricing-tier';
 import { fatigueFromSleep, isHighMorningCheckin, isRiskClient } from '../triage/thresholds';
 
 describe('coach productivity rules', () => {
@@ -12,10 +12,20 @@ describe('coach productivity rules', () => {
   });
 
   it('charges each client at the price of their slot', () => {
+    expect(BILLING_TIERS.map((tier) => [tier.from, tier.price, tier.upTo])).toEqual([
+      [1, 4, 5],
+      [6, 3, 10],
+      [11, 2, 20],
+      [21, 1, Number.POSITIVE_INFINITY],
+    ]);
     expect(estimateBilling(0)).toEqual({ count: 0, monthly: 0 });
     expect(estimateBilling(3).monthly).toBe(12);
+    expect(estimateBilling(5).monthly).toBe(20);
     expect(estimateBilling(8).monthly).toBe(29);
+    expect(estimateBilling(10).monthly).toBe(35);
     expect(estimateBilling(12).monthly).toBe(39);
+    expect(estimateBilling(15).monthly).toBe(45);
+    expect(estimateBilling(20).monthly).toBe(55);
     expect(estimateBilling(25).monthly).toBe(60);
   });
 

@@ -1,12 +1,9 @@
-import { estimateBilling } from '@trainerpro/billing';
+import { BILLING_TIERS, estimateBilling, type BillingTier } from '@trainerpro/billing';
 import { useState } from 'react';
 
-const tiers = [
-  ['4 €', 'clientes 1 a 5', 1],
-  ['3 €', 'clientes 6 a 10', 6],
-  ['2 €', 'clientes 11 a 20', 11],
-  ['1 €', 'a partir del 21', 21],
-] as const;
+function formatTierRange(tier: BillingTier): string {
+  return Number.isFinite(tier.upTo) ? `clientes ${tier.from} a ${tier.upTo}` : `a partir del ${tier.from}`;
+}
 
 const eur = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', maximumFractionDigits: 0 });
 const eur2 = new Intl.NumberFormat('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: 2 });
@@ -21,10 +18,10 @@ export function Pricing() {
         <h2>Pagas solo por los clientes activos del mes</h2>
         <p className="lead">Sin permanencia ni cuota fija. Cuantos más clientes, más barato cada uno.</p>
         <div className="tiers">
-          {tiers.map(([price, range, from]) => (
-            <div className={count >= from ? 'tier on' : 'tier'} key={price}>
-              <b>{price}</b>
-              <span>{range}</span>
+          {BILLING_TIERS.map((tier) => (
+            <div className={count >= tier.from ? 'tier on' : 'tier'} key={tier.from}>
+              <b>{`${tier.price} €`}</b>
+              <span>{formatTierRange(tier)}</span>
             </div>
           ))}
         </div>

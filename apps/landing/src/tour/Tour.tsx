@@ -10,29 +10,47 @@ const prefersReducedMotion = () =>
   typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function useTourVisibility(tourRef: RefObject<HTMLDivElement | null>) {
-  const [inView, setInView] = useState(true);
-  const [pageVisible, setPageVisible] = useState(() =>
-    typeof document === 'undefined' ? true : document.visibilityState === 'visible',
-  );
+  const [inView, setInView] = useState(false);
+  const [hasEnteredView, setHasEnteredView] = useState(false);
+  const [pageVisible, setPageVisible] = useState(true);
 
   useEffect(() => {
     const el = tourRef.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return undefined;
-    const observer = new IntersectionObserver((entries) => setInView(entries.some((entry) => entry.isIntersecting)), {
+    if (!el) return undefined;
+    if (typeof IntersectionObserver === 'undefined') {
+      setInView(true);
+      setHasEnteredView(true);
+      return undefined;
+    }
+    const viewObserver = new IntersectionObserver((entries) => setInView(entries.some((entry) => entry.isIntersecting)), {
       threshold: 0.1,
     });
-    observer.observe(el);
-    return () => observer.disconnect();
+    const preloadObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setHasEnteredView(true);
+          preloadObserver.disconnect();
+        }
+      },
+      { rootMargin: '250px 0px' },
+    );
+    viewObserver.observe(el);
+    preloadObserver.observe(el);
+    return () => {
+      viewObserver.disconnect();
+      preloadObserver.disconnect();
+    };
   }, [tourRef]);
 
   useEffect(() => {
     if (typeof document === 'undefined') return undefined;
+    setPageVisible(document.visibilityState === 'visible');
     const onVisibilityChange = () => setPageVisible(document.visibilityState === 'visible');
     document.addEventListener('visibilitychange', onVisibilityChange);
     return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
-  return { inView, pageVisible };
+  return { inView, hasEnteredView, pageVisible };
 }
 
 function BrowserFrame({ step }: { step: TourStep }) {
@@ -44,7 +62,15 @@ function BrowserFrame({ step }: { step: TourStep }) {
         ))}
         <span className="url">{`${config.coachWebUrl.replace('https://', '')}/${step.route}`}</span>
       </div>
-      <img alt={step.alt} className="shot" height={900} src={`/tour/${step.image}.webp`} width={1440} />
+      <img
+        alt={step.alt}
+        className="shot"
+        decoding="async"
+        height={900}
+        loading="lazy"
+        src={`/tour/${step.image}.webp`}
+        width={1440}
+      />
     </div>
   );
 }
@@ -52,7 +78,15 @@ function BrowserFrame({ step }: { step: TourStep }) {
 function PhoneFrame({ step }: { step: TourStep }) {
   return (
     <div className="app-phone">
-      <img alt={step.alt} className="shot" height={844} src={`/tour/${step.image}.webp`} width={390} />
+      <img
+        alt={step.alt}
+        className="shot"
+        decoding="async"
+        height={844}
+        loading="lazy"
+        src={`/tour/${step.image}.webp`}
+        width={390}
+      />
     </div>
   );
 }
@@ -60,15 +94,19 @@ function PhoneFrame({ step }: { step: TourStep }) {
 export function Tour() {
   const [tab, setTab] = useState<Tab>('web');
   const [index, setIndex] = useState(0);
-  const [playing, setPlaying] = useState(() => !prefersReducedMotion());
+  const [playing, setPlaying] = useState(true);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const tourRef = useRef<HTMLDivElement>(null);
-  const { inView, pageVisible } = useTourVisibility(tourRef);
+  const { inView, hasEnteredView, pageVisible } = useTourVisibility(tourRef);
 
   const steps = tab === 'web' ? webSteps : appSteps;
   const current = steps[index] ?? steps[0];
   const effectivePlaying = playing && !hovered && !focused && inView && pageVisible;
+
+  useEffect(() => {
+    if (prefersReducedMotion()) setPlaying(false);
+  }, []);
 
   useEffect(() => {
     if (!effectivePlaying) return undefined;
@@ -77,10 +115,11 @@ export function Tour() {
   }, [effectivePlaying, steps.length]);
 
   useEffect(() => {
+    if (!hasEnteredView) return;
     steps.forEach((s) => {
       new Image().src = `/tour/${s.image}.webp`;
     });
-  }, [steps]);
+  }, [hasEnteredView, steps]);
 
   if (!current) return null;
 
@@ -93,9 +132,7 @@ export function Tour() {
     setIndex(0);
   };
   const handleBlur = (e: FocusEvent<HTMLDivElement>) => {
-    if (!e.currentTarget.contains(e.relatedTarget)) {
-      setFocused(false);
-    }
+    if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
   };
 
   return (

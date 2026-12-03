@@ -12,6 +12,7 @@
     <link href="/logo.png" rel="icon" type="image/png" />
     <link href="/icon.png" rel="apple-touch-icon" />
     <meta content="website" property="og:type" />
+    <meta content="es_ES" property="og:locale" />
     <meta content="TrainerPro" property="og:site_name" />
     <meta content="TrainerPro · Entrena con datos, no con intuición" property="og:title" />
     <meta
@@ -19,12 +20,96 @@
       property="og:description"
     />
     <meta content="https://trainerpro-landing.web.app/" property="og:url" />
-    <meta content="https://trainerpro-landing.web.app/icon.png" property="og:image" />
-    <meta content="summary" name="twitter:card" />
+    <meta content="https://trainerpro-landing.web.app/og-image.png" property="og:image" />
+    <meta content="1200" property="og:image:width" />
+    <meta content="630" property="og:image:height" />
+    <meta
+      content="TrainerPro: software para entrenadores personales y app móvil para sus clientes"
+      property="og:image:alt"
+    />
+    <meta content="summary_large_image" name="twitter:card" />
+    <meta content="TrainerPro · Entrena con datos, no con intuición" name="twitter:title" />
+    <meta
+      content="Rutinas, nutrición y seguimiento conectados: web para el entrenador y app para sus clientes."
+      name="twitter:description"
+    />
+    <meta content="https://trainerpro-landing.web.app/og-image.png" name="twitter:image" />
     <link href="https://trainerpro-landing.web.app/" rel="canonical" />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
     <link crossorigin href="https://fonts.gstatic.com" rel="preconnect" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "name": "TrainerPro",
+            "url": "https://trainerpro-landing.web.app/",
+            "logo": "https://trainerpro-landing.web.app/icon.png"
+          },
+          {
+            "@type": "SoftwareApplication",
+            "name": "TrainerPro",
+            "applicationCategory": "HealthApplication",
+            "operatingSystem": "Web, Android, iOS",
+            "url": "https://trainerpro-landing.web.app/",
+            "description": "Planifica rutinas de pesas y cardio, sigue la adherencia de tus clientes y envíales el plan a su móvil. Pagas solo por los clientes activos, desde 1 € al mes.",
+            "offers": {
+              "@type": "AggregateOffer",
+              "lowPrice": "1",
+              "highPrice": "4",
+              "priceCurrency": "EUR"
+            }
+          },
+          {
+            "@type": "FAQPage",
+            "mainEntity": [
+              {
+                "@type": "Question",
+                "name": "¿Qué cuenta como cliente activo?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Se cobra el máximo de clientes activos que tengas en el mes. Los archivados no cuentan."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Mis clientes pagan algo?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "No. La app es gratuita para ellos; solo paga el entrenador."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Hay app para iPhone?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "De momento no hay app en la App Store: se usa desde el navegador del iPhone."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Es seguro instalar el APK?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Es la misma app que usan los entrenadores; Android pide permiso porque no viene de Google Play."
+                }
+              },
+              {
+                "@type": "Question",
+                "name": "¿Dónde se guardan los datos?",
+                "acceptedAnswer": {
+                  "@type": "Answer",
+                  "text": "Las fotos y adjuntos de tus clientes son privados y solo se sirven con enlaces firmados que caducan."
+                }
+              }
+            ]
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

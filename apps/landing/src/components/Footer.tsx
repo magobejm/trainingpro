@@ -1,22 +1,6 @@
 import { config } from '../config';
+import { faqs } from '../data/faqs';
 import { Logo } from './Nav';
-
-const faqs = [
-  [
-    '¿Qué cuenta como cliente activo?',
-    'Se cobra el máximo de clientes activos que tengas en el mes. Los archivados no cuentan.',
-  ],
-  ['¿Mis clientes pagan algo?', 'No. La app es gratuita para ellos; solo paga el entrenador.'],
-  ['¿Hay app para iPhone?', 'De momento no hay app en la App Store: se usa desde el navegador del iPhone.'],
-  [
-    '¿Es seguro instalar el APK?',
-    'Es la misma app que usan los entrenadores; Android pide permiso porque no viene de Google Play.',
-  ],
-  [
-    '¿Dónde se guardan los datos?',
-    'Las fotos y adjuntos de tus clientes son privados y solo se sirven con enlaces firmados que caducan.',
-  ],
-];
 
 export function Faq() {
   return (
@@ -25,10 +9,10 @@ export function Faq() {
         <p className="eyebrow">Preguntas frecuentes</p>
         <h2>Lo que suelen preguntarnos</h2>
         <div className="faq">
-          {faqs.map(([q, a], i) => (
-            <details key={q} open={i === 0}>
-              <summary>{q}</summary>
-              <p>{a}</p>
+          {faqs.map(({ question, answer }, i) => (
+            <details key={question} open={i === 0}>
+              <summary>{question}</summary>
+              <p>{answer}</p>
             </details>
           ))}
         </div>
@@ -59,6 +43,7 @@ export function Footer() {
       <Logo size={22} />
       <nav aria-label="Pie">
         <a href={`${config.coachWebUrl}/privacidad`}>Privacidad</a>
+        <a href="/aviso-legal">Aviso legal</a>
         <a href={`mailto:${config.contactEmail}`}>Contacto</a>
         <span>© 2026</span>
       </nav>

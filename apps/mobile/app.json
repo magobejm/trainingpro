@@ -48,7 +48,17 @@
     "updates": {
       "url": "https://u.expo.dev/e32025fc-78da-4dfc-89d8-60149b6e193d"
     },
-    "ios": {},
+    "ios": {
+      "bundleIdentifier": "com.trainerpro.mobile",
+      "buildNumber": "3",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSCameraUsageDescription": "Trainer Pro usa la cámara para tus fotos de progreso, comidas y vídeos de técnica.",
+        "NSMicrophoneUsageDescription": "Trainer Pro usa el micrófono al grabar vídeos o notas de audio en el chat.",
+        "NSPhotoLibraryUsageDescription": "Trainer Pro accede a tu galería para adjuntar fotos y vídeos."
+      }
+    },
     "plugins": [
       ["expo-build-properties", { "android": { "minSdkVersion": 26 } }],
       "expo-secure-store",

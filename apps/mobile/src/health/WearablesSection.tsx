@@ -131,25 +131,36 @@ async function syncDay(
     return;
   }
   const source = Platform.OS === 'ios' ? 'HEALTHKIT' : 'HEALTH_CONNECT';
+  const api = createApiClient({ accessToken, activeRole: 'client' });
   try {
-    await createApiClient({ accessToken, activeRole: 'client' }).post('/clients/me/health/daily', {
+    await api.post('/clients/me/health/daily', {
       days: [
         {
-          activeKcal: snapshot.activeKcal ?? null,
+          activeKcal: toIntOrNull(snapshot.activeKcal),
           date: new Date().toISOString().slice(0, 10),
-          hrvMs: snapshot.hrvMs ?? null,
-          restingHr: snapshot.restingHr ?? null,
+          hrvMs: toIntOrNull(snapshot.hrvMs),
+          restingHr: toIntOrNull(snapshot.restingHr),
           sleepMinutes: snapshot.sleepHours == null ? null : Math.round(snapshot.sleepHours * 60),
-          steps: snapshot.steps,
+          steps: toIntOrNull(snapshot.steps),
           weightKg: snapshot.weightKg,
         },
       ],
       source,
     });
+    if (snapshot.activities && snapshot.activities.length > 0) {
+      await api.post('/clients/me/health/activities', {
+        activities: snapshot.activities.slice(0, 50),
+        source,
+      });
+    }
     setNotice(t('mobile.client.wearables.synced'));
   } catch {
     setNotice(t('mobile.client.wearables.retry'));
   }
+}
+
+function toIntOrNull(value: number | null | undefined): number | null {
+  return value == null || !Number.isFinite(value) ? null : Math.round(value);
 }
 
 async function connect(

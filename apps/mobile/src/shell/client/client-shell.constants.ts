@@ -39,6 +39,6 @@ export type MoreMenuId =
   | 'tools'
   | 'volume';
 
-export const SPRING = { damping: 25, stiffness: 200, useNativeDriver: false } as const;
+export const SLIDE_MS = 420;
 
 export const WEB_BLUR_SM = { backdropFilter: 'blur(16px)' } as unknown as ViewStyle;

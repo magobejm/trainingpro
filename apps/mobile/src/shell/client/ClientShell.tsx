@@ -4,7 +4,7 @@ import { WorkoutHelpScreen } from '../../screens/client/WorkoutHelpScreen';
 import { ClientGlossaryScreen } from '../../screens/client/ClientGlossaryScreen';
 import { ClientToolsScreen } from '../../screens/client/tools/ClientToolsScreen';
 import { useGlobalRestWatcher } from '../../features/timers/useGlobalRestWatcher';
-import { Animated, Platform, SafeAreaView, StatusBar } from 'react-native';
+import { Animated, Dimensions, Easing, Platform, SafeAreaView, StatusBar } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import { ClientCalendarScreen } from '../../screens/client/ClientCalendarScreen';
@@ -27,7 +27,7 @@ import { ScheduledTestScreen } from '../../screens/client/ScheduledTestScreen';
 import { RoutineDayPreviewPanel } from './RoutineDayPreviewPanel';
 import type { PlanDayView } from '../../screens/client/client-calendar.helpers';
 import { BottomNav, type TabId } from '../../theme/primitives';
-import { SPRING, type MoreMenuId, type OverlayId, type ProgressMode } from './client-shell.constants';
+import { SLIDE_MS, type MoreMenuId, type OverlayId, type ProgressMode } from './client-shell.constants';
 import { s } from './client-shell.styles';
 import { HomeHub } from './ClientShellHome';
 import { ProfilePanel } from './ClientShellPanels';
@@ -64,6 +64,23 @@ function isListOverlay(id: OverlayId): id is ListOverlay {
   return id === 'calendar' || id === 'planning' || id === 'routine';
 }
 
+function listOriginFor(id: OverlayId): ListOverlay | null {
+  return isListOverlay(id) ? id : null;
+}
+
+function slideDistance(): number {
+  return Math.max(Dimensions.get('window').width, 1);
+}
+
+function slideTo(value: Animated.Value, toValue: number, onEnd?: (finished: boolean) => void): void {
+  Animated.timing(value, {
+    duration: SLIDE_MS,
+    easing: Easing.out(Easing.cubic),
+    toValue,
+    useNativeDriver: false,
+  }).start(({ finished }) => onEnd?.(finished));
+}
+
 /* eslint-disable max-lines-per-function -- overlay stack plus session/day back navigation. */
 function useShellState(): ShellState {
   const [activeTab, setActiveTab] = useState<TabId>('home');
@@ -74,7 +91,7 @@ function useShellState(): ShellState {
   const [activeSessionId, setActiveSessionId] = useState<string | null>(null);
   const [progressMode, setProgressMode] = useState<ProgressMode>('progress');
   const [chatDraft, setChatDraft] = useState<string | undefined>();
-  const slideX = useRef(new Animated.Value(600)).current;
+  const slideX = useRef(new Animated.Value(slideDistance())).current;
   const listOriginRef = useRef<ListOverlay | null>(null);
   const overlayRef = useRef<OverlayId>(null);
   const selectedDayRef = useRef<ClientRoutineDay | null>(null);
@@ -82,7 +99,10 @@ function useShellState(): ShellState {
   selectedDayRef.current = selectedDay;
 
   const animateHome = useCallback(() => {
-    Animated.spring(slideX, { toValue: 600, ...SPRING }).start(() => {
+    slideTo(slideX, slideDistance(), (finished) => {
+      if (!finished) {
+        return;
+      }
       setOverlay(null);
       setProgressMode('progress');
       setSelectedDay(null);
@@ -93,15 +113,20 @@ function useShellState(): ShellState {
     });
   }, [slideX]);
 
+  const slideIn = useCallback(() => {
+    if (overlayRef.current === null) {
+      slideX.setValue(slideDistance());
+    }
+    slideTo(slideX, 0);
+  }, [slideX]);
+
   const openOverlay = useCallback(
     (id: OverlayId) => {
-      if (isListOverlay(id)) {
-        listOriginRef.current = id;
-      }
+      slideIn();
+      listOriginRef.current = listOriginFor(id);
       setOverlay(id);
-      Animated.spring(slideX, { toValue: 0, ...SPRING }).start();
     },
-    [slideX],
+    [slideIn],
   );
 
   const closeOverlay = useCallback(() => {
@@ -154,11 +179,12 @@ function useShellState(): ShellState {
 
   const openProgress = useCallback(
     (mode: ProgressMode) => {
+      listOriginRef.current = null;
       setProgressMode(mode);
       setOverlay('progress');
-      Animated.spring(slideX, { toValue: 0, ...SPRING }).start();
+      slideIn();
     },
-    [slideX],
+    [slideIn],
   );
 
   const openDay = useCallback(
@@ -169,9 +195,9 @@ function useShellState(): ShellState {
       setSelectedDay(day);
       setSelectedDayView(view ?? null);
       setOverlay('routineDay');
-      Animated.spring(slideX, { toValue: 0, ...SPRING }).start();
+      slideIn();
     },
-    [slideX],
+    [slideIn],
   );
 
   const openScheduledTest = useCallback(
@@ -181,9 +207,9 @@ function useShellState(): ShellState {
       }
       setSelectedScheduleId(scheduleId);
       setOverlay('scheduledTest');
-      Animated.spring(slideX, { toValue: 0, ...SPRING }).start();
+      slideIn();
     },
-    [slideX],
+    [slideIn],
   );
 
   const openSession = useCallback(
@@ -193,13 +219,14 @@ function useShellState(): ShellState {
       }
       setActiveSessionId(sessionId);
       setOverlay('session');
-      Animated.spring(slideX, { toValue: 0, ...SPRING }).start();
+      slideIn();
     },
-    [slideX],
+    [slideIn],
   );
 
   const openChatWithDraft = useCallback(
     (message: string) => {
+      listOriginRef.current = null;
       setChatDraft(message);
       setActiveTab('chat');
       animateHome();

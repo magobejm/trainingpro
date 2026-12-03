@@ -22,6 +22,7 @@ type AsyncStatusProps = {
 };
 
 type QueryResultProps = QueryStatusInput & {
+  children?: React.ReactNode;
   emptyActionLabel?: string;
   emptyIllustration?: EmptyIllustrationKind;
   emptyMessage?: string;
@@ -35,7 +36,7 @@ type QueryResultProps = QueryStatusInput & {
 export function QueryResult(props: QueryResultProps): React.JSX.Element | null {
   const kind = classifyQueryStatus(props);
   if (kind === 'ready') {
-    return null;
+    return <>{props.children ?? null}</>;
   }
   return (
     <AsyncStatus

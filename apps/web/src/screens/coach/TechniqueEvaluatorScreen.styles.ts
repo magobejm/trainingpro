@@ -1,3 +1,4 @@
+import type React from 'react';
 import { StyleSheet } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
 
@@ -53,6 +54,16 @@ export const stylesHtml = {
     justifyContent: 'center',
   },
 };
+
+export function getLoaderTransitionStyle(visible: boolean, reduced: boolean): React.CSSProperties {
+  if (reduced) return stylesHtml.motionWrapper;
+  return {
+    ...stylesHtml.motionWrapper,
+    opacity: visible ? 1 : 0,
+    transform: visible ? 'translateY(0)' : 'translateY(8px)',
+    transition: 'opacity 250ms ease, transform 250ms ease',
+  };
+}
 
 export const styles = StyleSheet.create({
   page: {

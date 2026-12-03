@@ -37,21 +37,24 @@ function useNotificationSettingsModel() {
 type ViewModel = ReturnType<typeof useNotificationSettingsModel>;
 
 function NotificationSettingsView(props: ViewModel) {
-  const status = QueryResult({
-    emptyTitle: props.t('coach.notifications.title'),
-    skeleton: 'panel',
-    error: props.query.error,
-    isError: props.query.isError,
-    isLoading: props.query.isLoading,
-    itemCount: TOPIC_KEYS.length,
-    onRetry: () => void props.query.refetch(),
-  });
   const preferences = props.query.data ?? [];
   return (
     <View style={styles.page}>
       <Text style={styles.title}>{props.t('coach.notifications.title')}</Text>
       <Text style={styles.subtitle}>{props.t('coach.notifications.subtitle')}</Text>
-      {status ?? <View {...{ dataSet: { 'density-list': 'true' } }}><Card style={styles.list}>{renderRows(TOPIC_KEYS, preferences, props)}</Card></View>}
+      <QueryResult
+        emptyTitle={props.t('coach.notifications.title')}
+        skeleton={'panel'}
+        error={props.query.error}
+        isError={props.query.isError}
+        isLoading={props.query.isLoading}
+        itemCount={TOPIC_KEYS.length}
+        onRetry={() => void props.query.refetch()}
+      >
+        <View {...{ dataSet: { 'density-list': 'true' } }}>
+          <Card style={styles.list}>{renderRows(TOPIC_KEYS, preferences, props)}</Card>
+        </View>
+      </QueryResult>
     </View>
   );
 }

@@ -289,46 +289,44 @@ function renderList(props: ViewModel): React.JSX.Element {
       />
     );
   }
-  const status = QueryResult({
-    emptyIllustration: 'library',
-    emptyTitle: props.t('coach.library.empty'),
-    skeleton: 'rows',
-    error: props.listQuery.error,
-    hasActiveFilter: filtered,
-    isError: props.listQuery.isError && items.length === 0,
-    isLoading: props.listQuery.isLoading,
-    itemCount: items.length,
-    onRetry: () => void props.listQuery.refetch(),
-    onClearFilters: () => {
-      props.setQuery('');
-      props.onSelectCategoryFilter('all');
-      props.onSelectTypeFilter('all');
-      props.onSelectUnitFilter('all');
-    },
-  });
-  if (status) {
-    return status;
-  }
   return (
-    <View {...{ dataSet: { 'density-list': 'true' } }} style={styles.list}>
-      {items.map((item) => (
-        <FoodLibraryRow
-          expanded={props.expandedId === item.id}
-          item={item}
-          key={item.id}
-          onCopy={() => props.setCopyTarget({ id: item.id, kind: 'food', name: item.name })}
-          onDelete={() => props.requestDelete({ id: item.id, name: item.name })}
-          onToggle={() => props.onToggleDetail(item.id)}
-          t={props.t}
+    <QueryResult
+      emptyIllustration={'library'}
+      emptyTitle={props.t('coach.library.empty')}
+      skeleton={'rows'}
+      error={props.listQuery.error}
+      hasActiveFilter={filtered}
+      isError={props.listQuery.isError && items.length === 0}
+      isLoading={props.listQuery.isLoading}
+      itemCount={items.length}
+      onRetry={() => void props.listQuery.refetch()}
+      onClearFilters={() => {
+        props.setQuery('');
+        props.onSelectCategoryFilter('all');
+        props.onSelectTypeFilter('all');
+        props.onSelectUnitFilter('all');
+      }}
+    >
+      <View {...{ dataSet: { 'density-list': 'true' } }} style={styles.list}>
+        {items.map((item) => (
+          <FoodLibraryRow
+            expanded={props.expandedId === item.id}
+            item={item}
+            key={item.id}
+            onCopy={() => props.setCopyTarget({ id: item.id, kind: 'food', name: item.name })}
+            onDelete={() => props.requestDelete({ id: item.id, name: item.name })}
+            onToggle={() => props.onToggleDetail(item.id)}
+            t={props.t}
+          />
+        ))}
+        <PagedListFooter
+          hasNextPage={props.listQuery.hasNextPage}
+          isFetchingNextPage={props.listQuery.isFetchingNextPage}
+          isFetchNextPageError={props.listQuery.isFetchNextPageError}
+          onLoadMore={() => void props.listQuery.fetchNextPage()}
         />
-      ))}
-      <PagedListFooter
-        hasNextPage={props.listQuery.hasNextPage}
-        isFetchingNextPage={props.listQuery.isFetchingNextPage}
-        isFetchNextPageError={props.listQuery.isFetchNextPageError}
-        onLoadMore={() => void props.listQuery.fetchNextPage()}
-      />
-    </View>
+      </View>
+    </QueryResult>
   );
 }
 

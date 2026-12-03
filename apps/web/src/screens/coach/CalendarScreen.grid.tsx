@@ -15,7 +15,7 @@ import {
   getLayoutStyle13,
 } from './CalendarScreen.grid.layout-styles';
 
-import { Tooltip, WebBox, WebText } from '@trainerpro/ui';
+import { Tooltip, WebBox, WebText, useBreakpoint } from '@trainerpro/ui';
 import React, { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
@@ -30,6 +30,7 @@ import { WeekRow } from './CalendarScreen.week-row';
 import { CalendarMonthHeader, CalendarDayNames } from './CalendarScreen.month-header';
 import { workoutStatusLines } from './calendar-workout-label';
 import { colors as tk } from '@trainerpro/ui';
+const BUTTON_ROLE = 'button' as const;
 type TFunc = (k: string, opts?: Record<string, unknown>) => string;
 type GridProps = {
   year: number;
@@ -66,28 +67,50 @@ function DayCellCopyAction({
   t: TFunc;
 }): React.JSX.Element | null {
   if (!show) return null;
+  const copyLabel = t('coach.calendar.clipboard.copyDay');
+  const pasteLabel = t('coach.calendar.clipboard.pasteDay');
   const layoutStyle1 = getLayoutStyle1;
   const layoutStyle2 = getLayoutStyle2;
   return (
     <>
       <WebBox
+        aria-label={copyLabel}
         onClick={(e) => {
           e.stopPropagation();
           onCopy(dateStr);
         }}
-        title={t('coach.calendar.clipboard.copyDay')}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.stopPropagation();
+            e.preventDefault();
+            onCopy(dateStr);
+          }
+        }}
+        role={BUTTON_ROLE}
         style={layoutStyle1}
+        tabIndex={0}
+        title={copyLabel}
       >
         <Copy size={11} color={tk.textMuted} />
       </WebBox>
       {canPaste && (
         <WebBox
+          aria-label={pasteLabel}
           onClick={(e) => {
             e.stopPropagation();
             onPaste(dateStr);
           }}
-          title={t('coach.calendar.clipboard.pasteDay')}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.stopPropagation();
+              e.preventDefault();
+              onPaste(dateStr);
+            }
+          }}
+          role={BUTTON_ROLE}
           style={layoutStyle2}
+          tabIndex={0}
+          title={pasteLabel}
         >
           <ClipboardPaste size={11} color={tk.primary} />
         </WebBox>
@@ -121,6 +144,8 @@ export function CalendarDayCell({
 }: DayCellProps): React.JSX.Element {
   const [isDragOver, setIsDragOver] = useState(false);
   const [isCellHover, setIsCellHover] = useState(false);
+  const [isCellFocused, setIsCellFocused] = useState(false);
+  const isTouchCompact = useBreakpoint() !== 'lg';
   const visibleEvents = dayEvents.slice(0, 3);
   const overflowCount = dayEvents.length - visibleEvents.length;
   const canPasteDay = clipboard?.type === 'day';
@@ -140,6 +165,13 @@ export function CalendarDayCell({
     setIsDragOver(false);
     onDrop?.(e);
   }
+  function handleKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
+    if (e.target !== e.currentTarget || !onDayClick) return;
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onDayClick();
+    }
+  }
   const { isCurrentMonth } = cell;
   const bgColor = !isCurrentMonth ? tk.surfaceMuted : isDragOver ? tk.primaryBorder : isToday ? tk.primarySoft : tk.surface;
   const dayColor = !isCurrentMonth ? tk.borderStrong : isToday ? tk.surface : tk.text;
@@ -151,20 +183,28 @@ export function CalendarDayCell({
   const layoutStyle8 = getLayoutStyle8;
   return (
     <WebBox
-      onDragOver={handleDragOver}
+      aria-label={cell.dateStr}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node)) setIsCellFocused(false);
+      }}
+      onClick={onDayClick}
       onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
       onDrop={handleDrop}
+      onFocus={() => setIsCellFocused(true)}
+      onKeyDown={handleKeyDown}
       onMouseEnter={() => setIsCellHover(true)}
       onMouseLeave={() => setIsCellHover(false)}
-      onClick={onDayClick}
-      style={isCellHover ? { ...layoutStyle3, zIndex: 4 } : layoutStyle3}
+      role={onDayClick ? BUTTON_ROLE : undefined}
+      style={isCellHover || isCellFocused ? { ...layoutStyle3, zIndex: 4 } : layoutStyle3}
+      tabIndex={onDayClick ? 0 : undefined}
     >
       <WebBox style={layoutStyle4}>
         <WebBox style={layoutStyle5}>
           <WebText style={layoutStyle6}>{cell.day}</WebText>
         </WebBox>
         <DayCellCopyAction
-          show={isCellHover && isCurrentMonth}
+          show={(isCellHover || isCellFocused || isTouchCompact) && isCurrentMonth}
           canPaste={canPasteDay}
           dateStr={cell.dateStr}
           onCopy={onCopyDay}

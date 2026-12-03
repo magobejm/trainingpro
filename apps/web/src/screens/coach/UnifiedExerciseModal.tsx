@@ -1,4 +1,4 @@
-import React, { useState, useRef, useCallback } from 'react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
@@ -21,22 +21,33 @@ import { useExerciseModalSave } from './hooks/useExerciseModalSave';
 import { useExerciseModalData } from './hooks/useExerciseModalData';
 import { Button, Modal, TextField, space } from '@trainerpro/ui';
 
+function revokeBlobUrl(blobUrlRef: React.MutableRefObject<string | null>) {
+  if (blobUrlRef.current?.startsWith('blob:')) {
+    URL.revokeObjectURL(blobUrlRef.current);
+  }
+  blobUrlRef.current = null;
+}
+
 function useModalFileHandler(
   form: ReturnType<typeof useUnifiedExerciseForm>,
   setSelectedFile: (f: File | null) => void,
   setErrorMessage: (m: string | null) => void,
   closeMuscles: () => void,
+  blobUrlRef: React.MutableRefObject<string | null>,
 ) {
   return useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (!file) return;
+      revokeBlobUrl(blobUrlRef);
+      const nextUrl = URL.createObjectURL(file);
+      blobUrlRef.current = nextUrl;
       setSelectedFile(file);
       setErrorMessage(null);
-      form.handleChange('mediaUrl', URL.createObjectURL(file));
+      form.handleChange('mediaUrl', nextUrl);
       closeMuscles();
     },
-    [form, setSelectedFile, setErrorMessage, closeMuscles],
+    [form, setSelectedFile, setErrorMessage, closeMuscles, blobUrlRef],
   );
 }
 
@@ -52,15 +63,18 @@ function useModalState(
   const [videoPlaying, setVideoPlaying] = useState(false);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const blobUrlRef = useRef<string | null>(null);
+  useEffect(() => () => revokeBlobUrl(blobUrlRef), []);
   const closeMuscles = useCallback(() => setMusclesExpanded(false), []);
   const onSuccess = useCallback(() => {
+    revokeBlobUrl(blobUrlRef);
     form.reset();
     setSelectedFile(null);
     onClose();
   }, [form, onClose]);
   const saveHook = useExerciseModalSave({ formState: form.formState, selectedFile, itemToEdit, onSuccess });
   const modalData = useExerciseModalData({ catalogs, formState: form.formState, t, setVideoPlaying });
-  const handleFileChange = useModalFileHandler(form, setSelectedFile, saveHook.setErrorMessage, closeMuscles);
+  const handleFileChange = useModalFileHandler(form, setSelectedFile, saveHook.setErrorMessage, closeMuscles, blobUrlRef);
   return {
     t,
     form,

@@ -316,26 +316,25 @@ function LibrarySidebarFilters({ st }: { st: LibraryScreenState }) {
 export function LibraryMainGrid({ st }: { st: LibraryScreenState }) {
   const stacked = useBreakpoint() === 'sm';
   const canCreate = !st.hasActiveFilters && st.search.trim().length === 0;
-  const status = QueryResult({
-    emptyActionLabel: canCreate ? st.t('coach.library.list.emptyAction') : undefined,
-    emptyIllustration: 'library',
-    emptyMessage: st.t('coach.library.list.emptySubtitle'),
-    emptyTitle: st.t('coach.library.list.emptyTitle'),
-    error: st.listError,
-    hasActiveFilter: st.hasActiveFilters || st.search.trim().length > 0,
-    isError: st.isListError,
-    isLoading: st.isLoading,
-    itemCount: st.exercises?.length ?? 0,
-    onEmptyAction: canCreate ? () => st.setIsModalVisible(true) : undefined,
-    onRetry: st.refetchList,
-    onClearFilters: () => {
-      st.clearAllFilters();
-      st.setSearch('');
-    },
-    skeleton: 'cards',
-  });
-  const grid = status ?? (
-    <>
+  const grid = (
+    <QueryResult
+      emptyActionLabel={canCreate ? st.t('coach.library.list.emptyAction') : undefined}
+      emptyIllustration={'library'}
+      emptyMessage={st.t('coach.library.list.emptySubtitle')}
+      emptyTitle={st.t('coach.library.list.emptyTitle')}
+      error={st.listError}
+      hasActiveFilter={st.hasActiveFilters || st.search.trim().length > 0}
+      isError={st.isListError}
+      isLoading={st.isLoading}
+      itemCount={st.exercises?.length ?? 0}
+      onEmptyAction={canCreate ? () => st.setIsModalVisible(true) : undefined}
+      onRetry={st.refetchList}
+      onClearFilters={() => {
+        st.clearAllFilters();
+        st.setSearch('');
+      }}
+      skeleton={'cards'}
+    >
       <View {...{ dataSet: { 'density-list': 'true' } }} style={styles.cardGrid}>
         {(st.exercises ?? []).map((item) => (
           <ExerciseCard
@@ -363,7 +362,7 @@ export function LibraryMainGrid({ st }: { st: LibraryScreenState }) {
         isFetchNextPageError={st.isFetchNextPageError}
         onLoadMore={st.onLoadMore}
       />
-    </>
+    </QueryResult>
   );
   if (stacked) {
     return <View style={styles.mainContentInner}>{grid}</View>;

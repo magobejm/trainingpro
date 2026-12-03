@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { Modal as NativeModal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from '../theme/motion';
 import { colors, fontSize, radius, shadow, space } from '../theme/tokens';
@@ -25,6 +25,7 @@ export type ModalProps = {
 
 export function Modal(props: ModalProps): React.JSX.Element {
   const cardRef = useRef<View>(null);
+  const titleId = useId();
   useDialogFocus(props.visible, cardRef);
   const reduced = useReducedMotion();
   const [entered, setEntered] = useState(false);
@@ -58,6 +59,8 @@ export function Modal(props: ModalProps): React.JSX.Element {
         ) : null}
         <View
           accessibilityViewIsModal
+          aria-label={!props.title ? props.closeLabel : undefined}
+          aria-labelledby={props.title ? titleId : undefined}
           aria-modal
           ref={cardRef}
           role="dialog"
@@ -68,7 +71,12 @@ export function Modal(props: ModalProps): React.JSX.Element {
           ]}
         >
           <View style={styles.header}>
-            <Text numberOfLines={2} style={styles.title}>
+            <Text
+              id={props.title ? titleId : undefined}
+              nativeID={props.title ? titleId : undefined}
+              numberOfLines={2}
+              style={styles.title}
+            >
               {props.title ?? ''}
             </Text>
             <IconButton

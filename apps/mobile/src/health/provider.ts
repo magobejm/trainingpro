@@ -4,8 +4,20 @@ export type { HealthAccess } from './health-access';
 
 export type HealthRevoke = 'disconnected' | 'pending' | 'unavailable';
 
+export type HealthActivity = {
+  avgHr?: number | null;
+  calories?: number | null;
+  distanceM?: number | null;
+  durationS: number;
+  externalId: string;
+  maxHr?: number | null;
+  sportType: string;
+  startAt: string;
+};
+
 export type HealthSnapshot = {
   activeKcal?: number | null;
+  activities?: HealthActivity[];
   heartRate: { average: number; max: number } | null;
   hrvMs?: number | null;
   restingHr?: number | null;

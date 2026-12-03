@@ -1,4 +1,5 @@
 import { healthAccessFromGrants, type HealthAccess } from './health-access';
+import { latestHrvMs, latestRestingHr, mapExerciseSessions, sumActiveKcal } from './health-connect-parsers';
 import { aggregateHeartRate } from './health-metrics';
 import type { HealthRevoke, HealthSnapshot } from './provider';
 
@@ -73,6 +74,10 @@ export async function requestHealthAccess(): Promise<boolean> {
   }
 }
 
+type TimeRangeOptions = {
+  timeRangeFilter: { operator: 'between'; startTime: string; endTime: string };
+};
+
 export async function readHealthSnapshot(): Promise<HealthSnapshot | null> {
   const module = await load();
   if (!module) return null;
@@ -81,21 +86,42 @@ export async function readHealthSnapshot(): Promise<HealthSnapshot | null> {
   const end = new Date();
   const start = new Date(end);
   start.setHours(0, 0, 0, 0);
-  const range = {
+  const range: TimeRangeOptions = {
     timeRangeFilter: { operator: 'between' as const, startTime: start.toISOString(), endTime: end.toISOString() },
   };
-  const [steps, sleep, weight, heart] = await Promise.all([
-    module.readRecords('Steps', range),
-    module.readRecords('SleepSession', range),
-    module.readRecords('Weight', range),
-    module.readRecords('HeartRate', range),
+  const [steps, sleep, weight, heart, restingHr, hrv, activeCalories, exercises] = await Promise.all([
+    safeRead(module, 'Steps', range),
+    safeRead(module, 'SleepSession', range),
+    safeRead(module, 'Weight', range),
+    safeRead(module, 'HeartRate', range),
+    safeRead(module, 'RestingHeartRate', range),
+    safeRead(module, 'HeartRateVariabilityRmssd', range),
+    safeRead(module, 'ActiveCaloriesBurned', range),
+    safeRead(module, 'ExerciseSession', range),
   ]);
   return {
+    activeKcal: sumActiveKcal(activeCalories.records),
+    activities: mapExerciseSessions(exercises.records),
     heartRate: aggregateHeartRate(beats(heart.records)),
+    hrvMs: latestHrvMs(hrv.records),
+    restingHr: latestRestingHr(restingHr.records),
     sleepHours: sleepHours(sleep.records),
     steps: sumSteps(steps.records),
     weightKg: latestWeight(weight.records),
   };
+}
+
+async function safeRead(
+  module: HealthConnectModule,
+  recordType: string,
+  range: TimeRangeOptions,
+): Promise<{ records: Array<Record<string, unknown>> }> {
+  try {
+    const result = await module.readRecords(recordType, range);
+    return Array.isArray(result?.records) ? result : { records: [] };
+  } catch {
+    return { records: [] };
+  }
 }
 
 async function load(): Promise<HealthConnectModule | null> {

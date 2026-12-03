@@ -6,6 +6,7 @@ export {
   requestHealthAccess,
   revokeHealthAccess,
   type HealthAccess,
+  type HealthActivity,
   type HealthRevoke,
   type HealthSnapshot,
 } from './provider';

@@ -699,7 +699,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Sujetando la banda con brazos estirados frente a ti, se separan lateralmente hasta que la goma toca el pecho. Es un ejercicio de aislamiento elástico. La carga se desplaza en un plano horizontal hacia afuera.',
     coachInstructions:
       '• Mantén los brazos bloqueados y casi rectos durante toda la repetición.\n\n• Inicia el movimiento mediante la retracción activa de tus escápulas.\n\n• Tira de la banda hasta que entre en contacto con tu pecho medio.\n\n• Evita que los hombros se eleven o que el pecho se hunda durante el set.\n\n• Controla la fase de regreso para mantener la musculatura bajo tensión.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/y4OE0yEossA?is=3_0RRJDuilzwiVMM',
   },
   {
     id: '265f0b11-c3d4-49de-aee6-c60c0714b6e8',
@@ -712,7 +712,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Similar al remo con mancuerna, pero con el peso suspendido debajo del asa, lo que varía la palanca. Se tira de la pesa rusa hacia la cadera. La carga viaja en diagonal hacia el costado del torso.',
     coachInstructions:
       '• Sujeta el asa firmemente y evita que la pesa oscile lateralmente.\n\n• Tira del codo hacia atrás y arriba, manteniéndolo pegado al cuerpo.\n\n• Mantén el torso paralelo al suelo y estable para proteger la columna.\n\n• Aprovecha la forma de la kettlebell para conseguir un gran estiramiento abajo.\n\n• Mantén las rodillas flexionadas para asegurar un buen soporte lumbar.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/GAft2hYl3h0?is=mIhH5EQkWMXQJpWF',
   },
   {
     id: 'c1f6e16c-ca05-49e0-9a24-c78e5f11a32f',
@@ -725,7 +725,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'En posición de plancha sobre dos pesas rusas, se tracciona de una hacia la cadera mientras se mantiene el equilibrio. Combina tracción de espalda con estabilidad extrema del core. La carga se mueve del suelo al tronco.',
     coachInstructions:
       '• Abre los pies más de lo normal para crear una base de apoyo triangular estable.\n\n• Tira de la pesa sin permitir que la cadera rote o se incline hacia los lados.\n\n• Mantén el core totalmente bloqueado para resistir la fuerza de torsión.\n\n• Empuja con fuerza la pesa que queda en el suelo para ganar estabilidad escapular.\n\n• El objetivo es que el torso permanezca inmóvil mientras el brazo tracciona.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/SAsCzm3pb7U?is=R8bDZpdBawPFClW6',
   },
   {
     id: '46ef70ab-6204-4ac1-bc3f-56f8b0cac6a9',
@@ -764,7 +764,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'En un banco específico, se desciende el torso y se eleva mediante la musculatura lumbar y glútea. La carga es el peso del propio torso moviéndose en un arco. Fortalece la estabilidad de la zona baja de la espalda.',
     coachInstructions:
       '• Ajusta el apoyo del banco justo por debajo de tu pliegue de la cadera.\n\n• Baja con la espalda neutra hasta sentir el estiramiento de la cadena posterior.\n\n• Sube hasta que el cuerpo forme una línea recta; no te inclines más atrás.\n\n• Mantén la cabeza alineada con la columna en todo momento.\n\n• Si usas peso extra, mantenlo pegado al pecho para no forzar la palanca lumbar.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/EqA2NHjDs5U?is=n-Vz3ZgRBmTAPSA_',
   },
   {
     id: 'f95184fc-245c-41e7-a2f9-bf1a1712be79',
@@ -777,7 +777,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Tumbado boca abajo, se elevan simultáneamente los brazos y las piernas del suelo y se mantienen en el aire. La carga es el peso de las extremidades venciendo la gravedad. Es un ejercicio de activación lumbar profunda.',
     coachInstructions:
       '• Eleva las extremidades de forma suave y controlada, sin tirones bruscos.\n\n• Mantén la mirada fija en el suelo para evitar la extensión excesiva del cuello.\n\n• Sostén la contracción en el punto más alto durante al menos dos segundos.\n\n• Aprieta los glúteos al subir para dar soporte adicional a la zona lumbar.\n\n• Exhala al elevarte e inhala al descender lentamente al suelo.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/kKERZcu_spA?is=Di1bxrc1JgYlupiw',
   },
   {
     id: '4c5bfd2a-f7df-4c09-a74c-264e3fd21397',
@@ -790,7 +790,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Colgado bajo una barra baja, se tracciona del cuerpo hacia la barra manteniendo la rigidez del tronco. Es la versión de tracción de una flexión de brazos. La carga es el propio peso corporal moviéndose hacia arriba.',
     coachInstructions:
       '• Mantén el cuerpo en una línea recta perfecta desde los talones a la cabeza.\n\n• Tira de la barra hasta que el pecho entre en contacto con ella.\n\n• Mantén las escápulas retraídas y los hombros lejos de las orejas.\n\n• Ajusta la altura de la barra para aumentar o disminuir la dificultad del ejercicio.\n\n• Evita que la cadera se hunda; mantén los glúteos y el abdomen activos.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/XH3njT3xJFU?is=ffQiIw9lyhmBJcSo',
   },
   {
     id: 'ad159508-e83d-4aa7-b4b6-b5d86dd1b575',
@@ -816,7 +816,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Similar al curl con barra recta, pero utilizando una barra angulada que permite un agarre semiprono más cómodo. El peso sube y baja en un arco frontal. El diseño de la barra reduce la tensión sobre la articulación de la muñeca.',
     coachInstructions:
       '• Alinea las manos en las angulaciones de la barra que te resulten más naturales.\n\n• Controla la fase de bajada (excéntrica) para maximizar el tiempo bajo tensión.\n\n• No permitas que los hombros se encojan hacia arriba durante el esfuerzo.\n\n• Mantén una ligera flexión de rodillas para estabilizar la postura y proteger la espalda.\n\n• Enfócate en apretar el bíceps en el punto más alto, donde la barra Z facilita la contracción.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/290ZbdNg4So?is=gOqCNo2NXCPrmxLe',
   },
   {
     id: '7f3b6963-deec-4686-aaac-9a7c7386e1cd',
@@ -855,7 +855,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Tumbado boca abajo en la parte inclinada de un banco, los brazos cuelgan verticalmente hacia el suelo. Se flexiona el codo para subir la barra hacia la cara. La carga se desplaza verticalmente con el bíceps en una posición de máxima desventaja mecánica.',
     coachInstructions:
       '• Mantén el torso estable y los pies bien anclados al suelo o los soportes del banco.\n\n• Los brazos deben colgar perpendiculares al suelo antes de iniciar la flexión.\n\n• Evita que los codos oscilen hacia adelante o hacia atrás durante el recorrido.\n\n• Este ángulo favorece el pico del bíceps; mantén la contracción arriba un segundo.\n\n• Controla el descenso para que el peso no estire bruscamente los tendones del hombro.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/b_CdwKlDwtM?is=Pz3QBGWHBKu41G3c',
   },
   {
     id: '84deab51-9254-49aa-a4e4-0b5e74bd1cd7',
@@ -907,7 +907,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Se realiza con un agarre neutro (palmas enfrentadas entre sí). Las mancuernas suben hacia los hombros sin rotar la muñeca. La carga desafía tanto al bíceps como al braquial y al braquiorradial (antebrazo).',
     coachInstructions:
       '• Mantén el agarre neutro firme durante todo el recorrido de subida y bajada.\n\n• Evita que los codos se despeguen del cuerpo hacia los laterales.\n\n• Controla el peso para que las mancuernas no choquen contra los hombros arriba.\n\n• Este ejercicio es ideal para aumentar el grosor lateral del brazo.\n\n• Mantén el tronco erguido y evita usar el impulso de las piernas.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/lnEmt1dh5eA?is=fd3ZrH5C6VDd3phz',
   },
   {
     id: '94f7f90a-e3b9-45f1-a315-f83f91c48952',
@@ -972,7 +972,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Combina la estabilidad del banco predicador con la resistencia constante de una máquina. Los brazos se apoyan en el cojín inclinado mientras se flexionan los codos. La carga es guiada por un eje mecánico.',
     coachInstructions:
       '• Coloca las axilas en el borde del apoyo y mantén los antebrazos alineados con los agarres.\n\n• Aprovecha la resistencia constante para realizar repeticiones lentas y controladas.\n\n• Evita despegar el torso del apoyo de la máquina al final de la serie.\n\n• Mantén una tensión constante incluso en la fase final de extensión del brazo.\n\n• No utilices las manos para tirar, sino que piensa en cerrar el ángulo del codo.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/GWtL1hgcbv0?is=X9ShiHogerMUg65k',
   },
   {
     id: 'a0ad629f-d207-45d2-b33d-cadc1b6c69b7',
@@ -998,7 +998,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'De pie frente a la polea baja, se flexiona el codo tirando de la barra hacia los hombros. A diferencia de los pesos libres, el cable mantiene una tensión constante durante todo el rango de movimiento.',
     coachInstructions:
       '• Mantén una distancia adecuada de la polea para que el cable no pierda tensión abajo.\n\n• Tira de la barra hacia arriba manteniendo los codos bloqueados a los lados.\n\n• No utilices el impulso de la espalda para subir el peso de las placas.\n\n• Siente la resistencia continua desde el inicio hasta el final de la repetición.\n\n• Mantén los pies a la anchura de las caderas para una base estable.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/DkqucjhdiCc?is=HoI9UK4W3olcYpjZ',
   },
   {
     id: '714c226f-80a8-4a53-bb66-6ad4f67bbacb',
@@ -1024,7 +1024,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Se trabaja un solo brazo utilizando un agarre de mano en la polea baja. Al ser unilateral, permite un mayor rango de movimiento lateral y una corrección de asimetrías. La carga tira directamente de tu mano hacia el suelo.',
     coachInstructions:
       '• Puedes colocarte de espaldas a la polea para aumentar el estiramiento inicial del bíceps.\n\n• Mantén el hombro estable y evita que el peso lo desplace hacia atrás.\n\n• Controla el movimiento en todo momento; la polea no debe dar tirones bruscos.\n\n• Es ideal para mejorar el aislamiento y la calidad de la contracción muscular.\n\n• Utiliza la mano libre para estabilizar el core o apoyarte en la máquina.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/32vKkZCQ0sY?is=8RXdlc3LHnckMEi-',
   },
   {
     id: '57187899-4dc9-4691-9540-f518ab2c2d17',
@@ -1050,7 +1050,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Similar al curl martillo con mancuerna, pero con la tensión constante del cable. Se utiliza la cuerda con un agarre neutro y se tira hacia arriba. La carga ofrece una resistencia uniforme en toda la curva de fuerza.',
     coachInstructions:
       '• Mantén las palmas enfrentadas y los codos fijos a los costados.\n\n• No permitas que el cable pierda tensión en la parte más baja del ejercicio.\n\n• Evita que las manos giren; el agarre debe ser estrictamente neutro (martillo).\n\n• Realiza una pausa isométrica arriba para intensificar el trabajo del braquial.\n\n• Aprovecha la polea para controlar la fase excéntrica sin usar inercia.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/NWtH2KLLnr0?is=VcipbQHjiV-mAeuX',
   },
   {
     id: '73996e80-651f-4eb6-8d48-3b69b9e00790',
@@ -1063,7 +1063,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Pisando la banda elástica, se flexionan los codos subiendo los extremos hacia los hombros. La resistencia aumenta progresivamente conforme la banda se estira (resistencia acomodada).',
     coachInstructions:
       '• Mantén la banda con tensión desde el punto más bajo del ejercicio.\n\n• Tira hacia arriba con velocidad y controla el regreso de la goma.\n\n• Puedes rodear la banda en tus manos para ajustar la resistencia a tu nivel.\n\n• La tensión máxima ocurre arriba; aprieta fuerte el bíceps al final.\n\n• Mantén los codos bloqueados a los lados para no involucrar el hombro.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/i5TNgC5G6d4?is=Bpy5A7uPppcFw_P4',
   },
   {
     id: 'b85f1bb5-d307-4324-8fff-e229421231f9',
@@ -1089,7 +1089,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Se trabaja un brazo cada vez pisando la banda con un pie. Permite un mayor control sobre la tensión y el ángulo de trabajo. La carga es elástica y se desplaza hacia el hombro.',
     coachInstructions:
       '• Pisa la banda con firmeza para que no se deslice durante el ejercicio.\n\n• Puedes variar la tensión simplemente pisando más o menos trozo de banda.\n\n• Mantén el torso erguido y evita compensar el esfuerzo con el cuerpo.\n\n• Enfócate en el estiramiento controlado de la banda en la fase de bajada.\n\n• Utiliza este ejercicio para mejorar el bombeo y la fatiga metabólica.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/iSzJAmuS7Lw?is=s_AX4KmpgTjPdVJS',
   },
   {
     id: '99dcb6d9-2bb5-4d4c-840f-0932c26fe3d4',
@@ -1310,7 +1310,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'De pie frente a la polea alta, sujetas la barra corta y la empujas hacia tus muslos estirando los brazos. El cable ofrece tensión constante. La carga baja verticalmente desde el pecho hacia la cadera.',
     coachInstructions:
       '• Los codos deben estar "pegados" a las costillas y no moverse de ahí durante el set.\n\n• Estira los brazos por completo buscando la contracción máxima abajo.\n\n• Mantén los hombros atrás y el pecho fuera; no te encorves sobre la barra.\n\n• Evita usar el peso del cuerpo (inclinándote encima) para bajar la barra.\n\n• Mantén las muñecas neutras; no dejes que el cable las doble hacia arriba.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/bc1C5QOQxCc?is=2pOz9pALJ3UDEQAv',
   },
   {
     id: 'cd91a6d1-9ec5-493a-bcbb-946f2fae69b1',
@@ -1336,7 +1336,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'De espaldas a la polea, tiras de la cuerda desde detrás de tu cabeza hacia adelante y arriba. Los cables tiran de tus manos hacia atrás. La carga se desplaza en diagonal ascendente por encima de tu coronilla.',
     coachInstructions:
       '• Adelanta un pie para tener una base estable y no ser arrastrado por la polea.\n\n• Los codos deben apuntar hacia adelante y estar cerca de las orejas.\n\n• Estira los brazos por completo en diagonal hacia el techo.\n\n• Mantén el core firme para evitar que la espalda se arquee por la tracción del cable.\n\n• Controla mucho la fase de estiramiento atrás para no dañar el hombro.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/Q9eARUbiV8E?is=mpzBUpMZVIAWTe6D',
   },
   {
     id: 'b1d2e683-3e6d-4e4e-9a9b-e46d7b65e844',
@@ -1479,7 +1479,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Flexión en el suelo donde las manos se tocan formando un diamante con los dedos índices y pulgares. Al estar las manos tan juntas, el tríceps asume casi toda la carga del empuje desde el suelo.',
     coachInstructions:
       '• Forma el diamante justo debajo de tu esternón, no debajo de la cara.\n\n• Los codos deben bajar pegados al cuerpo para maximizar el trabajo del brazo.\n\n• Mantén el cuerpo rígido como una tabla, apretando abdomen y glúteos.\n\n• Si es muy difícil, apoya las rodillas pero mantén la técnica de manos.\n\n• Empuja el suelo con fuerza buscando la extensión total de los brazos.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/cX8SoG8wdfs?is=vVzTwOjg-6_FpjeD',
   },
   {
     id: 'a82ad341-f772-4a35-b747-ba01e6eaabfb',
@@ -1570,7 +1570,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Con un extremo de la barra anclado, se empuja el otro extremo en una diagonal ascendente. El arco de movimiento es muy natural para la articulación del hombro, ofreciendo un empuje unilateral muy estable y seguro para el manguito rotador.',
     coachInstructions:
       '• Mantén una ligera inclinación del torso hacia adelante para alinear el vector de empuje.\n\n• Empuja la barra hasta bloquear el brazo, buscando proyectar el hombro hacia adelante al final.\n\n• Controla el regreso del peso evitando que el hombro se desplace bruscamente hacia atrás.\n\n• Bloquea el abdomen para resistir la rotación del tronco que genera la carga unilateral.\n\n• Mantén el pie del mismo lado de la carga ligeramente retrasado para mayor equilibrio.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/Wd7lfT2vChQ?is=gf2C6nDlQ3aFWW84',
   },
   {
     id: '06307d18-87fc-4e7c-82ef-8c726fedc686',
@@ -1622,7 +1622,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Elevación de las mancuernas hacia el frente hasta el nivel de los ojos. El peso sube dibujando un arco. Al trabajar con mancuernas, se puede alternar el brazo para reducir la fatiga sistémica o mejorar el control unilateral.',
     coachInstructions:
       '• Mantén el core firme para evitar que el cuerpo se balancee hacia atrás al elevar el peso.\n\n• Controla el descenso para que la mancuerna no golpee tus muslos al bajar.\n\n• Evita girar el tronco; los hombros deben permanecer paralelos al suelo en todo momento.\n\n• Utiliza un agarre que te resulte cómodo (prono o neutro) para evitar molestias en la muñeca.\n\n• No subas la carga más allá del nivel de la mirada para no perder la tensión en el deltoides anterior.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/wKyPVit4TQA?is=k0Qx1h2HgEUiiEeI',
   },
   {
     id: '43d657d3-0f90-4553-a558-4606c39437c1',
@@ -1700,7 +1700,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Sentado en sentido inverso, se abren los brazos hacia atrás en un plano horizontal. Es un ejercicio de aislamiento guiado que protege la espalda baja al estar sentado. La carga se opone a la apertura de los brazos hacia atrás.',
     coachInstructions:
       '• Ajusta la altura del asiento para que los brazos queden paralelos al suelo.\n\n• Mantén los hombros bajos y evita que se eleven hacia las orejas durante la tracción.\n\n• Empuja hacia atrás con los codos y la parte exterior de la mano, no solo con los dedos.\n\n• No es necesario retraer las escápulas al máximo para trabajar el deltoides posterior.\n\n• Controla el regreso de los agarres permitiendo un estiramiento controlado sin perder la postura.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/WabtREo2vvM?is=bTk7wt3mDB2YBiQO',
   },
   {
     id: 'aafd56bb-9cab-4660-91bf-0ad659243c6d',
@@ -1791,7 +1791,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Pisando la banda elástica, se empujan los extremos hacia arriba. La resistencia es acomodada: aumenta progresivamente conforme los brazos suben y la banda se estira. La carga es elástica y se desplaza hacia el techo.',
     coachInstructions:
       '• Mantén la banda con tensión desde que las manos están al nivel de tus hombros.\n\n• Empuja con decisión hacia arriba y controla el regreso de la goma para evitar latigazos.\n\n• No permitas que la tensión de la banda arquee tu espalda; mantén el core muy firme.\n\n• Puedes ajustar la dureza del ejercicio simplemente pisando más o menos trozo de banda.\n\n• Mantén los codos por delante del plano de tu cuerpo durante todo el empuje.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/ctKqWUZRASU?is=YKtj9vArlXgNacwk',
   },
   {
     id: 'ce2796f7-a01e-4ad0-8954-3c7a8d3a1e4f',
@@ -1817,7 +1817,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Se elevan los extremos de la banda hacia adelante. La resistencia elástica desafía la estabilidad anterior del hombro de forma creciente. La carga se desplaza dibujando un arco frente a tu pecho.',
     coachInstructions:
       '• Mantén el cuerpo erguido y evita compensar la tensión con tirones de la espalda.\n\n• Sube las manos hasta la altura de la mirada y sostén la tensión un instante.\n\n• Controla que la banda no pierda la línea de tiro durante el descenso del brazo.\n\n• Mantén una ligera flexión de rodillas para asegurar una base de apoyo firme.\n\n• Inicia el movimiento de forma lenta para sentir la progresión de la resistencia.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/c0O5Ep5roic?is=0fQbhZolB03ezp3d',
   },
   {
     id: 'aa7fe1bf-39cc-4916-8840-6dfdfa200981',
@@ -1830,7 +1830,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'El ejercicio comienza sujetando la banda elástica frente al pecho con los brazos extendidos. Consiste en separar los brazos lateralmente hasta que la banda entre en contacto con el esternón. La carga es elástica y ofrece una resistencia progresiva que desafía la estabilidad escapular y la cara posterior del hombro.',
     coachInstructions:
       '• Mantén los codos bloqueados con una flexión mínima y constante durante todo el rango.\n\n• Inicia el movimiento mediante la retracción activa de las escápulas (juntar las paletillas).\n\n• Tira de la banda hasta que toque suavemente la parte media de tu tórax.\n\n• Evita que los hombros se eleven hacia las orejas para no involucrar el trapecio superior.\n\n• Mantén la tensión en la banda incluso al cerrar los brazos; no permitas que la goma se destense.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/y4OE0yEossA?is=x0EqinXzccozzC2x',
   },
   {
     id: 'f6102251-eda2-47fb-a1af-a2a3fc51f470',
@@ -1921,7 +1921,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'En posición de flexión, se levanta una mano para tocar el hombro opuesto alternativamente. La carga es el equilibrio del peso corporal sobre un solo hombro. Trabaja la estabilidad y el control del core.',
     coachInstructions:
       '• El objetivo absoluto es que la cadera no rote ni se incline durante el toque de mano.\n\n• Mantén los pies anchos para facilitar el equilibrio si eres principiante.\n\n• Empuja el suelo activamente con la mano que queda apoyada en cada repetición.\n\n• Realiza el toque de hombro de forma lenta, evitando cualquier tipo de prisa.\n\n• Mantén los glúteos apretados para evitar que la zona lumbar se arquee hacia abajo.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/KtrTgFD_Ys4?is=D_6ER0kN74F9VuFV',
   },
   {
     id: '222d071f-51db-4903-8b0a-3130176b65b7',
@@ -1934,7 +1934,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Tumbado boca abajo, se elevan los brazos formando una "Y" despegando las manos del suelo. La carga es el peso de tus brazos contra la gravedad. Fortalece la estabilidad escapular y el deltoide posterior.',
     coachInstructions:
       '• Mantén los pulgares apuntando hacia el techo durante toda la elevación de brazos.\n\n• No des tirones bruscos; sube usando solo la musculatura del hombro y espalda alta.\n\n• Sostén la contracción en el punto más alto durante al menos dos segundos.\n\n• Mantén la mirada fija en el suelo para no generar tensión innecesaria en el cuello.\n\n• Aprieta las paletillas (escápulas) hacia abajo y atrás al elevar las extremidades.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/S6AeS-IvXzQ?is=OZrMDvgLdA3u4_SO',
   },
   {
     id: '15ea6128-7bad-4b4d-9e5a-f2f5768aa851',
@@ -1986,7 +1986,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Sujetas un rodillo con un peso colgando y lo enrollas girando las muñecas alternativamente. La carga sube verticalmente hacia tus manos. Trabaja la resistencia a la fatiga de forma extrema tanto en flexión como en extensión.',
     coachInstructions:
       '• Mantén los brazos estirados frente a ti o pegados al cuerpo para variar la palanca.\n\n• Realiza giros completos de muñeca, no toques cortos o rápidos.\n\n• Mantén los hombros deprimidos para no involucrar el trapecio superior.\n\n• Desenrolla el peso con el mismo control con el que lo subiste.\n\n• No permitas que la cuerda se enrolle de forma desigual en el cilindro.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/uPp5rgn4zTw?is=W50EG131o5PM1CXf',
   },
   {
     id: 'e92a9988-3b72-481e-9042-88a2a9cae2b6',
@@ -2142,7 +2142,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Utilizando la cuerda, se flexionan los codos manteniendo las palmas enfrentadas (agarre neutro). La carga es constante gracias al cable. Se desplaza verticalmente hacia los hombros, trabajando la cara lateral del brazo.',
     coachInstructions:
       '• Mantén el agarre neutro firme sin rotar las muñecas durante la subida.\n\n• Intenta "abrir" los extremos de la cuerda hacia afuera al llegar arriba.\n\n• Controla el descenso para que el cable no pierda tensión en el punto más bajo.\n\n• No permitas que los hombros se adelanten en la fase de máximo esfuerzo.\n\n• Mantén una ligera flexión de rodillas para asegurar una postura estable.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/NWtH2KLLnr0?is=VcipbQHjiV-mAeuX',
   },
   {
     id: '69c0640d-2dac-45e0-89f4-21f0a8ccf564',
@@ -2220,7 +2220,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Caminas cargando una o dos kettlebells pesadas. El peso tira de tus manos hacia el suelo intentando abrir tu agarre. La carga es constante y vertical mientras te desplazas, desafiando tu fuerza de prensión.',
     coachInstructions:
       '• Aprieta el asa con todas tus fuerzas para evitar que la pesa oscile al caminar.\n\n• Mantén los hombros atrás y el pecho alto; no dejes que el peso te encorve.\n\n• Da pasos cortos y estables, manteniendo el abdomen apretado en todo momento.\n\n• Imagina que quieres "aplastar" el asa de la pesa para aumentar la activación del antebrazo.\n\n• Utiliza un peso que te permita caminar al menos 30 segundos con buena postura.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/gXmADnJFJbc?is=Wi2OUe38pl35bGLG',
   },
   {
     id: '3b767f46-5d5c-4ba8-9747-962fcae2c4b2',
@@ -2259,7 +2259,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Te cuelgas de una barra de dominadas y te mantienes suspendido el mayor tiempo posible. Tu propio peso es la carga que intenta abrir tus manos. Es el ejercicio fundamental de resistencia para el antebrazo.',
     coachInstructions:
       '• Mantén las escápulas activas (hombros lejos de las orejas) incluso estando colgado.\n\n• Envuelve la barra con el pulgar para asegurar un agarre de seguridad completo.\n\n• Relaja el resto del cuerpo para que la tensión se concentre en tus manos y antebrazos.\n\n• Intenta "exprimir" la barra con las manos para generar más tensión muscular.\n\n• Mantén la respiración controlada para prolongar el tiempo bajo tensión.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/2Ln8-MDxbOM?is=P3if3Rjl-_wO4sIf',
   },
   {
     id: '5ae19329-528e-47df-9de7-22c8a0c480f8',
@@ -2272,7 +2272,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Igual que el anterior, pero suspendido de un solo brazo. La carga es el total de tu peso corporal concentrado en una sola mano. Exige una fuerza de agarre y estabilidad de hombro de nivel avanzado.',
     coachInstructions:
       '• Asegura que el hombro del brazo que cuelga esté estable y no se desplace hacia la oreja.\n\n• Utiliza la mano libre para estabilizar el core o mantén el cuerpo rígido para no girar.\n\n• Este ejercicio duplica la intensidad sobre el antebrazo; hazlo con precaución.\n\n• Mantén el abdomen apretado para evitar el balanceo lateral del cuerpo.\n\n• Si es muy difícil, usa la otra mano como apoyo ligero en la muñeca del brazo que cuelga.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/n4X9sslrI34?is=osWS7alrL7YoHWuS',
   },
   {
     id: '93241e86-8001-4ef6-9119-641ef92902b8',
@@ -2311,7 +2311,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Consiste en subir por una cuerda suspendida utilizando la fuerza de tracción de brazos y el agarre de manos. La carga es tu peso moviéndose verticalmente. El agarre en la cuerda es neutro e inestable, desafiando al máximo la prensión.',
     coachInstructions:
       '• Mantén el agarre de la cuerda lo más alto posible en cada brazada.\n\n• Utiliza la fuerza del antebrazo para "clavar" las manos en la cuerda sin resbalar.\n\n• Controla el descenso; bajar rápido puede causar quemaduras por fricción en las manos.\n\n• Ayúdate de los pies (técnica de pinza) si no tienes suficiente fuerza de tracción pura.\n\n• Mantén el core firme para evitar que el cuerpo se balancee lejos de la cuerda.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/BTyq06mWOeY?is=bfQXpRyUeZ1-ydX1',
   },
   {
     id: 'ced1700e-027d-446d-ac95-36fe200e6f2f',
@@ -2376,7 +2376,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Movimiento diagonal que simula el hachazo de un leñador. Se lleva la mancuerna desde arriba de un hombro hacia la rodilla opuesta mediante una rotación de tronco. La carga describe una diagonal cruzada frente a tu cuerpo.',
     coachInstructions:
       '• Inicia el movimiento con una ligera rotación de cadera para proteger las rodillas.\n\n• Mantén los brazos casi estirados para aumentar el brazo de palanca y la dificultad.\n\n• Controla el peso al regresar a la posición inicial (fase excéntrica).\n\n• Coordina el movimiento con un pivotaje del pie trasero para transferir la fuerza.\n\n• Enfócate en frenar la carga al final de la diagonal usando los músculos del core.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/8mrC9WnWSEQ?is=qxGmv7u2smYgtQ4V',
   },
   {
     id: '5aa2ac4e-0ba0-485d-9b48-cdf5288b4ea4',
@@ -2441,7 +2441,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'De rodillas frente a la polea alta, se sujeta la cuerda tras la cabeza y se flexiona el tronco hacia el suelo. El cable ofrece una tensión constante. La carga tira de tu cuerpo hacia arriba mientras tú intentas "enrollarte".',
     coachInstructions:
       '• Mantén la cadera fija en una posición alta; no te sientes sobre los talones.\n\n• Inicia la flexión desde el pecho, buscando llevar los codos hacia tus rodillas.\n\n• Mantén la cuerda pegada a tu cabeza o cuello para que el peso no tire de tus brazos.\n\n• Enfócate en la flexión de la columna, no en un movimiento de cadera.\n\n• Controla el regreso del cable para mantener la tensión en el abdomen en todo momento.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/K1pAvVA9_T4?is=BeXCHi-zgrchxuXP',
   },
   {
     id: 'f93a99d8-96ee-41a9-9219-c4d658a8c5ed',

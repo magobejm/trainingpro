@@ -1,5 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { ExerciseDistanceHeader } from './ExerciseDistanceHeader';
+import { useFieldScroll } from './scroll-field-into-view';
 import { WorkoutGuideCard, type GuideSyncState } from './WorkoutGuideCard';
 import { useWorkoutGuide } from './WorkoutGuideContext';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -95,7 +96,7 @@ function ActiveExerciseFrame(props: {
 }): React.JSX.Element {
   const { t } = useTranslation();
   const screen = props.screen;
-  const scrollRef = useRef<ScrollView>(null);
+  const fieldScroll = useFieldScroll();
   const finishedRestKey = useRef<string | null>(null);
   const [showComment, setShowComment] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
@@ -118,10 +119,12 @@ function ActiveExerciseFrame(props: {
           t={t}
         />
         <ScrollView
-          automaticallyAdjustKeyboardInsets
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps={'handled'}
-          ref={scrollRef}
+          onLayout={fieldScroll.onLayout}
+          onScroll={fieldScroll.onScroll}
+          ref={fieldScroll.scrollRef}
+          scrollEventThrottle={16}
         >
           {screen.syncBanner}
           <ExerciseDistanceHeader key={screen.item.id} item={screen.item} />
@@ -137,7 +140,7 @@ function ActiveExerciseFrame(props: {
               draft={props.draft}
               history={history.data ?? []}
               key={`${screen.item.id}:${index + 1}`}
-              onFocus={(node) => scrollFieldIntoView(scrollRef.current, node)}
+              onFocus={fieldScroll.onFocus}
               remaining={remaining}
               save={props.save}
               screen={screen}
@@ -364,13 +367,6 @@ function openVideo(url: null | string, open: (value: boolean) => void, t: (key: 
     return;
   }
   open(true);
-}
-
-function scrollFieldIntoView(scroll: ScrollView | null, node: number): void {
-  const responder = scroll?.getScrollResponder?.() as {
-    scrollResponderScrollNativeHandleToKeyboard?: (nodeHandle: number, offset: number, preventNegative?: boolean) => void;
-  } | null;
-  responder?.scrollResponderScrollNativeHandleToKeyboard?.(node, 96, true);
 }
 
 const styles = StyleSheet.create({

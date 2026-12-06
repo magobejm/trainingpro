@@ -3,16 +3,20 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HEALTH_ACCESS_LABEL, type HealthAccess } from './health-access';
 import { readHealthAccess, readHealthSnapshot, requestHealthAccess, revokeHealthAccess } from './index';
-import { todayHealthLines, type TodayHealthLine } from './today-health';
+import type { HealthSnapshot } from './provider';
+import { todayHealthLines } from './today-health';
+import { useUnitPreferences } from '../store/client-preferences.store';
 import { s } from '../shell/client/client-shell.styles';
 
 export function HealthConnectRow(): React.JSX.Element {
   const { t } = useTranslation();
+  const { weightUnit } = useUnitPreferences();
   const [access, setAccess] = useState<HealthAccess>('unavailable');
   const [notice, setNotice] = useState('');
-  const [lines, setLines] = useState<TodayHealthLine[]>([]);
+  const [snapshot, setSnapshot] = useState<HealthSnapshot | null>(null);
+  const lines = todayHealthLines(snapshot, weightUnit);
   const refresh = (): void => {
-    void loadHealth(setAccess, setLines);
+    void loadHealth(setAccess, setSnapshot);
   };
   useEffect(refresh, [t]);
   return (
@@ -60,15 +64,15 @@ const hint = { color: '#93c5fd', marginTop: 4 };
 
 async function loadHealth(
   setAccess: (value: HealthAccess) => void,
-  setLines: (value: TodayHealthLine[]) => void,
+  setSnapshot: (value: HealthSnapshot | null) => void,
 ): Promise<void> {
   const next = await readHealthAccess();
   setAccess(next);
   if (next !== 'connected') {
-    setLines([]);
+    setSnapshot(null);
     return;
   }
-  setLines(todayHealthLines(await readHealthSnapshot()));
+  setSnapshot(await readHealthSnapshot());
 }
 
 async function disconnect(

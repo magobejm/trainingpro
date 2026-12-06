@@ -5,6 +5,7 @@ import { useAuthStore } from '../../../store/auth.store';
 import { useClientPreferencesStore } from '../../../store/client-preferences.store';
 import { toggleDevicePushNotifications } from '../../../data/use-push-registration';
 import type { AppLanguage, WeekStartDay } from '../../../features/timers/rest-sound.types';
+import type { DistanceUnit, WeightUnit } from '../../../utils/units';
 import { toolsStyles as ts } from './tools.styles';
 
 export function AppPreferencesSection(): React.JSX.Element {
@@ -70,10 +71,50 @@ export function AppPreferencesSection(): React.JSX.Element {
           permissionDenied={permissionDenied}
         />
         <View style={ts.divider} />
-        <ComingSoonRow hint={t('mobile.client.tools.unitsHint')} label={t('mobile.client.tools.unitsLabel')} />
+        <UnitsPreference
+          distanceUnit={prefs.distanceUnit}
+          onDistanceUnit={prefs.setDistanceUnit}
+          onWeightUnit={prefs.setWeightUnit}
+          weightUnit={prefs.weightUnit}
+        />
         <View style={ts.divider} />
         <ComingSoonRow hint={t('mobile.client.tools.themeHint')} label={t('mobile.client.tools.themeLabel')} />
       </View>
+    </View>
+  );
+}
+
+function UnitsPreference(props: {
+  distanceUnit: DistanceUnit;
+  onDistanceUnit: (value: DistanceUnit) => void;
+  onWeightUnit: (value: WeightUnit) => void;
+  weightUnit: WeightUnit;
+}) {
+  const { t } = useTranslation();
+  return (
+    <View style={{ gap: 12 }} testID="units-preference">
+      <View style={ts.settingMeta}>
+        <Text style={ts.settingLabel}>{t('mobile.client.tools.unitsLabel')}</Text>
+        <Text style={ts.hint}>{t('mobile.client.tools.unitsHint')}</Text>
+      </View>
+      <SegmentPreference
+        label={t('mobile.client.tools.weightUnitLabel')}
+        onSelect={(val) => props.onWeightUnit(val as WeightUnit)}
+        options={[
+          { id: 'kg', label: t('mobile.client.tools.unitKg') },
+          { id: 'lb', label: t('mobile.client.tools.unitLb') },
+        ]}
+        selected={props.weightUnit}
+      />
+      <SegmentPreference
+        label={t('mobile.client.tools.distanceUnitLabel')}
+        onSelect={(val) => props.onDistanceUnit(val as DistanceUnit)}
+        options={[
+          { id: 'km', label: t('mobile.client.tools.unitKm') },
+          { id: 'mi', label: t('mobile.client.tools.unitMi') },
+        ]}
+        selected={props.distanceUnit}
+      />
     </View>
   );
 }
@@ -93,6 +134,7 @@ function SegmentPreference(props: {
           return (
             <Pressable
               accessibilityRole="button"
+              accessibilityState={{ selected: active }}
               key={opt.id}
               onPress={() => props.onSelect(opt.id)}
               style={[ts.segmentBtn, active && ts.segmentBtnActive]}

@@ -6,23 +6,27 @@ import {
   formatMetric,
   routineMetricDefs,
   selectedAdherence,
-  type DashboardMetricDef,
   type ProgressRoutineCycle,
 } from '@trainerpro/shared';
+import { useUnitPreferences } from '../../../store/client-preferences.store';
 import { LIGHT } from '../../../theme/light';
 import { MetricCard, MetricDetailSheet } from './ProgressMetricViews';
+import { adaptMetricDefs } from './progress-units';
 import { useProgressRoutine } from './use-progress-dashboard';
 
 const SLIDE = 'slide' as const;
 
 export function RoutineProgress(props: { assignmentId: string }): React.JSX.Element {
   const { t } = useTranslation();
+  const units = useUnitPreferences();
   const query = useProgressRoutine(props.assignmentId);
   const [selected, setSelected] = useState<number[] | null>(null);
   const [picking, setPicking] = useState(false);
-  const [detail, setDetail] = useState<DashboardMetricDef | null>(null);
+  const [detailKey, setDetailKey] = useState<string | null>(null);
   const routine = query.data?.routine;
   const cycles = query.data?.cycles ?? [];
+  const metrics = adaptMetricDefs(routineMetricDefs, units);
+  const activeDetail = detailKey ? (metrics.find((m) => m.key === detailKey) ?? null) : null;
   useEffect(() => setSelected(null), [props.assignmentId]);
   if (query.isLoading) return <ActivityIndicator />;
   if (query.isError || !routine) return <Text style={styles.muted}>{t('progressDashboard.noData')}</Text>;
@@ -75,26 +79,20 @@ export function RoutineProgress(props: { assignmentId: string }): React.JSX.Elem
           ))}
         </ScrollView>
       </View>
-      <View style={styles.card}>
-        <View style={styles.between}>
-          <Text style={[styles.heading, styles.flex]}>
-            {`${t('progressDashboard.adherence')} • ${formatMetric(adherence.percent ?? 0, '%')}`}
-          </Text>
-          <Text style={styles.adherenceCount}>{`${adherence.done} de ${adherence.planned} sesiones`}</Text>
-        </View>
-        <Text style={styles.text}>{t('progressDashboard.adherenceDetail', adherence)}</Text>
-        <View style={styles.bar}>
-          <View style={[styles.barFill, { width: `${Math.min(100, adherence.percent ?? 0)}%` }]} />
-        </View>
-        <Text style={styles.note}>{t('progressDashboard.adherenceToday')}</Text>
-      </View>
-      {routineMetricDefs.map((metric) => (
-        <MetricCard key={metric.key} metric={metric} onDetail={() => setDetail(metric)} points={points} scope={scope} />
+      <AdherenceCard adherence={adherence} />
+      {metrics.map((metric) => (
+        <MetricCard
+          key={metric.key}
+          metric={metric}
+          onDetail={() => setDetailKey(metric.key)}
+          points={points}
+          scope={scope}
+        />
       ))}
-      {detail ? (
+      {activeDetail ? (
         <MetricDetailSheet
-          metric={detail}
-          onClose={() => setDetail(null)}
+          metric={activeDetail}
+          onClose={() => setDetailKey(null)}
           points={points}
           scope={scope}
           title={routine.name}
@@ -112,6 +110,26 @@ export function RoutineProgress(props: { assignmentId: string }): React.JSX.Elem
           }}
         />
       ) : null}
+    </View>
+  );
+}
+
+function AdherenceCard(props: { adherence: ReturnType<typeof selectedAdherence> }) {
+  const { t } = useTranslation();
+  const { adherence } = props;
+  return (
+    <View style={styles.card}>
+      <View style={styles.between}>
+        <Text style={[styles.heading, styles.flex]}>
+          {`${t('progressDashboard.adherence')} • ${formatMetric(adherence.percent ?? 0, '%')}`}
+        </Text>
+        <Text style={styles.adherenceCount}>{`${adherence.done} de ${adherence.planned} sesiones`}</Text>
+      </View>
+      <Text style={styles.text}>{t('progressDashboard.adherenceDetail', adherence)}</Text>
+      <View style={styles.bar}>
+        <View style={[styles.barFill, { width: `${Math.min(100, adherence.percent ?? 0)}%` }]} />
+      </View>
+      <Text style={styles.note}>{t('progressDashboard.adherenceToday')}</Text>
     </View>
   );
 }

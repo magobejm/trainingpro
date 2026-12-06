@@ -3,6 +3,7 @@ import { AccessibilityInfo } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { EnqueueResult } from '../../data/hooks/useSessionDraft';
 import type { SessionItem } from '../../data/hooks/useTodaySession';
+import { useUnitPreferences } from '../../store/client-preferences.store';
 import { showError, showToast } from '../../shell/client/feedback';
 import type { LogPayload, SetRowState } from './active-exercise.helpers';
 import {
@@ -18,6 +19,7 @@ type SendSet = (body: LogPayload) => Promise<EnqueueResult | 'missing' | void> |
 
 export function useActiveSetSave(item: SessionItem, drafts: Record<number, SetRowState>, setCount: number, send: SendSet) {
   const { t } = useTranslation();
+  const units = useUnitPreferences();
   const inFlight = useRef(new Set<number>());
   const draftsRef = useRef(drafts);
   const restRef = useRef<Record<number, number>>({});
@@ -44,6 +46,7 @@ export function useActiveSetSave(item: SessionItem, drafts: Record<number, SetRo
             draftsRef.current[setIndex],
             restRef.current[setIndex],
             (body) => sendRef.current(body),
+            units,
           );
           outcomes.push(outcome);
           setFailedSets((current) => nextFailedSets(current, setIndex, outcome));
@@ -58,7 +61,7 @@ export function useActiveSetSave(item: SessionItem, drafts: Record<number, SetRo
       announceSave(outcomes, t);
       return outcomes;
     },
-    [item, t],
+    [item, t, units],
   );
 
   const finishExercise = useCallback(
@@ -67,7 +70,7 @@ export function useActiveSetSave(item: SessionItem, drafts: Record<number, SetRo
       finishingRef.current = true;
       setFinishing(true);
       try {
-        const indexes = dirtySetIndexes(item, draftsRef.current, setCount, restRef.current);
+        const indexes = dirtySetIndexes(item, draftsRef.current, setCount, restRef.current, units);
         const outcomes = await run(indexes);
         if (!outcomes.includes('failed')) onDone();
       } finally {
@@ -75,7 +78,7 @@ export function useActiveSetSave(item: SessionItem, drafts: Record<number, SetRo
         setFinishing(false);
       }
     },
-    [item, run, setCount],
+    [item, run, setCount, units],
   );
 
   const rememberRest = (setIndex: number, seconds: number) => {

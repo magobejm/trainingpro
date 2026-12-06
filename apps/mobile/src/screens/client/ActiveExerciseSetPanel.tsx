@@ -11,6 +11,7 @@ import { commitHeartRateBandInput, keyboardForField, sanitizeSessionNumber } fro
 import type { SetColumn, SetFieldKey } from './active-exercise.helpers';
 import { SetVariableHint } from './SetVariableHint';
 import { saveButtonKey, saveButtonPhase } from './active-exercise.save';
+import type { UnitPreferences } from '../../utils/units';
 
 const HIT = 48;
 
@@ -23,6 +24,7 @@ export function CurrentSetFields(props: {
   readOnly?: boolean;
   t: TFunction;
   targets: Record<string, string>;
+  units?: UnitPreferences;
 }): React.JSX.Element {
   return (
     <View style={styles.grid}>
@@ -37,6 +39,7 @@ export function CurrentSetFields(props: {
           readOnly={props.readOnly}
           t={props.t}
           target={props.targets[column.key] ?? '-'}
+          units={props.units}
         />
       ))}
     </View>
@@ -198,6 +201,7 @@ function SetColumnCell(props: {
   readOnly?: boolean;
   t: TFunction;
   target: string;
+  units?: UnitPreferences;
 }): React.JSX.Element {
   const label = props.t(props.column.labelKey);
   const romLabel = isRomScaleValue(props.draft) ? props.t(`mobile.client.exercise.rom.${props.draft}`) : props.draft;
@@ -231,7 +235,9 @@ function SetColumnCell(props: {
           editable={!props.readOnly}
           keyboardType={keyboardForField(props.column.key, props.column.minutes)}
           onBlur={rejectInvalidBand}
-          onChangeText={(value) => props.onChange(sanitizeSessionNumber(props.column.key, value, props.column.minutes))}
+          onChangeText={(value) =>
+            props.onChange(sanitizeSessionNumber(props.column.key, value, props.column.minutes, props.units))
+          }
           onFocus={(event) => {
             focusedValue.current = props.draft;
             props.onFocus(Number(event.nativeEvent.target));

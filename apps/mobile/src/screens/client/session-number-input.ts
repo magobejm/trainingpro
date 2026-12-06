@@ -7,6 +7,7 @@ import {
 } from '@trainerpro/shared';
 import type { SetFieldKey } from './active-exercise.helpers';
 import { sanitizeRirInput, sanitizeRpeInput } from './effort-input.utils';
+import type { UnitPreferences } from '../../utils/units';
 
 const DECIMAL_FIELDS = new Set<SetFieldKey>(['distance', 'weight']);
 const BAND_FIELDS = new Set<SetFieldKey>(['fcMaxPct', 'fcReservePct', 'heartRate']);
@@ -26,13 +27,14 @@ export function commitHeartRateBandInput(key: SetFieldKey, raw: string, previous
   return formatHeartRateBand(parsed.min, parsed.max);
 }
 
-export function sanitizeSessionNumber(key: SetFieldKey, raw: string, minutes = false): string {
+export function sanitizeSessionNumber(key: SetFieldKey, raw: string, minutes = false, units?: UnitPreferences): string {
   if (key === 'rpe') return sanitizeRpeInput(raw);
   if (key === 'rir') return sanitizeRirInput(raw);
   if (BAND_FIELDS.has(key)) return sanitizeHeartRateBandInput(raw);
-  if (key === 'distance') return sanitizeDecimal(raw, 3);
+  if (key === 'distance') return sanitizeDecimal(raw, units?.distanceUnit === 'mi' ? 4 : 3);
   if (key === 'duration' && minutes) return sanitizeDecimal(raw, 10);
   if (INTEGER_FIELDS.has(key)) return sanitizeInteger(raw);
+  if (key === 'weight' && units?.weightUnit === 'lb') return sanitizeDecimal(raw, 2);
   if (DECIMAL_FIELDS.has(key)) return sanitizeOneDecimal(raw);
   return raw;
 }

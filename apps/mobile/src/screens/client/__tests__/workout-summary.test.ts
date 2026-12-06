@@ -1,5 +1,5 @@
 import type { ProgressRecord, SessionView } from '@trainerpro/shared';
-import { buildWorkoutSummary, recordsForSession } from '../workout-summary';
+import { buildWorkoutSummary, formatSummaryKg, formatSummaryWeight, recordsForSession } from '../workout-summary';
 
 const session = {
   items: [
@@ -45,9 +45,23 @@ it('returns no tonnage when nothing was loaded', () => {
 
 it('keeps the highest record of each exercise from the finished session', () => {
   const records = [
-    { e1rm: 86.4, exerciseId: 'a', exerciseName: 'Remo en T', previousBest: null, sessionDate: '2026-10-24', sessionId: 'today' },
+    {
+      e1rm: 86.4,
+      exerciseId: 'a',
+      exerciseName: 'Remo en T',
+      previousBest: null,
+      sessionDate: '2026-10-24',
+      sessionId: 'today',
+    },
     { e1rm: 100, exerciseId: 'b', exerciseName: 'Press', previousBest: 90, sessionDate: '2026-10-24', sessionId: 'today' },
-    { e1rm: 97, exerciseId: 'a', exerciseName: 'Remo en T', previousBest: 86.4, sessionDate: '2026-10-24', sessionId: 'today' },
+    {
+      e1rm: 97,
+      exerciseId: 'a',
+      exerciseName: 'Remo en T',
+      previousBest: 86.4,
+      sessionDate: '2026-10-24',
+      sessionId: 'today',
+    },
     {
       e1rm: 80,
       exerciseId: 'c',
@@ -61,4 +75,11 @@ it('keeps the highest record of each exercise from the finished session', () => 
     ['Remo en T', 97],
     ['Press', 100],
   ]);
+});
+
+it('formats workout summary weights in kg (passthrough) and lb', () => {
+  expect(formatSummaryWeight(800, 'kg')).toBe(formatSummaryKg(800));
+  expect(formatSummaryWeight(97.5, 'kg')).toBe('97.5');
+  expect(formatSummaryWeight(100, 'lb')).toBe('220.5');
+  expect(formatSummaryWeight(0, 'lb')).toBe('0');
 });

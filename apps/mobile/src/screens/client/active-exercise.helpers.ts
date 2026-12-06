@@ -11,6 +11,15 @@ import type {
 } from '../../data/hooks/useTodaySession';
 import { filterActiveSetColumns, isFieldLocked, isRestFieldLocked } from '../../utils/locked-fields.utils';
 import { toYouTubeEmbedUrl } from '../../utils/library-media.helpers';
+import { getActiveUnits } from '../../store/client-preferences.store';
+import {
+  displayDistanceToMeters,
+  displayWeightToKg,
+  formatDistanceMeters,
+  formatWeightValue,
+  METRIC_UNITS,
+  type UnitPreferences,
+} from '../../utils/units';
 import { resolvePlannedSet } from './planned-set.utils';
 import {
   formatHeartRateBand,
@@ -74,8 +83,8 @@ export function formatSessionRepRange(item: SessionItem): null | string {
   return formatRepRangeBounds(Math.min(...reps), Math.max(...reps));
 }
 
-export function getSetColumns(item: SessionItem): SetColumn[] {
-  const columns = getBaseSetColumns(item);
+export function getSetColumns(item: SessionItem, units: UnitPreferences = getActiveUnits()): SetColumn[] {
+  const columns = getBaseSetColumns(item, units);
   return filterActiveSetColumns(columns, resolveLockedFields(item.type, item.lockedFields)).filter(
     (column) => column.key !== 'rest' || item.type === 'sport' || item.type === 'cardio',
   );
@@ -95,11 +104,25 @@ const ACTIVE_COLUMN_BY_KEY: Record<SetVariableKey, SetColumn> = {
   restSeconds: { key: 'rest', labelKey: 'mobile.client.history.rest' },
 };
 
-function getBaseSetColumns(item: SessionItem): SetColumn[] {
-  return setVariablesForType(item.type).map((key) => ACTIVE_COLUMN_BY_KEY[key]);
+function getBaseSetColumns(item: SessionItem, units: UnitPreferences): SetColumn[] {
+  return setVariablesForType(item.type).map((key) => {
+    const column = ACTIVE_COLUMN_BY_KEY[key];
+    if (key === 'weightKg' && units.weightUnit === 'lb') {
+      return { ...column, labelKey: 'mobile.client.history.weightLb' };
+    }
+    if (key === 'distanceMeters' && units.distanceUnit === 'mi') {
+      return { ...column, labelKey: 'mobile.client.history.distanceMi' };
+    }
+    return column;
+  });
 }
 
-export function readTargetValue(item: SessionItem, setIndex: number, key: SetFieldKey): string {
+export function readTargetValue(
+  item: SessionItem,
+  setIndex: number,
+  key: SetFieldKey,
+  units: UnitPreferences = getActiveUnits(),
+): string {
   const planned = resolvePlannedSet(item.plannedSets, setIndex);
   if (key === 'reps') {
     const fallback = item.type === 'strength' ? (item.repsMax ?? item.repsMin) : null;
@@ -108,7 +131,8 @@ export function readTargetValue(item: SessionItem, setIndex: number, key: SetFie
   if (key === 'weight') {
     const fallback = item.type === 'strength' ? (item.weightRangeMaxKg ?? item.weightRangeMinKg) : null;
     const kg = planned?.weightKg ?? fallback;
-    return kg != null ? `${kg}kg` : '-';
+    if (kg == null) return '-';
+    return units.weightUnit === 'kg' ? `${kg}kg` : `${formatWeightValue(kg, 'lb')} lb`;
   }
   if (key === 'rpe') return formatTargetNumber(planned?.rpe ?? item.targetRpe);
   if (key === 'rir') {
@@ -125,7 +149,8 @@ export function readTargetValue(item: SessionItem, setIndex: number, key: SetFie
   }
   if (key === 'distance') {
     const metres = planned?.distanceMeters ?? (item.type === 'cardio' ? item.targetDistanceMeters : null);
-    return metres == null ? '-' : `${metres / 1000} km`;
+    if (metres == null) return '-';
+    return units.distanceUnit === 'km' ? `${metres / 1000} km` : formatDistanceMeters(metres, 'mi');
   }
   if (key === 'duration') {
     if (planned?.durationSeconds != null) return formatTargetSeconds(planned.durationSeconds);
@@ -205,47 +230,47 @@ function parseNumber(value: string): null | number {
   return Number.isFinite(parsed) ? parsed : null;
 }
 
-function cardioLogPayload(item: SessionItem, setIndex: number, values: SetRowState): LogPayload {
+function cardioLogPayload(item: SessionItem, setIndex: number, values: SetRowState, units: UnitPreferences): LogPayload {
   const heart = lockedOrDraftBand(item, setIndex, 'heartRate', 'heartRate', values.heartRate, 'heartRate');
   const fcMax = lockedOrDraftBand(item, setIndex, 'fcMaxPct', 'fcMaxPct', values.fcMaxPct, 'percent');
   const reserve = lockedOrDraftBand(item, setIndex, 'fcReservePct', 'fcReservePct', values.fcReservePct, 'percent');
   return {
     avgHeartRate: heart.min,
     avgHeartRateMax: heart.max,
-    distanceDoneMeters: lockedOrDraftNumber(item, setIndex, 'distanceMeters', 'distance', values.distance),
-    durationSecondsDone: lockedOrDraftNumber(item, setIndex, 'durationSeconds', 'duration', values.duration),
-    effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe),
+    distanceDoneMeters: lockedOrDraftNumber(item, setIndex, 'distanceMeters', 'distance', values.distance, units),
+    durationSecondsDone: lockedOrDraftNumber(item, setIndex, 'durationSeconds', 'duration', values.duration, units),
+    effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe, units),
     hrMaxPctDone: fcMax.min,
     hrMaxPctDoneMax: fcMax.max,
     hrReservePctDone: reserve.min,
     hrReservePctDoneMax: reserve.max,
     intervalIndex: setIndex,
-    restSecondsDone: lockedOrDraftNumber(item, setIndex, 'restSeconds', 'rest', values.rest),
+    restSecondsDone: lockedOrDraftNumber(item, setIndex, 'restSeconds', 'rest', values.rest, units),
     sessionCardioBlockId: item.id,
   };
 }
 
-function sportLogPayload(item: SessionItem, setIndex: number, values: SetRowState): LogPayload {
+function sportLogPayload(item: SessionItem, setIndex: number, values: SetRowState, units: UnitPreferences): LogPayload {
   const heart = lockedOrDraftBand(item, setIndex, 'heartRate', 'heartRate', values.heartRate, 'heartRate');
   const fcMax = lockedOrDraftBand(item, setIndex, 'fcMaxPct', 'fcMaxPct', values.fcMaxPct, 'percent');
   const reserve = lockedOrDraftBand(item, setIndex, 'fcReservePct', 'fcReservePct', values.fcReservePct, 'percent');
   return {
-    distanceDoneMeters: lockedOrDraftNumber(item, setIndex, 'distanceMeters', 'distance', values.distance),
-    durationSecondsDone: lockedOrDraftNumber(item, setIndex, 'durationSeconds', 'duration', values.duration),
-    effortRir: lockedOrDraftNumber(item, setIndex, 'rir', 'rir', values.rir),
-    effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe),
+    distanceDoneMeters: lockedOrDraftNumber(item, setIndex, 'distanceMeters', 'distance', values.distance, units),
+    durationSecondsDone: lockedOrDraftNumber(item, setIndex, 'durationSeconds', 'duration', values.duration, units),
+    effortRir: lockedOrDraftNumber(item, setIndex, 'rir', 'rir', values.rir, units),
+    effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe, units),
     heartRateDone: heart.min,
     heartRateDoneMax: heart.max,
     hrMaxPctDone: fcMax.min,
     hrMaxPctDoneMax: fcMax.max,
     hrReservePctDone: reserve.min,
     hrReservePctDoneMax: reserve.max,
-    repsDone: lockedOrDraftNumber(item, setIndex, 'reps', 'reps', values.reps),
-    restSecondsDone: lockedOrDraftNumber(item, setIndex, 'restSeconds', 'rest', values.rest),
+    repsDone: lockedOrDraftNumber(item, setIndex, 'reps', 'reps', values.reps, units),
+    restSecondsDone: lockedOrDraftNumber(item, setIndex, 'restSeconds', 'rest', values.rest, units),
     romDone: lockedOrDraftText(item, setIndex, 'rom', 'rom', values.rom),
     sessionSportBlockId: item.id,
     setIndex,
-    weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight),
+    weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight, units),
   };
 }
 
@@ -277,12 +302,16 @@ function lockedOrDraftNumber(
   webFieldKey: string,
   activeKey: SetFieldKey,
   draftValue: string,
+  units: UnitPreferences,
 ): null | number {
-  const raw = isFieldLocked(resolveLockedFields(item.type, item.lockedFields), webFieldKey)
-    ? readActualValue(item, setIndex, activeKey)
-    : draftValue;
+  const locked = isFieldLocked(resolveLockedFields(item.type, item.lockedFields), webFieldKey);
+  const effectiveUnits = locked ? METRIC_UNITS : units;
+  const raw = locked ? readActualValue(item, setIndex, activeKey, METRIC_UNITS) : draftValue;
   const value = parseNumber(raw);
-  return value == null ? null : fromSetDisplayValue(item.type, webFieldKey, value);
+  if (value == null) return null;
+  if (webFieldKey === 'weightKg') return displayWeightToKg(value, effectiveUnits.weightUnit);
+  if (webFieldKey === 'distanceMeters') return displayDistanceToMeters(value, effectiveUnits.distanceUnit);
+  return fromSetDisplayValue(item.type, webFieldKey, value);
 }
 
 function lockedOrDraftText(
@@ -349,15 +378,16 @@ export function buildLogPayload(
   setIndex: number,
   values: SetRowState,
   restSecondsDone?: number,
+  units: UnitPreferences = getActiveUnits(),
 ): LogPayload | null {
-  const payload = buildRawLogPayload(item, setIndex, values);
+  const payload = buildRawLogPayload(item, setIndex, values, units);
   if (!payload || !logPayloadHasData(payload)) return null;
   if (restSecondsDone == null) return payload;
   return { ...payload, restSecondsDone };
 }
 
 export function buildClearPayload(item: SessionItem, setIndex: number): LogPayload | null {
-  return buildRawLogPayload(item, setIndex, blankDraft());
+  return buildRawLogPayload(item, setIndex, blankDraft(), METRIC_UNITS);
 }
 
 export function resolveSetSave(payload: LogPayload | null, alreadyLogged: boolean): 'delete' | 'save' | 'skip' {
@@ -381,47 +411,52 @@ export function setWasLogged(item: SessionItem, setIndex: number): boolean {
   }
 }
 
-function buildRawLogPayload(item: SessionItem, setIndex: number, values: SetRowState): LogPayload | null {
+function buildRawLogPayload(
+  item: SessionItem,
+  setIndex: number,
+  values: SetRowState,
+  units: UnitPreferences,
+): LogPayload | null {
   switch (item.type) {
     case 'strength':
       return {
-        effortRir: lockedOrDraftNumber(item, setIndex, 'rir', 'rir', values.rir),
-        effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe),
-        repsDone: lockedOrDraftNumber(item, setIndex, 'reps', 'reps', values.reps),
+        effortRir: lockedOrDraftNumber(item, setIndex, 'rir', 'rir', values.rir, units),
+        effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe, units),
+        repsDone: lockedOrDraftNumber(item, setIndex, 'reps', 'reps', values.reps, units),
         sessionItemId: item.id,
         setIndex,
-        weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight),
+        weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight, units),
       };
     case 'plio':
       return {
-        durationSecondsDone: lockedOrDraftNumber(item, setIndex, 'durationSeconds', 'duration', values.duration),
-        effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe),
-        repsDone: lockedOrDraftNumber(item, setIndex, 'reps', 'reps', values.reps),
+        durationSecondsDone: lockedOrDraftNumber(item, setIndex, 'durationSeconds', 'duration', values.duration, units),
+        effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe, units),
+        repsDone: lockedOrDraftNumber(item, setIndex, 'reps', 'reps', values.reps, units),
         sessionPlioBlockId: item.id,
         setIndex,
-        weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight),
+        weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight, units),
       };
     case 'mobility':
       return {
-        effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe),
-        repsDone: lockedOrDraftNumber(item, setIndex, 'reps', 'reps', values.reps),
+        effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe, units),
+        repsDone: lockedOrDraftNumber(item, setIndex, 'reps', 'reps', values.reps, units),
         romDone: lockedOrDraftText(item, setIndex, 'rom', 'rom', values.rom),
         sessionMobilityBlockId: item.id,
         setIndex,
-        weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight),
+        weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight, units),
       };
     case 'isometric':
       return {
-        durationSecondsDone: lockedOrDraftNumber(item, setIndex, 'durationSeconds', 'duration', values.duration),
-        effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe),
+        durationSecondsDone: lockedOrDraftNumber(item, setIndex, 'durationSeconds', 'duration', values.duration, units),
+        effortRpe: lockedOrDraftNumber(item, setIndex, 'rpe', 'rpe', values.rpe, units),
         sessionIsometricBlockId: item.id,
         setIndex,
-        weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight),
+        weightDoneKg: lockedOrDraftNumber(item, setIndex, 'weightKg', 'weight', values.weight, units),
       };
     case 'cardio':
-      return cardioLogPayload(item, setIndex, values);
+      return cardioLogPayload(item, setIndex, values, units);
     case 'sport':
-      return sportLogPayload(item, setIndex, values);
+      return sportLogPayload(item, setIndex, values, units);
     default:
       return null;
   }

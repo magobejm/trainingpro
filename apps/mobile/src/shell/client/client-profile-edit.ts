@@ -1,4 +1,6 @@
 import { parseDecimalInput, type MeasurementKey } from '../../screens/client/client-measures.helpers';
+import { getActiveUnits } from '../../store/client-preferences.store';
+import { displayWeightToKg, type WeightUnit } from '../../utils/units';
 
 const RANGES: Record<MeasurementKey, [number, number]> = {
   heightCm: [80, 260],
@@ -34,13 +36,20 @@ export function commitProfilePhone(current: string | null, raw: string): Profile
   return { value };
 }
 
-export function commitProfileMeasure(current: number | null, key: MeasurementKey, raw: string): ProfileMeasureCommit {
+export function commitProfileMeasure(
+  current: number | null,
+  key: MeasurementKey,
+  raw: string,
+  weightUnit: WeightUnit = getActiveUnits().weightUnit,
+): ProfileMeasureCommit {
   const trimmed = raw.trim();
   if (!trimmed) return { skip: true };
   const value = parseDecimalInput(trimmed);
   const [min, max] = RANGES[key];
-  if (value === undefined || value < min || value > max) return { error: 'invalid' };
-  const stored = key === 'weightKg' ? value : Math.round(value);
+  if (value === undefined) return { error: 'invalid' };
+  const metric = key === 'weightKg' ? displayWeightToKg(value, weightUnit) : value;
+  if (metric === null || metric < min || metric > max) return { error: 'invalid' };
+  const stored = key === 'weightKg' ? metric : Math.round(metric);
   if (current !== null && Math.abs(current - stored) < 0.05) return { skip: true };
-  return { value };
+  return { value: metric };
 }

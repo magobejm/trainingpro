@@ -1,3 +1,5 @@
+import { getActiveUnits } from '../store/client-preferences.store';
+import { kgToDisplayWeight, type WeightUnit } from '../utils/units';
 import type { HealthSnapshot } from './provider';
 
 export type TodayHealthLine = {
@@ -7,7 +9,10 @@ export type TodayHealthLine = {
 };
 
 /** Fields the client can see from today's Health Connect reading. Missing values stay hidden. */
-export function todayHealthLines(snapshot: HealthSnapshot | null): TodayHealthLine[] {
+export function todayHealthLines(
+  snapshot: HealthSnapshot | null,
+  weightUnit: WeightUnit = getActiveUnits().weightUnit,
+): TodayHealthLine[] {
   if (!snapshot) return [];
   const lines: TodayHealthLine[] = [];
   if (snapshot.steps != null)
@@ -22,7 +27,13 @@ export function todayHealthLines(snapshot: HealthSnapshot | null): TodayHealthLi
       values: { average: snapshot.heartRate.average, max: snapshot.heartRate.max },
     });
   }
-  if (snapshot.weightKg != null)
-    lines.push({ id: 'weight', key: 'mobile.client.health.weightKg', values: { kg: snapshot.weightKg } });
+  if (snapshot.weightKg != null) {
+    if (weightUnit === 'lb') {
+      const lb = kgToDisplayWeight(snapshot.weightKg, 'lb', 1);
+      if (lb != null) lines.push({ id: 'weight', key: 'mobile.client.health.weightLb', values: { lb } });
+    } else {
+      lines.push({ id: 'weight', key: 'mobile.client.health.weightKg', values: { kg: snapshot.weightKg } });
+    }
+  }
   return lines;
 }

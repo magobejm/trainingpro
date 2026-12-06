@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { useLogout } from '../../data/hooks/useAuthMutations';
 import { useClientMeQuery, type ClientMe } from '../../data/hooks/useClientMeQuery';
+import { useUnitPreferences } from '../../store/client-preferences.store';
+import { weightUnitLabel } from '../../utils/units';
 import { LIGHT } from '../../theme/light';
 import { InfoButton, StatSquare } from '../../theme/primitives';
 import { OverlayBackHeader } from './client-shell.primitives';
@@ -109,6 +111,7 @@ export function ProfilePanel(props: { onClose: () => void; onOpenMeasures: () =>
 }
 
 function ProfileHero(props: { client: ClientMe; t: (k: string) => string }): React.JSX.Element {
+  const { weightUnit } = useUnitPreferences();
   return (
     <View style={s.profileHero}>
       <ProfileAvatarButton client={props.client} />
@@ -128,7 +131,7 @@ function ProfileHero(props: { client: ClientMe; t: (k: string) => string }): Rea
         />
         <ProfileMeasureStat
           client={props.client}
-          label={props.t('mobile.client.profile.weight')}
+          label={`${props.t('mobile.client.profile.weight')} (${weightUnitLabel(weightUnit)})`}
           measure={'weightKg'}
           variant={'hero'}
         />

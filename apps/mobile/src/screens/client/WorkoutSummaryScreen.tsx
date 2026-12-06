@@ -6,12 +6,14 @@ import type { TFunction } from 'i18next';
 import { progressRecordsResponseSchema, type ProgressRecordsResponse, type SessionView } from '@trainerpro/shared';
 import { createApiClient, type ActiveRole } from '../../data/api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { useUnitPreferences } from '../../store/client-preferences.store';
 import { LIGHT } from '../../theme/light';
+import { weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { WorkoutShareButton } from './WorkoutShareButton';
 import {
   buildWorkoutSummary,
-  formatSummaryKg,
   formatSummaryMinutes,
+  formatSummaryWeight,
   recordsForSession,
   type WorkoutSummary,
 } from './workout-summary';
@@ -27,6 +29,7 @@ type Props = {
 
 export function WorkoutSummaryScreen(props: Props): React.JSX.Element | null {
   const { t } = useTranslation();
+  const { weightUnit } = useUnitPreferences();
   const cardRef = useRef<View>(null);
   const records = useSessionRecords(props.session, props.visible && !props.recordsPending);
   if (!props.visible || !props.session || props.sessionRpe == null) return null;
@@ -40,8 +43,8 @@ export function WorkoutSummaryScreen(props: Props): React.JSX.Element | null {
         <View collapsable={false} ref={cardRef} style={styles.card}>
           <Text style={styles.title}>{t('mobile.client.summary.title')}</Text>
           {props.session.dayTitle ? <Text style={styles.day}>{props.session.dayTitle}</Text> : null}
-          <SummaryStats summary={summary} t={t} />
-          <RecordList pending={props.recordsPending} records={records} t={t} />
+          <SummaryStats summary={summary} t={t} weightUnit={weightUnit} />
+          <RecordList pending={props.recordsPending} records={records} t={t} weightUnit={weightUnit} />
         </View>
         <WorkoutShareButton t={t} target={cardRef} />
         <Pressable
@@ -57,13 +60,17 @@ export function WorkoutSummaryScreen(props: Props): React.JSX.Element | null {
   );
 }
 
-function SummaryStats(props: { summary: WorkoutSummary; t: TFunction }): React.JSX.Element {
+function SummaryStats(props: { summary: WorkoutSummary; t: TFunction; weightUnit: WeightUnit }): React.JSX.Element {
   const minutes = formatSummaryMinutes(props.summary.durationSeconds);
+  const unit = weightUnitLabel(props.weightUnit);
   return (
     <View style={styles.stats}>
       <Stat
         label={props.t('mobile.client.summary.tonnage')}
-        value={props.t('mobile.client.summary.tonnageValue', { kg: formatSummaryKg(props.summary.tonnageKg) })}
+        value={props.t('mobile.client.summary.tonnageValue', {
+          unit,
+          value: formatSummaryWeight(props.summary.tonnageKg, props.weightUnit),
+        })}
       />
       <Stat
         label={props.t('mobile.client.summary.sets')}
@@ -93,7 +100,9 @@ function RecordList(props: {
   pending: boolean;
   records: ProgressRecordsResponse['records'];
   t: TFunction;
+  weightUnit: WeightUnit;
 }): React.JSX.Element {
+  const unit = weightUnitLabel(props.weightUnit);
   return (
     <View style={styles.records}>
       <Text style={styles.recordsTitle}>{props.t('mobile.client.summary.records')}</Text>
@@ -103,7 +112,11 @@ function RecordList(props: {
       ) : null}
       {props.records.map((record) => (
         <Text key={`${record.exerciseId}:${record.e1rm}`} style={styles.record}>
-          {props.t('mobile.client.summary.recordLine', { e1rm: formatSummaryKg(record.e1rm), name: record.exerciseName })}
+          {props.t('mobile.client.summary.recordLine', {
+            e1rm: formatSummaryWeight(record.e1rm, props.weightUnit),
+            name: record.exerciseName,
+            unit,
+          })}
         </Text>
       ))}
     </View>

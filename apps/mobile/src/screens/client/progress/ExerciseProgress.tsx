@@ -1,17 +1,12 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import {
-  exerciseKpis,
-  exerciseMetricDefs,
-  type DashboardMetricDef,
-  type DashboardPoint,
-  type DateRange,
-  type ProgressExerciseRef,
-} from '@trainerpro/shared';
+import { exerciseMetricDefs, type DashboardPoint, type DateRange, type ProgressExerciseRef } from '@trainerpro/shared';
+import { useUnitPreferences } from '../../../store/client-preferences.store';
 import { LIGHT } from '../../../theme/light';
 import { ProgressPeriod } from './ProgressPeriod';
 import { MetricCard, MetricDetailSheet } from './ProgressMetricViews';
+import { adaptMetricDefs, exerciseKpisForUnits } from './progress-units';
 import { useProgressDaily } from './use-progress-dashboard';
 
 export function ExerciseProgress(props: {
@@ -21,13 +16,20 @@ export function ExerciseProgress(props: {
   historyFrom?: string | null;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const units = useUnitPreferences();
   const query = useProgressDaily(props.exercise, props.range);
   const [active, setActive] = useState<string[]>([]);
-  const [detail, setDetail] = useState<DashboardMetricDef | null>(null);
+  const [detailKey, setDetailKey] = useState<string | null>(null);
   const data = query.data;
   const points: DashboardPoint[] = (data?.points ?? []).map((point) => ({ ...point }));
-  const metrics = exerciseMetricDefs(props.exercise.exerciseType, data?.points ?? []);
-  const kpis = exerciseKpis(data?.kpis, props.exercise.exerciseType, t('progressDashboard.notApplicable'));
+  const metrics = adaptMetricDefs(exerciseMetricDefs(props.exercise.exerciseType, data?.points ?? []), units);
+  const kpis = exerciseKpisForUnits(
+    data?.kpis,
+    props.exercise.exerciseType,
+    t('progressDashboard.notApplicable'),
+    units.weightUnit,
+  );
+  const activeDetail = detailKey ? (metrics.find((m) => m.key === detailKey) ?? null) : null;
   const toggle = (key: string) => setActive((cur) => (cur.includes(key) ? cur.filter((id) => id !== key) : [...cur, key]));
   return (
     <View style={styles.stack}>
@@ -80,7 +82,7 @@ export function ExerciseProgress(props: {
                 key={key}
                 metric={metric}
                 onClose={() => toggle(key)}
-                onDetail={() => setDetail(metric)}
+                onDetail={() => setDetailKey(metric.key)}
                 points={points}
                 scope={{}}
               />
@@ -88,11 +90,11 @@ export function ExerciseProgress(props: {
           })}
         </>
       ) : null}
-      {detail ? (
+      {activeDetail ? (
         <MetricDetailSheet
           daily={data?.points}
-          metric={detail}
-          onClose={() => setDetail(null)}
+          metric={activeDetail}
+          onClose={() => setDetailKey(null)}
           points={points}
           scope={{}}
           title={props.exercise.name}

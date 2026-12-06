@@ -19,3 +19,12 @@ it('is empty when Health Connect has no records today', () => {
   expect(todayHealthLines(null)).toEqual([]);
   expect(todayHealthLines(empty)).toEqual([]);
 });
+
+it('formats weight in kg or lb according to the client preference', () => {
+  expect(todayHealthLines({ ...empty, weightKg: 72.4 }, 'kg')).toEqual([
+    { id: 'weight', key: 'mobile.client.health.weightKg', values: { kg: 72.4 } },
+  ]);
+  expect(todayHealthLines({ ...empty, weightKg: 72.4 }, 'lb')).toEqual([
+    { id: 'weight', key: 'mobile.client.health.weightLb', values: { lb: 159.6 } },
+  ]);
+});

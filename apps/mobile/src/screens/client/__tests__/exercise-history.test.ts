@@ -45,3 +45,16 @@ it('formats distances in km and durations as a clock', () => {
   expect(historyCell(45, 'durationSecondsDone', 'plio')).toBe('45 s');
   expect(historyCell(90, 'restSecondsDone')).toBe('1 min 30 s');
 });
+
+it('converts column headers and cell values when lb or mi are active', () => {
+  const imperial = { distanceUnit: 'mi' as const, weightUnit: 'lb' as const };
+  const cols = historyColumns([{ itemId: 'a', setIndex: 1, weightDoneKg: 80, distanceDoneMeters: 5000 }], 'sport', imperial);
+  expect(cols.find((col) => col.key === 'weightDoneKg')?.unit).toBe('lb');
+  expect(cols.find((col) => col.key === 'distanceDoneMeters')?.unit).toBe('mi');
+  expect(historyCell(80, 'weightDoneKg', 'strength', imperial)).toBe('176.4');
+  expect(historyCell(5000, 'distanceDoneMeters', 'cardio', imperial)).toBe('3.11');
+  expect(historyCell(0, 'weightDoneKg', 'strength', imperial)).toBe('0');
+  expect(historyCell(Number.NaN, 'distanceDoneMeters', 'cardio', imperial)).toBe('—');
+  // Zero-loss metric passthrough
+  expect(historyCell(82.345, 'weightDoneKg', 'strength', { distanceUnit: 'km', weightUnit: 'kg' })).toBe('82.345');
+});

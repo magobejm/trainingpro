@@ -2,7 +2,9 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { SessionItem } from '@trainerpro/shared';
+import { useUnitPreferences } from '../../store/client-preferences.store';
 import { LIGHT } from '../../theme/light';
+import { formatDistanceMeters } from '../../utils/units';
 
 function sumDistance(values: Array<number | null | undefined>): number | null {
   const actual = values.filter((value): value is number => value != null && Number.isFinite(value));
@@ -20,12 +22,16 @@ export function exerciseDistanceMeters(item: SessionItem): number | null {
 
 export function ExerciseDistanceHeader(props: { item: SessionItem }): React.JSX.Element | null {
   const { t } = useTranslation();
+  const { distanceUnit } = useUnitPreferences();
   if (props.item.type !== 'sport') return null;
   const metres = exerciseDistanceMeters(props.item);
+  const labelKey = distanceUnit === 'mi' ? 'mobile.client.history.distanceMi' : 'mobile.client.history.distanceKm';
+  const formatted =
+    metres == null ? '—' : distanceUnit === 'km' ? `${metres / 1000} km` : formatDistanceMeters(metres, 'mi');
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>{t('mobile.client.history.distanceKm')}</Text>
-      <Text style={styles.label}>{metres == null ? '—' : `${metres / 1000} km`}</Text>
+      <Text style={styles.label}>{t(labelKey)}</Text>
+      <Text style={styles.label}>{formatted}</Text>
     </View>
   );
 }

@@ -1,6 +1,16 @@
 import { formatClock, type ExerciseBlockType, type ExerciseHistorySet } from '@trainerpro/shared';
+import {
+  DISTANCE_LABEL_DECIMALS,
+  distanceUnitLabel,
+  formatWeightValue,
+  metersToDisplayDistance,
+  METRIC_UNITS,
+  weightUnitLabel,
+  type UnitPreferences,
+} from '../../utils/units';
 
-type Column = { key: Exclude<keyof ExerciseHistorySet, 'itemId' | 'setIndex'>; label: string; unit?: string };
+type ColumnKey = Exclude<keyof ExerciseHistorySet, 'itemId' | 'setIndex'>;
+type Column = { key: ColumnKey; label: string; unit?: string };
 const columns: Column[] = [
   { key: 'repsDone', label: 'reps' },
   { key: 'weightDoneKg', label: 'weight', unit: 'kg' },
@@ -15,18 +25,37 @@ const columns: Column[] = [
   { key: 'restSecondsDone', label: 'rest' },
 ];
 
-export function historyColumns(sets: ExerciseHistorySet[], _type?: ExerciseBlockType): Column[] {
+function columnUnit(column: Column, units: UnitPreferences): string | undefined {
+  if (column.key === 'weightDoneKg') return weightUnitLabel(units.weightUnit);
+  if (column.key === 'distanceDoneMeters') return distanceUnitLabel(units.distanceUnit);
+  return column.unit;
+}
+
+export function historyColumns(
+  sets: ExerciseHistorySet[],
+  _type?: ExerciseBlockType,
+  units: UnitPreferences = METRIC_UNITS,
+): Column[] {
   void _type;
-  return columns.filter(({ key }) => sets.some((set) => set[key] != null && set[key] !== ''));
+  return columns
+    .filter(({ key }) => sets.some((set) => set[key] != null && set[key] !== ''))
+    .map((column) => ({ ...column, unit: columnUnit(column, units) }));
 }
 
 export function historyCell(
   value: number | string | null | undefined,
   key?: Column['key'],
   _type?: ExerciseBlockType,
+  units: UnitPreferences = METRIC_UNITS,
 ): string {
   void _type;
-  if (typeof value === 'number' && key === 'distanceDoneMeters') return String(value / 1000);
+  if (typeof value === 'number' && key === 'distanceDoneMeters') {
+    const converted = metersToDisplayDistance(value, units.distanceUnit, DISTANCE_LABEL_DECIMALS);
+    return converted == null ? '—' : String(converted);
+  }
+  if (typeof value === 'number' && key === 'weightDoneKg' && units.weightUnit !== 'kg') {
+    return formatWeightValue(value, units.weightUnit) ?? '—';
+  }
   if (typeof value === 'number' && (key === 'durationSecondsDone' || key === 'restSecondsDone')) return formatClock(value);
   return value == null || value === '' ? '—' : String(value);
 }

@@ -3,6 +3,8 @@ import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { LIGHT } from '../../theme/light';
+import { useUnitPreferences } from '../../store/client-preferences.store';
+import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { readMeasurementForm, type MeasurementKey } from './client-measures.helpers';
 import { useRecordMeasurementMutation } from './use-client-progress';
 import { readLatestWeightKg } from '../../health';
@@ -20,15 +22,17 @@ type Props = { onClose: () => void };
 
 export function ClientMeasuresForm(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { weightUnit } = useUnitPreferences();
   const save = useRecordMeasurementMutation();
   const [values, setValues] = useState(EMPTY);
   const [error, setError] = useState('');
   useEffect(() => {
     void readLatestWeightKg().then((weight) => {
-      if (weight == null) return;
-      setValues((current) => (current.weightKg ? current : { ...current, weightKg: String(weight) }));
+      const display = kgToDisplayWeight(weight, weightUnit, 1);
+      if (display == null) return;
+      setValues((current) => (current.weightKg ? current : { ...current, weightKg: String(display) }));
     });
-  }, []);
+  }, [weightUnit]);
   return (
     <Modal animationType={'fade'} onRequestClose={props.onClose} transparent visible>
       <View style={styles.backdrop}>
@@ -37,13 +41,16 @@ export function ClientMeasuresForm(props: Props): React.JSX.Element {
           {FIELDS.map((field) => (
             <MeasureField
               key={field}
-              label={t(LABELS[field])}
+              label={field === 'weightKg' ? `${t(LABELS[field])} (${weightUnitLabel(weightUnit)})` : t(LABELS[field])}
               onChange={(text) => setValues((prev) => ({ ...prev, [field]: text }))}
               value={values[field]}
             />
           ))}
           {error ? <Text style={styles.error}>{error}</Text> : null}
-          <Pressable onPress={() => void submit(values, save.mutateAsync, setError, t, props.onClose)} style={styles.save}>
+          <Pressable
+            onPress={() => void submit(values, weightUnit, save.mutateAsync, setError, t, props.onClose)}
+            style={styles.save}
+          >
             <Text style={styles.saveText}>
               {save.isPending ? t('client.measures.form.saving') : t('client.measures.form.save')}
             </Text>
@@ -68,12 +75,13 @@ function MeasureField(props: { label: string; onChange: (text: string) => void; 
 
 async function submit(
   values: Record<MeasurementKey, string>,
+  weightUnit: WeightUnit,
   mutate: ReturnType<typeof useRecordMeasurementMutation>['mutateAsync'],
   setError: (message: string) => void,
   t: (key: string) => string,
   onClose: () => void,
 ): Promise<void> {
-  const parsed = readMeasurementForm(values);
+  const parsed = readMeasurementForm(values, weightUnit);
   if ('error' in parsed) {
     setError(t(parsed.error === 'empty' ? 'client.measures.form.empty' : 'client.measures.form.invalid'));
     return;

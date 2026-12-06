@@ -4,6 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { getCurrentLocale } from '../../i18n/locale';
 import '../../i18n';
 import { LIGHT } from '../../theme/light';
+import { useUnitPreferences } from '../../store/client-preferences.store';
+import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { formatDelta, previousMeasure, type MeasurementKey } from './client-measures.helpers';
 import { useClientMeasurementsQuery, type ClientMeasurement } from './use-client-progress';
 
@@ -17,6 +19,7 @@ const LABELS: Record<MeasurementKey, string> = {
 
 export function ClientMeasuresHistory(): React.JSX.Element {
   const { t } = useTranslation();
+  const { weightUnit } = useUnitPreferences();
   const query = useClientMeasurementsQuery();
   const items = query.data ?? [];
   return (
@@ -24,7 +27,7 @@ export function ClientMeasuresHistory(): React.JSX.Element {
       <Text style={styles.title}>{t('client.measures.history.title')}</Text>
       {items.length === 0 ? <Text style={styles.empty}>{t('client.measures.history.empty')}</Text> : null}
       {items.map((item, index) => (
-        <HistoryRow index={index} item={item} items={items} key={item.id} t={t} />
+        <HistoryRow index={index} item={item} items={items} key={item.id} t={t} weightUnit={weightUnit} />
       ))}
     </View>
   );
@@ -35,6 +38,7 @@ function HistoryRow(props: {
   item: ClientMeasurement;
   items: ClientMeasurement[];
   t: (key: string) => string;
+  weightUnit: WeightUnit;
 }): React.JSX.Element {
   const author = props.t(
     props.item.recordedBy === 'client' ? 'client.measures.history.byClient' : 'client.measures.history.byCoach',
@@ -42,16 +46,30 @@ function HistoryRow(props: {
   return (
     <View style={styles.row}>
       <Text style={styles.when}>{`${formatWhen(props.item.createdAt)} · ${author}`}</Text>
-      <Text style={styles.values}>{fieldsLine(props.item, props.items, props.index, props.t)}</Text>
+      <Text style={styles.values}>{fieldsLine(props.item, props.items, props.index, props.t, props.weightUnit)}</Text>
     </View>
   );
 }
 
-function fieldsLine(item: ClientMeasurement, items: ClientMeasurement[], index: number, t: (key: string) => string): string {
+function fieldsLine(
+  item: ClientMeasurement,
+  items: ClientMeasurement[],
+  index: number,
+  t: (key: string) => string,
+  weightUnit: WeightUnit,
+): string {
   return FIELDS.flatMap((key) => {
     const value = item[key];
     if (typeof value !== 'number') return [];
-    const delta = formatDelta(value, previousMeasure(items, index, key));
+    const prev = previousMeasure(items, index, key);
+    if (key === 'weightKg') {
+      const display = kgToDisplayWeight(value, weightUnit, 1);
+      const prevDisplay = prev === null ? null : kgToDisplayWeight(prev, weightUnit, 1);
+      const delta = formatDelta(display, prevDisplay);
+      const label = `${t(LABELS[key])} ${String(display)} ${weightUnitLabel(weightUnit)}`;
+      return [delta ? `${label} (${delta})` : label];
+    }
+    const delta = formatDelta(value, prev);
     const label = `${t(LABELS[key])} ${String(value)}`;
     return [delta ? `${label} (${delta})` : label];
   }).join(' · ');

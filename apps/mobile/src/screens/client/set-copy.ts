@@ -1,31 +1,43 @@
 import type { ExerciseHistoryEntry, ExerciseHistorySet, PlannedSet } from '@trainerpro/shared';
 import { formatHeartRateBand, toSetDisplayValue } from '@trainerpro/shared';
 import type { SessionItem } from '../../data/hooks/useTodaySession';
+import { getActiveUnits } from '../../store/client-preferences.store';
+import { kgToDisplayWeight, metersToDisplayDistance, type UnitPreferences } from '../../utils/units';
 import { getSetColumns, type SetFieldKey, type SetRowState } from './active-exercise.helpers';
 import { resolvePlannedSet } from './planned-set.utils';
 
-export function targetDraft(item: SessionItem, setIndex: number): Partial<SetRowState> {
+export function targetDraft(
+  item: SessionItem,
+  setIndex: number,
+  units: UnitPreferences = getActiveUnits(),
+): Partial<SetRowState> {
   const planned = resolvePlannedSet(item.plannedSets, setIndex);
   const draft: Partial<SetRowState> = {};
-  for (const column of getSetColumns(item)) {
-    const value = plannedField(item, planned, column.key);
+  for (const column of getSetColumns(item, units)) {
+    const value = plannedField(item, planned, column.key, units);
     if (value) draft[column.key] = value;
   }
   return draft;
 }
 
-export function historyDraft(item: SessionItem, set: ExerciseHistorySet): Partial<SetRowState> {
-  const keys = new Set(getSetColumns(item).map((column) => column.key));
+export function historyDraft(
+  item: SessionItem,
+  set: ExerciseHistorySet,
+  units: UnitPreferences = getActiveUnits(),
+): Partial<SetRowState> {
+  const keys = new Set(getSetColumns(item, units).map((column) => column.key));
   const draft: Partial<SetRowState> = {};
   copyNumber(keys, draft, 'reps', set.repsDone);
-  copyNumber(keys, draft, 'weight', set.weightDoneKg);
+  copyNumber(keys, draft, 'weight', kgToDisplayWeight(set.weightDoneKg, units.weightUnit));
   copyNumber(keys, draft, 'rpe', set.effortRpe);
   copyNumber(keys, draft, 'rir', set.effortRir);
   copyBand(keys, draft, 'heartRate', set.heartRateDone, set.heartRateDoneMax);
   copyBand(keys, draft, 'fcMaxPct', set.hrMaxPctDone, set.hrMaxPctDoneMax);
   copyBand(keys, draft, 'fcReservePct', set.hrReservePctDone, set.hrReservePctDoneMax);
   if (keys.has('rom') && set.romDone?.trim()) draft.rom = set.romDone;
-  if (keys.has('distance') && set.distanceDoneMeters != null) draft.distance = numberText(set.distanceDoneMeters / 1000);
+  if (keys.has('distance') && set.distanceDoneMeters != null) {
+    draft.distance = numberText(metersToDisplayDistance(set.distanceDoneMeters, units.distanceUnit));
+  }
   if (keys.has('duration') && set.durationSecondsDone != null) {
     draft.duration = numberText(toSetDisplayValue(item.type, 'durationSeconds', set.durationSecondsDone));
   }
@@ -57,16 +69,16 @@ export function draftHasCopy(values: Partial<SetRowState>): boolean {
   return Object.values(values).some((value) => value.trim().length > 0);
 }
 
-function plannedField(item: SessionItem, planned: PlannedSet | null, key: SetFieldKey): string {
+function plannedField(item: SessionItem, planned: PlannedSet | null, key: SetFieldKey, units: UnitPreferences): string {
   if (key === 'reps') return numberText(planned?.reps ?? strengthReps(item));
-  if (key === 'weight') return numberText(planned?.weightKg ?? strengthWeight(item));
+  if (key === 'weight') return numberText(kgToDisplayWeight(planned?.weightKg ?? strengthWeight(item), units.weightUnit));
   if (key === 'rpe') return numberText(planned?.rpe ?? item.targetRpe);
   if (key === 'rir') return numberText(planned?.rir ?? (item.type === 'strength' ? item.targetRir : null));
   if (key === 'rom') return planned?.rom?.trim() ?? '';
   if (key === 'heartRate') return formatHeartRateBand(planned?.heartRate, planned?.heartRateMax);
   if (key === 'fcMaxPct') return formatHeartRateBand(planned?.fcMaxPct, planned?.fcMaxPctMax);
   if (key === 'fcReservePct') return formatHeartRateBand(planned?.fcReservePct, planned?.fcReservePctMax);
-  if (key === 'distance') return numberText(distanceKm(item, planned));
+  if (key === 'distance') return numberText(displayDistance(item, planned, units));
   if (key === 'duration') return durationText(item, planned);
   return '';
 }
@@ -79,9 +91,9 @@ function strengthWeight(item: SessionItem): number | null {
   return item.type === 'strength' ? (item.weightRangeMaxKg ?? item.weightRangeMinKg) : null;
 }
 
-function distanceKm(item: SessionItem, planned: PlannedSet | null): number | null {
+function displayDistance(item: SessionItem, planned: PlannedSet | null, units: UnitPreferences): number | null {
   const metres = planned?.distanceMeters ?? (item.type === 'cardio' ? item.targetDistanceMeters : null);
-  return metres == null ? null : metres / 1000;
+  return metersToDisplayDistance(metres, units.distanceUnit);
 }
 
 function durationText(item: SessionItem, planned: PlannedSet | null): string {

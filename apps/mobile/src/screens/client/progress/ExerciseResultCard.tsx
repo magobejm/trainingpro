@@ -2,26 +2,24 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatMetric, type ProgressExerciseType } from '@trainerpro/shared';
+import { useUnitPreferences } from '../../../store/client-preferences.store';
 import { LIGHT } from '../../../theme/light';
 import { getFullMediaUrl } from '../../../utils/library-media.helpers';
+import { formatExerciseLoad } from './progress-units';
 import type { ProgressExerciseCard } from './use-progress-dashboard';
 
 const WEIGHTED: ProgressExerciseType[] = ['strength', 'plio', 'isometric', 'sport'];
 
-function loadLabel(applies: boolean, value: number | null, notApplicable: string): string {
-  if (!applies) return notApplicable;
-  return value === null ? '—' : `${formatMetric(value)} kg`;
-}
-
 export function ExerciseResultCard(props: { exercise: ProgressExerciseCard; onPress: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const { weightUnit } = useUnitPreferences();
   const notApplicable = t('progressDashboard.notApplicable');
   const weighted = WEIGHTED.includes(props.exercise.exerciseType);
   const boxes = [
     {
       id: 'weight',
       label: t('mobile.client.progress.maxWeight'),
-      value: loadLabel(weighted, props.exercise.maxWeightKg, notApplicable),
+      value: formatExerciseLoad(weighted, props.exercise.maxWeightKg, notApplicable, weightUnit),
       box: styles.weightBox,
       labelStyle: styles.weightLabel,
       valueStyle: styles.weightValue,
@@ -29,10 +27,11 @@ export function ExerciseResultCard(props: { exercise: ProgressExerciseCard; onPr
     {
       id: 'pr',
       label: t('mobile.client.progress.estimatedPr'),
-      value: loadLabel(
+      value: formatExerciseLoad(
         props.exercise.exerciseType === 'strength' || props.exercise.recordE1rm !== null,
         props.exercise.recordE1rm,
         notApplicable,
+        weightUnit,
       ),
       box: styles.prBox,
       labelStyle: styles.prLabel,

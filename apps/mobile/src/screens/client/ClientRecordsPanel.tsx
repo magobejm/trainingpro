@@ -6,8 +6,10 @@ import { BarsChart } from '@trainerpro/ui';
 import { progressRecordsResponseSchema, type ProgressRecordsResponse } from '@trainerpro/shared';
 import { createApiClient, type ActiveRole } from '../../data/api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { useUnitPreferences } from '../../store/client-preferences.store';
 import { LIGHT } from '../../theme/light';
-import { formatSummaryKg } from './workout-summary';
+import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
+import { formatSummaryWeight } from './workout-summary';
 import { flattenExercises } from './records-view';
 
 type ExerciseType = 'strength' | 'cardio' | 'plio' | 'mobility' | 'isometric' | 'sport';
@@ -21,6 +23,7 @@ function formatBarLabel(date: string): string {
 type ExercisePoint = { e1rm: number | null; sessionDate: string };
 
 export function ClientRecordsPanel(props: { t: TFunction }): React.JSX.Element {
+  const { weightUnit } = useUnitPreferences();
   const range = useMemo(() => yearRange(), []);
   const records = useProgressGet<ProgressRecordsResponse>('/progress/records', range, progressRecordsResponseSchema);
   const performed = useProgressGet<Performed>('/progress/performed-exercises', range);
@@ -30,13 +33,13 @@ export function ClientRecordsPanel(props: { t: TFunction }): React.JSX.Element {
   const points = useExercisePoints(exercise, range);
   return (
     <View style={{ gap: 12, width: '100%' }}>
-      <RecordList records={records.data?.records ?? []} t={props.t} />
+      <RecordList records={records.data?.records ?? []} t={props.t} weightUnit={weightUnit} />
       <ExercisePicker onSelect={setSelected} options={options} selectedId={exercise?.id ?? null} />
       <BarsChart
         bars={points.slice(-MAX_BARS).map((point) => ({
           id: point.sessionDate,
           label: formatBarLabel(point.sessionDate),
-          value: point.e1rm ?? 0,
+          value: kgToDisplayWeight(point.e1rm, weightUnit, 1) ?? 0,
         }))}
         emptyLabel={props.t('client.progress.empty')}
         title={props.t('client.progress.e1rmChart')}
@@ -58,8 +61,13 @@ function latestPerExercise(records: ProgressRecordsResponse['records']): Progres
   return [...latest.values()].sort((left, right) => right.sessionDate.localeCompare(left.sessionDate));
 }
 
-function RecordList(props: { records: ProgressRecordsResponse['records']; t: TFunction }): React.JSX.Element {
+function RecordList(props: {
+  records: ProgressRecordsResponse['records'];
+  t: TFunction;
+  weightUnit: WeightUnit;
+}): React.JSX.Element {
   const records = latestPerExercise(props.records);
+  const unit = weightUnitLabel(props.weightUnit);
   if (records.length === 0) return <Text style={{ color: LIGHT.textMuted }}>{props.t('client.progress.recordsEmpty')}</Text>;
   return (
     <View style={{ gap: 8 }}>
@@ -84,7 +92,10 @@ function RecordList(props: { records: ProgressRecordsResponse['records']; t: TFu
             <Text style={{ color: LIGHT.textMuted, fontSize: 12 }}>{record.sessionDate}</Text>
           </View>
           <Text style={{ color: LIGHT.accentDark, fontSize: 18, fontWeight: '800' }}>
-            {props.t('client.progress.recordValue', { e1rm: formatSummaryKg(record.e1rm) })}
+            {props.t('client.progress.recordValue', {
+              e1rm: formatSummaryWeight(record.e1rm, props.weightUnit),
+              unit,
+            })}
           </Text>
         </View>
       ))}

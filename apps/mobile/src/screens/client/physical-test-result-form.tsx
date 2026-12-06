@@ -1,15 +1,15 @@
 import { physicalTestFields, type PhysicalTestFieldKey } from '@trainerpro/shared';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
-import {
-  useRecordPhysicalTestResultMutation,
-  type PhysicalTestResultView,
-  type RecordPhysicalTestInput,
-} from '../../data/hooks/usePhysicalTests';
+import { useRecordPhysicalTestResultMutation, type PhysicalTestResultView } from '../../data/hooks/usePhysicalTests';
 import { useClientMeQuery } from '../../data/hooks/useClientMeQuery';
+import { useUnitPreferences } from '../../store/client-preferences.store';
 import { LIGHT } from '../../theme/light';
+import { weightUnitLabel, type WeightUnit } from '../../utils/units';
+import { buildPhysicalTestInput, initialPhysicalTestValues } from './physical-test-result.helpers';
 
 type Props = {
   onSaved: (result: PhysicalTestResultView) => void;
@@ -23,6 +23,7 @@ const DECIMAL_PAD = 'decimal-pad' as const;
 
 export function PhysicalTestResultForm(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { weightUnit } = useUnitPreferences();
   const clientQuery = useClientMeQuery();
   const mutation = useRecordPhysicalTestResultMutation();
   const fields = useMemo(() => physicalTestFields(props.testName), [props.testName]);
@@ -35,10 +36,10 @@ export function PhysicalTestResultForm(props: Props): React.JSX.Element {
   useEffect(() => {
     const client = clientQuery.data;
     if (!client) return;
-    setValues((prev) => ({ ...initialValues(client), ...filled(prev) }));
+    setValues((prev) => ({ ...initialPhysicalTestValues(client, weightUnit), ...filled(prev) }));
     if (client.sex === 'female') setGender('F');
     else if (client.sex === 'male') setGender('M');
-  }, [clientQuery.data]);
+  }, [clientQuery.data, weightUnit]);
 
   const submit = async () => {
     const age = Number(values.age);
@@ -46,7 +47,7 @@ export function PhysicalTestResultForm(props: Props): React.JSX.Element {
       setError(t('client.physicalTests.form.ageRequired'));
       return;
     }
-    const input = buildInput(fields, values, { age, eyesClosed, gender, level });
+    const input = buildPhysicalTestInput(fields, values, { age, eyesClosed, gender, level }, weightUnit);
     try {
       const result = await mutation.mutateAsync({ input, scheduleId: props.scheduleId, testId: props.testId });
       props.onSaved(result);
@@ -71,6 +72,7 @@ export function PhysicalTestResultForm(props: Props): React.JSX.Element {
           onValue={(value) => setValues((prev) => ({ ...prev, [field]: value }))}
           t={t}
           value={values[field] ?? ''}
+          weightUnit={weightUnit}
         />
       ))}
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -92,8 +94,9 @@ function Field(props: {
   onGender: (value: 'F' | 'M') => void;
   onLevel: (value: 'Avanzado' | 'Recreacional') => void;
   onValue: (value: string) => void;
-  t: (key: string) => string;
+  t: TFunction;
   value: string;
+  weightUnit: WeightUnit;
 }): React.JSX.Element {
   if (props.field === 'gender') {
     return (
@@ -134,9 +137,13 @@ function Field(props: {
       />
     );
   }
+  const label =
+    props.field === 'weight'
+      ? props.t('client.physicalTests.form.weightUnit', { unit: weightUnitLabel(props.weightUnit) })
+      : props.t(`client.physicalTests.form.${props.field}`);
   return (
     <View style={styles.field}>
-      <Text style={styles.label}>{props.t(`client.physicalTests.form.${props.field}`)}</Text>
+      <Text style={styles.label}>{label}</Text>
       <TextInput keyboardType={DECIMAL_PAD} onChangeText={props.onValue} style={styles.input} value={props.value} />
     </View>
   );
@@ -168,45 +175,6 @@ function Choice(props: {
 
 function filled(values: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''));
-}
-
-function initialValues(client: { birthDate?: string | null; weightKg?: number | null } | undefined): Record<string, string> {
-  const values: Record<string, string> = {};
-  if (client?.weightKg) values.weight = String(client.weightKg);
-  if (client?.birthDate) {
-    const birth = new Date(client.birthDate);
-    const now = new Date();
-    let years = now.getFullYear() - birth.getFullYear();
-    if (now.getMonth() < birth.getMonth() || (now.getMonth() === birth.getMonth() && now.getDate() < birth.getDate())) {
-      years -= 1;
-    }
-    if (years > 0) values.age = String(years);
-  }
-  return values;
-}
-
-function buildInput(
-  fields: PhysicalTestFieldKey[],
-  values: Record<string, string>,
-  extra: { age: number; eyesClosed: boolean; gender: 'F' | 'M'; level: 'Avanzado' | 'Recreacional' },
-): RecordPhysicalTestInput {
-  const input: RecordPhysicalTestInput = { age: extra.age, gender: extra.gender };
-  const numeric: Array<'distance' | 'hr' | 'palier' | 'reps' | 'timeMin' | 'timeSec' | 'weight' | 'workload'> = [
-    'distance',
-    'hr',
-    'palier',
-    'reps',
-    'timeMin',
-    'timeSec',
-    'weight',
-    'workload',
-  ];
-  for (const key of numeric) {
-    if (fields.includes(key) && values[key]) input[key] = Number(values[key]);
-  }
-  if (fields.includes('eyesClosed')) input.eyesClosed = extra.eyesClosed;
-  if (fields.includes('level')) input.level = extra.level;
-  return input;
 }
 
 const styles = StyleSheet.create({

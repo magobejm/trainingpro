@@ -14,6 +14,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import type { ExerciseHistoryEntry } from '../../data/hooks/useTodaySession';
 import { useExerciseHistoryQuery } from '../../data/hooks/useTodaySession';
+import { useUnitPreferences } from '../../store/client-preferences.store';
 import { LIGHT } from '../../theme/light';
 import { SESSION } from '../../theme/sessionStyles';
 import { historyCell, historyColumns, historyDate } from './exercise-history.utils';
@@ -81,7 +82,8 @@ function HistoryCard({
   exerciseType: ExerciseBlockType;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
-  const columns = historyColumns(entry.sets, exerciseType);
+  const units = useUnitPreferences();
+  const columns = historyColumns(entry.sets, exerciseType, units);
   const itemIds = [...new Set(entry.sets.map((set) => set.itemId))];
   const multipleItems = itemIds.length > 1;
   return (
@@ -118,7 +120,7 @@ function HistoryCard({
               </Text>
               {columns.map((column) => (
                 <Text key={column.key} style={styles.cell}>
-                  {historyCell(set[column.key], column.key, exerciseType)}
+                  {historyCell(set[column.key], column.key, exerciseType, units)}
                 </Text>
               ))}
             </View>

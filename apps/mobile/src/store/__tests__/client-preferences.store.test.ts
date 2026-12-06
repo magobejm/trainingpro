@@ -1,7 +1,9 @@
 import {
   clampVolume,
+  CLIENT_PREFERENCES_STORAGE_KEY,
   createClientPreferencesStore,
   DEFAULT_CLIENT_PREFERENCES,
+  mergePersistedPreferences,
   migrateLegacyRestPreferences,
 } from '../client-preferences.store';
 
@@ -41,6 +43,8 @@ describe('client-preferences.store', () => {
     store.getState().setWeekStart('sun');
     store.getState().setKeepScreenAwake(false);
     store.getState().setRestCountdownBeeps(true);
+    store.getState().setWeightUnit('lb');
+    store.getState().setDistanceUnit('mi');
 
     expect(store.getState().restSound).toBe('gong');
     expect(store.getState().restShiftSeconds).toBe(30);
@@ -49,6 +53,36 @@ describe('client-preferences.store', () => {
     expect(store.getState().weekStart).toBe('sun');
     expect(store.getState().keepScreenAwake).toBe(false);
     expect(store.getState().restCountdownBeeps).toBe(true);
+    expect(store.getState().weightUnit).toBe('lb');
+    expect(store.getState().distanceUnit).toBe('mi');
+  });
+
+  it('defaults units to metric and falls back when persisted v1 state omits or corrupts them', () => {
+    const storage = makeMemoryStorage({
+      [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({
+        state: { autoStartRest: false, language: 'en' },
+        version: 1,
+      }),
+    });
+    const store = createClientPreferencesStore(storage);
+    expect(store.getState().weightUnit).toBe('kg');
+    expect(store.getState().distanceUnit).toBe('km');
+    expect(store.getState().language).toBe('en');
+
+    const merged = mergePersistedPreferences({ distanceUnit: 'yards', weightUnit: 'stones' }, store.getState());
+    expect(merged.weightUnit).toBe('kg');
+    expect(merged.distanceUnit).toBe('km');
+  });
+
+  it('persists and rehydrates imperial unit selections', () => {
+    const storage = makeMemoryStorage();
+    const first = createClientPreferencesStore(storage);
+    first.getState().setWeightUnit('lb');
+    first.getState().setDistanceUnit('mi');
+
+    const second = createClientPreferencesStore(storage);
+    expect(second.getState().weightUnit).toBe('lb');
+    expect(second.getState().distanceUnit).toBe('mi');
   });
 
   it('migrates legacy autoStartRest preference once and removes the old key', async () => {

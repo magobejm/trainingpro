@@ -2,6 +2,7 @@ import type { EnqueueResult } from '../../data/hooks/useSessionDraft';
 import type { SessionItem } from '../../data/hooks/useTodaySession';
 import { restItemId } from '../../features/timers/rest-shift';
 import type { StoredRest } from '../../store/session-timers.store';
+import { METRIC_UNITS } from '../../utils/units';
 import { buildLogPayload, elapsedRestSeconds, setWasLogged, type LogPayload } from './active-exercise.helpers';
 import { loggedDraft } from './active-exercise.save';
 
@@ -31,7 +32,13 @@ export function restLogForDayFinish(items: readonly SessionItem[], rest: StoredR
   if (!record) return null;
   const item = items.find((entry) => entry.id === record.itemId);
   if (!item || !setWasLogged(item, record.setIndex)) return null;
-  return buildLogPayload(item, record.setIndex, loggedDraft(item, record.setIndex), record.restSecondsDone);
+  return buildLogPayload(
+    item,
+    record.setIndex,
+    loggedDraft(item, record.setIndex, METRIC_UNITS),
+    record.restSecondsDone,
+    METRIC_UNITS,
+  );
 }
 
 export type DayFinishResult =

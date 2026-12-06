@@ -11,8 +11,10 @@ import {
   type TrendDirection,
 } from '@trainerpro/shared';
 import { colors } from '@trainerpro/ui';
+import { useUnitPreferences } from '../../../store/client-preferences.store';
 import { LIGHT } from '../../../theme/light';
 import { metricData, ProgressLineChart } from './ProgressLineChart';
+import { formatAuditCell, formatAuditColumnHeader, formatAuditHeaderDistance } from './progress-units';
 
 const SLIDE = 'slide' as const;
 
@@ -323,6 +325,7 @@ const auditColumns: Array<[keyof ProgressAuditSet, string]> = [
 
 function AuditData({ point }: { point: ProgressDailyPoint }): React.JSX.Element {
   const { t } = useTranslation();
+  const units = useUnitPreferences();
   const sets = point.audit;
   const visible = auditColumns.filter(
     ([key]) => ['sessionTitle', 'setIndex'].includes(key) || sets.some((s) => s[key as keyof ProgressAuditSet] != null),
@@ -331,7 +334,7 @@ function AuditData({ point }: { point: ProgressDailyPoint }): React.JSX.Element 
     <View style={styles.auditWrap}>
       {(point.distanceHeaders ?? []).map((header, index) => (
         <Text key={`${header.sessionId}-${index}`} style={styles.muted}>
-          {`${t('progressDashboard.session')} ${header.sessionId.slice(0, 8)} · ${t('progressDashboard.headerDistance')}: ${formatMetric(header.distanceMeters / 1000, 'km')}`}
+          {`${t('progressDashboard.session')} ${header.sessionId.slice(0, 8)} · ${t('progressDashboard.headerDistance')}: ${formatAuditHeaderDistance(header.distanceMeters, units.distanceUnit)}`}
         </Text>
       ))}
       <ScrollView horizontal>
@@ -339,7 +342,7 @@ function AuditData({ point }: { point: ProgressDailyPoint }): React.JSX.Element 
           <View style={styles.auditRow}>
             {visible.map(([key, label]) => (
               <Text key={key} style={[styles.auditCell, styles.auditHead, key === 'sessionTitle' && styles.auditWide]}>
-                {t(`progressDashboard.${label}`)}
+                {formatAuditColumnHeader(key, label, units, t)}
               </Text>
             ))}
           </View>
@@ -349,9 +352,7 @@ function AuditData({ point }: { point: ProgressDailyPoint }): React.JSX.Element 
                 <Text key={key} style={[styles.auditCell, key === 'sessionTitle' && styles.auditWide]}>
                   {key === 'sessionTitle'
                     ? `${set.sessionTitle}${set.incomplete ? ` · ${t('progressDashboard.incomplete')}` : ''}`
-                    : typeof set[key] === 'string'
-                      ? String(set[key])
-                      : formatMetric(set[key])}
+                    : formatAuditCell(key, set[key], units)}
                 </Text>
               ))}
             </View>

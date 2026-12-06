@@ -7,9 +7,11 @@ import {
   routineSetColumnsForType,
   type ClientRoutineExercise,
   type ClientRoutineSet,
+  type RoutineSetColumn,
 } from '@trainerpro/shared';
 import { LIGHT } from './light';
 type ClientExerciseCardProps = {
+  columns?: RoutineSetColumn[];
   exercise: ClientRoutineExercise;
   expanded: boolean;
   onToggle: () => void;
@@ -22,6 +24,7 @@ type ClientExerciseCardProps = {
 
 /* eslint-disable max-lines-per-function -- preview card includes media, notes, and per-set table. */
 export function ClientExerciseCard({
+  columns: customColumns,
   exercise,
   expanded,
   onToggle,
@@ -36,7 +39,7 @@ export function ClientExerciseCard({
   const hasGenericInstructions = Boolean(exercise.coachInstructions?.trim());
   const hasTrainerNote = Boolean(exercise.notes?.trim());
   const hasVideo = Boolean(exercise.youtubeUrl?.trim());
-  const columns = routineSetColumnsForType(exercise.type, exercise.lockedFields);
+  const columns = customColumns ?? routineSetColumnsForType(exercise.type, exercise.lockedFields);
 
   return (
     <>

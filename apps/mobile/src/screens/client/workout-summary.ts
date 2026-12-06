@@ -1,4 +1,5 @@
 import type { ProgressRecord, SessionItem, SessionView } from '@trainerpro/shared';
+import { kgToDisplayWeight, type WeightUnit } from '../../utils/units';
 
 export type WorkoutSummary = {
   durationSeconds: number | null;
@@ -54,6 +55,11 @@ export function formatSummaryMinutes(seconds: number | null): string | null {
 export function formatSummaryKg(value: number): string {
   const rounded = Math.round(value * 10) / 10;
   return Number.isInteger(rounded) ? String(rounded) : rounded.toFixed(1);
+}
+
+export function formatSummaryWeight(kg: number, unit: WeightUnit = 'kg'): string {
+  const converted = kgToDisplayWeight(kg, unit, 1);
+  return formatSummaryKg(converted ?? kg);
 }
 
 function sessionLoad(sessionRpe: number | null, durationSeconds: number | null): number | null {

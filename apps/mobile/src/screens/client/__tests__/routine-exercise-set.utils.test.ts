@@ -1,5 +1,5 @@
 import type { ClientRoutineExercise } from '../../../data/hooks/useClientRoutineQuery';
-import { formatExerciseRepRange, routineSetColumnsForType } from '../routine-exercise-set.utils';
+import { formatExerciseRepRange, routineSetColumnsForType, routineSetColumnsForUnits } from '../routine-exercise-set.utils';
 
 function exercise(
   type: ClientRoutineExercise['type'],
@@ -90,5 +90,34 @@ describe('formatExerciseRepRange', () => {
   it('formats a single bound for strength-like types', () => {
     expect(formatExerciseRepRange(exercise('plio', { repsMin: 8 }))).toBe('8');
     expect(formatExerciseRepRange(exercise('mobility', { repsMax: 10 }))).toBe('10');
+  });
+});
+
+describe('routineSetColumnsForUnits', () => {
+  const baseSet = { advancedTechnique: null, note: null, setIndex: 0 };
+
+  it('passes metric columns through untouched', () => {
+    const strength = routineSetColumnsForUnits('strength', [], { distanceUnit: 'km', weightUnit: 'kg' });
+    const weightCol = strength.find((c) => c.key === 'weightKg');
+    expect(weightCol?.format({ ...baseSet, weightKg: 82.5 })).toBe('82.5kg');
+
+    const cardio = routineSetColumnsForUnits('cardio', [], { distanceUnit: 'km', weightUnit: 'kg' });
+    const distCol = cardio.find((c) => c.key === 'distanceMeters');
+    expect(distCol?.labelKey).toBe('mobile.client.exercise.seriesTable.distance');
+    expect(distCol?.format({ ...baseSet, distanceMeters: 5000 })).toBe('5 km');
+  });
+
+  it('converts weight to lb and distance to mi when imperial units are active', () => {
+    const imperial = { distanceUnit: 'mi' as const, weightUnit: 'lb' as const };
+    const strength = routineSetColumnsForUnits('strength', [], imperial);
+    const weightCol = strength.find((c) => c.key === 'weightKg');
+    expect(weightCol?.format({ ...baseSet, weightKg: 100 })).toBe('220.5 lb');
+    expect(weightCol?.format({ ...baseSet, weightKg: null })).toBe('-');
+
+    const cardio = routineSetColumnsForUnits('cardio', [], imperial);
+    const distCol = cardio.find((c) => c.key === 'distanceMeters');
+    expect(distCol?.labelKey).toBe('mobile.client.exercise.seriesTable.distanceMi');
+    expect(distCol?.format({ ...baseSet, distanceMeters: 5000 })).toBe('3.11 mi');
+    expect(distCol?.format({ ...baseSet, distanceMeters: null })).toBe('-');
   });
 });

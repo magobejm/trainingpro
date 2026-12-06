@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { BarsChart, SummaryStrip } from '@trainerpro/ui';
@@ -6,8 +7,10 @@ import '../../i18n';
 import { useProgressOverviewQuery } from '../../data/hooks/useProgressQuery';
 import type { ProgressMode } from '../../shell/client/client-shell.constants';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
+import { useUnitPreferences } from '../../store/client-preferences.store';
 import { LIGHT } from '../../theme/light';
 import { SCREEN } from '../../theme/sessionStyles';
+import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { ClientRecordsPanel } from './ClientRecordsPanel';
 
 const SPINNER_SIZE = 'small' as const;
@@ -25,10 +28,11 @@ export function ProgressScreen(props: ProgressScreenProps): React.JSX.Element {
 
 function useProgressViewModel(mode: ProgressMode) {
   const { t } = useTranslation();
+  const { weightUnit } = useUnitPreferences();
   const range = useMemo(() => buildRange(mode), [mode]);
   const query = useProgressOverviewQuery({ from: range.from, to: range.to });
-  const summaryItems = useMemo(() => buildSummary(query.data, t), [query.data, t]);
-  const strengthBars = useMemo(() => buildStrengthBars(query.data), [query.data]);
+  const summaryItems = useMemo(() => buildSummary(query.data, t, weightUnit), [query.data, t, weightUnit]);
+  const strengthBars = useMemo(() => buildStrengthBars(query.data, weightUnit), [query.data, weightUnit]);
   const cardioBars = useMemo(() => buildCardioBars(query.data), [query.data]);
   return { cardioBars, query, strengthBars, summaryItems, t };
 }
@@ -104,18 +108,23 @@ function renderState(props: ViewModel) {
   );
 }
 
-function buildSummary(data: ReturnType<typeof useProgressOverviewQuery>['data'], t: (key: string) => string) {
-  const volume = (data?.strengthWeekly ?? []).reduce((sum, point) => sum + (point.volumeKg ?? 0), 0);
+function buildSummary(data: ReturnType<typeof useProgressOverviewQuery>['data'], t: TFunction, weightUnit: WeightUnit) {
+  const volumeKg = (data?.strengthWeekly ?? []).reduce((sum, point) => sum + (point.volumeKg ?? 0), 0);
+  const volume = kgToDisplayWeight(volumeKg, weightUnit) ?? 0;
   const duration = (data?.cardioWeekly ?? []).reduce((sum, point) => sum + (point.totalDurationSeconds ?? 0), 0);
   const srpe = (data?.srpeWeekly ?? []).reduce((sum, point) => sum + (point.totalSrpe ?? 0), 0);
   return [
-    { id: 'volume', label: t('client.progress.kpi.volumeKg'), value: `${Math.round(volume)}` },
+    {
+      id: 'volume',
+      label: t('client.progress.kpi.volumeUnit', { unit: weightUnitLabel(weightUnit) }),
+      value: `${Math.round(volume)}`,
+    },
     { id: 'duration', label: t('client.progress.kpi.timeMin'), value: `${Math.round(duration / 60)}` },
     { id: 'srpe', label: t('client.progress.kpi.srpe'), value: `${Math.round(srpe)}` },
   ];
 }
 
-function buildStrengthBars(data: ReturnType<typeof useProgressOverviewQuery>['data']) {
+function buildStrengthBars(data: ReturnType<typeof useProgressOverviewQuery>['data'], weightUnit: WeightUnit) {
   return (data?.strengthWeekly ?? []).flatMap((point) =>
     point.volumeKg === null
       ? []
@@ -123,7 +132,7 @@ function buildStrengthBars(data: ReturnType<typeof useProgressOverviewQuery>['da
           {
             id: `${point.weekStart}-${point.muscleGroup}`,
             label: point.muscleGroup.slice(0, 3).toUpperCase(),
-            value: point.volumeKg,
+            value: kgToDisplayWeight(point.volumeKg, weightUnit) ?? point.volumeKg,
           },
         ],
   );

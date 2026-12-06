@@ -1,4 +1,11 @@
-import { formatDelta, groupPhotosByPose, parseDecimalInput, readMeasurementForm } from '../client-measures.helpers';
+import {
+  computeBmi,
+  formatDelta,
+  groupPhotosByPose,
+  parseDecimalInput,
+  readMeasurementForm,
+  weightBoundsForUnit,
+} from '../client-measures.helpers';
 import type { ClientProgressPhoto } from '../../../data/hooks/useClientMeQuery';
 
 function photo(id: string, pose?: ClientProgressPhoto['pose']): ClientProgressPhoto {
@@ -38,4 +45,20 @@ it('formats the difference against the previous value', () => {
   expect(formatDelta(72.5, 72.1)).toBe('+0.4');
   expect(formatDelta(80, 81)).toBe('-1');
   expect(formatDelta(80, null)).toBeNull();
+});
+
+it('converts pound weight inputs to kg and validates converted API limits', () => {
+  const empty = { heightCm: '', hipCm: '', waistCm: '', weightKg: '' };
+  expect(weightBoundsForUnit('kg')).toEqual([20, 400]);
+  expect(weightBoundsForUnit('lb')).toEqual([44.1, 881.8]);
+  expect(readMeasurementForm({ ...empty, weightKg: '220.46' }, 'lb')).toEqual({ body: { weightKg: 100 } });
+  expect(readMeasurementForm({ ...empty, weightKg: '44.1' }, 'lb')).toEqual({ body: { weightKg: 20 } });
+  expect(readMeasurementForm({ ...empty, weightKg: '44' }, 'lb')).toEqual({ error: 'invalid' });
+  expect(readMeasurementForm({ ...empty, weightKg: '882' }, 'lb')).toEqual({ error: 'invalid' });
+});
+
+it('keeps computeBmi strictly metric (kg and cm)', () => {
+  expect(computeBmi(180, 81)).toBe(25);
+  expect(computeBmi(175, 70)).toBe(22.9);
+  expect(computeBmi(null, 70)).toBeNull();
 });

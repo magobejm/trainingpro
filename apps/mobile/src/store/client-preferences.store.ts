@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { createJSONStorage, persist, type StateStorage } from 'zustand/middleware';
 import { createAppStateStorage } from '../data/app-storage';
@@ -8,6 +9,16 @@ import type {
   RestSoundId,
   WeekStartDay,
 } from '../features/timers/rest-sound.types';
+import {
+  isDistanceUnit,
+  isWeightUnit,
+  METRIC_UNITS,
+  type DistanceUnit,
+  type UnitPreferences,
+  type WeightUnit,
+} from '../utils/units';
+
+export type { DistanceUnit, UnitPreferences, WeightUnit };
 
 export const CLIENT_PREFERENCES_STORAGE_KEY = 'trainerpro.mobile.client-preferences';
 const LEGACY_REST_PREFERENCES_KEY = 'trainerpro.mobile.rest-preferences';
@@ -26,6 +37,8 @@ export type ClientPreferencesValues = {
   language: AppLanguage;
   weekStart: WeekStartDay;
   pushNotificationsEnabled: boolean;
+  weightUnit: WeightUnit;
+  distanceUnit: DistanceUnit;
 };
 
 export type ClientPreferencesState = ClientPreferencesValues & {
@@ -42,11 +55,14 @@ export type ClientPreferencesState = ClientPreferencesValues & {
   setLanguage: (value: AppLanguage) => void;
   setWeekStart: (value: WeekStartDay) => void;
   setPushNotificationsEnabled: (value: boolean) => void;
+  setWeightUnit: (value: WeightUnit) => void;
+  setDistanceUnit: (value: DistanceUnit) => void;
 };
 
 export const DEFAULT_CLIENT_PREFERENCES: ClientPreferencesValues = {
   autoStartRest: true,
   defaultRestSeconds: 0,
+  distanceUnit: METRIC_UNITS.distanceUnit,
   keepScreenAwake: true,
   language: 'es',
   pushNotificationsEnabled: true,
@@ -58,6 +74,7 @@ export const DEFAULT_CLIENT_PREFERENCES: ClientPreferencesValues = {
   restSoundVolume: 0.85,
   restVibration: true,
   weekStart: 'mon',
+  weightUnit: METRIC_UNITS.weightUnit,
 };
 
 export function clampVolume(value: number): number {
@@ -72,6 +89,7 @@ export function createClientPreferencesStore(storage: StateStorage) {
         ...DEFAULT_CLIENT_PREFERENCES,
         setAutoStartRest: (value) => set({ autoStartRest: value }),
         setDefaultRestSeconds: (value) => set({ defaultRestSeconds: value }),
+        setDistanceUnit: (value) => set({ distanceUnit: isDistanceUnit(value) ? value : METRIC_UNITS.distanceUnit }),
         setKeepScreenAwake: (value) => set({ keepScreenAwake: value }),
         setLanguage: (value) => set({ language: value }),
         setPushNotificationsEnabled: (value) => set({ pushNotificationsEnabled: value }),
@@ -83,12 +101,14 @@ export function createClientPreferencesStore(storage: StateStorage) {
         setRestSoundVolume: (value) => set({ restSoundVolume: clampVolume(value) }),
         setRestVibration: (value) => set({ restVibration: value }),
         setWeekStart: (value) => set({ weekStart: value }),
+        setWeightUnit: (value) => set({ weightUnit: isWeightUnit(value) ? value : METRIC_UNITS.weightUnit }),
       }),
       {
         name: CLIENT_PREFERENCES_STORAGE_KEY,
         partialize: (state): ClientPreferencesValues => ({
           autoStartRest: state.autoStartRest,
           defaultRestSeconds: state.defaultRestSeconds,
+          distanceUnit: state.distanceUnit,
           keepScreenAwake: state.keepScreenAwake,
           language: state.language,
           pushNotificationsEnabled: state.pushNotificationsEnabled,
@@ -100,7 +120,9 @@ export function createClientPreferencesStore(storage: StateStorage) {
           restSoundVolume: state.restSoundVolume,
           restVibration: state.restVibration,
           weekStart: state.weekStart,
+          weightUnit: state.weightUnit,
         }),
+        merge: (persisted, current) => mergePersistedPreferences(persisted, current),
         storage: createJSONStorage(() => storage),
         version: 1,
       },
@@ -131,4 +153,37 @@ export async function migrateLegacyRestPreferences(
   }
 }
 
+/**
+ * Shallow-merges persisted v1 state into the current state, keeping backwards compatibility:
+ * snapshots saved before units existed (or with corrupt values) fall back to metric.
+ */
+export function mergePersistedPreferences(persisted: unknown, current: ClientPreferencesState): ClientPreferencesState {
+  const saved = persisted && typeof persisted === 'object' ? (persisted as Partial<ClientPreferencesValues>) : {};
+  return {
+    ...current,
+    ...saved,
+    distanceUnit: isDistanceUnit(saved.distanceUnit) ? saved.distanceUnit : current.distanceUnit,
+    weightUnit: isWeightUnit(saved.weightUnit) ? saved.weightUnit : current.weightUnit,
+  };
+}
+
+export function selectUnitPreferences(state: Pick<ClientPreferencesValues, 'distanceUnit' | 'weightUnit'>): UnitPreferences {
+  return {
+    distanceUnit: isDistanceUnit(state.distanceUnit) ? state.distanceUnit : METRIC_UNITS.distanceUnit,
+    weightUnit: isWeightUnit(state.weightUnit) ? state.weightUnit : METRIC_UNITS.weightUnit,
+  };
+}
+
 export const useClientPreferencesStore = createClientPreferencesStore(createAppStateStorage());
+
+/** Current unit preferences outside React (pure helpers default to this). */
+export function getActiveUnits(): UnitPreferences {
+  return selectUnitPreferences(useClientPreferencesStore.getState());
+}
+
+/** Reactive unit preferences for components; re-renders only when a unit changes. */
+export function useUnitPreferences(): UnitPreferences {
+  const weightUnit = useClientPreferencesStore((state) => state.weightUnit);
+  const distanceUnit = useClientPreferencesStore((state) => state.distanceUnit);
+  return useMemo(() => selectUnitPreferences({ distanceUnit, weightUnit }), [distanceUnit, weightUnit]);
+}

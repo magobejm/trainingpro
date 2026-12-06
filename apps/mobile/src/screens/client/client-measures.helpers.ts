@@ -1,4 +1,6 @@
 import type { ClientProgressPhoto, ProgressPose } from '../../data/hooks/useClientMeQuery';
+import { getActiveUnits } from '../../store/client-preferences.store';
+import { displayWeightToKg, LB_PER_KG, roundTo, type WeightUnit } from '../../utils/units';
 
 export type { ProgressPose };
 export const PROGRESS_POSES: ProgressPose[] = ['front', 'side', 'back'];
@@ -38,15 +40,26 @@ export function parseDecimalInput(raw: string): number | undefined {
 
 type MeasurementForm = { body: Partial<Record<MeasurementKey, number>> } | { error: 'empty' | 'invalid' };
 
-export function readMeasurementForm(values: Record<MeasurementKey, string>): MeasurementForm {
+export function weightBoundsForUnit(unit: WeightUnit): [number, number] {
+  const [minKg, maxKg] = RANGES.weightKg;
+  if (unit === 'kg') return [minKg, maxKg];
+  return [roundTo(minKg * LB_PER_KG, 1), roundTo(maxKg * LB_PER_KG, 1)];
+}
+
+export function readMeasurementForm(
+  values: Record<MeasurementKey, string>,
+  weightUnit: WeightUnit = getActiveUnits().weightUnit,
+): MeasurementForm {
   const body: Partial<Record<MeasurementKey, number>> = {};
   for (const key of Object.keys(RANGES) as MeasurementKey[]) {
     const raw = values[key].trim();
     if (!raw) continue;
     const value = parseDecimalInput(raw);
     const [min, max] = RANGES[key];
-    if (value === undefined || value < min || value > max) return { error: 'invalid' };
-    body[key] = value;
+    if (value === undefined) return { error: 'invalid' };
+    const metric = key === 'weightKg' ? displayWeightToKg(value, weightUnit) : value;
+    if (metric === null || metric < min || metric > max) return { error: 'invalid' };
+    body[key] = metric;
   }
   return Object.keys(body).length > 0 ? { body } : { error: 'empty' };
 }

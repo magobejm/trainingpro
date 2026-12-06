@@ -4,7 +4,9 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import type { ExerciseHistoryEntry } from '@trainerpro/shared';
 import { LIGHT } from '../../theme/light';
+import { useUnitPreferences } from '../../store/client-preferences.store';
 import { useRestPreferencesStore } from '../../store/rest-preferences.store';
+import { LB_PER_KG, roundTo, weightUnitLabel, type UnitPreferences, type WeightUnit } from '../../utils/units';
 import { unlockRestAudio } from '../../features/timers/rest-sound';
 import { saveSetAndMaybeRest } from '../../features/timers/rest-shift';
 import { CircularCountdown } from './CircularCountdown';
@@ -45,19 +47,21 @@ export function ExerciseSetCard(props: {
   setIndex: number;
   t: TFunction;
 }): React.JSX.Element {
+  const units = useUnitPreferences();
   const view = readSetView(
     props.screen.item,
     props.setIndex,
     props.draft.drafts[props.setIndex],
     props.save.restSeconds.current[props.setIndex],
+    units,
   );
   const defaultRestSeconds = useRestPreferencesStore((state) => state.defaultRestSeconds);
   const rest = useSetRest(props, view.setKey, defaultRestSeconds);
   const autoStart = useRestPreferencesStore((state) => state.autoStartRest);
   const heart = useHeartRateProposal(props.screen.item.type, props.setIndex, props.draft);
-  const values = setCopy(props);
+  const values = setCopy(props, units);
   const planned = resolvePlannedSet(props.screen.item.plannedSets, props.setIndex);
-  const suggestion = formatSuggestion(planned?.suggestedWeightKg, planned?.weightKg);
+  const suggestion = formatSuggestion(planned?.suggestedWeightKg, planned?.weightKg, units.weightUnit);
   return (
     <View style={styles.setCard}>
       <View style={styles.setHeader}>
@@ -80,7 +84,14 @@ export function ExerciseSetCard(props: {
         ) : null}
       </View>
       {suggestion ? (
-        <Text style={styles.suggestion}>{props.t('client.today.suggestedLoad', { kg: suggestion })}</Text>
+        <Text style={styles.suggestion}>
+          {units.weightUnit === 'kg'
+            ? props.t('client.today.suggestedLoad', { kg: suggestion })
+            : props.t('client.today.suggestedLoadUnit', {
+                unit: weightUnitLabel(units.weightUnit),
+                value: suggestion,
+              })}
+        </Text>
       ) : null}
       <SetCopyActions
         lastEnabled={values.lastEnabled}
@@ -92,13 +103,14 @@ export function ExerciseSetCard(props: {
       />
       <CurrentSetFields
         columns={view.columns}
-        draft={props.draft.drafts[props.setIndex] ?? loggedDraft(props.screen.item, props.setIndex)}
+        draft={props.draft.drafts[props.setIndex] ?? loggedDraft(props.screen.item, props.setIndex, units)}
         onChange={(key, value) => props.draft.updateField(props.setIndex, key, value)}
         onFocus={props.onFocus}
         onOpenRom={() => props.draft.setRomSet(props.setIndex)}
         readOnly={props.screen.readOnly}
         t={props.t}
         targets={view.targets}
+        units={units}
       />
       {heart ? <Text style={styles.setTitle}>{props.t('mobile.client.health.heartRate', heart)}</Text> : null}
       {props.screen.readOnly ? null : (
@@ -116,10 +128,16 @@ export function ExerciseSetCard(props: {
   );
 }
 
-function formatSuggestion(suggested: null | number | undefined, plannedKg: null | number | undefined): null | string {
+function formatSuggestion(
+  suggested: null | number | undefined,
+  plannedKg: null | number | undefined,
+  weightUnit: WeightUnit = 'kg',
+): null | string {
   if (suggested == null || !Number.isFinite(suggested)) return null;
-  const delta = plannedKg != null && Number.isFinite(plannedKg) ? Math.round((suggested - plannedKg) * 100) / 100 : null;
-  if (delta == null || delta === 0) return null;
+  if (plannedKg == null || !Number.isFinite(plannedKg)) return null;
+  const rawDelta = suggested - plannedKg;
+  const delta = weightUnit === 'lb' ? roundTo(rawDelta * LB_PER_KG, 1) : Math.round(rawDelta * 100) / 100;
+  if (delta === 0) return null;
   const text = String(Math.abs(delta)).replace('.', ',');
   return delta > 0 ? `+${text}` : `-${text}`;
 }
@@ -150,16 +168,19 @@ function saveCurrentSet(
   });
 }
 
-function setCopy(props: {
-  draft: ReturnType<typeof useActiveSetDraft>;
-  history: ExerciseHistoryEntry[];
-  screen: SetCardScreen;
-  setIndex: number;
-}) {
-  const target = targetDraft(props.screen.item, props.setIndex);
+function setCopy(
+  props: {
+    draft: ReturnType<typeof useActiveSetDraft>;
+    history: ExerciseHistoryEntry[];
+    screen: SetCardScreen;
+    setIndex: number;
+  },
+  units: UnitPreferences,
+) {
+  const target = targetDraft(props.screen.item, props.setIndex, units);
   const occurrence = sourceOccurrence(props.screen.exerciseGroup, props.screen.item);
   const matched = matchHistorySet(props.history, props.setIndex, occurrence);
-  const last = matched ? historyDraft(props.screen.item, matched) : {};
+  const last = matched ? historyDraft(props.screen.item, matched, units) : {};
   return {
     last,
     lastEnabled: draftHasCopy(last),
@@ -168,13 +189,19 @@ function setCopy(props: {
   };
 }
 
-function readSetView(item: SessionItem, setIndex: number, draft: SetRowState | undefined, restSeconds?: number) {
-  const columns = getSetColumns(item);
+function readSetView(
+  item: SessionItem,
+  setIndex: number,
+  draft: SetRowState | undefined,
+  restSeconds: number | undefined,
+  units: UnitPreferences,
+) {
+  const columns = getSetColumns(item, units);
   return {
-    clean: setDraftMatchesLogged(item, setIndex, draft ?? loggedDraft(item, setIndex), restSeconds),
+    clean: setDraftMatchesLogged(item, setIndex, draft ?? loggedDraft(item, setIndex, units), restSeconds, units),
     columns,
     setKey: `${item.id}:${setIndex}`,
-    targets: Object.fromEntries(columns.map((column) => [column.key, readTargetValue(item, setIndex, column.key)])),
+    targets: Object.fromEntries(columns.map((column) => [column.key, readTargetValue(item, setIndex, column.key, units)])),
   };
 }
 

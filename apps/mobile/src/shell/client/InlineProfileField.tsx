@@ -6,6 +6,8 @@ import type { ClientMe } from '../../data/hooks/useClientMeQuery';
 import { pickMealPhoto } from '../../screens/client/MealPhotoButton';
 import type { MeasurementKey } from '../../screens/client/client-measures.helpers';
 import { useRecordMeasurementMutation } from '../../screens/client/use-client-progress';
+import { useUnitPreferences } from '../../store/client-preferences.store';
+import { kgToDisplayWeight, type WeightUnit } from '../../utils/units';
 import { LIGHT } from '../../theme/light';
 import { AvatarImage } from './client-shell.primitives';
 import { s } from './client-shell.styles';
@@ -52,11 +54,16 @@ export function ProfileMeasureStat(props: {
   measure: MeasurementKey;
   variant: 'hero' | 'square';
 }): React.JSX.Element {
+  const { weightUnit } = useUnitPreferences();
   const current = props.client[props.measure];
+  const display =
+    current == null
+      ? ''
+      : props.measure === 'weightKg'
+        ? String(kgToDisplayWeight(current, weightUnit, 1))
+        : String(current);
   const save = useRecordMeasurementMutation();
-  const editor = useInlineEditor(current == null ? '' : String(current), (raw) =>
-    saveMeasure(save.mutateAsync, current, props.measure, raw),
-  );
+  const editor = useInlineEditor(display, (raw) => saveMeasure(save.mutateAsync, current, props.measure, raw, weightUnit));
   if (props.variant === 'hero') return <HeroMeasure editor={editor} label={props.label} />;
   return <SquareMeasure editor={editor} label={props.label} />;
 }
@@ -302,8 +309,9 @@ async function saveMeasure(
   current: number | null,
   key: MeasurementKey,
   raw: string,
+  weightUnit: WeightUnit,
 ): Promise<CommitResult> {
-  const parsed = commitProfileMeasure(current, key, raw);
+  const parsed = commitProfileMeasure(current, key, raw, weightUnit);
   if ('error' in parsed) return 'invalid';
   if ('skip' in parsed) return 'skip';
   try {

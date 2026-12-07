@@ -5,7 +5,6 @@ import type {
   LogPlioSetMutationInput,
   LogSetMutationInput,
   LogSportMutationInput,
-  PlannedSet,
   SessionItem,
   StrengthSessionItem,
 } from '../../data/hooks/useTodaySession';
@@ -460,10 +459,6 @@ function buildRawLogPayload(
     default:
       return null;
   }
-}
-
-export function getPlannedSet(item: SessionItem, setIndex: number): PlannedSet | null {
-  return item.plannedSets.find((entry) => entry.setIndex === setIndex) ?? null;
 }
 
 export function getStrengthSessionItemId(item: SessionItem): null | string {

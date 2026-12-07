@@ -175,7 +175,7 @@ async function loadWeekData(prisma: PrismaService, routine: ClientRoutine, week:
         archivedAt: null,
         clientId: routine.clientId,
         sessionDate: { gte: new Date(from), lte: new Date(to) },
-        sourceTemplateId: routine.sourceTemplateId,
+        sourceTemplateId: { in: [...clientRoutineTemplateIds(routine), week.templateId] },
       },
     }),
   ]);

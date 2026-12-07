@@ -59,11 +59,27 @@ describe('resolveVisibleChatDay', () => {
       createdAt: dayTwo,
       hideFloating: false,
     });
+    const atTopEdge = mockViewport([rectNode('chat-message-2', 108, 180)], [rectNode('chat-day-2026-10-15', 72, 100)]);
+    expect(resolveVisibleChatDay(atTopEdge, createdAtById)).toEqual({
+      dayKey: '2026-10-15',
+      createdAt: dayTwo,
+      hideFloating: false,
+    });
   });
 
-  it('hides floating header when inline day separator is visible near the top', () => {
-    const viewport = mockViewport([rectNode('chat-message-2', 148, 220)], [rectNode('chat-day-2026-10-15', 112, 140)]);
-    expect(resolveVisibleChatDay(viewport, createdAtById)).toEqual({
+  it('hides floating header when inline day separator is visible anywhere in the viewport', () => {
+    const nearTop = mockViewport([rectNode('chat-message-2', 148, 220)], [rectNode('chat-day-2026-10-15', 112, 140)]);
+    expect(resolveVisibleChatDay(nearTop, createdAtById)).toEqual({
+      dayKey: '2026-10-15',
+      createdAt: dayTwo,
+      hideFloating: true,
+    });
+
+    const belowHistoryHeader = mockViewport(
+      [rectNode('chat-message-2', 215, 285)],
+      [rectNode('chat-day-2026-10-15', 179, 207)],
+    );
+    expect(resolveVisibleChatDay(belowHistoryHeader, createdAtById)).toEqual({
       dayKey: '2026-10-15',
       createdAt: dayTwo,
       hideFloating: true,

@@ -125,7 +125,7 @@ function readWebFloatingState(node: HTMLElement, messages: ChatMessage[]): Float
   if (!resolved) return null;
   const dayPill = node.querySelector<HTMLElement>(`[id^="chat-day-${resolved.dayKey}"]`);
   const pillRect = dayPill?.getBoundingClientRect();
-  const hiddenByInline = Boolean(pillRect && pillRect.bottom > viewport.top && pillRect.top <= viewport.top + 44);
+  const hiddenByInline = Boolean(pillRect && pillRect.bottom > viewport.top && pillRect.top < viewport.bottom);
   return { dayKey: resolved.dayKey, createdAt: resolved.createdAt, hiddenByInline };
 }
 

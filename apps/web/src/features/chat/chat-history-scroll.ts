@@ -38,6 +38,6 @@ export function resolveVisibleChatDay(viewport: HTMLElement, createdAtById: Map<
     (element) => element.id === `chat-day-${dayKey}`,
   );
   const dayRect = dayElement?.getBoundingClientRect();
-  const hideFloating = Boolean(dayRect && dayRect.bottom > viewportRect.top && dayRect.top <= viewportRect.top + 44);
+  const hideFloating = Boolean(dayRect && dayRect.bottom > viewportRect.top && dayRect.top < viewportRect.bottom);
   return { dayKey, createdAt, hideFloating };
 }

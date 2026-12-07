@@ -4,6 +4,7 @@ import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import '../../i18n';
 import { postChatUpload } from '../../data/hooks/useChat';
 import { useAuthStore } from '../../store/auth.store';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { acceptChatFile, CHAT_ATTACHMENT_ACCEPT } from './chat-attachment.utils';
 import { captureVideo } from './video-capture';
 
@@ -30,6 +31,7 @@ type SelectedFile = {
 
 export function AttachmentsPicker(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [pending, setPending] = useState(false);
   const accessToken = useAuthStore((state) => state.accessToken);
   const activeRole = useAuthStore((state) => state.activeRole);
@@ -204,25 +206,27 @@ async function pickNativeFile(): Promise<SelectedFile | null> {
   };
 }
 
-const styles = StyleSheet.create({
-  attachButton: {
-    alignItems: 'center',
-    backgroundColor: '#1c74e9',
-    borderRadius: 10,
-    justifyContent: 'center',
-    minHeight: 40,
-  },
-  attachLabel: {
-    color: '#ffffff',
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  label: {
-    color: '#3f5372',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  root: {
-    gap: 8,
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    attachButton: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: 10,
+      justifyContent: 'center',
+      minHeight: 40,
+    },
+    attachLabel: {
+      color: t.textOnNavy,
+      fontSize: 13,
+      fontWeight: '800',
+    },
+    label: {
+      color: t.textMuted,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    root: {
+      gap: 8,
+    },
+  });
+}

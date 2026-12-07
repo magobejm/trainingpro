@@ -14,15 +14,16 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 export function CoachPage({ title, children, onBack }: { title: string; children: React.ReactNode; onBack?: () => void }) {
+  const styles = useCoachUi();
   return (
-    <KeyboardAvoidingView style={ui.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView keyboardShouldPersistTaps={'handled'} contentContainerStyle={ui.content}>
-        <View style={ui.row}>
+    <KeyboardAvoidingView style={styles.page} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <ScrollView keyboardShouldPersistTaps={'handled'} contentContainerStyle={styles.content}>
+        <View style={styles.row}>
           {onBack ? <CoachButton label={'‹'} onPress={onBack} /> : null}
-          <Text accessibilityRole={'header'} style={ui.title}>
+          <Text accessibilityRole={'header'} style={styles.title}>
             {title}
           </Text>
         </View>
@@ -44,15 +45,17 @@ export function CoachButton({
   loading?: boolean;
   danger?: boolean;
 }) {
+  const { theme } = useMobileTheme();
+  const styles = useCoachUi();
   return (
     <Pressable
       accessibilityRole={'button'}
       accessibilityState={{ disabled: disabled || loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      style={[ui.button, danger && ui.danger, (disabled || loading) && ui.disabled]}
+      style={[styles.button, danger && styles.danger, (disabled || loading) && styles.disabled]}
     >
-      {loading ? <ActivityIndicator color={LIGHT.textOnNavy} /> : <Text style={ui.buttonText}>{label}</Text>}
+      {loading ? <ActivityIndicator color={theme.textOnNavy} /> : <Text style={styles.buttonText}>{label}</Text>}
     </Pressable>
   );
 }
@@ -71,17 +74,20 @@ export function CoachField({
   multiline?: boolean;
   secure?: boolean;
 }) {
+  const { theme } = useMobileTheme();
+  const styles = useCoachUi();
   return (
-    <View style={ui.field}>
-      <Text style={ui.label}>{label}</Text>
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
+        placeholderTextColor={theme.textMuted}
         value={value}
         onChangeText={onChange}
         keyboardType={numeric ? 'decimal-pad' : 'default'}
         multiline={multiline}
         secureTextEntry={secure}
-        style={[ui.input, multiline && ui.multiline]}
+        style={[styles.input, multiline && styles.multiline]}
       />
     </View>
   );
@@ -99,10 +105,11 @@ export function CoachSelect({
 }) {
   const [open, setOpen] = useState(false);
   const { t } = useTranslation();
+  const styles = useCoachUi();
   if (options.length > 6)
     return (
-      <View style={ui.field}>
-        <Text style={ui.label}>{label}</Text>
+      <View style={styles.field}>
+        <Text style={styles.label}>{label}</Text>
         <CoachButton
           label={(options.find((option) => option.value === value)?.label ?? t('coachWorkspace.choose')) + ' ▾'}
           onPress={() => setOpen(true)}
@@ -120,18 +127,18 @@ export function CoachSelect({
       </View>
     );
   return (
-    <View style={ui.field}>
-      <Text style={ui.label}>{label}</Text>
-      <View style={ui.row}>
+    <View style={styles.field}>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.row}>
         {options.map((option) => (
           <Pressable
             accessibilityRole={'radio'}
             accessibilityState={{ checked: option.value === value }}
             onPress={() => onChange(option.value)}
             key={option.value}
-            style={[ui.chip, option.value === value && ui.chipSelected]}
+            style={[styles.chip, option.value === value && styles.chipSelected]}
           >
-            <Text style={[ui.chipText, option.value === value && ui.chipTextSelected]}>{option.label}</Text>
+            <Text style={[styles.chipText, option.value === value && styles.chipTextSelected]}>{option.label}</Text>
           </Pressable>
         ))}
       </View>
@@ -152,12 +159,13 @@ function CoachChoiceDialog({
   onSelect: (value: string) => void;
 }) {
   const { t } = useTranslation();
+  const styles = useCoachUi();
   const [search, setSearch] = useState('');
   return (
     <Modal visible={visible} transparent animationType={'fade'} onRequestClose={onClose}>
-      <View style={ui.modalBackdrop}>
-        <View style={ui.modalSheet}>
-          <Text style={ui.label}>{label}</Text>
+      <View style={styles.modalBackdrop}>
+        <View style={styles.modalSheet}>
+          <Text style={styles.label}>{label}</Text>
           <CoachField label={t('coachWorkspace.search')} value={search} onChange={setSearch} />
           <FlatList
             data={options.filter((option) => option.label.toLocaleLowerCase().includes(search.toLocaleLowerCase()))}
@@ -182,21 +190,25 @@ function CoachChoiceDialog({
 type QueryState = { isLoading: boolean; isError: boolean; error?: unknown; data?: unknown; refetch: () => unknown };
 export function CoachStatus({ query, empty }: { query: QueryState; empty?: boolean }) {
   const { t } = useTranslation();
-  if (query.isLoading) return <ActivityIndicator accessibilityLabel={t('coachWorkspace.loading')} color={LIGHT.accent} />;
+  const { theme } = useMobileTheme();
+  const styles = useCoachUi();
+  if (query.isLoading)
+    return <ActivityIndicator accessibilityLabel={t('coachWorkspace.loading')} color={theme.accentText} />;
   if (query.isError)
     return (
-      <View style={ui.card}>
-        <Text style={ui.error}>{t('coachWorkspace.loadError')}</Text>
+      <View style={styles.card}>
+        <Text style={styles.error}>{t('coachWorkspace.loadError')}</Text>
         <CoachButton label={t('coachWorkspace.retry')} onPress={() => void query.refetch()} />
       </View>
     );
-  return empty ? <Text style={ui.muted}>{t('coachWorkspace.empty')}</Text> : null;
+  return empty ? <Text style={styles.muted}>{t('coachWorkspace.empty')}</Text> : null;
 }
 export function CoachConflict({ conflict, onDiscard }: { conflict: boolean; onDiscard: () => void }) {
   const { t } = useTranslation();
+  const styles = useCoachUi();
   return conflict ? (
-    <View style={ui.card}>
-      <Text style={ui.error}>{t('coachWorkspace.conflict')}</Text>
+    <View style={styles.card}>
+      <Text style={styles.error}>{t('coachWorkspace.conflict')}</Text>
       <CoachButton label={t('coachWorkspace.reload')} onPress={onDiscard} />
     </View>
   ) : null;
@@ -211,57 +223,64 @@ export function confirmCoachDelete(label: string, action: () => void, t: (key: s
       { text: t('coachWorkspace.delete'), style: 'destructive', onPress: action },
     ]);
 }
-export const ui = StyleSheet.create({
-  modalBackdrop: { flex: 1, backgroundColor: LIGHT.overlay, padding: 20, justifyContent: 'center' },
-  modalSheet: { backgroundColor: LIGHT.bgSoft, borderRadius: LIGHT.radiusLg, padding: 16, maxHeight: '80%', gap: 12 },
-  page: { flex: 1, minHeight: 0, backgroundColor: LIGHT.bgSoft },
-  content: { padding: 16, gap: 16, paddingBottom: 32 },
-  title: { color: LIGHT.textStrong, fontSize: 24, fontWeight: '800', flexShrink: 1 },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusLg,
-    padding: 16,
-    gap: 12,
-    borderWidth: 1,
-    borderColor: LIGHT.border,
-  },
-  row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  field: { gap: 6 },
-  label: { color: LIGHT.text, fontWeight: '600', fontSize: 14 },
-  input: {
-    minHeight: 44,
-    padding: 12,
-    color: LIGHT.textStrong,
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusSm,
-    borderWidth: 1,
-    borderColor: LIGHT.borderStrong,
-    fontSize: 16,
-  },
-  multiline: { minHeight: 92, textAlignVertical: 'top' },
-  button: {
-    minHeight: 44,
-    borderRadius: LIGHT.radiusSm,
-    backgroundColor: LIGHT.accent,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  buttonText: { color: LIGHT.textOnNavy, fontWeight: '700', fontSize: 14 },
-  danger: { backgroundColor: LIGHT.error },
-  disabled: { opacity: 0.45 },
-  chip: {
-    minHeight: 44,
-    borderRadius: LIGHT.radiusFull,
-    backgroundColor: LIGHT.accentSoft,
-    paddingHorizontal: 14,
-    justifyContent: 'center',
-  },
-  chipSelected: { backgroundColor: LIGHT.accent },
-  chipText: { color: LIGHT.text },
-  chipTextSelected: { color: LIGHT.textOnNavy },
-  muted: { color: LIGHT.textMuted, fontSize: 14 },
-  error: { color: LIGHT.error, fontSize: 14 },
-  text: { color: LIGHT.text, fontSize: 16 },
-});
+
+function createCoachUiStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    modalBackdrop: { flex: 1, backgroundColor: t.overlay, padding: 20, justifyContent: 'center' },
+    modalSheet: { backgroundColor: t.bgSoft, borderRadius: t.radiusLg, padding: 16, maxHeight: '80%', gap: 12 },
+    page: { flex: 1, minHeight: 0, backgroundColor: t.bgSoft },
+    content: { padding: 16, gap: 16, paddingBottom: 32 },
+    title: { color: t.textStrong, fontSize: 24, fontWeight: '800', flexShrink: 1 },
+    card: {
+      backgroundColor: t.bgCard,
+      borderRadius: t.radiusLg,
+      padding: 16,
+      gap: 12,
+      borderWidth: 1,
+      borderColor: t.border,
+    },
+    row: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+    field: { gap: 6 },
+    label: { color: t.text, fontWeight: '600', fontSize: 14 },
+    input: {
+      minHeight: 44,
+      padding: 12,
+      color: t.textStrong,
+      backgroundColor: t.bgCard,
+      borderRadius: t.radiusSm,
+      borderWidth: 1,
+      borderColor: t.borderStrong,
+      fontSize: 16,
+    },
+    multiline: { minHeight: 92, textAlignVertical: 'top' },
+    button: {
+      minHeight: 44,
+      borderRadius: t.radiusSm,
+      backgroundColor: t.accent,
+      paddingVertical: 12,
+      paddingHorizontal: 16,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    buttonText: { color: t.textOnNavy, fontWeight: '700', fontSize: 14 },
+    danger: { backgroundColor: t.redBg },
+    disabled: { opacity: 0.45 },
+    chip: {
+      minHeight: 44,
+      borderRadius: t.radiusFull,
+      backgroundColor: t.accentSoft,
+      paddingHorizontal: 14,
+      justifyContent: 'center',
+    },
+    chipSelected: { backgroundColor: t.accent },
+    chipText: { color: t.text },
+    chipTextSelected: { color: t.textOnNavy },
+    muted: { color: t.textMuted, fontSize: 14 },
+    error: { color: t.error, fontSize: 14 },
+    text: { color: t.text, fontSize: 16 },
+  });
+}
+
+export function useCoachUi() {
+  return useThemedStyles(createCoachUiStyles);
+}

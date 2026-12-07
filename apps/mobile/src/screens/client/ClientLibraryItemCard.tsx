@@ -1,9 +1,9 @@
 import React from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { getFullMediaUrl } from '../../utils/library-media.helpers';
 import type { LibraryDisplayItem, LibraryTabId } from './client-library.helpers';
-import { LIBRARY_TYPE_BADGE, getItemTypeChip } from './client-library.helpers';
-import { LIGHT } from '../../theme/light';
+import { getItemTypeChip, getLibraryTypeBadge } from './client-library.helpers';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   activeTab: LibraryTabId;
@@ -12,7 +12,9 @@ type Props = {
 };
 
 export function LibraryItemCard({ item, activeTab, onPress }: Props): React.JSX.Element {
-  const badge = LIBRARY_TYPE_BADGE[activeTab];
+  const { isDark } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const badge = getLibraryTypeBadge(activeTab, isDark);
   const chip = getItemTypeChip(item);
   const muscles = item.muscleGroups?.map((mg) => mg.label).join(', ');
 
@@ -36,23 +38,23 @@ export function LibraryItemCard({ item, activeTab, onPress }: Props): React.JSX.
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   card: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
+    alignItems: 'center' as const,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     marginBottom: 8,
     marginHorizontal: 16,
     padding: 14,
   },
-  chevron: { color: LIGHT.accentMuted, fontSize: 18 },
-  chip: { alignSelf: 'flex-start', borderRadius: 6, marginTop: 4, paddingHorizontal: 8, paddingVertical: 2 },
-  chipText: { fontSize: 10, fontWeight: '700', textTransform: 'capitalize' },
+  chevron: { color: t.textMuted, fontSize: 18 },
+  chip: { alignSelf: 'flex-start' as const, borderRadius: 6, marginTop: 4, paddingHorizontal: 8, paddingVertical: 2 },
+  chipText: { fontSize: 10, fontWeight: '700' as const, textTransform: 'capitalize' as const },
   main: { flex: 1 },
-  muscles: { color: LIGHT.textMuted, fontSize: 11, marginTop: 3 },
-  name: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '700' },
-  thumb: { borderRadius: LIGHT.radiusSm, height: 56, marginRight: 12, width: 56 },
+  muscles: { color: t.textMuted, fontSize: 11, marginTop: 3 },
+  name: { color: t.textStrong, fontSize: 15, fontWeight: '700' as const },
+  thumb: { borderRadius: t.radiusSm, height: 56, marginRight: 12, width: 56 },
 });

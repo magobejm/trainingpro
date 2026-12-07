@@ -52,10 +52,11 @@ beforeEach(() => {
   buttons.length = 0;
   useClientPreferencesStore.getState().setWeightUnit('kg');
   useClientPreferencesStore.getState().setDistanceUnit('km');
+  useClientPreferencesStore.getState().setThemeMode('light');
 });
 
 describe('AppPreferencesSection', () => {
-  it('renders interactive weight and distance selectors while keeping Theme as Coming Soon', () => {
+  it('renders interactive unit and theme selectors without Coming Soon', () => {
     const html = renderToStaticMarkup(React.createElement(AppPreferencesSection));
     expect(html).toContain('mobile.client.tools.unitsLabel');
     expect(html).toContain('mobile.client.tools.weightUnitLabel');
@@ -65,15 +66,27 @@ describe('AppPreferencesSection', () => {
     expect(html).toContain('mobile.client.tools.unitKm');
     expect(html).toContain('mobile.client.tools.unitMi');
     expect(html).toContain('mobile.client.tools.themeLabel');
-    expect(html).toContain('mobile.client.tools.comingSoon');
+    expect(html).toContain('mobile.client.tools.themeHint');
+    expect(html).toContain('mobile.client.tools.themeLight');
+    expect(html).toContain('mobile.client.tools.themeDark');
+    expect(html).toContain('mobile.client.tools.themeSystem');
+    expect(html).not.toContain('mobile.client.tools.comingSoon');
 
     expect(buttons.find((b) => b.label === 'mobile.client.tools.unitKg')?.selected).toBe(true);
     expect(buttons.find((b) => b.label === 'mobile.client.tools.unitKm')?.selected).toBe(true);
+    expect(buttons.find((b) => b.label === 'mobile.client.tools.themeLight')?.selected).toBe(true);
+    expect(buttons.find((b) => b.label === 'mobile.client.tools.themeDark')?.selected).toBe(false);
+    expect(buttons.find((b) => b.label === 'mobile.client.tools.themeSystem')?.selected).toBe(false);
 
     buttons.find((b) => b.label === 'mobile.client.tools.unitLb')?.onPress?.();
     buttons.find((b) => b.label === 'mobile.client.tools.unitMi')?.onPress?.();
+    buttons.find((b) => b.label === 'mobile.client.tools.themeDark')?.onPress?.();
 
     expect(useClientPreferencesStore.getState().weightUnit).toBe('lb');
     expect(useClientPreferencesStore.getState().distanceUnit).toBe('mi');
+    expect(useClientPreferencesStore.getState().themeMode).toBe('dark');
+
+    buttons.find((b) => b.label === 'mobile.client.tools.themeSystem')?.onPress?.();
+    expect(useClientPreferencesStore.getState().themeMode).toBe('system');
   });
 });

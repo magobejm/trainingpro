@@ -5,10 +5,9 @@ import { validateNewPassword, type PasswordIssue } from '@trainerpro/shared';
 import '../../i18n';
 import { useCompleteRecoveryMutation } from '../../data/hooks/useAuthMutations';
 import { usePasswordRecoveryStore } from '../../store/password-recovery.store';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 const ACCESSIBILITY_ROLE_BUTTON = 'button' as const;
-const PLACEHOLDER_COLOR = LIGHT.accentMuted;
 const ISSUE_KEYS: Record<PasswordIssue, string> = {
   mismatch: 'auth.reset.mismatch',
   tooShort: 'auth.reset.tooShort',
@@ -21,6 +20,7 @@ export function ResetPasswordScreen(): React.JSX.Element {
 
 function InvalidLinkCard(): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const dismiss = usePasswordRecoveryStore((state) => state.dismiss);
   return (
     <AuthCard>
@@ -34,6 +34,8 @@ function InvalidLinkCard(): React.JSX.Element {
 }
 
 function NewPasswordCard(): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const form = useNewPasswordForm();
   const passwordError = form.issue === 'tooShort' ? form.issueText : null;
   const confirmError = form.issue === 'mismatch' ? form.issueText : null;
@@ -56,7 +58,7 @@ function NewPasswordCard(): React.JSX.Element {
       {form.message ? <Text style={styles.error}>{form.message}</Text> : null}
       <Pressable accessibilityRole={ACCESSIBILITY_ROLE_BUTTON} onPress={form.onSubmit} style={styles.button}>
         {form.isSaving ? (
-          <ActivityIndicator color={LIGHT.textOnNavy} />
+          <ActivityIndicator color={theme.textOnNavy} />
         ) : (
           <Text style={styles.buttonText}>{form.t('auth.reset.submit')}</Text>
         )}
@@ -101,13 +103,15 @@ function PasswordField(props: {
   onChangeText: (value: string) => void;
   value: string;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View>
       <Text style={styles.fieldLabel}>{props.label}</Text>
       <TextInput
         onChangeText={props.onChangeText}
         placeholder={props.label}
-        placeholderTextColor={PLACEHOLDER_COLOR}
+        placeholderTextColor={theme.textMuted}
         secureTextEntry
         style={styles.input}
         value={props.value}
@@ -118,6 +122,7 @@ function PasswordField(props: {
 }
 
 function AuthCard(props: { children: React.ReactNode }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.page}>
       <View style={styles.card}>{props.children}</View>
@@ -125,72 +130,74 @@ function AuthCard(props: { children: React.ReactNode }): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  page: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgSoft,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    maxWidth: 420,
-    padding: 24,
-    width: '100%',
-  },
-  title: {
-    color: LIGHT.textStrong,
-    fontSize: 22,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-  subtitle: {
-    color: LIGHT.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 20,
-  },
-  fieldLabel: {
-    color: LIGHT.accentMuted,
-    fontSize: 10,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginBottom: 6,
-    textTransform: 'uppercase',
-  },
-  input: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusSm,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    fontSize: 15,
-    marginBottom: 16,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  error: {
-    color: LIGHT.error,
-    fontSize: 13,
-    fontWeight: '600',
-    marginBottom: 8,
-    marginTop: -8,
-  },
-  button: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
-    height: 48,
-    justifyContent: 'center',
-    marginTop: 8,
-  },
-  buttonText: {
-    color: LIGHT.textOnNavy,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    page: {
+      alignItems: 'center',
+      backgroundColor: t.bgSoft,
+      flex: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      maxWidth: 420,
+      padding: 24,
+      width: '100%',
+    },
+    title: {
+      color: t.textStrong,
+      fontSize: 22,
+      fontWeight: '800',
+      marginBottom: 8,
+    },
+    subtitle: {
+      color: t.textMuted,
+      fontSize: 14,
+      lineHeight: 20,
+      marginBottom: 20,
+    },
+    fieldLabel: {
+      color: t.textMuted,
+      fontSize: 10,
+      fontWeight: '700',
+      letterSpacing: 0.5,
+      marginBottom: 6,
+      textTransform: 'uppercase',
+    },
+    input: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusSm,
+      borderWidth: 1,
+      color: t.textStrong,
+      fontSize: 15,
+      marginBottom: 16,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    error: {
+      color: t.error,
+      fontSize: 13,
+      fontWeight: '600',
+      marginBottom: 8,
+      marginTop: -8,
+    },
+    button: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      height: 48,
+      justifyContent: 'center',
+      marginTop: 8,
+    },
+    buttonText: {
+      color: t.textOnNavy,
+      fontSize: 15,
+      fontWeight: '800',
+    },
+  });
+}

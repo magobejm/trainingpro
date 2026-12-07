@@ -1,8 +1,8 @@
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import type { DateRange, ProgressExerciseRef } from '@trainerpro/shared';
-import { LIGHT } from '../../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { EXERCISE_CATEGORIES, filterExercises } from './exercise-filter';
 import { ExerciseResultCard } from './ExerciseResultCard';
 import { ProgressPeriod } from './ProgressPeriod';
@@ -15,6 +15,8 @@ export function ExerciseSearch(props: {
   onSelect: (exercise: ProgressExerciseRef) => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('all');
   const query = useProgressExercises(props.range);
@@ -28,7 +30,7 @@ export function ExerciseSearch(props: {
           accessibilityLabel={t('progressDashboard.searchExercises')}
           onChangeText={setSearch}
           placeholder={t('progressDashboard.searchExercises')}
-          placeholderTextColor={LIGHT.textMuted}
+          placeholderTextColor={theme.textMuted}
           style={styles.input}
           value={search}
         />
@@ -47,7 +49,7 @@ export function ExerciseSearch(props: {
             </Pressable>
           ))}
         </ScrollView>
-        {query.isLoading ? <ActivityIndicator /> : null}
+        {query.isLoading ? <ActivityIndicator color={theme.accentText} /> : null}
         {query.isError ? <Text style={styles.muted}>{t('progressDashboard.noData')}</Text> : null}
         {query.data && !found.length ? <Text style={styles.muted}>{t('progressDashboard.emptyExercises')}</Text> : null}
       </View>
@@ -62,39 +64,39 @@ export function ExerciseSearch(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusXl,
     borderWidth: 1,
     gap: 10,
     padding: 14,
-    width: '100%',
+    width: '100%' as const,
   },
   chip: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusFull,
+    backgroundColor: t.bgSoft,
+    borderColor: t.borderStrong,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  chipOn: { backgroundColor: LIGHT.accent, borderColor: LIGHT.accent },
-  chipText: { color: LIGHT.textStrong, fontSize: 12, fontWeight: '700' },
-  chipTextOn: { color: '#ffffff' },
+  chipOn: { backgroundColor: t.accent, borderColor: t.accent },
+  chipText: { color: t.textStrong, fontSize: 12, fontWeight: '700' as const },
+  chipTextOn: { color: t.textOnNavy },
   chips: { gap: 6 },
-  heading: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '800' },
+  heading: { color: t.textStrong, fontSize: 15, fontWeight: '800' as const },
   input: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusMd,
+    backgroundColor: t.bgSoft,
+    borderColor: t.borderStrong,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
-    color: LIGHT.textStrong,
+    color: t.textStrong,
     fontSize: 14,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  muted: { color: LIGHT.textMuted, fontSize: 12 },
-  stack: { gap: 12, width: '100%' },
+  muted: { color: t.textMuted, fontSize: 12 },
+  stack: { gap: 12, width: '100%' as const },
 });

@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, radius, shadow, space } from '../theme/tokens';
+import { useThemeColors } from '../theme/ThemeProvider';
+import { fontSize, radius, shadow, space, type ColorPalette } from '../theme/tokens';
 import {
   addToast,
   removeToast,
@@ -12,12 +13,12 @@ import {
 } from './toast.logic';
 
 const ICONS: Record<ToastTone, string> = { error: '✕', info: 'i', success: '✓' };
-const ACCENTS: Record<ToastTone, string> = { error: colors.danger, info: colors.info, success: colors.success };
-const BACKGROUNDS: Record<ToastTone, string> = {
-  error: colors.dangerSoft,
-  info: colors.infoSoft,
-  success: colors.successSoft,
-};
+
+function resolveToastColors(tone: ToastTone, palette: ColorPalette): { accent: string; background: string } {
+  if (tone === 'error') return { accent: palette.danger, background: palette.dangerSoft };
+  if (tone === 'info') return { accent: palette.info, background: palette.infoSoft };
+  return { accent: palette.success, background: palette.successSoft };
+}
 
 export type ToastApi = {
   dismiss: (id: number) => void;
@@ -110,14 +111,16 @@ function ToastCard(props: {
   onDismiss: () => void;
 }): React.JSX.Element {
   const { item } = props;
+  const palette = useThemeColors();
+  const toneColors = resolveToastColors(item.tone, palette);
   return (
     <View
       accessibilityLiveRegion="polite"
       accessibilityRole={item.tone === 'error' ? 'alert' : undefined}
-      style={[styles.toast, { backgroundColor: BACKGROUNDS[item.tone], borderColor: ACCENTS[item.tone] }]}
+      style={[styles.toast, { backgroundColor: toneColors.background, borderColor: toneColors.accent }]}
     >
-      <Text style={[styles.icon, { color: ACCENTS[item.tone] }]}>{ICONS[item.tone]}</Text>
-      <Text style={styles.message}>{item.message}</Text>
+      <Text style={[styles.icon, { color: toneColors.accent }]}>{ICONS[item.tone]}</Text>
+      <Text style={[styles.message, { color: palette.text }]}>{item.message}</Text>
       {item.action ? (
         <Pressable
           accessibilityRole="button"
@@ -126,11 +129,11 @@ function ToastCard(props: {
             props.onAction();
           }}
         >
-          <Text style={styles.action}>{item.action.label}</Text>
+          <Text style={[styles.action, { color: palette.primary }]}>{item.action.label}</Text>
         </Pressable>
       ) : null}
       <Pressable accessibilityLabel={props.dismissLabel} accessibilityRole="button" onPress={props.onDismiss}>
-        <Text style={styles.dismiss}>{ICONS.error}</Text>
+        <Text style={[styles.dismiss, { color: palette.textMuted }]}>{ICONS.error}</Text>
       </Pressable>
     </View>
   );
@@ -138,12 +141,10 @@ function ToastCard(props: {
 
 const styles = StyleSheet.create({
   action: {
-    color: colors.primary,
     fontSize: fontSize.sm,
     fontWeight: '700',
   },
   dismiss: {
-    color: colors.textMuted,
     fontSize: fontSize.xs,
     fontWeight: '700',
     paddingHorizontal: space.xs,
@@ -153,7 +154,6 @@ const styles = StyleSheet.create({
     fontWeight: '800',
   },
   message: {
-    color: colors.text,
     flexShrink: 1,
     fontSize: fontSize.sm,
     fontWeight: '600',

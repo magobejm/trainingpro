@@ -1,15 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { HEALTH_ACCESS_LABEL, type HealthAccess } from './health-access';
 import { readHealthAccess, readHealthSnapshot, requestHealthAccess, revokeHealthAccess } from './index';
 import type { HealthSnapshot } from './provider';
 import { todayHealthLines } from './today-health';
 import { useUnitPreferences } from '../store/client-preferences.store';
-import { s } from '../shell/client/client-shell.styles';
+import { useClientShellStyles } from '../shell/client/client-shell.styles';
+import { useThemedStyles, type MobileTheme } from '../theme/theme';
 
 export function HealthConnectRow(): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   const { weightUnit } = useUnitPreferences();
   const [access, setAccess] = useState<HealthAccess>('unavailable');
   const [notice, setNotice] = useState('');
@@ -33,18 +36,18 @@ export function HealthConnectRow(): React.JSX.Element {
             <Text style={s.moreItemLabel}>
               {t(access === 'connected' ? 'mobile.client.health.name' : 'mobile.client.health.connect')}
             </Text>
-            <Text style={hint}>
+            <Text style={styles.hint}>
               {t(access === 'connected' ? 'mobile.client.link.connected' : HEALTH_ACCESS_LABEL[access])}
             </Text>
             {lines.map((line) => (
-              <Text key={line.id} style={hint}>
+              <Text key={line.id} style={styles.hint}>
                 {t(line.key, line.values)}
               </Text>
             ))}
             {access === 'connected' && lines.length === 0 ? (
-              <Text style={hint}>{t('mobile.client.health.emptyToday')}</Text>
+              <Text style={styles.hint}>{t('mobile.client.health.emptyToday')}</Text>
             ) : null}
-            {notice ? <Text style={hint}>{notice}</Text> : null}
+            {notice ? <Text style={styles.hint}>{notice}</Text> : null}
           </View>
         </View>
       </Pressable>
@@ -60,7 +63,11 @@ export function HealthConnectRow(): React.JSX.Element {
   );
 }
 
-const hint = { color: '#93c5fd', marginTop: 4 };
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    hint: { color: t.textMuted, marginTop: 4 },
+  });
+}
 
 async function loadHealth(
   setAccess: (value: HealthAccess) => void,

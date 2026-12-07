@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { defaultRange, inferRangePreset, type DateRange } from '@trainerpro/shared';
-import { LIGHT } from '../../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { isValidDateInput } from './exercise-filter';
 
 const NO_CAPS = 'none' as const;
@@ -21,6 +21,8 @@ export function ProgressPeriod(props: {
   historyFrom?: string | null;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [preset, setPreset] = useState<string>(() => inferRangePreset(props.range, defaultRange().to, props.historyFrom));
   const [draft, setDraft] = useState(props.range);
   useEffect(() => {
@@ -57,6 +59,7 @@ export function ProgressPeriod(props: {
               autoCapitalize={NO_CAPS}
               onChangeText={(from) => setDraft((cur) => ({ ...cur, from }))}
               placeholder={t('progressDashboard.from')}
+              placeholderTextColor={theme.textMuted}
               style={styles.input}
               value={draft.from}
             />
@@ -65,6 +68,7 @@ export function ProgressPeriod(props: {
               autoCapitalize={NO_CAPS}
               onChangeText={(to) => setDraft((cur) => ({ ...cur, to }))}
               placeholder={t('progressDashboard.to')}
+              placeholderTextColor={theme.textMuted}
               style={styles.input}
               value={draft.to}
             />
@@ -85,37 +89,37 @@ export function ProgressPeriod(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  apply: { backgroundColor: LIGHT.accent, borderRadius: LIGHT.radiusMd, paddingHorizontal: 12, paddingVertical: 10 },
-  applyText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
+const createStyles = (t: MobileTheme) => ({
+  apply: { backgroundColor: t.accent, borderRadius: t.radiusMd, paddingHorizontal: 12, paddingVertical: 10 },
+  applyText: { color: t.textOnNavy, fontSize: 12, fontWeight: '800' as const },
   chip: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusFull,
+    backgroundColor: t.bgCard,
+    borderColor: t.borderStrong,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 7,
   },
-  chipOn: { backgroundColor: LIGHT.accent, borderColor: LIGHT.accent },
-  chipText: { color: LIGHT.textStrong, fontSize: 12, fontWeight: '700' },
-  chipTextOn: { color: '#ffffff' },
+  chipOn: { backgroundColor: t.accent, borderColor: t.accent },
+  chipText: { color: t.textStrong, fontSize: 12, fontWeight: '700' as const },
+  chipTextOn: { color: t.textOnNavy },
   chips: { gap: 6 },
   disabled: { opacity: 0.4 },
-  error: { color: LIGHT.error, fontSize: 12 },
+  error: { color: t.error, fontSize: 12 },
   input: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusMd,
+    backgroundColor: t.bgSoft,
+    borderColor: t.borderStrong,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
-    color: LIGHT.textStrong,
+    color: t.textStrong,
     flex: 1,
     fontSize: 13,
     minWidth: 0,
     paddingHorizontal: 10,
     paddingVertical: 8,
   },
-  label: { color: LIGHT.textMuted, fontSize: 12, fontWeight: '700' },
-  muted: { color: LIGHT.textMuted, fontSize: 12 },
-  row: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  stack: { gap: 8, width: '100%' },
+  label: { color: t.textMuted, fontSize: 12, fontWeight: '700' as const },
+  muted: { color: t.textMuted, fontSize: 12 },
+  row: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 6 },
+  stack: { gap: 8, width: '100%' as const },
 });

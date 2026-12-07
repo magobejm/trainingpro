@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { getCurrentLocale } from '../../i18n/locale';
 import type { DayData, PlanDayView } from './client-calendar.helpers';
 import { MOOD_EMOJI } from './client-calendar.helpers';
 import { CalendarWorkoutList } from './ClientCalendarWorkouts';
-import { CLIENT_NOTE_COLOR, COACH_NOTE_COLOR } from './calendar-fixed-colors';
+import { getCalendarFixedColors } from './calendar-fixed-colors';
 import { CalendarCallPanel } from './ClientCalendarCallPanel';
 import { useSaveClientDayNoteMutation } from '../../data/hooks/useClientCalendar';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type DayDetailModalProps = {
   data: DayData | undefined;
@@ -22,8 +22,6 @@ type DayDetailModalProps = {
 };
 
 const MODAL_ANIM = 'fade' as const;
-const PLACEHOLDER_NOTE = '#fde68a';
-const TEXT_LIGHT = '#f8fafc';
 
 export function DayDetailModal({
   data,
@@ -35,6 +33,7 @@ export function DayDetailModal({
   onOpenTest,
 }: DayDetailModalProps): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const date = new Date(`${dateStr}T12:00:00`);
   const dateLabel = date.toLocaleDateString(getCurrentLocale(), { day: 'numeric', month: 'long', weekday: 'long' });
   const moodEmoji = data?.mood !== null && data?.mood !== undefined ? (MOOD_EMOJI[data.mood] ?? null) : null;
@@ -79,9 +78,12 @@ export function DayDetailModal({
 
 function CoachNotes(props: { notes: string[] }): React.JSX.Element | null {
   const { t } = useTranslation();
+  const { isDark } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const fixed = getCalendarFixedColors(isDark);
   if (props.notes.length === 0) return null;
   return (
-    <View style={[styles.block, { backgroundColor: COACH_NOTE_COLOR }]}>
+    <View style={[styles.block, { backgroundColor: fixed.coachNote }]}>
       <Text style={styles.blockTitle}>{t('client.calendar.detail.coachNotes')}</Text>
       {props.notes.map((note) => (
         <Text key={note} style={styles.blockText}>
@@ -94,6 +96,9 @@ function CoachNotes(props: { notes: string[] }): React.JSX.Element | null {
 
 export function ClientNoteEditor(props: { dateStr: string; initial: string }): React.JSX.Element {
   const { t } = useTranslation();
+  const { isDark, theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const fixed = getCalendarFixedColors(isDark);
   const [draft, setDraft] = useState({ date: props.dateStr, dirty: false, saved: false, text: props.initial });
   if (draft.date !== props.dateStr) {
     setDraft({ date: props.dateStr, dirty: false, saved: false, text: props.initial });
@@ -104,13 +109,13 @@ export function ClientNoteEditor(props: { dateStr: string; initial: string }): R
   const saved = draft.date === props.dateStr && draft.saved;
   const save = useSaveClientDayNoteMutation();
   return (
-    <View style={[styles.block, { backgroundColor: CLIENT_NOTE_COLOR }]}>
+    <View style={[styles.block, { backgroundColor: fixed.clientNote }]}>
       <Text style={styles.blockTitle}>{t('client.calendar.detail.myNotes')}</Text>
       <TextInput
         multiline
         onChangeText={(text) => setDraft({ date: props.dateStr, dirty: true, saved: false, text })}
         placeholder={t('client.calendar.detail.myNotesPlaceholder')}
-        placeholderTextColor={PLACEHOLDER_NOTE}
+        placeholderTextColor={theme.textMuted}
         style={styles.noteInput}
         value={content}
       />
@@ -121,7 +126,7 @@ export function ClientNoteEditor(props: { dateStr: string; initial: string }): R
             { onSuccess: () => setDraft({ date: props.dateStr, dirty: true, saved: true, text: content }) },
           )
         }
-        style={styles.blockButton}
+        style={[styles.blockButton, { backgroundColor: fixed.onCardOverlay }]}
       >
         <Text style={styles.blockButtonText}>{t('client.calendar.detail.saveNote')}</Text>
       </Pressable>
@@ -130,66 +135,71 @@ export function ClientNoteEditor(props: { dateStr: string; initial: string }): R
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { backgroundColor: LIGHT.overlay, bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
+const createStyles = (t: MobileTheme) => ({
+  backdrop: { backgroundColor: t.overlay, bottom: 0, left: 0, position: 'absolute' as const, right: 0, top: 0 },
+  badge: {
+    backgroundColor: t.accentSoft,
+    borderRadius: t.radiusFull,
+    color: t.accentText,
+    fontSize: 11,
+    fontWeight: '700' as const,
+    overflow: 'hidden' as const,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+  },
   block: { borderRadius: 12, marginTop: 10, padding: 12 },
-  blockButton: { backgroundColor: '#ffffff22', borderRadius: 10, marginTop: 8, paddingVertical: 8 },
-  blockButtonText: { color: TEXT_LIGHT, fontSize: 13, fontWeight: '700', textAlign: 'center' },
-  blockText: { color: TEXT_LIGHT, fontSize: 13, marginTop: 4 },
-  blockTitle: { color: TEXT_LIGHT, fontSize: 13, fontWeight: '700', marginBottom: 4 },
+  blockButton: { borderRadius: 10, marginTop: 8, paddingVertical: 8 },
+  blockButtonText: { color: t.textOnNavy, fontSize: 13, fontWeight: '700' as const, textAlign: 'center' as const },
+  blockText: { color: t.textOnNavy, fontSize: 13, marginTop: 4 },
+  blockTitle: { color: t.textOnNavy, fontSize: 13, fontWeight: '700' as const, marginBottom: 4 },
   btnPrimary: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusSm,
+    alignItems: 'center' as const,
+    backgroundColor: t.accent,
+    borderRadius: t.radiusSm,
     marginTop: 12,
     paddingVertical: 12,
   },
-  btnPrimaryText: { color: LIGHT.textOnNavy, fontWeight: '700' },
+  btnPrimaryText: { color: t.textOnNavy, fontWeight: '700' as const },
   card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radius2xl,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radius2xl,
     borderWidth: 1,
     bottom: 40,
     elevation: 8,
     left: 20,
     padding: 20,
-    position: 'absolute',
+    position: 'absolute' as const,
     right: 20,
     top: 60,
   },
-  chip: { backgroundColor: '#ffffff22', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 4 },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  chipText: { color: TEXT_LIGHT, fontSize: 12 },
-  closeBtn: { alignItems: 'center', marginTop: 12 },
-  closeBtnText: { color: LIGHT.textMuted, fontSize: 16 },
-  badge: {
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    color: LIGHT.accentDark,
-    fontSize: 11,
-    fontWeight: '700',
-    overflow: 'hidden',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
+  dateLabel: {
+    color: t.accentText,
+    fontSize: 12,
+    fontWeight: '700' as const,
+    marginBottom: 4,
+    textTransform: 'uppercase' as const,
   },
-  dateLabel: { color: LIGHT.accent, fontSize: 12, fontWeight: '700', marginBottom: 4, textTransform: 'uppercase' },
-  dayTitle: { color: LIGHT.textStrong, flex: 1, fontSize: 28, fontWeight: '800' },
+  mood: { fontSize: 24, marginTop: 4 },
+  noteInput: {
+    backgroundColor: t.bgSoft,
+    borderColor: t.border,
+    borderRadius: 8,
+    borderWidth: 1,
+    color: t.textStrong,
+    fontSize: 13,
+    minHeight: 60,
+    padding: 10,
+  },
   summaryCard: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
+    backgroundColor: t.bgSoft,
+    borderColor: t.border,
     borderRadius: 12,
     borderWidth: 1,
     marginTop: 8,
     padding: 12,
   },
-  summaryHint: { color: LIGHT.textMuted, fontSize: 12, marginTop: 2 },
-  summaryTitle: { color: LIGHT.textStrong, fontSize: 14, fontWeight: '700' },
-  titleRow: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  mood: { fontSize: 24, marginTop: 4 },
-  noteInput: { color: TEXT_LIGHT, fontSize: 13, minHeight: 60 },
-  section: { marginBottom: 8 },
-  sectionTitle: { color: LIGHT.textMuted, fontSize: 12, marginBottom: 2 },
-  sectionValue: { color: LIGHT.textStrong, fontSize: 15 },
-  shift: { color: LIGHT.textStrong, fontSize: 13, fontWeight: '600', marginTop: 4 },
+  summaryHint: { color: t.textMuted, fontSize: 12, marginTop: 2 },
+  summaryTitle: { color: t.textStrong, fontSize: 14, fontWeight: '700' as const },
+  titleRow: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
 });

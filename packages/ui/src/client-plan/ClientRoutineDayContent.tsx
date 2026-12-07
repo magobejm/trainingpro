@@ -1,4 +1,3 @@
-import { clientPlanDecorations } from '../theme/tokens';
 import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
@@ -7,7 +6,7 @@ import {
   type ClientRoutineExercise,
   type ClientRoutineWarmup,
 } from '@trainerpro/shared';
-import { LIGHT } from './light';
+import { useClientPlanStyles, type ClientPlanTheme } from './light';
 
 export function ClientRoutineDayContent(props: {
   day: ClientRoutineDay;
@@ -16,6 +15,7 @@ export function ClientRoutineDayContent(props: {
   t: (key: string, options?: Record<string, unknown>) => string;
   renderExercise: (exercise: ClientRoutineExercise, expanded: boolean, toggle: () => void) => React.ReactNode;
 }): React.JSX.Element {
+  const styles = useClientPlanStyles(createStyles);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [warmupExpanded, setWarmupExpanded] = useState(false);
   const toggle = (id: string) =>
@@ -112,6 +112,7 @@ function WarmupContent(props: {
   t: (key: string, options?: Record<string, unknown>) => string;
   renderExercise: (exercise: ClientRoutineExercise, expanded: boolean, toggle: () => void) => React.ReactNode;
 }): React.JSX.Element {
+  const styles = useClientPlanStyles(createStyles);
   return (
     <View style={styles.warmupGroup}>
       <Text style={styles.warmupGroupTitle}>{props.warmup.name}</Text>
@@ -137,72 +138,75 @@ function WarmupContent(props: {
     </View>
   );
 }
-const styles = StyleSheet.create({
-  header: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16, gap: 8 },
-  title: { color: LIGHT.textStrong, fontSize: 28, fontWeight: '800', flexShrink: 1 },
-  countPill: {
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-  },
-  count: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '700' },
-  single: { marginBottom: 12 },
-  group: {
-    backgroundColor: clientPlanDecorations.groupBackground,
-    borderColor: clientPlanDecorations.groupBorder,
-    borderRadius: LIGHT.radius2xl,
-    borderWidth: 2,
-    marginBottom: 16,
-    padding: 12,
-    paddingTop: 20,
-    position: 'relative',
-  },
-  badge: {
-    backgroundColor: LIGHT.bgNavy,
-    borderRadius: LIGHT.radiusFull,
-    left: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    position: 'absolute',
-    top: -12,
-  },
-  badgeText: { color: LIGHT.textOnNavy, fontSize: 11, fontWeight: '700' },
-  warmupCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radius2xl,
-    borderWidth: 1,
-    marginBottom: 16,
-    overflow: 'hidden',
-  },
-  warmupHeader: { alignItems: 'center', flexDirection: 'row', gap: 10, padding: 14 },
-  warmupIcon: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    borderWidth: 1,
-    height: 38,
-    justifyContent: 'center',
-    width: 38,
-  },
-  warmupIconText: { color: LIGHT.accentDark, fontSize: 18 },
-  warmupHeading: { flex: 1, minWidth: 0 },
-  warmupTitleRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  warmupTitle: { color: LIGHT.accentDark, fontSize: 15, fontWeight: '800' },
-  warmupCountPill: {
-    borderColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    borderWidth: 1,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  warmupCount: { color: LIGHT.accentDark, fontSize: 10, fontWeight: '600' },
-  warmupDescription: { color: LIGHT.accentDark, fontSize: 11, marginTop: 3 },
-  warmupChevron: { color: LIGHT.accentDark, fontSize: 20, paddingHorizontal: 4 },
-  warmupContent: { borderTopColor: LIGHT.border, borderTopWidth: 1, padding: 12 },
-  warmupNotice: { color: LIGHT.accentDark, fontSize: 11, lineHeight: 16, marginBottom: 12 },
-  warmupGroup: { marginBottom: 8 },
-  warmupGroupTitle: { color: LIGHT.textStrong, fontSize: 13, fontWeight: '700', marginBottom: 8 },
-});
+function createStyles(planTheme: ClientPlanTheme) {
+  const { colors: c, decorations: d } = planTheme;
+  return StyleSheet.create({
+    header: { alignItems: 'baseline', flexDirection: 'row', justifyContent: 'space-between', marginBottom: 16, gap: 8 },
+    title: { color: c.textStrong, fontSize: 28, fontWeight: '800', flexShrink: 1 },
+    countPill: {
+      backgroundColor: c.accentSoft,
+      borderRadius: c.radiusFull,
+      paddingHorizontal: 12,
+      paddingVertical: 6,
+    },
+    count: { color: c.accentDark, fontSize: 12, fontWeight: '700' },
+    single: { marginBottom: 12 },
+    group: {
+      backgroundColor: d.groupBackground,
+      borderColor: d.groupBorder,
+      borderRadius: c.radius2xl,
+      borderWidth: 2,
+      marginBottom: 16,
+      padding: 12,
+      paddingTop: 20,
+      position: 'relative',
+    },
+    badge: {
+      backgroundColor: c.bgNavy,
+      borderRadius: c.radiusFull,
+      left: 12,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      position: 'absolute',
+      top: -12,
+    },
+    badgeText: { color: c.textOnNavy, fontSize: 11, fontWeight: '700' },
+    warmupCard: {
+      backgroundColor: c.bgCard,
+      borderColor: c.border,
+      borderRadius: c.radius2xl,
+      borderWidth: 1,
+      marginBottom: 16,
+      overflow: 'hidden',
+    },
+    warmupHeader: { alignItems: 'center', flexDirection: 'row', gap: 10, padding: 14 },
+    warmupIcon: {
+      alignItems: 'center',
+      backgroundColor: c.accentSoft,
+      borderColor: c.border,
+      borderRadius: c.radiusFull,
+      borderWidth: 1,
+      height: 38,
+      justifyContent: 'center',
+      width: 38,
+    },
+    warmupIconText: { color: c.accentDark, fontSize: 18 },
+    warmupHeading: { flex: 1, minWidth: 0 },
+    warmupTitleRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    warmupTitle: { color: c.accentDark, fontSize: 15, fontWeight: '800' },
+    warmupCountPill: {
+      borderColor: c.border,
+      borderRadius: c.radiusFull,
+      borderWidth: 1,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+    },
+    warmupCount: { color: c.accentDark, fontSize: 10, fontWeight: '600' },
+    warmupDescription: { color: c.accentDark, fontSize: 11, marginTop: 3 },
+    warmupChevron: { color: c.accentDark, fontSize: 20, paddingHorizontal: 4 },
+    warmupContent: { borderTopColor: c.border, borderTopWidth: 1, padding: 12 },
+    warmupNotice: { color: c.accentDark, fontSize: 11, lineHeight: 16, marginBottom: 12 },
+    warmupGroup: { marginBottom: 8 },
+    warmupGroupTitle: { color: c.textStrong, fontSize: 13, fontWeight: '700', marginBottom: 8 },
+  });
+}

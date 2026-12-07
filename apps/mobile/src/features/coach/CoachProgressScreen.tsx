@@ -5,7 +5,7 @@ import type { SessionOutcome, ProgressRecordsResponse, SessionView } from '@trai
 import { BarsChart } from '@trainerpro/ui';
 import { useTranslation } from 'react-i18next';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
-import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
 import { coachRange, isCoachDate } from './coach-calendar';
 import { coachProgressParams } from './coach-progress-query';
 import {
@@ -49,6 +49,7 @@ type Session = {
 };
 export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId: string; mode?: string }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [from, setFrom] = useState(coachRange().from.slice(0, 10));
   const [to, setTo] = useState(coachRange().to.slice(0, 10));
   const [sessionId, setSessionId] = useState('');
@@ -154,6 +155,7 @@ function ProgressCharts({
   sessions: Array<{ sessionDate: string; durationMinutes?: number | null }>;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const minuteBars = sessionMinutesByWeek(sessions);
   return (
     <View style={ui.field}>
@@ -197,6 +199,7 @@ function ProgressCharts({
 }
 function AdvancedProgress({ clientId, from, to, valid }: { clientId: string; from: string; to: string; valid: boolean }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [exercise, setExercise] = useState('');
   const [template, setTemplate] = useState('');
   const [category, setCategory] = useState('strength');
@@ -265,6 +268,7 @@ function AdvancedProgress({ clientId, from, to, valid }: { clientId: string; fro
 }
 export function CoachSessionView({ sessionId, onBack }: { sessionId: string; onBack?: () => void }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const query = useCoachQuery<SessionView>('/sessions/' + sessionId + '?includeOutcome=true');
   return (
     <CoachPage title={t('coachWorkspace.sessions')} onBack={onBack}>
@@ -307,6 +311,7 @@ export function CoachValueTree({
   minuteDuration?: boolean;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   if (value == null || depth > 5) return null;
   if (typeof value !== 'object') return <Text style={ui.text}>{String(value)}</Text>;
   return (
@@ -352,6 +357,7 @@ export function CoachValueTree({
 
 function SessionSummaryCard({ session, onOpen }: { session: Session; onOpen: () => void }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   return (
     <View style={ui.card} key={session.sessionId}>
       <Text style={ui.label}>

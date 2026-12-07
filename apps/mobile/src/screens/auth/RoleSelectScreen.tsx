@@ -6,7 +6,7 @@ import { defaultRole } from '@trainerpro/shared';
 import type { ActiveRole } from '../../data/api-client';
 import { useMeQuery } from '../../data/hooks/useMeQuery';
 import { useAuthStore } from '../../store/auth.store';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 export function RoleSelectScreen(): React.JSX.Element {
   const vm = useRoleSelectViewModel();
@@ -32,6 +32,7 @@ function useRoleSelectViewModel() {
 type RoleSelectCardProps = ReturnType<typeof useRoleSelectViewModel>;
 
 function RoleSelectCard(props: RoleSelectCardProps): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.page}>
       <View style={styles.hero}>
@@ -43,13 +44,14 @@ function RoleSelectCard(props: RoleSelectCardProps): React.JSX.Element {
       <View style={styles.card}>
         <Text style={styles.title}>{props.t('auth.roleSelect.title')}</Text>
         <Text style={styles.subtitle}>{props.t('auth.roleSelect.subtitle')}</Text>
-        {renderRoleOptions(props)}
+        <RoleOptions {...props} />
       </View>
     </View>
   );
 }
 
-function renderRoleOptions(props: RoleSelectCardProps): React.JSX.Element {
+function RoleOptions(props: RoleSelectCardProps): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   if (props.isLoading) {
     return <Text style={styles.empty}>{props.t('auth.roleSelect.loading')}</Text>;
   }
@@ -80,115 +82,110 @@ type RoleOptionProps = {
 };
 
 function RoleOption(props: RoleOptionProps): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
-    <Pressable onPress={props.onPress} style={resolveRoleStyle(props.isActive)}>
-      <Text style={resolveRoleTextStyle(props.isActive)}>{props.label}</Text>
+    <Pressable onPress={props.onPress} style={[styles.roleButton, props.isActive ? styles.roleButtonActive : null]}>
+      <Text style={[styles.roleLabel, props.isActive ? styles.roleLabelActive : null]}>{props.label}</Text>
     </Pressable>
   );
 }
 
-function resolveRoleStyle(isActive: boolean) {
-  return [styles.roleButton, isActive ? styles.roleButtonActive : null];
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    page: {
+      alignItems: 'center',
+      backgroundColor: t.bgSoft,
+      flex: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    hero: {
+      alignItems: 'center',
+      marginBottom: 28,
+    },
+    logoWrap: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      height: 72,
+      justifyContent: 'center',
+      marginBottom: 12,
+      width: 72,
+    },
+    logoEmoji: {
+      fontSize: 36,
+    },
+    appName: {
+      color: t.textStrong,
+      fontSize: 24,
+      fontWeight: '800',
+    },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      maxWidth: 420,
+      padding: 24,
+      shadowColor: t.shadow,
+      shadowOffset: { width: 0, height: 4 },
+      shadowOpacity: 0.06,
+      shadowRadius: 12,
+      width: '100%',
+    },
+    continueButton: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      marginTop: 6,
+      paddingVertical: 14,
+    },
+    continueLabel: {
+      color: t.textOnNavy,
+      fontSize: 15,
+      fontWeight: '800',
+    },
+    empty: {
+      color: t.textMuted,
+      fontSize: 14,
+    },
+    list: {
+      gap: 10,
+    },
+    roleButton: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusMd,
+      borderWidth: 1,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+    },
+    roleButtonActive: {
+      backgroundColor: t.accent,
+      borderColor: t.accent,
+    },
+    roleLabel: {
+      color: t.textStrong,
+      fontSize: 15,
+      fontWeight: '700',
+      textAlign: 'center',
+    },
+    roleLabelActive: {
+      color: t.textOnNavy,
+    },
+    subtitle: {
+      color: t.textMuted,
+      fontSize: 14,
+      lineHeight: 20,
+      marginBottom: 16,
+    },
+    title: {
+      color: t.textStrong,
+      fontSize: 22,
+      fontWeight: '800',
+      marginBottom: 8,
+    },
+  });
 }
-
-function resolveRoleTextStyle(isActive: boolean) {
-  return [styles.roleLabel, isActive ? styles.roleLabelActive : null];
-}
-
-const styles = StyleSheet.create({
-  page: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgSoft,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  hero: {
-    alignItems: 'center',
-    marginBottom: 28,
-  },
-  logoWrap: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    height: 72,
-    justifyContent: 'center',
-    marginBottom: 12,
-    width: 72,
-  },
-  logoEmoji: {
-    fontSize: 36,
-  },
-  appName: {
-    color: LIGHT.textStrong,
-    fontSize: 24,
-    fontWeight: '800',
-  },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    maxWidth: 420,
-    padding: 24,
-    shadowColor: LIGHT.text,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
-    width: '100%',
-  },
-  continueButton: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentDark,
-    borderRadius: LIGHT.radiusMd,
-    marginTop: 6,
-    paddingVertical: 14,
-  },
-  continueLabel: {
-    color: LIGHT.textOnNavy,
-    fontSize: 15,
-    fontWeight: '800',
-  },
-  empty: {
-    color: LIGHT.textMuted,
-    fontSize: 14,
-  },
-  list: {
-    gap: 10,
-  },
-  roleButton: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-  },
-  roleButtonActive: {
-    backgroundColor: LIGHT.accent,
-    borderColor: LIGHT.accentDark,
-  },
-  roleLabel: {
-    color: LIGHT.textStrong,
-    fontSize: 15,
-    fontWeight: '700',
-    textAlign: 'center',
-  },
-  roleLabelActive: {
-    color: LIGHT.textOnNavy,
-  },
-  subtitle: {
-    color: LIGHT.textMuted,
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 16,
-  },
-  title: {
-    color: LIGHT.textStrong,
-    fontSize: 22,
-    fontWeight: '800',
-    marginBottom: 8,
-  },
-});

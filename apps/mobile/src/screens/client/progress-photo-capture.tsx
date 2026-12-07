@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, Text, View } from 'react-native';
 import * as DocumentPicker from 'expo-document-picker';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { PROGRESS_POSES, type ProgressPose } from './client-measures.helpers';
 import { ProgressPhotoCamera } from './progress-photo-camera';
 import { useUploadProgressPhotoMutation, type ProgressShot } from './use-client-progress';
@@ -12,6 +12,7 @@ type Props = { onClose: () => void };
 
 export function ProgressPhotoCapture(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const upload = useUploadProgressPhotoMutation();
   const [pose, setPose] = useState<ProgressPose>('front');
   const [shot, setShot] = useState<ProgressShot | null>(null);
@@ -39,6 +40,7 @@ function CameraStep(props: { onCapture: (uri: string) => void; pose: ProgressPos
 }
 
 function Preview(props: { shot: ProgressShot }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return <Image resizeMode={'contain'} source={{ uri: props.shot.uri }} style={styles.preview} />;
 }
 
@@ -49,6 +51,7 @@ function PoseBar(props: {
   setPose: (pose: ProgressPose) => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.bar}>
       <Pressable onPress={props.onClose}>
@@ -60,7 +63,7 @@ function PoseBar(props: {
             disabled={props.disabled}
             key={pose}
             onPress={() => props.setPose(pose)}
-            style={chipStyle(pose === props.pose)}
+            style={[styles.chip, pose === props.pose ? styles.chipActive : null]}
           >
             <Text style={styles.chipText}>{props.t(`client.measures.photos.pose.${pose}`)}</Text>
           </Pressable>
@@ -68,10 +71,6 @@ function PoseBar(props: {
       </View>
     </View>
   );
-}
-
-function chipStyle(active: boolean) {
-  return [styles.chip, active ? styles.chipActive : null];
 }
 
 function cameraShot(pose: ProgressPose, uri: string): ProgressShot {
@@ -116,6 +115,7 @@ function CaptureActions(props: {
   shot: ProgressShot | null;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.actions}>
       {props.failed ? <Text style={styles.error}>{props.t('client.measures.photos.error')}</Text> : null}
@@ -141,6 +141,7 @@ function ActionRow(props: {
   primary: string;
   secondary: string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
       <Pressable onPress={props.onClear} style={styles.secondary}>
@@ -153,39 +154,39 @@ function ActionRow(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   actions: { gap: 8, padding: 16 },
-  bar: { alignItems: 'center', flexDirection: 'row', gap: 12, padding: 16 },
-  barText: { color: LIGHT.textOnNavy, fontWeight: '700' },
+  bar: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 12, padding: 16 },
+  barText: { color: t.textOnNavy, fontWeight: '700' as const },
   chip: {
-    borderColor: LIGHT.textOnNavyMuted,
-    borderRadius: LIGHT.radiusFull,
+    borderColor: t.textOnNavyMuted,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 6,
   },
-  chipActive: { backgroundColor: LIGHT.accent },
-  chipText: { color: LIGHT.textOnNavy, fontSize: 12, fontWeight: '700' },
-  error: { color: LIGHT.redSoft, textAlign: 'center' },
-  poses: { flex: 1, flexDirection: 'row', gap: 8, justifyContent: 'flex-end' },
+  chipActive: { backgroundColor: t.accent },
+  chipText: { color: t.textOnNavy, fontSize: 12, fontWeight: '700' as const },
+  error: { color: t.red, textAlign: 'center' as const },
+  poses: { flex: 1, flexDirection: 'row' as const, gap: 8, justifyContent: 'flex-end' as const },
   preview: { flex: 1 },
   primary: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusFull,
+    alignItems: 'center' as const,
+    backgroundColor: t.accent,
+    borderRadius: t.radiusFull,
     flex: 1,
     paddingVertical: 12,
   },
-  primaryText: { color: LIGHT.textOnNavy, fontWeight: '700' },
-  root: { backgroundColor: LIGHT.bgNavy, flex: 1 },
-  row: { flexDirection: 'row', gap: 12 },
+  primaryText: { color: t.textOnNavy, fontWeight: '700' as const },
+  root: { backgroundColor: t.bgNavy, flex: 1 },
+  row: { flexDirection: 'row' as const, gap: 12 },
   secondary: {
-    alignItems: 'center',
-    borderColor: LIGHT.textOnNavyMuted,
-    borderRadius: LIGHT.radiusFull,
+    alignItems: 'center' as const,
+    borderColor: t.textOnNavyMuted,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     flex: 1,
     paddingVertical: 12,
   },
-  secondaryText: { color: LIGHT.textOnNavy, fontWeight: '700' },
+  secondaryText: { color: t.textOnNavy, fontWeight: '700' as const },
 });

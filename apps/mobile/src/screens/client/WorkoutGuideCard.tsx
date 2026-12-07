@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { workoutGuideSteps } from '@trainerpro/shared';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useWorkoutGuide } from './WorkoutGuideContext';
 import { WorkoutGuideChat } from './WorkoutGuideChat';
 
@@ -17,6 +17,7 @@ type Props = GuideSyncState & {
 export function WorkoutGuideCard(props: Props): React.JSX.Element | null {
   const guide = useWorkoutGuide();
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [chatOpen, setChatOpen] = useState(false);
   if (!props.editable || !guide.hydrated || !guide.guide.eligibleForAutoStart) return null;
   const step = guide.guide.step;
@@ -76,6 +77,7 @@ function GuideActions(props: Props & { waitingForExercise: boolean; onChat: () =
 
 function SyncExplanation(props: GuideSyncState): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const state = props.conflictsCount > 0 ? 'conflict' : props.pendingCount > 0 ? 'pending' : 'synced';
   return (
     <View style={[styles.status, state === 'conflict' && styles.conflict]}>
@@ -86,6 +88,7 @@ function SyncExplanation(props: GuideSyncState): React.JSX.Element {
 
 export function GuideButton(props: { label: string; onPress: () => void; secondary?: boolean }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole={'button'}
@@ -97,43 +100,45 @@ export function GuideButton(props: { label: string; onPress: () => void; seconda
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.borderStrong,
-    borderWidth: 1,
-    borderRadius: LIGHT.radiusLg,
-    padding: 16,
-    margin: 12,
-    gap: 10,
-  },
-  header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 4 },
-  kicker: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '700' },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
-  body: { color: LIGHT.text, fontSize: 14, lineHeight: 21 },
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: {
-    backgroundColor: LIGHT.accent,
-    minHeight: 44,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-    borderRadius: LIGHT.radiusSm,
-    justifyContent: 'center',
-  },
-  buttonText: { color: LIGHT.textOnNavy, fontWeight: '700', fontSize: 14 },
-  secondary: { backgroundColor: LIGHT.bgSoft },
-  secondaryText: { color: LIGHT.accentDark },
-  status: { backgroundColor: LIGHT.bgSoft, padding: 12, borderRadius: LIGHT.radiusSm },
-  conflict: { backgroundColor: LIGHT.redSoft },
-  paused: {
-    margin: 12,
-    padding: 12,
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusMd,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.borderStrong,
+      borderWidth: 1,
+      borderRadius: t.radiusLg,
+      padding: 16,
+      margin: 12,
+      gap: 10,
+    },
+    header: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 4 },
+    kicker: { color: t.accentText, fontSize: 12, fontWeight: '700' },
+    title: { color: t.textStrong, fontSize: 18, fontWeight: '800' },
+    body: { color: t.text, fontSize: 14, lineHeight: 21 },
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    button: {
+      backgroundColor: t.accent,
+      minHeight: 44,
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+      borderRadius: t.radiusSm,
+      justifyContent: 'center',
+    },
+    buttonText: { color: t.textOnNavy, fontWeight: '700', fontSize: 14 },
+    secondary: { backgroundColor: t.bgSoft },
+    secondaryText: { color: t.accentText },
+    status: { backgroundColor: t.bgSoft, padding: 12, borderRadius: t.radiusSm },
+    conflict: { backgroundColor: t.redSoft },
+    paused: {
+      margin: 12,
+      padding: 12,
+      backgroundColor: t.bgCard,
+      borderRadius: t.radiusMd,
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: 8,
+    },
+  });
+}

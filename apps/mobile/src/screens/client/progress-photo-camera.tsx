@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import type { ProgressPose } from './client-measures.helpers';
 import { ProgressPhotoSilhouette } from './progress-photo-silhouette';
 
@@ -13,6 +13,7 @@ type Props = { onCapture: (uri: string) => void; pose: ProgressPose };
 
 export function ProgressPhotoCamera(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const camera = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   if (!permission?.granted) return <PermissionPrompt onRequest={() => void requestPermission()} t={t} />;
@@ -30,6 +31,7 @@ export function ProgressPhotoCamera(props: Props): React.JSX.Element {
 }
 
 function PermissionPrompt(props: { onRequest: () => void; t: (key: string) => string }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.fallback}>
       <Text style={styles.permission}>{props.t('client.measures.capture.permission')}</Text>
@@ -45,26 +47,26 @@ async function shoot(camera: React.RefObject<CameraView | null>, onCapture: (uri
   if (photo?.uri) onCapture(photo.uri);
 }
 
-const styles = StyleSheet.create({
-  fallback: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: 24 },
+const createStyles = (t: MobileTheme) => ({
+  fallback: { alignItems: 'center' as const, flex: 1, justifyContent: 'center' as const, padding: 24 },
   fill: { flex: 1 },
-  overlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center', justifyContent: 'center' },
-  permission: { color: LIGHT.textOnNavy, fontSize: 15, marginBottom: 16, textAlign: 'center' },
+  overlay: { ...StyleSheet.absoluteFillObject, alignItems: 'center' as const, justifyContent: 'center' as const },
+  permission: { color: t.textOnNavy, fontSize: 15, marginBottom: 16, textAlign: 'center' as const },
   permissionBtn: {
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusFull,
+    backgroundColor: t.accent,
+    borderRadius: t.radiusFull,
     paddingHorizontal: 18,
     paddingVertical: 10,
   },
-  permissionBtnText: { color: LIGHT.textOnNavy, fontWeight: '700' },
+  permissionBtnText: { color: t.textOnNavy, fontWeight: '700' as const },
   shutter: {
-    alignSelf: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusFull,
+    alignSelf: 'center' as const,
+    backgroundColor: t.bgCard,
+    borderRadius: t.radiusFull,
     bottom: 24,
     paddingHorizontal: 22,
     paddingVertical: 12,
-    position: 'absolute',
+    position: 'absolute' as const,
   },
-  shutterText: { color: LIGHT.textStrong, fontWeight: '700' },
+  shutterText: { color: t.textStrong, fontWeight: '700' as const },
 });

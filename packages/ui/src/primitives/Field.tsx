@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { colors, fontSize, space } from '../theme/tokens';
+import { useThemeColors } from '../theme/ThemeProvider';
+import { fontSize, space } from '../theme/tokens';
 
 export type FieldProps = {
   children: React.ReactNode;
@@ -14,21 +15,22 @@ export type FieldProps = {
 };
 
 export function Field(props: FieldProps): React.JSX.Element {
+  const palette = useThemeColors();
   return (
     <View style={[styles.root, props.style]}>
       {props.label ? (
-        <Text style={styles.label}>
+        <Text style={[styles.label, { color: palette.text }]}>
           {props.label}
-          {props.required ? <Text style={styles.required}>{' *'}</Text> : null}
+          {props.required ? <Text style={{ color: palette.danger }}>{' *'}</Text> : null}
         </Text>
       ) : null}
       {props.children}
       {props.error ? (
-        <Text accessibilityRole="alert" style={styles.error}>
+        <Text accessibilityRole="alert" style={[styles.error, { color: palette.danger }]}>
           {props.error}
         </Text>
       ) : props.help ? (
-        <Text style={styles.help}>{props.help}</Text>
+        <Text style={[styles.help, { color: palette.textMuted }]}>{props.help}</Text>
       ) : null}
     </View>
   );
@@ -36,21 +38,15 @@ export function Field(props: FieldProps): React.JSX.Element {
 
 const styles = StyleSheet.create({
   error: {
-    color: colors.danger,
     fontSize: fontSize.xs,
     fontWeight: '500',
   },
   help: {
-    color: colors.textMuted,
     fontSize: fontSize.xs,
   },
   label: {
-    color: colors.text,
     fontSize: fontSize.sm,
     fontWeight: '600',
-  },
-  required: {
-    color: colors.danger,
   },
   root: {
     gap: space.xs,

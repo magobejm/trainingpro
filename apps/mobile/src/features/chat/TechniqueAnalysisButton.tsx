@@ -4,12 +4,15 @@ import { useMutation } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { createApiClient } from '../../data/api-client';
 import { useAuthStore } from '../../store/auth.store';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { isTechniqueResult, type CoachTechniqueResult } from '../coach/coach-evaluator-model';
 import { EvaluatorResult } from '../coach/EvaluatorResult';
 
 /** Coach-only action over a received chat video/image: runs the Gemini technique evaluator on it. */
 export function TechniqueAnalysisButton(props: { attachmentId: string; exerciseName?: string }): React.JSX.Element | null {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const accessToken = useAuthStore((state) => state.accessToken);
   const activeRole = useAuthStore((state) => state.activeRole);
   const [open, setOpen] = useState(false);
@@ -42,7 +45,7 @@ export function TechniqueAnalysisButton(props: { attachmentId: string; exerciseN
             <ScrollView contentContainerStyle={styles.body}>
               {analyze.isPending ? (
                 <View style={styles.center}>
-                  <ActivityIndicator />
+                  <ActivityIndicator color={theme.accent} />
                   <Text style={styles.muted}>{t('coach.chat.analyzeTechnique.loading')}</Text>
                 </View>
               ) : null}
@@ -68,15 +71,24 @@ export function TechniqueAnalysisButton(props: { attachmentId: string; exerciseN
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: { alignItems: 'center', backgroundColor: '#0008', flex: 1, justifyContent: 'center', padding: 16 },
-  body: { gap: 12, padding: 16 },
-  button: { backgroundColor: '#1c74e9', borderRadius: 10, marginTop: 6, paddingHorizontal: 12, paddingVertical: 8 },
-  buttonText: { color: '#fff', fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  center: { alignItems: 'center', gap: 8, padding: 16 },
-  close: { alignItems: 'center', borderTopColor: '#e2e8f0', borderTopWidth: 1, padding: 14 },
-  closeText: { color: '#1c74e9', fontWeight: '800' },
-  error: { color: '#b91c1c', textAlign: 'center' },
-  muted: { color: '#64748b' },
-  sheet: { backgroundColor: '#fff', borderRadius: 20, maxHeight: '90%', width: '100%' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    backdrop: { alignItems: 'center', backgroundColor: t.overlay, flex: 1, justifyContent: 'center', padding: 16 },
+    body: { gap: 12, padding: 16 },
+    button: { backgroundColor: t.accent, borderRadius: 10, marginTop: 6, paddingHorizontal: 12, paddingVertical: 8 },
+    buttonText: { color: t.textOnNavy, fontSize: 12, fontWeight: '800', textAlign: 'center' },
+    center: { alignItems: 'center', gap: 8, padding: 16 },
+    close: { alignItems: 'center', borderTopColor: t.border, borderTopWidth: 1, padding: 14 },
+    closeText: { color: t.accentText, fontWeight: '800' },
+    error: { color: t.error, textAlign: 'center' },
+    muted: { color: t.textMuted },
+    sheet: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      maxHeight: '90%',
+      width: '100%',
+    },
+  });
+}

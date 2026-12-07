@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ClientRoutineNeat } from '../../data/hooks/useClientRoutineQuery';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { shouldShowClientNeatSection } from './client-neat.utils';
 import { useClientNeatLogs } from '../../data/hooks/useClientNeatLogs';
 import { localDateKey } from './daily-checkin.utils';
@@ -18,6 +18,7 @@ type ClientNeatSectionProps = {
 
 export function ClientNeatSection({ neats }: ClientNeatSectionProps): React.JSX.Element | null {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const logs = useClientNeatLogs(localDateKey());
   const steps = useStepGoals(neats, logs.logs, logs.toggle);
   const [conceptOpen, setConceptOpen] = useState(false);
@@ -71,6 +72,7 @@ function neatTitle(
 
 function NeatConceptModal(props: { onClose: () => void; visible: boolean }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <Modal animationType={'fade'} onRequestClose={props.onClose} transparent visible={props.visible}>
       <Pressable onPress={props.onClose} style={styles.overlay}>
@@ -103,6 +105,7 @@ function NeatConceptModal(props: { onClose: () => void; visible: boolean }): Rea
 
 function NeatActivityModal(props: { neat: ClientRoutineNeat | null; onClose: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const description = props.neat?.description?.trim() || t('mobile.client.neat.activityEmpty');
   return (
     <Modal animationType={'fade'} onRequestClose={props.onClose} transparent visible={props.neat != null}>
@@ -137,243 +140,177 @@ function NeatActivityModal(props: { neat: ClientRoutineNeat | null; onClose: () 
   );
 }
 
-const styles = StyleSheet.create({
-  section: {
-    gap: 12,
-    marginTop: 16,
-  },
+const createSectionStyles = (t: MobileTheme) => ({
+  section: { gap: 12, marginTop: 16 },
   header: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    alignItems: 'center' as const,
+    flexDirection: 'row' as const,
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 4,
   },
-  titleRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 6,
-  },
+  titleRow: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 6 },
   title: {
-    color: LIGHT.emerald,
+    color: t.emerald,
     fontSize: 16,
-    fontWeight: '800',
+    fontWeight: '800' as const,
     letterSpacing: 0.8,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
-  infoIcon: {
-    color: LIGHT.emerald,
-    fontSize: 15,
-  },
+  infoIcon: { color: t.emerald, fontSize: 15 },
   badge: {
-    backgroundColor: LIGHT.emeraldSoft,
-    borderColor: '#a7f3d0',
-    borderRadius: LIGHT.radiusFull,
+    backgroundColor: t.emeraldSoft,
+    borderColor: t.emerald,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     paddingHorizontal: 10,
     paddingVertical: 4,
   },
-  badgeText: {
-    color: LIGHT.success,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
+  badgeText: { color: t.success, fontSize: 11, fontWeight: '700' as const },
+  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 12 },
   card: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     aspectRatio: 1,
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.emeraldSoft,
-    borderRadius: LIGHT.radiusLg,
+    backgroundColor: t.bgCard,
+    borderColor: t.emeraldSoft,
+    borderRadius: t.radiusLg,
     borderWidth: 2,
-    flexBasis: '30%',
+    flexBasis: '30%' as const,
     flexGrow: 0,
     flexShrink: 0,
-    justifyContent: 'center',
-    maxWidth: '32%',
+    justifyContent: 'center' as const,
+    maxWidth: '32%' as const,
     minHeight: 95,
     paddingHorizontal: 10,
     paddingVertical: 12,
   },
   cardTitle: {
-    color: LIGHT.textStrong,
+    color: t.textStrong,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     lineHeight: 16,
-    textAlign: 'center',
+    textAlign: 'center' as const,
   },
+});
+
+const createModalStyles = (t: MobileTheme) => ({
   overlay: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
+    alignItems: 'center' as const,
+    backgroundColor: t.overlay,
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     padding: 24,
   },
   modalCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.emeraldSoft,
+    backgroundColor: t.bgCard,
+    borderColor: t.emeraldSoft,
     borderRadius: 32,
     borderWidth: 1,
     gap: 16,
     padding: 24,
-    width: '100%',
+    width: '100%' as const,
   },
   closeEmerald: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.emeraldSoft,
-    borderRadius: LIGHT.radiusFull,
+    alignItems: 'center' as const,
+    backgroundColor: t.emeraldSoft,
+    borderRadius: t.radiusFull,
     height: 32,
-    justifyContent: 'center',
-    position: 'absolute',
+    justifyContent: 'center' as const,
+    position: 'absolute' as const,
     right: 16,
     top: 16,
     width: 32,
     zIndex: 1,
   },
-  closeEmeraldText: {
-    color: LIGHT.emerald,
-    fontSize: 14,
-  },
+  closeEmeraldText: { color: t.emerald, fontSize: 14 },
   closeGray: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgSoft,
-    borderRadius: LIGHT.radiusFull,
+    alignItems: 'center' as const,
+    backgroundColor: t.bgSoft,
+    borderRadius: t.radiusFull,
     height: 32,
-    justifyContent: 'center',
-    position: 'absolute',
+    justifyContent: 'center' as const,
+    position: 'absolute' as const,
     right: 16,
     top: 16,
     width: 32,
     zIndex: 1,
   },
-  closeGrayText: {
-    color: LIGHT.textMuted,
-    fontSize: 14,
-  },
-  conceptHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 10,
-    paddingRight: 36,
-  },
+  closeGrayText: { color: t.textMuted, fontSize: 14 },
+  conceptHeader: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 10, paddingRight: 36 },
   conceptInfoBadge: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.emeraldSoft,
-    borderRadius: LIGHT.radiusMd,
+    alignItems: 'center' as const,
+    backgroundColor: t.emeraldSoft,
+    borderRadius: t.radiusMd,
     height: 40,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     width: 40,
   },
-  modalInfoIcon: {
-    color: LIGHT.emerald,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  modalTitleTexts: {
-    flex: 1,
-    gap: 2,
-  },
-  modalTitle: {
-    color: LIGHT.emerald,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  modalSubtitle: {
-    color: LIGHT.success,
-    fontSize: 11,
-    fontWeight: '600',
-  },
+  modalInfoIcon: { color: t.emerald, fontSize: 18, fontWeight: '700' as const },
+  modalTitleTexts: { flex: 1, gap: 2 },
+  modalTitle: { color: t.emerald, fontSize: 20, fontWeight: '800' as const },
+  modalSubtitle: { color: t.success, fontSize: 11, fontWeight: '600' as const },
   conceptDescBox: {
-    backgroundColor: LIGHT.emeraldSoft,
-    borderColor: '#a7f3d0',
-    borderRadius: LIGHT.radiusLg,
+    backgroundColor: t.emeraldSoft,
+    borderColor: t.emerald,
+    borderRadius: t.radiusLg,
     borderWidth: 1,
     gap: 4,
     padding: 16,
   },
+});
+
+const createDetailStyles = (t: MobileTheme) => ({
   fieldLabel: {
-    color: LIGHT.success,
+    color: t.success,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '800' as const,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
-  conceptSummary: {
-    color: LIGHT.textStrong,
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 20,
-  },
-  conceptBody: {
-    color: LIGHT.textMuted,
-    fontSize: 12,
-    lineHeight: 18,
-  },
-  primaryBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.emerald,
-    borderRadius: LIGHT.radiusLg,
-    paddingVertical: 14,
-  },
-  primaryBtnText: {
-    color: LIGHT.textOnNavy,
-    fontSize: 14,
-    fontWeight: '700',
-  },
+  conceptSummary: { color: t.textStrong, fontSize: 14, fontWeight: '600' as const, lineHeight: 20 },
+  conceptBody: { color: t.textMuted, fontSize: 12, lineHeight: 18 },
+  primaryBtn: { alignItems: 'center' as const, backgroundColor: t.emeraldBg, borderRadius: t.radiusLg, paddingVertical: 14 },
+  primaryBtnText: { color: t.textOnNavy, fontSize: 14, fontWeight: '700' as const },
   detailBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: LIGHT.emeraldSoft,
-    borderColor: '#a7f3d0',
-    borderRadius: LIGHT.radiusFull,
+    alignSelf: 'flex-start' as const,
+    backgroundColor: t.emeraldSoft,
+    borderColor: t.emerald,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     marginRight: 36,
     paddingHorizontal: 12,
     paddingVertical: 4,
   },
   detailBadgeText: {
-    color: LIGHT.success,
+    color: t.success,
     fontSize: 11,
-    fontWeight: '800',
+    fontWeight: '800' as const,
     letterSpacing: 0.6,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
-  field: {
-    gap: 6,
-  },
-  fieldGrow: {
-    gap: 6,
-    maxHeight: 280,
-  },
+  field: { gap: 6 },
+  fieldGrow: { gap: 6, maxHeight: 280 },
   titleBox: {
-    backgroundColor: LIGHT.emeraldSoft,
-    borderColor: '#a7f3d0',
-    borderRadius: LIGHT.radiusLg,
+    backgroundColor: t.emeraldSoft,
+    borderColor: t.emerald,
+    borderRadius: t.radiusLg,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 14,
   },
-  titleBoxText: {
-    color: LIGHT.textStrong,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  descScroll: {
-    maxHeight: 240,
-  },
+  titleBoxText: { color: t.textStrong, fontSize: 16, fontWeight: '800' as const },
+  descScroll: { maxHeight: 240 },
   descBox: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusLg,
+    backgroundColor: t.bgSoft,
+    borderColor: t.border,
+    borderRadius: t.radiusLg,
     borderWidth: 1,
     padding: 16,
   },
-  descBoxText: {
-    color: LIGHT.text,
-    fontSize: 14,
-    fontWeight: '500',
-    lineHeight: 22,
-  },
+  descBoxText: { color: t.text, fontSize: 14, fontWeight: '500' as const, lineHeight: 22 },
+});
+
+const createStyles = (t: MobileTheme) => ({
+  ...createSectionStyles(t),
+  ...createModalStyles(t),
+  ...createDetailStyles(t),
 });

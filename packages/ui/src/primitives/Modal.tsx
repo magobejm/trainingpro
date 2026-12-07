@@ -1,7 +1,8 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Modal as NativeModal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from '../theme/motion';
-import { colors, fontSize, radius, shadow, space } from '../theme/tokens';
+import { useThemeColors } from '../theme/ThemeProvider';
+import { fontSize, radius, shadow, space } from '../theme/tokens';
 import { IconButton } from './IconButton';
 import { MODAL_WIDTHS, type ModalSize } from './modal.logic';
 import { useDialogFocus } from './useDialogFocus';
@@ -26,6 +27,7 @@ export type ModalProps = {
 export function Modal(props: ModalProps): React.JSX.Element {
   const cardRef = useRef<View>(null);
   const titleId = useId();
+  const palette = useThemeColors();
   useDialogFocus(props.visible, cardRef);
   const reduced = useReducedMotion();
   const [entered, setEntered] = useState(false);
@@ -47,7 +49,7 @@ export function Modal(props: ModalProps): React.JSX.Element {
       transparent
       visible={props.visible}
     >
-      <View style={styles.overlay}>
+      <View style={[styles.overlay, { backgroundColor: palette.overlay }]}>
         {props.dismissOnOverlay ? (
           <Pressable
             accessibilityLabel={props.closeLabel}
@@ -67,7 +69,12 @@ export function Modal(props: ModalProps): React.JSX.Element {
           style={[
             styles.card,
             styles.enter,
-            { maxWidth: MODAL_WIDTHS[size], opacity: revealed ? 1 : 0, transform: [{ scale: revealed ? 1 : 0.98 }] },
+            {
+              backgroundColor: palette.surface,
+              maxWidth: MODAL_WIDTHS[size],
+              opacity: revealed ? 1 : 0,
+              transform: [{ scale: revealed ? 1 : 0.98 }],
+            },
           ]}
         >
           <View style={styles.header}>
@@ -75,7 +82,7 @@ export function Modal(props: ModalProps): React.JSX.Element {
               id={props.title ? titleId : undefined}
               nativeID={props.title ? titleId : undefined}
               numberOfLines={2}
-              style={styles.title}
+              style={[styles.title, { color: palette.text }]}
             >
               {props.title ?? ''}
             </Text>
@@ -93,7 +100,7 @@ export function Modal(props: ModalProps): React.JSX.Element {
           >
             {props.children}
           </Body>
-          {props.footer ? <View style={styles.footer}>{props.footer}</View> : null}
+          {props.footer ? <View style={[styles.footer, { borderColor: palette.border }]}>{props.footer}</View> : null}
         </View>
       </View>
     </NativeModal>
@@ -119,7 +126,6 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   card: {
-    backgroundColor: colors.surface,
     borderRadius: radius.lg,
     maxHeight: '90%',
     minWidth: 0,
@@ -138,7 +144,6 @@ const styles = StyleSheet.create({
   },
   footer: {
     alignItems: 'center',
-    borderColor: colors.border,
     borderTopWidth: 1,
     flexDirection: 'row',
     gap: space.sm,
@@ -156,13 +161,11 @@ const styles = StyleSheet.create({
   },
   overlay: {
     alignItems: 'center',
-    backgroundColor: colors.overlay,
     flex: 1,
     justifyContent: 'center',
     padding: space.lg,
   },
   title: {
-    color: colors.text,
     flex: 1,
     fontSize: fontSize.lg,
     fontWeight: '700',

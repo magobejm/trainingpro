@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import {
@@ -23,17 +23,19 @@ import { localDateKey } from './daily-checkin.utils';
 import { MoodWeeklyReports } from './ClientMoodWeeklyReports';
 import { WeeklyReportFormSheet } from './WeeklyReportFormSheet';
 import { buildDefaultWellnessRange } from './client-mood.helpers';
-import { LIGHT } from '../../theme/light';
-import { SCREEN } from '../../theme/sessionStyles';
+import { useScreenStyles } from '../../theme/sessionStyles';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = { initialTab?: JournalTab; onClose: () => void };
 
-const SPINNER_COLOR = LIGHT.accent;
 const SPINNER_SIZE = 'large' as const;
 const ADHERENCE_DAYS = 30;
 
 export function ClientMoodScreen({ initialTab, onClose }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const screen = useScreenStyles();
+  const styles = useThemedStyles(createStyles);
   const range = useMemo(() => buildDefaultWellnessRange(), []);
   const query = useClientWellnessQuery(range.dateFrom, range.dateTo);
   const reportDate = useMemo(() => localDateKey(), []);
@@ -71,7 +73,7 @@ export function ClientMoodScreen({ initialTab, onClose }: Props): React.JSX.Elem
 
   const data = query.data;
   return (
-    <View style={styles.container}>
+    <View style={screen.root}>
       <OverlayBackHeader onClose={onClose} title={t('client.mood.title')} />
       <ScrollView
         contentContainerStyle={styles.content}
@@ -87,7 +89,7 @@ export function ClientMoodScreen({ initialTab, onClose }: Props): React.JSX.Elem
         />
         {query.isLoading ? (
           <View style={styles.center}>
-            <ActivityIndicator color={SPINNER_COLOR} size={SPINNER_SIZE} />
+            <ActivityIndicator color={theme.accentText} size={SPINNER_SIZE} />
           </View>
         ) : null}
         {query.isError || (!query.isLoading && !data) ? (
@@ -124,20 +126,19 @@ export function ClientMoodScreen({ initialTab, onClose }: Props): React.JSX.Elem
     </View>
   );
 }
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   addBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
+    alignItems: 'center' as const,
+    backgroundColor: t.accent,
+    borderRadius: t.radiusMd,
     marginBottom: 16,
     marginHorizontal: 16,
     paddingVertical: 12,
   },
-  addBtnText: { color: LIGHT.textOnNavy, fontSize: 14, fontWeight: '700' },
-  center: { alignItems: 'center', justifyContent: 'center', minHeight: 200, padding: 24 },
-  container: SCREEN.root,
+  addBtnText: { color: t.textOnNavy, fontSize: 14, fontWeight: '700' as const },
+  center: { alignItems: 'center' as const, justifyContent: 'center' as const, minHeight: 200, padding: 24 },
   content: { paddingBottom: 32 },
-  empty: { color: LIGHT.textMuted, fontSize: 14, textAlign: 'center' },
-  error: { color: LIGHT.error, fontSize: 14, textAlign: 'center' },
-  subtitle: { color: LIGHT.textMuted, fontSize: 13, marginBottom: 12, paddingHorizontal: 16 },
+  empty: { color: t.textMuted, fontSize: 14, textAlign: 'center' as const },
+  error: { color: t.error, fontSize: 14, textAlign: 'center' as const },
+  subtitle: { color: t.textMuted, fontSize: 13, marginBottom: 12, paddingHorizontal: 16 },
 });

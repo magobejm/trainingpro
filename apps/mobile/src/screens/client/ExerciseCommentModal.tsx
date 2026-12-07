@@ -5,7 +5,7 @@ import { useCreateClientNoteMutation } from '../../data/hooks/useClientNotes';
 import { useCreateIncidentMutation } from '../../data/hooks/useIncidents';
 import { showError, showToast } from '../../shell/client/feedback';
 import { ConfirmModal } from '../../theme/ConfirmModal';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useOptionalCoachNotice } from './MorningCheckinGate';
 import { useChatVideoUpload, type PickedChatVideo } from '../../features/chat/useChatVideoUpload';
 import { VideoAttachment } from '../../features/chat/VideoAttachment';
@@ -26,15 +26,17 @@ type ExerciseCommentModalProps = {
 
 const CATEGORIES: IncidentCategory[] = ['molestia', 'dolor', 'lesion', 'otro'];
 
-const CATEGORY_TONE: Record<IncidentCategory, { bg: string; border: string; text: string }> = {
-  dolor: { bg: '#c2410c', border: '#c2410c', text: '#ffffff' },
-  lesion: { bg: '#dc2626', border: '#dc2626', text: '#ffffff' },
-  molestia: { bg: '#7c3aed', border: '#7c3aed', text: '#ffffff' },
-  otro: { bg: '#d97706', border: '#d97706', text: '#ffffff' },
-};
+function categoryTone(item: IncidentCategory, t: MobileTheme): { bg: string; border: string; text: string } {
+  if (item === 'lesion') return { bg: t.redBg, border: t.redBg, text: t.textOnNavy };
+  if (item === 'dolor') return { bg: t.redSoft, border: t.error, text: t.error };
+  if (item === 'molestia') return { bg: t.indigoSoft, border: t.indigo, text: t.indigo };
+  return { bg: t.accentSoft, border: t.accentText, text: t.accentText };
+}
 
 export function ExerciseCommentModal(props: ExerciseCommentModalProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createModalStyles);
   const vm = useExerciseCommentViewModel(props);
 
   return (
@@ -55,7 +57,7 @@ export function ExerciseCommentModal(props: ExerciseCommentModalProps): React.JS
               multiline
               onChangeText={vm.setCommentText}
               placeholder={t('mobile.client.comment.placeholder')}
-              placeholderTextColor={LIGHT.accentMuted}
+              placeholderTextColor={theme.textMuted}
               style={[styles.textarea, vm.showIncident ? styles.textareaCompact : null]}
               value={vm.commentText}
             />
@@ -242,11 +244,13 @@ function useExerciseCommentViewModel(props: ExerciseCommentModalProps) {
 
 function VideoAttachSection(props: { vm: ReturnType<typeof useExerciseCommentViewModel> }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createModalStyles);
   const { vm } = props;
   if (vm.videoPending) {
     return (
       <View style={styles.videoBox}>
-        <ActivityIndicator color={LIGHT.accent} />
+        <ActivityIndicator color={theme.accentText} />
         <Text style={styles.videoHint}>{t('mobile.client.comment.video.uploading')}</Text>
       </View>
     );
@@ -301,6 +305,8 @@ function IncidentRegisterCard(props: {
   onSelectCategory: (category: IncidentCategory) => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createIncidentStyles);
   const canSave = props.canSend && Boolean(props.text.trim()) && !props.isSubmitting;
 
   return (
@@ -310,7 +316,7 @@ function IncidentRegisterCard(props: {
       <View style={styles.chips}>
         {CATEGORIES.map((item) => {
           const selected = item === props.category;
-          const tone = CATEGORY_TONE[item];
+          const tone = categoryTone(item, theme);
           return (
             <Pressable
               key={item}
@@ -328,12 +334,12 @@ function IncidentRegisterCard(props: {
         multiline
         onChangeText={props.onChangeText}
         placeholder={t('mobile.client.comment.incidentPlaceholder')}
-        placeholderTextColor={'#fca5a5'}
+        placeholderTextColor={theme.textMuted}
         style={styles.incidentInput}
         value={props.text}
       />
       {props.isSubmitting ? (
-        <ActivityIndicator color={LIGHT.redBg} />
+        <ActivityIndicator color={theme.redBg} />
       ) : (
         <View style={styles.incidentActions}>
           <Pressable
@@ -356,141 +362,110 @@ function IncidentRegisterCard(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  videoBox: { gap: 8 },
-  videoBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: 12,
-    flex: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-  },
-  videoBtnText: { color: LIGHT.accent, fontSize: 12, fontWeight: '800' },
-  videoHint: { color: LIGHT.accent, fontSize: 12, fontWeight: '600' },
-  videoRow: { flexDirection: 'row', gap: 8 },
-  backdrop: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 16,
-  },
-  backArrow: { color: LIGHT.accent, fontSize: 20, fontWeight: '700' },
-  backBtn: {
-    alignItems: 'center',
-    borderRadius: LIGHT.radiusFull,
-    height: 32,
-    justifyContent: 'center',
-    width: 32,
-  },
-  body: { gap: 12, padding: 20 },
-  btnDisabled: { opacity: 0.45 },
-  cancelIncidentBtn: {
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  cancelIncidentText: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '800' },
-  chip: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  chipText: { color: LIGHT.text, fontSize: 12, fontWeight: '800' },
-  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  header: {
-    alignItems: 'center',
-    borderBottomColor: LIGHT.border,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-  },
-  headerSpacer: { width: 32 },
-  hint: { color: LIGHT.text, fontSize: 14, fontWeight: '800', lineHeight: 20 },
-  incidentActions: { flexDirection: 'row', gap: 8 },
-  incidentActionText: { color: LIGHT.textOnNavy, fontSize: 11, fontWeight: '800', textAlign: 'center' },
-  incidentCard: {
-    backgroundColor: '#fef2f2',
-    borderColor: '#fecaca',
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    gap: 12,
-    padding: 14,
-  },
-  incidentInput: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: '#fecaca',
-    borderRadius: 12,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    fontSize: 13,
-    minHeight: 88,
-    padding: 12,
-    textAlignVertical: 'top',
-  },
-  incidentQuestion: { color: LIGHT.accent, fontSize: 13, fontWeight: '700' },
-  incidentTitle: { color: '#b91c1c', fontSize: 12, fontWeight: '800', letterSpacing: 0.4 },
-  incidentToggleRow: {
-    alignItems: 'center',
-    borderTopColor: LIGHT.border,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingTop: 12,
-  },
-  openIncidentBtn: {
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  openIncidentText: { color: LIGHT.accent, fontSize: 12, fontWeight: '800' },
-  reportIncidentBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.redBg,
-    borderRadius: 12,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  saveCommentBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusLg,
-    paddingVertical: 14,
-  },
-  saveCommentText: { color: LIGHT.textOnNavy, fontSize: 13, fontWeight: '800' },
-  saveIncidentBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.orange,
-    borderRadius: 12,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  sheet: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: 28,
-    borderWidth: 1,
-    maxHeight: '92%',
-    width: '100%',
-  },
-  textarea: {
-    backgroundColor: LIGHT.accentSoft,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    fontSize: 14,
-    minHeight: 110,
-    padding: 14,
-    textAlignVertical: 'top',
-  },
-  textareaCompact: { minHeight: 80 },
-  title: { color: LIGHT.textStrong, flex: 1, fontSize: 17, fontWeight: '800', textAlign: 'center' },
-});
+function createModalStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    videoBox: { gap: 8 },
+    videoBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: 12,
+      flex: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+    },
+    videoBtnText: { color: t.accentText, fontSize: 12, fontWeight: '800' },
+    videoHint: { color: t.accentText, fontSize: 12, fontWeight: '600' },
+    videoRow: { flexDirection: 'row', gap: 8 },
+    backdrop: { alignItems: 'center', backgroundColor: t.overlay, flex: 1, justifyContent: 'center', padding: 16 },
+    backArrow: { color: t.accentText, fontSize: 20, fontWeight: '700' },
+    backBtn: { alignItems: 'center', borderRadius: t.radiusFull, height: 32, justifyContent: 'center', width: 32 },
+    body: { gap: 12, padding: 20 },
+    btnDisabled: { opacity: 0.45 },
+    cancelIncidentBtn: { backgroundColor: t.accentSoft, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+    cancelIncidentText: { color: t.accentText, fontSize: 12, fontWeight: '800' },
+    header: {
+      alignItems: 'center',
+      borderBottomColor: t.border,
+      borderBottomWidth: 1,
+      flexDirection: 'row',
+      paddingHorizontal: 12,
+      paddingVertical: 12,
+    },
+    headerSpacer: { width: 32 },
+    hint: { color: t.text, fontSize: 14, fontWeight: '800', lineHeight: 20 },
+    incidentQuestion: { color: t.accentText, fontSize: 13, fontWeight: '700' },
+    incidentToggleRow: {
+      alignItems: 'center',
+      borderTopColor: t.border,
+      borderTopWidth: 1,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingTop: 12,
+    },
+    openIncidentBtn: { backgroundColor: t.accentSoft, borderRadius: 12, paddingHorizontal: 10, paddingVertical: 8 },
+    openIncidentText: { color: t.accentText, fontSize: 12, fontWeight: '800' },
+    saveCommentBtn: { alignItems: 'center', backgroundColor: t.accent, borderRadius: t.radiusLg, paddingVertical: 14 },
+    saveCommentText: { color: t.textOnNavy, fontSize: 13, fontWeight: '800' },
+    sheet: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: 28,
+      borderWidth: 1,
+      maxHeight: '92%',
+      width: '100%',
+    },
+    textarea: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.borderStrong,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      color: t.textStrong,
+      fontSize: 14,
+      minHeight: 110,
+      padding: 14,
+      textAlignVertical: 'top',
+    },
+    textareaCompact: { minHeight: 80 },
+    title: { color: t.textStrong, flex: 1, fontSize: 17, fontWeight: '800', textAlign: 'center' },
+  });
+}
+
+function createIncidentStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    btnDisabled: { opacity: 0.45 },
+    chip: {
+      backgroundColor: t.bgCard,
+      borderColor: t.borderStrong,
+      borderRadius: 10,
+      borderWidth: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    chipText: { color: t.text, fontSize: 12, fontWeight: '800' },
+    chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    incidentActions: { flexDirection: 'row', gap: 8 },
+    incidentActionText: { color: t.textOnNavy, fontSize: 11, fontWeight: '800', textAlign: 'center' },
+    incidentCard: {
+      backgroundColor: t.redSoft,
+      borderColor: t.red,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      gap: 12,
+      padding: 14,
+    },
+    incidentInput: {
+      backgroundColor: t.bgCard,
+      borderColor: t.red,
+      borderRadius: 12,
+      borderWidth: 1,
+      color: t.textStrong,
+      fontSize: 13,
+      minHeight: 88,
+      padding: 12,
+      textAlignVertical: 'top',
+    },
+    incidentTitle: { color: t.error, fontSize: 12, fontWeight: '800', letterSpacing: 0.4 },
+    reportIncidentBtn: { alignItems: 'center', backgroundColor: t.redBg, borderRadius: 12, flex: 1, paddingVertical: 12 },
+    saveIncidentBtn: { alignItems: 'center', backgroundColor: t.bgNavy, borderRadius: 12, flex: 1, paddingVertical: 12 },
+  });
+}

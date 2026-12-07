@@ -4,7 +4,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import { createApiClient } from '../../data/api-client';
 import { useCoachAuth } from '../../data/hooks/useCoachData';
 import { getCurrentLocale } from '../../i18n/locale';
-import { CoachButton, CoachPage, CoachStatus, ui } from './CoachUi';
+import { CoachButton, CoachPage, CoachStatus, useCoachUi } from './CoachUi';
 import { useReadonlyCopy } from './coach-readonly-copy';
 
 type Assignment = {
@@ -19,6 +19,7 @@ type Page = { items: Assignment[]; nextCursor: string | null };
 
 export function CoachRoutineHistoryScreen({ clientId }: { clientId: string }) {
   const c = useReadonlyCopy();
+  const ui = useCoachUi();
   const auth = useCoachAuth();
   const query = useInfiniteQuery({
     enabled: Boolean(auth.accessToken && clientId),

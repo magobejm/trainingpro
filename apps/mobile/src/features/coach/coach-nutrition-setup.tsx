@@ -6,7 +6,7 @@ import {
   type CoachActivityLevel as ActivityLevel,
 } from '@trainerpro/shared';
 import { useTranslation } from 'react-i18next';
-import { CoachButton, CoachField, CoachSelect, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachSelect, useCoachUi } from './CoachUi';
 import { useNutritionCopy, type NutritionCopyKey } from './coach-nutrition-copy';
 const initial: PlanSetupData = buildPlanSetupData({
   age: 30,
@@ -22,6 +22,7 @@ const initial: PlanSetupData = buildPlanSetupData({
 export function NutritionSetupEditor({ value, onChange }: { value: unknown; onChange: (value: unknown) => void }) {
   const c = useNutritionCopy();
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const raw = value && typeof value === 'object' ? (value as Record<string, unknown>) : {};
   const setup = { ...initial, ...raw } as PlanSetupData;
   const [error, setError] = useState('');

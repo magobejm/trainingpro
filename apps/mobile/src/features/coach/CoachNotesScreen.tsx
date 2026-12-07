@@ -13,7 +13,7 @@ import {
   CoachSelect,
   CoachStatus,
   confirmCoachDelete,
-  ui,
+  useCoachUi,
 } from './CoachUi';
 import { CoachClientPicker } from './CoachClientPicker';
 import { useCoachAuth } from '../../data/hooks/useCoachData';
@@ -30,6 +30,7 @@ type Note = {
 };
 export function CoachNotesScreen({ clientId }: { clientId?: string }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [filter, setFilter] = useState(clientId ?? '');
   const [type, setType] = useState(clientId ? 'client' : 'general');
   const [dateFrom, setDateFrom] = useState('');
@@ -56,6 +57,10 @@ export function CoachNotesScreen({ clientId }: { clientId?: string }) {
         onClose={closeEditor}
       />
     );
+  const resetFilter = (apply: () => void) => {
+    apply();
+    setCursor('');
+  };
   return (
     <FlatList
       style={ui.page}
@@ -68,21 +73,11 @@ export function CoachNotesScreen({ clientId }: { clientId?: string }) {
           <CoachSelect
             label={t('coachWorkspace.scope')}
             value={type}
-            onChange={(next) => {
-              setType(next);
-              setCursor('');
-            }}
+            onChange={(next) => resetFilter(() => setType(next))}
             options={['general', 'client'].map((value) => ({ value, label: t('coachWorkspace.' + value) }))}
           />
           {type === 'client' ? (
-            <CoachClientPicker
-              value={filter}
-              onChange={(id) => {
-                setFilter(id);
-                setCursor('');
-              }}
-              optional
-            />
+            <CoachClientPicker value={filter} onChange={(id) => resetFilter(() => setFilter(id))} optional />
           ) : null}
           {[
             { key: 'from', value: dateFrom, set: setDateFrom },
@@ -92,10 +87,7 @@ export function CoachNotesScreen({ clientId }: { clientId?: string }) {
               key={field.key}
               label={t('coachWorkspace.' + field.key)}
               value={field.value}
-              onChange={(next) => {
-                field.set(next);
-                setCursor('');
-              }}
+              onChange={(next) => resetFilter(() => field.set(next))}
             />
           ))}
           <CoachButton label={t('coachWorkspace.newNote')} onPress={() => setEditing('new')} />

@@ -1,12 +1,12 @@
-import { colors } from '../theme/tokens';
+import { colors, type ColorPalette } from '../theme/tokens';
 
 export type FieldBorderState = { disabled?: boolean; error?: null | string; focused?: boolean };
 
 /** Rojo si hay error, azul si está enfocado, neutro en reposo. */
-export function resolveFieldBorder(state: FieldBorderState): string {
-  if (state.error) return colors.danger;
-  if (state.focused && !state.disabled) return colors.primary;
-  return colors.borderStrong;
+export function resolveFieldBorder(state: FieldBorderState, palette: ColorPalette = colors): string {
+  if (state.error) return palette.danger;
+  if (state.focused && !state.disabled) return palette.primary;
+  return palette.borderStrong;
 }
 
 export type SelectOption = { label: string; value: string };

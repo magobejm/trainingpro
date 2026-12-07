@@ -4,25 +4,30 @@ import { ClientCardRow } from '@trainerpro/ui';
 import type { ClientListResponse, ClientView } from '@trainerpro/shared';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { CoachButton, CoachField, CoachSelect, CoachStatus } from '../../features/coach/CoachUi';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useReadonlyCopy } from '../../features/coach/coach-readonly-copy';
 import type { Triage } from '../../features/coach/coach-triage-model';
 import { useCoachCopy } from './coach-copy';
 import { filterCoachClients, type ClientOrder } from './coach-client-model';
-export const coachClientPalette = {
-  background: LIGHT.bgCard,
-  text: LIGHT.textStrong,
-  muted: LIGHT.textMuted,
-  border: LIGHT.border,
-  accent: LIGHT.accent,
-  soft: LIGHT.accentSoft,
-};
+export function createCoachClientPalette(theme: MobileTheme) {
+  return {
+    background: theme.bgCard,
+    text: theme.textStrong,
+    muted: theme.textMuted,
+    border: theme.border,
+    accent: theme.accentText,
+    soft: theme.accentSoft,
+  };
+}
 export function CoachClientsScreen(props: {
   onSelect: (id: string) => void;
   onCreate?: () => void;
   selecting?: boolean;
 }): React.JSX.Element {
   const c = useCoachCopy();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const palette = useMemo(() => createCoachClientPalette(theme), [theme]);
   const query = useCoachQuery<ClientListResponse>('/clients');
   const r = useReadonlyCopy();
   const triage = useCoachQuery<Triage>(props.selecting ? '/coach/triage' : null);
@@ -46,7 +51,13 @@ export function CoachClientsScreen(props: {
       <FlatList
         data={rows}
         keyExtractor={(item) => item.id}
-        refreshControl={<RefreshControl onRefresh={() => void query.refetch()} refreshing={query.isRefetching} />}
+        refreshControl={
+          <RefreshControl
+            onRefresh={() => void query.refetch()}
+            refreshing={query.isRefetching}
+            tintColor={theme.accentText}
+          />
+        }
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps={'handled'}
         ListHeaderComponent={
@@ -84,7 +95,7 @@ export function CoachClientsScreen(props: {
         renderItem={({ item }) => (
           <ClientCardRow
             vertical
-            palette={coachClientPalette}
+            palette={palette}
             items={[clientCardItem(item, c, unread.has(item.id) ? r('unread') : undefined)]}
             onItemPress={props.onSelect}
           />
@@ -112,8 +123,10 @@ export function clientCardItem(client: ClientView, c: ReturnType<typeof useCoach
             : ('neutral' as const),
   };
 }
-const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: LIGHT.bgSoft },
-  content: { gap: 12, padding: 20, paddingBottom: 112 },
-  header: { gap: 12 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    root: { flex: 1, backgroundColor: t.bgSoft },
+    content: { gap: 12, padding: 20, paddingBottom: 112 },
+    header: { gap: 12 },
+  });
+}

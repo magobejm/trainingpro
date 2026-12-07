@@ -28,7 +28,7 @@ import { RoutineDayPreviewPanel } from './RoutineDayPreviewPanel';
 import type { PlanDayView } from '../../screens/client/client-calendar.helpers';
 import { BottomNav, type TabId } from '../../theme/primitives';
 import { SLIDE_MS, type MoreMenuId, type OverlayId, type ProgressMode } from './client-shell.constants';
-import { s } from './client-shell.styles';
+import { useClientShellStyles } from './client-shell.styles';
 import { HomeHub } from './ClientShellHome';
 import { ProfilePanel } from './ClientShellPanels';
 import { MoreScreen } from './MoreScreen';
@@ -298,6 +298,7 @@ export function ClientShell(): React.JSX.Element {
 
 function ClientShellBody(): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
   const st = useShellState();
   const [moodTab, setMoodTab] = useState<JournalTab | undefined>(undefined);
   useHardwareBack(st);

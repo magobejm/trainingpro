@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { formatWorkoutElapsed } from './workout-elapsed';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type WorkoutClockProps = {
   startedAt: null | string;
@@ -17,6 +17,7 @@ function formatElapsed(ms: number): string {
 
 export function WorkoutClock({ startedAt, onFinish }: WorkoutClockProps) {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [elapsed, setElapsed] = useState(0);
   const dotOpacity = useRef(new Animated.Value(1)).current;
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -57,42 +58,44 @@ export function WorkoutClock({ startedAt, onFinish }: WorkoutClockProps) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderTopColor: LIGHT.border,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  left: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 8,
-  },
-  dot: {
-    backgroundColor: LIGHT.redBg,
-    borderRadius: 5,
-    height: 10,
-    width: 10,
-  },
-  time: {
-    color: LIGHT.textStrong,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  btn: {
-    backgroundColor: LIGHT.redBg,
-    borderRadius: LIGHT.radiusSm,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-  },
-  btnText: {
-    color: LIGHT.textOnNavy,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    container: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderTopColor: t.border,
+      borderTopWidth: 1,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    left: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: 8,
+    },
+    dot: {
+      backgroundColor: t.redBg,
+      borderRadius: 5,
+      height: 10,
+      width: 10,
+    },
+    time: {
+      color: t.textStrong,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    btn: {
+      backgroundColor: t.redBg,
+      borderRadius: t.radiusSm,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+    },
+    btnText: {
+      color: t.textOnNavy,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+  });
+}

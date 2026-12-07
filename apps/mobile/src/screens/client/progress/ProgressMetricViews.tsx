@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import {
   formatMetric,
   metricTrend,
@@ -10,9 +10,9 @@ import {
   type ProgressDailyPoint,
   type TrendDirection,
 } from '@trainerpro/shared';
-import { colors } from '@trainerpro/ui';
+import { themes } from '@trainerpro/ui';
 import { useUnitPreferences } from '../../../store/client-preferences.store';
-import { LIGHT } from '../../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { metricData, ProgressLineChart } from './ProgressLineChart';
 import { formatAuditCell, formatAuditColumnHeader, formatAuditHeaderDistance } from './progress-units';
 
@@ -35,12 +35,15 @@ export function MetricCard(props: {
   onClose?: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const { resolved } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const title = t(`progressDashboard.${props.metric.key}`);
+  const dotColor = themes[resolved].colors[props.metric.colorKey];
   return (
     <View style={styles.card}>
       <View style={styles.between}>
         <View style={styles.titleRow}>
-          <View style={[styles.dot, { backgroundColor: colors[props.metric.colorKey] }]} />
+          <View style={[styles.dot, { backgroundColor: dotColor }]} />
           <Text style={styles.heading}>{title}</Text>
         </View>
         <View style={styles.row}>
@@ -79,10 +82,10 @@ function axisWord(scope: MetricScope, t: (key: string) => string): string {
   return t('progressDashboard.daysUnit');
 }
 
-function trendColor(direction: TrendDirection): string {
-  if (direction === 'up') return LIGHT.success;
-  if (direction === 'down') return LIGHT.error;
-  return LIGHT.textMuted;
+function trendColor(direction: TrendDirection, theme: MobileTheme): string {
+  if (direction === 'up') return theme.success;
+  if (direction === 'down') return theme.error;
+  return theme.textMuted;
 }
 
 function trendGlyph(direction: TrendDirection): string {
@@ -106,7 +109,10 @@ export function MetricDetailSheet(props: {
   onClose: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const { resolved } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [audit, setAudit] = useState<ProgressDailyPoint | null>(null);
+  const dotColor = themes[resolved].colors[props.metric.colorKey];
   const labelOf = axisLabeler(props.scope, t);
   const labels = props.points.map((point, index) => labelOf(point, index));
   const values = seriesValues(props.points, props.metric);
@@ -124,7 +130,7 @@ export function MetricDetailSheet(props: {
         <View style={styles.dialog}>
           <View style={[styles.between, styles.dialogHead]}>
             <View style={[styles.titleRow, styles.flex]}>
-              <View style={[styles.dot, { backgroundColor: colors[props.metric.colorKey] }]} />
+              <View style={[styles.dot, { backgroundColor: dotColor }]} />
               <Text style={styles.heading}>{t('progressDashboard.detailTrend', { metric: metricName })}</Text>
             </View>
             <Pressable
@@ -172,7 +178,9 @@ export function MetricDetailSheet(props: {
 
 function TrendKpis(props: { trend: ReturnType<typeof metricTrend>; unit: string }): React.JSX.Element {
   const { t } = useTranslation();
-  const color = trendColor(props.trend.direction);
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const color = trendColor(props.trend.direction, theme);
   const boxes: Array<{ key: string; label: string; value: string; trend?: boolean }> = [
     { key: 'current', label: t('progressDashboard.currentValue'), value: formatMetric(props.trend.current, props.unit) },
     { key: 'average', label: t('progressDashboard.average'), value: formatMetric(props.trend.average, props.unit) },
@@ -204,18 +212,22 @@ function TrendChart(props: {
   axis: string;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const { resolved } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const dotColor = themes[resolved].colors[props.metric.colorKey];
+  const warningColor = themes[resolved].colors.warning;
   const data = metricData(props.points, props.metric, axisLabeler(props.scope, t));
   return (
     <View style={styles.chartCard}>
       <View style={styles.between}>
         <View style={styles.row}>
           <View style={styles.legendItem}>
-            <View style={[styles.dot, { backgroundColor: colors[props.metric.colorKey] }]} />
+            <View style={[styles.dot, { backgroundColor: dotColor }]} />
             <Text style={styles.legendText}>{t('progressDashboard.realData')}</Text>
           </View>
           <View style={styles.legendItem}>
             <View style={styles.trendSwatch} />
-            <Text style={styles.trendLegend}>{t('progressDashboard.trend')}</Text>
+            <Text style={[styles.trendLegend, { color: warningColor }]}>{t('progressDashboard.trend')}</Text>
           </View>
         </View>
         <Text style={styles.axisCaption}>{t('progressDashboard.versus', { axis: props.axis, metric: props.yLabel })}</Text>
@@ -240,6 +252,7 @@ function Chronology(props: {
   onPress?: (index: number) => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.block}>
       <Text style={styles.chronoTitle}>{t('progressDashboard.chronology', { axis: props.axis })}</Text>
@@ -269,6 +282,8 @@ function ChronologyRow(props: {
   unit: string;
   onPress?: () => void;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const delta = props.value != null && props.previous != null ? props.value - props.previous : null;
   return (
     <Pressable accessibilityRole="button" disabled={!props.onPress} onPress={props.onPress} style={styles.chronoRow}>
@@ -279,21 +294,22 @@ function ChronologyRow(props: {
         <Text style={styles.chronoLabel}>{props.label}</Text>
       </View>
       <View style={styles.row}>
-        {delta == null ? null : <Text style={[styles.delta, deltaLook(delta)]}>{formatDelta(delta)}</Text>}
+        {delta == null ? null : <Text style={[styles.delta, deltaLook(delta, theme)]}>{formatDelta(delta)}</Text>}
         <Text style={styles.chronoValue}>{formatMetric(props.value, props.unit)}</Text>
       </View>
     </Pressable>
   );
 }
 
-function deltaLook(diff: number): { backgroundColor: string; color: string } {
-  if (diff > 0) return { backgroundColor: LIGHT.emeraldSoft, color: '#047857' };
-  if (diff < 0) return { backgroundColor: LIGHT.redSoft, color: LIGHT.error };
-  return { backgroundColor: '#f1f5f9', color: LIGHT.textMuted };
+function deltaLook(diff: number, theme: MobileTheme): { backgroundColor: string; color: string } {
+  if (diff > 0) return { backgroundColor: theme.emeraldSoft, color: theme.success };
+  if (diff < 0) return { backgroundColor: theme.redSoft, color: theme.error };
+  return { backgroundColor: theme.bgSoft, color: theme.textMuted };
 }
 
 function AuditPanel(props: { point: ProgressDailyPoint; onBack: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.block}>
       <View style={styles.between}>
@@ -325,6 +341,7 @@ const auditColumns: Array<[keyof ProgressAuditSet, string]> = [
 
 function AuditData({ point }: { point: ProgressDailyPoint }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const units = useUnitPreferences();
   const sets = point.audit;
   const visible = auditColumns.filter(
@@ -363,89 +380,133 @@ function AuditData({ point }: { point: ProgressDailyPoint }): React.JSX.Element 
   );
 }
 
-const styles = StyleSheet.create({
-  auditCell: { color: LIGHT.textStrong, fontSize: 12, paddingHorizontal: 6, paddingVertical: 6, width: 72 },
-  auditHead: { color: LIGHT.textMuted, fontWeight: '800' },
-  auditRow: { borderBottomColor: LIGHT.border, borderBottomWidth: 1, flexDirection: 'row' },
+const createBaseStyles = (t: MobileTheme) => ({
+  auditCell: { color: t.textStrong, fontSize: 12, paddingHorizontal: 6, paddingVertical: 6, width: 72 },
+  auditHead: { color: t.textMuted, fontWeight: '800' as const },
+  auditRow: { borderBottomColor: t.border, borderBottomWidth: 1, flexDirection: 'row' as const },
   auditWide: { width: 150 },
-  auditWrap: { gap: 8, width: '100%' },
-  between: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+  auditWrap: { gap: 8, width: '100%' as const },
+  between: {
+    alignItems: 'center' as const,
+    flexDirection: 'row' as const,
+    gap: 8,
+    justifyContent: 'space-between' as const,
+  },
   card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusXl,
     borderWidth: 1,
     gap: 10,
     padding: 14,
-    width: '100%',
+    width: '100%' as const,
   },
-  axisCaption: { color: LIGHT.textMuted, flexShrink: 1, fontSize: 10, fontStyle: 'italic', textAlign: 'right' },
+  axisCaption: {
+    color: t.textMuted,
+    flexShrink: 1,
+    fontSize: 10,
+    fontStyle: 'italic' as const,
+    textAlign: 'right' as const,
+  },
   backdrop: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(15, 23, 42, 0.75)',
+    alignItems: 'center' as const,
+    backgroundColor: t.overlay,
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     padding: 12,
   },
   block: { gap: 8 },
-  chartCard: { borderColor: '#e2e8f0', borderRadius: 24, borderWidth: 1, gap: 8, padding: 12 },
-  chronoLabel: { color: LIGHT.textStrong, flex: 1, fontSize: 12, fontWeight: '800' },
-  chronoList: { borderColor: '#e2e8f0', borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  chartCard: { borderColor: t.border, borderRadius: t.radiusXl, borderWidth: 1, gap: 8, padding: 12 },
+  chronoLabel: { color: t.textStrong, flex: 1, fontSize: 12, fontWeight: '800' as const },
+  chronoList: { borderColor: t.border, borderRadius: t.radiusMd, borderWidth: 1, overflow: 'hidden' as const },
   chronoRow: {
-    alignItems: 'center',
-    borderBottomColor: '#f1f5f9',
+    alignItems: 'center' as const,
+    borderBottomColor: t.border,
     borderBottomWidth: 1,
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
-    justifyContent: 'space-between',
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  chronoTitle: { color: LIGHT.textStrong, fontSize: 12, fontWeight: '800', letterSpacing: 0.4, textTransform: 'uppercase' },
-  chronoValue: { color: LIGHT.textStrong, fontSize: 13, fontWeight: '800' },
-  closeAction: { backgroundColor: LIGHT.accent, borderRadius: 12, margin: 14, paddingVertical: 12 },
-  closeActionText: { color: '#ffffff', fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  closeBtn: { alignItems: 'center', height: 32, justifyContent: 'center', width: 32 },
-  closeText: { color: LIGHT.textMuted, fontSize: 22, fontWeight: '700' },
-  delta: { borderRadius: 6, fontSize: 10, fontWeight: '800', overflow: 'hidden', paddingHorizontal: 6, paddingVertical: 2 },
-  detailBtn: { backgroundColor: LIGHT.accentSoft, borderRadius: LIGHT.radiusMd, paddingHorizontal: 12, paddingVertical: 6 },
-  detailText: { color: LIGHT.accent, fontSize: 12, fontWeight: '800' },
-  dialog: { backgroundColor: '#ffffff', borderRadius: 24, maxHeight: '92%', overflow: 'hidden', width: '100%' },
+  chronoTitle: {
+    color: t.textStrong,
+    fontSize: 12,
+    fontWeight: '800' as const,
+    letterSpacing: 0.4,
+    textTransform: 'uppercase' as const,
+  },
+  chronoValue: { color: t.textStrong, fontSize: 13, fontWeight: '800' as const },
+});
+
+const createDetailStyles = (t: MobileTheme) => ({
+  closeAction: { backgroundColor: t.accent, borderRadius: t.radiusSm, margin: 14, paddingVertical: 12 },
+  closeActionText: { color: t.textOnNavy, fontSize: 13, fontWeight: '800' as const, textAlign: 'center' as const },
+  closeBtn: { alignItems: 'center' as const, height: 32, justifyContent: 'center' as const, width: 32 },
+  closeText: { color: t.textMuted, fontSize: 22, fontWeight: '700' as const },
+  delta: {
+    borderRadius: 6,
+    fontSize: 10,
+    fontWeight: '800' as const,
+    overflow: 'hidden' as const,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  detailBtn: { backgroundColor: t.accentSoft, borderRadius: t.radiusMd, paddingHorizontal: 12, paddingVertical: 6 },
+  detailText: { color: t.accentText, fontSize: 12, fontWeight: '800' as const },
+  dialog: {
+    backgroundColor: t.bgCard,
+    borderRadius: t.radiusXl,
+    maxHeight: '92%' as const,
+    overflow: 'hidden' as const,
+    width: '100%' as const,
+  },
   dialogBody: { gap: 14, padding: 16 },
-  dialogHead: { borderBottomColor: '#e2e8f0', borderBottomWidth: 1, padding: 16 },
+  dialogHead: { borderBottomColor: t.border, borderBottomWidth: 1, padding: 16 },
   dot: { borderRadius: 5, height: 10, width: 10 },
   flex: { flex: 1 },
-  heading: { color: LIGHT.textStrong, flexShrink: 1, fontSize: 15, fontWeight: '800' },
+  heading: { color: t.textStrong, flexShrink: 1, fontSize: 15, fontWeight: '800' as const },
   indexBadge: {
-    alignItems: 'center',
-    backgroundColor: '#f1f5f9',
+    alignItems: 'center' as const,
+    backgroundColor: t.bgSoft,
     borderRadius: 10,
     height: 20,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     width: 20,
   },
-  indexText: { color: LIGHT.textMuted, fontSize: 10, fontWeight: '800' },
+  indexText: { color: t.textMuted, fontSize: 10, fontWeight: '800' as const },
   kpi: {
-    alignItems: 'center',
-    backgroundColor: '#f8fafc',
-    borderColor: '#e2e8f0',
-    borderRadius: 16,
+    alignItems: 'center' as const,
+    backgroundColor: t.bgSoft,
+    borderColor: t.border,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
     flex: 1,
     gap: 4,
     paddingHorizontal: 4,
     paddingVertical: 10,
   },
-  kpiLabel: { color: LIGHT.textMuted, fontSize: 9, fontWeight: '800', textAlign: 'center', textTransform: 'uppercase' },
-  kpiRow: { flexDirection: 'row', gap: 8 },
-  kpiTrend: { backgroundColor: '#eff6ff', borderColor: '#bfdbfe' },
-  kpiTrendLabel: { color: LIGHT.accent },
-  kpiValue: { color: LIGHT.textStrong, fontSize: 13, fontWeight: '800', textAlign: 'center' },
-  legendItem: { alignItems: 'center', flexDirection: 'row', gap: 4 },
-  legendText: { color: LIGHT.textStrong, fontSize: 11, fontWeight: '800' },
-  muted: { color: LIGHT.textMuted, fontSize: 12 },
-  row: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  titleRow: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 8 },
-  trendLegend: { color: '#d97706', fontSize: 11, fontWeight: '800' },
-  trendSwatch: { borderColor: '#f59e0b', borderStyle: 'dashed', borderTopWidth: 2, height: 2, width: 14 },
+  kpiLabel: {
+    color: t.textMuted,
+    fontSize: 9,
+    fontWeight: '800' as const,
+    textAlign: 'center' as const,
+    textTransform: 'uppercase' as const,
+  },
+  kpiRow: { flexDirection: 'row' as const, gap: 8 },
+  kpiTrend: { backgroundColor: t.accentSoft, borderColor: t.borderStrong },
+  kpiTrendLabel: { color: t.accentText },
+  kpiValue: { color: t.textStrong, fontSize: 13, fontWeight: '800' as const, textAlign: 'center' as const },
+  legendItem: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 4 },
+  legendText: { color: t.textStrong, fontSize: 11, fontWeight: '800' as const },
+  muted: { color: t.textMuted, fontSize: 12 },
+  row: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+  titleRow: { alignItems: 'center' as const, flex: 1, flexDirection: 'row' as const, gap: 8 },
+  trendLegend: { fontSize: 11, fontWeight: '800' as const },
+  trendSwatch: { borderColor: t.amber, borderStyle: 'dashed' as const, borderTopWidth: 2, height: 2, width: 14 },
+});
+
+const createStyles = (t: MobileTheme) => ({
+  ...createBaseStyles(t),
+  ...createDetailStyles(t),
 });

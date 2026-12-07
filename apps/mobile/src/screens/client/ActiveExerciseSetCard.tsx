@@ -3,7 +3,7 @@ import { useHeartRateProposal } from '../../health/use-heart-rate';
 import { StyleSheet, Text, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import type { ExerciseHistoryEntry } from '@trainerpro/shared';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useUnitPreferences } from '../../store/client-preferences.store';
 import { useRestPreferencesStore } from '../../store/rest-preferences.store';
 import { LB_PER_KG, roundTo, weightUnitLabel, type UnitPreferences, type WeightUnit } from '../../utils/units';
@@ -47,6 +47,7 @@ export function ExerciseSetCard(props: {
   setIndex: number;
   t: TFunction;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const units = useUnitPreferences();
   const view = readSetView(
     props.screen.item,
@@ -209,16 +210,18 @@ function RestCountdown(props: { remaining: number | null; total: number }): Reac
   return <CircularCountdown remaining={props.remaining ?? 0} size={40} strokeWidth={4} totalSeconds={props.total} />;
 }
 
-const styles = StyleSheet.create({
-  setCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radius2xl,
-    borderWidth: 1,
-    gap: 12,
-    padding: 16,
-  },
-  setHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  suggestion: { color: LIGHT.textMuted, fontSize: 13, fontWeight: '700' },
-  setTitle: { color: LIGHT.textStrong, flex: 1, fontSize: 16, fontWeight: '800' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    setCard: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radius2xl,
+      borderWidth: 1,
+      gap: 12,
+      padding: 16,
+    },
+    setHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    suggestion: { color: t.textMuted, fontSize: 13, fontWeight: '700' },
+    setTitle: { color: t.textStrong, flex: 1, fontSize: 16, fontWeight: '800' },
+  });
+}

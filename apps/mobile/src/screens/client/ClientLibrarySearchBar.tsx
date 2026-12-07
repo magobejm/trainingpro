@@ -1,21 +1,18 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   onChange: (value: string) => void;
   value: string;
 };
 
-const INPUT_BG = LIGHT.bgCard;
-const INPUT_BORDER = LIGHT.border;
-const INPUT_COLOR = LIGHT.textStrong;
-const PLACEHOLDER_COLOR = LIGHT.textMuted;
-
 export function LibrarySearchBar({ value, onChange }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [local, setLocal] = useState(value);
 
   const stableOnChange = useCallback((v: string) => onChange(v), [onChange]);
@@ -30,7 +27,7 @@ export function LibrarySearchBar({ value, onChange }: Props): React.JSX.Element 
       <TextInput
         onChangeText={setLocal}
         placeholder={t('client.library.searchPlaceholder')}
-        placeholderTextColor={PLACEHOLDER_COLOR}
+        placeholderTextColor={theme.textMuted}
         style={styles.input}
         value={local}
       />
@@ -38,20 +35,22 @@ export function LibrarySearchBar({ value, onChange }: Props): React.JSX.Element 
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   input: {
-    color: INPUT_COLOR,
+    backgroundColor: t.bgCard,
+    borderRadius: 12,
+    color: t.textStrong,
     flex: 1,
     fontSize: 14,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
   wrapper: {
-    backgroundColor: INPUT_BG,
-    borderColor: INPUT_BORDER,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
     borderRadius: 12,
     borderWidth: 1,
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     marginBottom: 12,
     marginHorizontal: 16,
   },

@@ -11,7 +11,7 @@ import {
 } from '@trainerpro/shared';
 import type { ClientNutrition, NutritionPlan } from '../../data/hooks/useClientNutrition';
 import { readSetupData } from './nutrition-plan.helpers';
-import { styles } from './nutrition-plan.styles';
+import { useNutritionPlanStyles } from './nutrition-plan.styles';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 type MealSource = NonNullable<ClientNutrition['meals']>[number];
@@ -23,6 +23,7 @@ export function NutritionWeekPlan(props: {
   plan: NutritionPlan;
   t: Translate;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   const [openKey, setOpenKey] = useState<string | null>(null);
   const setup = readSetupData(props.plan.setupData);
   const days = weekDays(props.plan, props.meals ?? [], props.foods ?? [], props.locale);
@@ -53,6 +54,7 @@ function WeekDay(props: {
   openKey: string | null;
   t: Translate;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   return (
     <View style={styles.mealCard}>
       <Text style={styles.planName}>{props.day.label}</Text>
@@ -82,6 +84,7 @@ function WeekMeal(props: {
   rowKey: string;
   t: Translate;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   return (
     <View>
       <Pressable onPress={() => props.onToggle(props.rowKey)}>

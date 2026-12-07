@@ -2,10 +2,11 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ClientRoutineExercise, ClientRoutineSet } from '../../data/hooks/useClientRoutineQuery';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 export function RoutineExerciseNotes(props: { exercise: ClientRoutineExercise }): React.JSX.Element | null {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const ex = props.exercise;
   const setNotes = ex.sets.filter((set) => set.note?.trim() || set.advancedTechnique?.trim());
 
@@ -53,25 +54,27 @@ function formatRoutineSetLine(set: ClientRoutineSet, techniqueLabel: string): st
   return parts.join(' ');
 }
 
-const styles = StyleSheet.create({
-  container: {
-    gap: 10,
-    marginTop: 8,
-  },
-  label: {
-    color: LIGHT.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-    marginBottom: 4,
-    textTransform: 'uppercase',
-  },
-  section: {
-    gap: 4,
-  },
-  text: {
-    color: LIGHT.text,
-    fontSize: 14,
-    lineHeight: 20,
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    container: {
+      gap: 10,
+      marginTop: 8,
+    },
+    label: {
+      color: t.textMuted,
+      fontSize: 11,
+      fontWeight: '700',
+      letterSpacing: 0.4,
+      marginBottom: 4,
+      textTransform: 'uppercase',
+    },
+    section: {
+      gap: 4,
+    },
+    text: {
+      color: t.text,
+      fontSize: 14,
+      lineHeight: 20,
+    },
+  });
+}

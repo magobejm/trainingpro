@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Modal, SafeAreaView, View, Text, Platform, StatusBar, StyleSheet } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CoachClientsScreen } from '../../screens/coach/CoachClientsScreen';
-import { CoachButton, ui } from './CoachUi';
+import { CoachButton, useCoachUi } from './CoachUi';
 
 export function CoachClientCardsPicker({
   label,
@@ -14,6 +14,7 @@ export function CoachClientCardsPicker({
   optional: boolean;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [open, setOpen] = useState(false);
   const choose = (id: string) => {
     onChange(id);

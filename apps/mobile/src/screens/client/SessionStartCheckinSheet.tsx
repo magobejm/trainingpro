@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { WellnessScoreRow } from './WellnessScoreRow';
 
 export type StartCheckinScores = {
@@ -21,6 +21,7 @@ const DEFAULT_SCORE = 5;
 
 export function SessionStartCheckinSheet(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [motivation, setMotivation] = useState(DEFAULT_SCORE);
   const [recovery, setRecovery] = useState(DEFAULT_SCORE);
   const [fatigue, setFatigue] = useState(DEFAULT_SCORE);
@@ -59,37 +60,39 @@ export function SessionStartCheckinSheet(props: Props): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: 12, marginTop: 8 },
-  backdrop: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  saveBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  saveText: { color: LIGHT.textOnNavy, fontSize: 14, fontWeight: '700' },
-  sheet: {
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusXl,
-    gap: 12,
-    padding: 24,
-    width: '100%',
-  },
-  skipBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  skipText: { color: LIGHT.accentDark, fontSize: 14, fontWeight: '700' },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800', marginBottom: 4 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    actions: { flexDirection: 'row', gap: 12, marginTop: 8 },
+    backdrop: {
+      alignItems: 'center',
+      backgroundColor: t.overlay,
+      flex: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    saveBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    saveText: { color: t.textOnNavy, fontSize: 14, fontWeight: '700' },
+    sheet: {
+      backgroundColor: t.bgCard,
+      borderRadius: t.radiusXl,
+      gap: 12,
+      padding: 24,
+      width: '100%',
+    },
+    skipBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    skipText: { color: t.accentText, fontSize: 14, fontWeight: '700' },
+    title: { color: t.textStrong, fontSize: 18, fontWeight: '800', marginBottom: 4 },
+  });
+}

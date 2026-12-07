@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, Text, View, type LayoutChangeEvent } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { buildWellnessTrend, type WellnessTrendPoint, type WellnessTrendRange } from '@trainerpro/shared';
 import '../../i18n';
 import type { ClientWellnessCheckin, ClientWellnessSession } from '../../data/hooks/useClientWellness';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import {
   CHART_Y_MAX,
   CHART_Y_MIN,
@@ -25,17 +25,22 @@ type Props = { checkins: ClientWellnessCheckin[]; endDate: string; sessions: Cli
 type Active = 'all' | MoodSeriesKey;
 
 const CHART_HEIGHT = 210;
-const SERIES_COLORS: Record<MoodSeriesKey, string> = {
-  motivation: LIGHT.emerald,
-  recovery: LIGHT.purple,
-  sleep: LIGHT.accent,
-};
-const RPE_COLOR = LIGHT.orange;
 const RANGES: WellnessTrendRange[] = [7, 30];
 const Y_TICKS = [1, 2, 3, 4, 5];
 
+function seriesColors(theme: MobileTheme): Record<MoodSeriesKey, string> {
+  return {
+    motivation: theme.emerald,
+    recovery: theme.purple,
+    sleep: theme.accentText,
+  };
+}
+
 export function ClientMoodTrendChart(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const colors = seriesColors(theme);
   const [range, setRange] = useState<WellnessTrendRange>(7);
   const [active, setActive] = useState<Active>('all');
   const [selected, setSelected] = useState<string | null>(null);
@@ -68,7 +73,7 @@ export function ClientMoodTrendChart(props: Props): React.JSX.Element {
         <Pill on={active === 'all'} onPress={() => setActive('all')} label={t('client.mood.chart.compareAll')} />
         {MOOD_SERIES.map((key) => (
           <Pill
-            color={SERIES_COLORS[key]}
+            color={colors[key]}
             key={key}
             label={t(`client.mood.chart.series.${key}`)}
             on={active === key}
@@ -106,6 +111,7 @@ export function ClientMoodTrendChart(props: Props): React.JSX.Element {
 }
 
 function ChartGrid(props: { geometry: ChartGeometry; points: WellnessTrendPoint[] }): React.JSX.Element {
+  const { theme } = useMobileTheme();
   const { geometry: g, points } = props;
   const every = tickEvery(points.length);
   const col = columnWidth(points.length, g);
@@ -114,7 +120,7 @@ function ChartGrid(props: { geometry: ChartGeometry; points: WellnessTrendPoint[
       {points.map((point, index) =>
         point.trained ? (
           <Rect
-            fill={LIGHT.accentSoft}
+            fill={theme.accentSoft}
             height={g.height - g.padTop - g.padBottom}
             key={`band-${point.date}`}
             opacity={0.7}
@@ -128,7 +134,7 @@ function ChartGrid(props: { geometry: ChartGeometry; points: WellnessTrendPoint[
       {Y_TICKS.map((tick) => (
         <React.Fragment key={tick}>
           <Line
-            stroke={LIGHT.borderStrong}
+            stroke={theme.borderStrong}
             strokeDasharray={'3 4'}
             strokeWidth={1}
             x1={g.padLeft}
@@ -136,7 +142,7 @@ function ChartGrid(props: { geometry: ChartGeometry; points: WellnessTrendPoint[
             y1={yAt(tick, g)}
             y2={yAt(tick, g)}
           />
-          <SvgText fill={LIGHT.textMuted} fontSize={10} textAnchor={'end'} x={g.padLeft - 5} y={yAt(tick, g) + 3}>
+          <SvgText fill={theme.textMuted} fontSize={10} textAnchor={'end'} x={g.padLeft - 5} y={yAt(tick, g) + 3}>
             {String(tick)}
           </SvgText>
         </React.Fragment>
@@ -144,7 +150,7 @@ function ChartGrid(props: { geometry: ChartGeometry; points: WellnessTrendPoint[
       {points.map((point, index) =>
         index % every === 0 || index === points.length - 1 ? (
           <SvgText
-            fill={point.trained ? LIGHT.accentDark : LIGHT.textMuted}
+            fill={point.trained ? theme.accentText : theme.textMuted}
             fontSize={10}
             fontWeight={point.trained ? '700' : '400'}
             key={`tick-${point.date}`}
@@ -161,13 +167,14 @@ function ChartGrid(props: { geometry: ChartGeometry; points: WellnessTrendPoint[
 }
 
 function RpeBar(props: { geometry: ChartGeometry; index: number; point: WellnessTrendPoint; total: number }) {
+  const { theme } = useMobileTheme();
   const { geometry: g, point } = props;
   if (point.rpeScaled === null) return null;
   const barWidth = Math.min(18, columnWidth(props.total, g) * 0.6);
   const barHeight = rpeBarHeight(point.rpeScaled, g);
   return (
     <Rect
-      fill={RPE_COLOR}
+      fill={theme.orange}
       height={barHeight}
       opacity={0.75}
       rx={3}
@@ -179,8 +186,9 @@ function RpeBar(props: { geometry: ChartGeometry; index: number; point: Wellness
 }
 
 function SeriesLine(props: { geometry: ChartGeometry; points: WellnessTrendPoint[]; seriesKey: MoodSeriesKey }) {
+  const { theme } = useMobileTheme();
   const { geometry: g, points, seriesKey } = props;
-  const color = SERIES_COLORS[seriesKey];
+  const color = seriesColors(theme)[seriesKey];
   return (
     <>
       {seriesSegments(points, seriesKey, g).map((d) => (
@@ -205,10 +213,12 @@ function SeriesLine(props: { geometry: ChartGeometry; points: WellnessTrendPoint
 
 function ChartLegend(): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.legend}>
       <View style={styles.legendItem}>
-        <View style={[styles.swatch, { backgroundColor: RPE_COLOR }]} />
+        <View style={[styles.swatch, { backgroundColor: theme.orange }]} />
         <Text style={styles.legendText}>{t('client.mood.chart.rpeLegend')}</Text>
       </View>
       <View style={styles.legendItem}>
@@ -222,6 +232,7 @@ function ChartLegend(): React.JSX.Element {
 
 function DayDetail({ point }: { point: WellnessTrendPoint }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const dash = '–';
   return (
     <View style={styles.detail}>
@@ -247,6 +258,7 @@ function DayHit(props: {
   onPress: () => void;
   padLeft: number;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityLabel={props.label}
@@ -258,50 +270,52 @@ function DayHit(props: {
 }
 
 function Pill(props: { color?: string; label: string; on: boolean; onPress: () => void }): React.JSX.Element {
-  const tint = props.color ?? LIGHT.accent;
+  const { isDark, theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const tint = props.color ?? theme.accent;
+  const activeText = isDark && props.color ? theme.bgSoft : theme.textOnNavy;
   return (
     <Pressable
       accessibilityRole={'button'}
       onPress={props.onPress}
       style={[styles.pill, props.on ? { backgroundColor: tint, borderColor: tint } : null]}
     >
-      <Text style={[styles.pillText, props.on ? styles.pillTextOn : null]}>{props.label}</Text>
+      <Text style={[styles.pillText, props.on ? { color: activeText } : null]}>{props.label}</Text>
     </Pressable>
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusLg,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusLg,
     borderWidth: 1,
     gap: 10,
     marginHorizontal: 16,
     marginBottom: 16,
     padding: 14,
   },
-  detail: { backgroundColor: LIGHT.bgSoft, borderRadius: LIGHT.radiusMd, gap: 2, padding: 10 },
-  detailLine: { color: LIGHT.text, fontSize: 12 },
-  detailTitle: { color: LIGHT.textStrong, fontSize: 13, fontWeight: '800' },
-  headerRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  hit: { backgroundColor: 'transparent', bottom: 0, position: 'absolute', top: 0 },
-  hits: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
-  hint: { color: LIGHT.textMuted, fontSize: 11, textAlign: 'center' },
-  legend: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  legendItem: { alignItems: 'center', flexDirection: 'row', gap: 6 },
-  legendText: { color: LIGHT.textMuted, fontSize: 11 },
+  detail: { backgroundColor: t.bgSoft, borderRadius: t.radiusMd, gap: 2, padding: 10 },
+  detailLine: { color: t.text, fontSize: 12 },
+  detailTitle: { color: t.textStrong, fontSize: 13, fontWeight: '800' as const },
+  headerRow: { alignItems: 'center' as const, flexDirection: 'row' as const, justifyContent: 'space-between' as const },
+  hit: { backgroundColor: 'transparent', bottom: 0, position: 'absolute' as const, top: 0 },
+  hits: { bottom: 0, left: 0, position: 'absolute' as const, right: 0, top: 0 },
+  hint: { color: t.textMuted, fontSize: 11, textAlign: 'center' as const },
+  legend: { alignItems: 'center' as const, flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 12 },
+  legendItem: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 6 },
+  legendText: { color: t.textMuted, fontSize: 11 },
   pill: {
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusFull,
+    borderColor: t.borderStrong,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  pillText: { color: LIGHT.text, fontSize: 12, fontWeight: '700' },
-  pillTextOn: { color: LIGHT.textOnNavy },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  pillText: { color: t.text, fontSize: 12, fontWeight: '700' as const },
+  pills: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
   swatch: { borderRadius: 3, height: 10, width: 14 },
-  swatchTrained: { backgroundColor: LIGHT.accentSoft, borderColor: LIGHT.accentMuted, borderWidth: 1 },
-  title: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '800' },
+  swatchTrained: { backgroundColor: t.accentSoft, borderColor: t.accentMuted, borderWidth: 1 },
+  title: { color: t.textStrong, fontSize: 15, fontWeight: '800' as const },
 });

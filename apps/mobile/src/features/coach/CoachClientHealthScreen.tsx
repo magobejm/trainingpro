@@ -14,7 +14,7 @@ import {
   CoachSelect,
   CoachStatus,
   confirmCoachDelete,
-  ui,
+  useCoachUi,
 } from './CoachUi';
 import { visibleMeasurements } from './coach-outcome-presentation';
 import { CoachValueTree } from './CoachProgressScreen';
@@ -31,6 +31,7 @@ export function CoachClientHealthScreen({ clientId, mode }: { clientId: string; 
 }
 function CoachWellness({ clientId }: { clientId: string }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [from, setFrom] = useState(coachRange().from.slice(0, 10));
   const [to, setTo] = useState(coachRange().to.slice(0, 10));
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(from) && /^\d{4}-\d{2}-\d{2}$/.test(to) && from <= to;
@@ -92,6 +93,7 @@ type MeasurementItem = {
 };
 function MeasurementHistory({ clientId, revision }: { clientId: string; revision: number }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const query = useCoachQuery<{ items: MeasurementItem[] }>('/clients/' + clientId + '/measurements?r=' + revision);
   const items = visibleMeasurements(query.data?.items ?? []);
   const value = (n?: number | null) => (n == null ? '—' : String(n));
@@ -114,6 +116,7 @@ function MeasurementHistory({ clientId, revision }: { clientId: string; revision
 }
 function MeasuresEditor({ client, onReload }: { client: ClientView; onReload: () => Promise<void> }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const write = useCoachWrite();
   const auth = useCoachAuth();
   const guard = useCoachSaveGuard();
@@ -169,6 +172,7 @@ function MeasuresEditor({ client, onReload }: { client: ClientView; onReload: ()
 }
 function CoachPhotos({ clientId }: { clientId: string }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [filter, setFilter] = useState('active');
   const query = useCoachQuery<{ items: ClientProgressPhoto[] }>('/clients/' + clientId + '/progress-photos');
   const write = useCoachWrite();

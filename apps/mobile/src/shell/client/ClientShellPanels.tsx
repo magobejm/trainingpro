@@ -6,12 +6,12 @@ import { useLogout } from '../../data/hooks/useAuthMutations';
 import { useClientMeQuery, type ClientMe } from '../../data/hooks/useClientMeQuery';
 import { useUnitPreferences } from '../../store/client-preferences.store';
 import { weightUnitLabel } from '../../utils/units';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme } from '../../theme/theme';
 import { InfoButton, StatSquare } from '../../theme/primitives';
 import { OverlayBackHeader } from './client-shell.primitives';
 import { ProfileAvatarButton, ProfileIdentityFields, ProfileMeasureStat } from './InlineProfileField';
 import { ClientProfileNoteSheet } from './ClientProfileNoteSheet';
-import { s } from './client-shell.styles';
+import { useClientShellStyles } from './client-shell.styles';
 import { PasswordChangeForm } from '../../screens/auth/PasswordChangeForm';
 import { useUpdateOwnProfileMutation } from './use-client-profile';
 
@@ -25,6 +25,8 @@ const NOTE_LABEL: Record<NoteKey, string> = {
 
 export function ProfilePanel(props: { onClose: () => void; onOpenMeasures: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const s = useClientShellStyles();
   const { data: client, isLoading, refetch } = useClientMeQuery();
   const logout = useLogout();
   const saveNote = useUpdateOwnProfileMutation();
@@ -34,7 +36,7 @@ export function ProfilePanel(props: { onClose: () => void; onOpenMeasures: () =>
       <View style={s.sidePanel}>
         <OverlayBackHeader onClose={props.onClose} />
         <View style={s.centered}>
-          <ActivityIndicator color={LIGHT.accent} />
+          <ActivityIndicator color={theme.accent} />
         </View>
       </View>
     );
@@ -111,6 +113,7 @@ export function ProfilePanel(props: { onClose: () => void; onOpenMeasures: () =>
 }
 
 function ProfileHero(props: { client: ClientMe; t: (k: string) => string }): React.JSX.Element {
+  const s = useClientShellStyles();
   const { weightUnit } = useUnitPreferences();
   return (
     <View style={s.profileHero}>
@@ -141,6 +144,7 @@ function ProfileHero(props: { client: ClientMe; t: (k: string) => string }): Rea
 }
 
 function ObjectivesSection(props: { client: ClientMe; t: (k: string) => string }): React.JSX.Element {
+  const s = useClientShellStyles();
   return (
     <View style={s.sectionCard}>
       <Text style={s.sectionLabel}>{props.t('mobile.client.profile.objective')}</Text>
@@ -161,6 +165,7 @@ function ObjectivesSection(props: { client: ClientMe; t: (k: string) => string }
 }
 
 function ProgressPhotosSection(props: { photos: ClientMe['progressPhotos'] }): React.JSX.Element {
+  const s = useClientShellStyles();
   if (!props.photos || props.photos.length === 0) return <View />;
   return (
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photosRow}>
@@ -175,19 +180,21 @@ function ProgressPhotosSection(props: { photos: ClientMe['progressPhotos'] }): R
 
 function MedicalSection(props: { client: ClientMe }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const s = useClientShellStyles();
   const hasAny = props.client.injuries || props.client.allergies || props.client.considerations;
   if (!hasAny) return <View />;
   return (
     <View style={s.sectionCard}>
       {props.client.injuries ? (
-        <MedicalRow color={LIGHT.red} label={t('mobile.client.profile.injuries')} value={props.client.injuries} />
+        <MedicalRow color={theme.red} label={t('mobile.client.profile.injuries')} value={props.client.injuries} />
       ) : null}
       {props.client.allergies ? (
-        <MedicalRow color={LIGHT.orange} label={t('mobile.client.profile.allergies')} value={props.client.allergies} />
+        <MedicalRow color={theme.orange} label={t('mobile.client.profile.allergies')} value={props.client.allergies} />
       ) : null}
       {props.client.considerations ? (
         <MedicalRow
-          color={LIGHT.accent}
+          color={theme.accentText}
           label={t('mobile.client.profile.considerations')}
           value={props.client.considerations}
         />
@@ -197,6 +204,7 @@ function MedicalSection(props: { client: ClientMe }): React.JSX.Element {
 }
 
 function MedicalRow(props: { color: string; label: string; value: string }): React.JSX.Element {
+  const s = useClientShellStyles();
   return (
     <View style={s.medicalRow}>
       <View style={[s.medicalDot, { backgroundColor: props.color }]} />
@@ -220,6 +228,7 @@ function saveHealthNote(
 }
 
 function NotesSection(props: { notes: string; t: (k: string) => string }): React.JSX.Element {
+  const s = useClientShellStyles();
   return (
     <View style={s.notesCard}>
       <Text style={s.sectionLabel}>{props.t('mobile.client.profile.notes')}</Text>

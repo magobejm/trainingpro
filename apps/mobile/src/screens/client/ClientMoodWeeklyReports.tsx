@@ -1,15 +1,16 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import type { ClientWellnessWeeklyReport } from '../../data/hooks/useClientWellness';
 import { formatScore } from './client-mood.helpers';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = { reports: ClientWellnessWeeklyReport[] };
 
 export function MoodWeeklyReports({ reports }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
 
   if (reports.length === 0) {
     return (
@@ -40,6 +41,7 @@ export function MoodWeeklyReports({ reports }: Props): React.JSX.Element {
 }
 
 function Metric(props: { label: string; value: string }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.metric}>
       <Text style={styles.metricLabel}>{props.label}</Text>
@@ -48,28 +50,28 @@ function Metric(props: { label: string; value: string }): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
     marginBottom: 8,
     padding: 14,
   },
-  empty: { color: LIGHT.textMuted, fontSize: 13 },
-  metric: { alignItems: 'center', flex: 1 },
-  metricLabel: { color: LIGHT.accentMuted, fontSize: 9, textTransform: 'uppercase' },
-  metrics: { flexDirection: 'row', gap: 8, marginTop: 8 },
-  metricValue: { color: LIGHT.textStrong, fontSize: 14, fontWeight: '700', marginTop: 2 },
-  notes: { color: LIGHT.textStrong, fontSize: 13, lineHeight: 18, marginTop: 10 },
+  empty: { color: t.textMuted, fontSize: 13 },
+  metric: { alignItems: 'center' as const, flex: 1 },
+  metricLabel: { color: t.textMuted, fontSize: 9, textTransform: 'uppercase' as const },
+  metrics: { flexDirection: 'row' as const, gap: 8, marginTop: 8 },
+  metricValue: { color: t.textStrong, fontSize: 14, fontWeight: '700' as const, marginTop: 2 },
+  notes: { color: t.textStrong, fontSize: 13, lineHeight: 18, marginTop: 10 },
   section: { marginTop: 20, paddingHorizontal: 16 },
   sectionTitle: {
-    color: LIGHT.textMuted,
+    color: t.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     marginBottom: 10,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
-  weekLabel: { color: LIGHT.accentDark, fontSize: 13, fontWeight: '600' },
+  weekLabel: { color: t.accentText, fontSize: 13, fontWeight: '600' as const },
 });

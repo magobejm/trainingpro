@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Pressable, StyleSheet, Text, View } from 'react-native';
 import { remainingSeconds, rewindEndAt } from './countdown';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   onComplete?: () => void;
@@ -11,14 +12,8 @@ type Props = {
   startLabel: string;
 };
 
-const COLORS = {
-  accent: '#225fdb',
-  border: '#d8e1ee',
-  text: '#11213a',
-  white: '#ffffff',
-};
-
 export function IntervalTimer(props: Props): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const { isRunning, remaining, reset, toggle } = useCountdown(props.seconds, props.onComplete);
   const label = useMemo(() => formatSeconds(remaining), [remaining]);
   return (
@@ -115,6 +110,7 @@ function useCountdown(seconds: number, onComplete?: () => void) {
 }
 
 function ActionButton(props: { label: string; onPress: () => void }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable onPress={props.onPress} style={styles.button}>
       <Text style={styles.buttonLabel}>{props.label}</Text>
@@ -132,39 +128,42 @@ function pad(value: number): string {
   return value.toString().padStart(2, '0');
 }
 
-const styles = StyleSheet.create({
-  button: {
-    alignItems: 'center',
-    backgroundColor: COLORS.accent,
-    borderRadius: 8,
-    justifyContent: 'center',
-    minHeight: 36,
-    minWidth: 96,
-    paddingHorizontal: 10,
-  },
-  buttonLabel: {
-    color: COLORS.white,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  card: {
-    borderColor: COLORS.border,
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 10,
-    padding: 12,
-  },
-  row: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  running: {
-    color: COLORS.text,
-    fontSize: 12,
-  },
-  time: {
-    color: COLORS.text,
-    fontSize: 24,
-    fontWeight: '800',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    button: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: 8,
+      justifyContent: 'center',
+      minHeight: 36,
+      minWidth: 96,
+      paddingHorizontal: 10,
+    },
+    buttonLabel: {
+      color: t.textOnNavy,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusSm,
+      borderWidth: 1,
+      gap: 10,
+      padding: 12,
+    },
+    row: {
+      flexDirection: 'row',
+      gap: 8,
+    },
+    running: {
+      color: t.textMuted,
+      fontSize: 12,
+    },
+    time: {
+      color: t.textStrong,
+      fontSize: 24,
+      fontWeight: '800',
+    },
+  });
+}

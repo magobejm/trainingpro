@@ -7,7 +7,7 @@ import '../../i18n';
 import { useRecordPhysicalTestResultMutation, type PhysicalTestResultView } from '../../data/hooks/usePhysicalTests';
 import { useClientMeQuery } from '../../data/hooks/useClientMeQuery';
 import { useUnitPreferences } from '../../store/client-preferences.store';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { buildPhysicalTestInput, initialPhysicalTestValues } from './physical-test-result.helpers';
 
@@ -23,6 +23,7 @@ const DECIMAL_PAD = 'decimal-pad' as const;
 
 export function PhysicalTestResultForm(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { weightUnit } = useUnitPreferences();
   const clientQuery = useClientMeQuery();
   const mutation = useRecordPhysicalTestResultMutation();
@@ -98,6 +99,8 @@ function Field(props: {
   value: string;
   weightUnit: WeightUnit;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   if (props.field === 'gender') {
     return (
       <Choice
@@ -144,7 +147,13 @@ function Field(props: {
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
-      <TextInput keyboardType={DECIMAL_PAD} onChangeText={props.onValue} style={styles.input} value={props.value} />
+      <TextInput
+        keyboardType={DECIMAL_PAD}
+        onChangeText={props.onValue}
+        placeholderTextColor={theme.textMuted}
+        style={styles.input}
+        value={props.value}
+      />
     </View>
   );
 }
@@ -155,6 +164,7 @@ function Choice(props: {
   options: Array<{ id: string; label: string }>;
   selected: string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{props.label}</Text>
@@ -177,27 +187,29 @@ function filled(values: Record<string, string>): Record<string, string> {
   return Object.fromEntries(Object.entries(values).filter(([, value]) => value !== ''));
 }
 
-const styles = StyleSheet.create({
-  choice: { borderColor: LIGHT.border, borderRadius: 10, borderWidth: 1, flex: 1, paddingVertical: 10 },
-  choiceOn: { backgroundColor: LIGHT.accent, borderColor: LIGHT.accent },
-  choiceText: { color: LIGHT.textMuted, fontWeight: '700', textAlign: 'center' },
-  choiceTextOn: { color: LIGHT.textOnNavy },
-  choices: { flexDirection: 'row', gap: 8 },
-  error: { color: LIGHT.error, fontSize: 13 },
-  field: { gap: 6 },
-  form: { backgroundColor: LIGHT.bgCard, borderColor: LIGHT.border, borderRadius: 16, borderWidth: 1, gap: 10, padding: 14 },
-  infoTitle: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
-  input: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
-    borderRadius: 10,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    fontWeight: '700',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  label: { color: LIGHT.textMuted, fontSize: 12, fontWeight: '700' },
-  primary: { alignItems: 'center', backgroundColor: LIGHT.accent, borderRadius: 12, paddingVertical: 12 },
-  primaryText: { color: LIGHT.textOnNavy, fontWeight: '800' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    choice: { borderColor: t.border, borderRadius: 10, borderWidth: 1, flex: 1, paddingVertical: 10 },
+    choiceOn: { backgroundColor: t.accent, borderColor: t.accent },
+    choiceText: { color: t.textMuted, fontWeight: '700', textAlign: 'center' },
+    choiceTextOn: { color: t.textOnNavy },
+    choices: { flexDirection: 'row', gap: 8 },
+    error: { color: t.error, fontSize: 13 },
+    field: { gap: 6 },
+    form: { backgroundColor: t.bgCard, borderColor: t.border, borderRadius: 16, borderWidth: 1, gap: 10, padding: 14 },
+    infoTitle: { color: t.accentText, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
+    input: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: 10,
+      borderWidth: 1,
+      color: t.textStrong,
+      fontWeight: '700',
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+    },
+    label: { color: t.textMuted, fontSize: 12, fontWeight: '700' },
+    primary: { alignItems: 'center', backgroundColor: t.accent, borderRadius: 12, paddingVertical: 12 },
+    primaryText: { color: t.textOnNavy, fontWeight: '800' },
+  });
+}

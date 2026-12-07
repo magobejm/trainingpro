@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { clockDraftFrom, commitClockDraft, visibleClockUnits } from '@trainerpro/shared';
-import { ui } from './CoachUi';
+import { useMobileTheme } from '../../theme/theme';
+import { useCoachUi } from './CoachUi';
 
 const KEYBOARD_NUMBER = 'number-pad' as const;
 
@@ -10,6 +11,8 @@ export function ClockField(props: {
   onChange: (next: number | null) => void;
   value: number | null | undefined;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const ui = useCoachUi();
   const [draft, setDraft] = useState(() => clockDraftFrom(props.value));
   useEffect(() => setDraft(clockDraftFrom(props.value)), [props.value]);
   const visible = visibleClockUnits(props.value);
@@ -39,6 +42,7 @@ export function ClockField(props: {
                 if (/^\d*$/.test(text)) setDraft((current) => ({ ...current, [unit]: text }));
               }}
               onSubmitEditing={commit}
+              placeholderTextColor={theme.textMuted}
               style={ui.input}
               value={draft[unit] ?? ''}
             />

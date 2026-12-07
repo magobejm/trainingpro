@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import type { ClientCalendarSummary } from '../../data/hooks/useClientCalendar';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type KpiItemProps = {
   label: string;
@@ -11,6 +11,7 @@ type KpiItemProps = {
 };
 
 function KpiItem({ label, value }: KpiItemProps): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.item}>
       <Text style={styles.value}>{value}</Text>
@@ -25,6 +26,7 @@ type KpiStripProps = {
 
 export function KpiStrip({ data }: KpiStripProps): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const motivation = typeof data.avgMotivation === 'number' ? data.avgMotivation.toFixed(1) : '—';
   return (
     <View style={styles.container}>
@@ -35,19 +37,19 @@ export function KpiStrip({ data }: KpiStripProps): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   container: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-around',
+    flexDirection: 'row' as const,
+    justifyContent: 'space-around' as const,
     marginHorizontal: 12,
     marginVertical: 8,
     paddingVertical: 12,
   },
-  item: { alignItems: 'center' },
-  label: { color: LIGHT.textMuted, fontSize: 11, marginTop: 2, textAlign: 'center' },
-  value: { color: LIGHT.textStrong, fontSize: 22, fontWeight: '700' },
+  item: { alignItems: 'center' as const },
+  label: { color: t.textMuted, fontSize: 11, marginTop: 2, textAlign: 'center' as const },
+  value: { color: t.textStrong, fontSize: 22, fontWeight: '700' as const },
 });

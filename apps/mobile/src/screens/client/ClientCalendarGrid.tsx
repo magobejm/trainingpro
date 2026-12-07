@@ -1,5 +1,5 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import {
@@ -11,12 +11,8 @@ import {
   type GridCell,
 } from './client-calendar.helpers';
 import type { WeekStartDay } from '../../features/timers/rest-sound.types';
-import { LIGHT } from '../../theme/light';
-import { CALL_COLOR, COACH_NOTE_COLOR } from './calendar-fixed-colors';
-
-const BG_PLANNED = LIGHT.accent;
-const TEXT_DIM = LIGHT.textMuted;
-const TEXT_MAIN = LIGHT.textStrong;
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { getCalendarFixedColors } from './calendar-fixed-colors';
 
 type MonthHeaderProps = {
   label: string;
@@ -27,6 +23,7 @@ type MonthHeaderProps = {
 
 export function MonthHeader({ label, onBack, onNext, onPrev }: MonthHeaderProps): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.monthHeader}>
       {onBack ? (
@@ -49,6 +46,7 @@ export function MonthHeader({ label, onBack, onNext, onPrev }: MonthHeaderProps)
 
 function WeekdayHeader({ weekStart }: { weekStart: WeekStartDay }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const keys = orderedWeekdayKeys(weekStart);
   return (
     <View style={styles.weekdayRow}>
@@ -68,17 +66,20 @@ type DayCellProps = {
   onPress: (dateStr: string) => void;
 };
 
-const CHIP_BG: Record<DayChip['kind'], string> = {
-  call: CALL_COLOR,
-  notes: COACH_NOTE_COLOR,
-  rest: '#dbeafe',
-  test: '#312e81',
-  workout: BG_PLANNED,
-};
+function chipBgMap(theme: MobileTheme, isDark: boolean): Record<DayChip['kind'], string> {
+  const fixed = getCalendarFixedColors(isDark);
+  return {
+    call: fixed.call,
+    notes: fixed.coachNote,
+    rest: theme.accentSoft,
+    test: fixed.testChipBg,
+    workout: theme.accent,
+  };
+}
 
-function chipStyle(chip: DayChip, data: DayData | undefined) {
-  if (chip.kind !== 'workout') return { backgroundColor: CHIP_BG[chip.kind] };
-  return workoutChipTone(chip.color ?? data?.workoutColor, chip.done === true);
+function chipStyle(chip: DayChip, data: DayData | undefined, theme: MobileTheme, isDark: boolean) {
+  if (chip.kind !== 'workout') return { backgroundColor: chipBgMap(theme, isDark)[chip.kind] };
+  return workoutChipTone(chip.color ?? data?.workoutColor, chip.done === true, isDark);
 }
 
 function chipLabel(chip: DayChip, t: (key: string, options?: Record<string, unknown>) => string): string {
@@ -92,6 +93,8 @@ function chipLabel(chip: DayChip, t: (key: string, options?: Record<string, unkn
 
 export function DayCell({ cell, data, isToday, onPress }: DayCellProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { isDark, theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const chips = cell.isCurrentMonth ? dayChips(data) : [];
   return (
     <Pressable onPress={() => onPress(cell.dateStr)} style={[styles.cell, !cell.isCurrentMonth && styles.cellOutside]}>
@@ -102,7 +105,7 @@ export function DayCell({ cell, data, isToday, onPress }: DayCellProps): React.J
         <Text
           key={`${chip.kind}-${String(index)}`}
           numberOfLines={1}
-          style={[styles.chip, chipStyle(chip, data), chip.kind === 'rest' && styles.chipRest]}
+          style={[styles.chip, chipStyle(chip, data, theme, isDark), chip.kind === 'rest' && styles.chipRest]}
         >
           {chipLabel(chip, t)}
         </Text>
@@ -113,12 +116,15 @@ export function DayCell({ cell, data, isToday, onPress }: DayCellProps): React.J
 
 export function CalendarLegend(): React.JSX.Element {
   const { t } = useTranslation();
+  const { isDark, theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const bg = chipBgMap(theme, isDark);
   const items: Array<{ color: string; label: string }> = [
-    { color: CHIP_BG.test, label: t('client.calendar.chip.test') },
-    { color: CHIP_BG.workout, label: t('client.calendar.chip.workout') },
-    { color: CHIP_BG.rest, label: t('client.calendar.chip.rest') },
-    { color: CHIP_BG.call, label: t('client.calendar.chip.call') },
-    { color: CHIP_BG.notes, label: t('client.calendar.chip.notes') },
+    { color: bg.test, label: t('client.calendar.chip.test') },
+    { color: bg.workout, label: t('client.calendar.chip.workout') },
+    { color: bg.rest, label: t('client.calendar.chip.rest') },
+    { color: bg.call, label: t('client.calendar.chip.call') },
+    { color: bg.notes, label: t('client.calendar.chip.notes') },
   ];
   return (
     <View style={styles.legend}>
@@ -141,6 +147,7 @@ type MonthGridProps = {
 };
 
 export function MonthGrid({ cells, dayData, onSelectDay, todayStr, weekStart = 'mon' }: MonthGridProps): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View>
       <WeekdayHeader weekStart={weekStart} />
@@ -160,73 +167,62 @@ export function MonthGrid({ cells, dayData, onSelectDay, todayStr, weekStart = '
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   cell: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
     borderRadius: 8,
     borderWidth: 1,
-    boxSizing: 'border-box',
+    boxSizing: 'border-box' as const,
     flexGrow: 0,
     flexShrink: 0,
     gap: 2,
     marginBottom: 4,
-    maxWidth: '14.28%',
+    maxWidth: '14.28%' as const,
     minHeight: 78,
     minWidth: 0,
-    overflow: 'hidden',
+    overflow: 'hidden' as const,
     padding: 3,
-    width: '14.28%',
+    width: '14.28%' as const,
   },
+  cellDim: { color: t.textMuted },
   cellOutside: { backgroundColor: 'transparent', borderColor: 'transparent' },
+  cellText: { color: t.textStrong, fontSize: 14, fontWeight: '500' as const },
+  cellToday: { fontWeight: '700' as const, textDecorationLine: 'underline' as const },
   chip: {
     borderRadius: 4,
-    color: '#fff',
+    color: t.textOnNavy,
     fontSize: 8,
-    fontWeight: '700',
-    overflow: 'hidden',
+    fontWeight: '700' as const,
+    overflow: 'hidden' as const,
     paddingHorizontal: 2,
   },
-  chipRest: { color: '#60a5fa' },
-  cellDim: { color: TEXT_DIM },
-  cellText: { color: TEXT_MAIN, fontSize: 14, fontWeight: '500' },
-  cellToday: { fontWeight: '700', textDecorationLine: 'underline' },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, paddingHorizontal: 8, paddingTop: 8 },
+  chipRest: { color: t.accentText },
+  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const },
+  legend: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10, paddingHorizontal: 8, paddingTop: 8 },
   legendDot: { borderRadius: 4, height: 8, width: 8 },
-  legendItem: { alignItems: 'center', flexDirection: 'row', gap: 4 },
-  legendLabel: { color: TEXT_MAIN, fontSize: 11, fontWeight: '600' },
-  marker: { borderRadius: 3, height: 6, width: 6 },
-  markerRow: { flexDirection: 'row', gap: 2, position: 'absolute', right: 3, top: 3 },
-  meetingDot: {
-    backgroundColor: LIGHT.amber,
-    borderRadius: 3,
-    height: 6,
-    position: 'absolute',
-    right: 4,
-    top: 4,
-    width: 6,
-  },
+  legendItem: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 4 },
+  legendLabel: { color: t.textStrong, fontSize: 11, fontWeight: '600' as const },
   monthHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
+    alignItems: 'center' as const,
+    flexDirection: 'row' as const,
     gap: 8,
-    justifyContent: 'space-between',
+    justifyContent: 'space-between' as const,
     paddingHorizontal: 8,
     paddingVertical: 12,
   },
-  monthNav: { flexDirection: 'row' },
-  monthLabel: { color: TEXT_MAIN, fontSize: 16, fontWeight: '600' },
-  navBtn: { color: LIGHT.accent, fontSize: 24, paddingHorizontal: 12 },
+  monthLabel: { color: t.textStrong, fontSize: 16, fontWeight: '600' as const },
+  monthNav: { flexDirection: 'row' as const },
+  navBtn: { color: t.accentText, fontSize: 24, paddingHorizontal: 12 },
   weekdayLabel: {
-    color: LIGHT.textMuted,
+    color: t.textMuted,
     flexGrow: 0,
     flexShrink: 0,
     fontSize: 12,
-    maxWidth: '14.28%',
+    maxWidth: '14.28%' as const,
     minWidth: 0,
-    textAlign: 'center',
-    width: '14.28%',
+    textAlign: 'center' as const,
+    width: '14.28%' as const,
   },
-  weekdayRow: { flexDirection: 'row', marginBottom: 4 },
+  weekdayRow: { flexDirection: 'row' as const, marginBottom: 4 },
 });

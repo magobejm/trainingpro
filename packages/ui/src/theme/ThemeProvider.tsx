@@ -1,5 +1,15 @@
 import React, { createContext, useContext, useMemo } from 'react';
-import { brandAccents, lightTheme, themes, type BrandAccent, type Theme, type ThemeName } from './tokens';
+import { Platform } from 'react-native';
+import {
+  brandAccents,
+  colors,
+  lightTheme,
+  themes,
+  type BrandAccent,
+  type ColorPalette,
+  type Theme,
+  type ThemeName,
+} from './tokens';
 
 const ThemeContext = createContext<Theme>(lightTheme);
 
@@ -20,4 +30,10 @@ export function ThemeProvider({ children, name = 'light', accent }: Props): Reac
 /** Devuelve el tema activo; sin ThemeProvider usa el tema claro. */
 export function useTheme(): Theme {
   return useContext(ThemeContext);
+}
+
+/** On web retains CSS variables (`--tp-*`); on native resolves active ThemeProvider colors. */
+export function useThemeColors(): ColorPalette {
+  const theme = useTheme();
+  return Platform.OS === 'web' ? colors : theme.colors;
 }

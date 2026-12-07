@@ -10,12 +10,13 @@ import {
 } from '../../data/hooks/useCardioSession';
 import { IntervalTimer } from '../../features/timers/IntervalTimer';
 
-import { COLORS } from '../../constants/colors';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 const DEMO_SESSION_ID = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb';
 
 export function CardioSessionScreen(): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const sessionQuery = useCardioSessionQuery(DEMO_SESSION_ID);
   const startMutation = useStartCardioSessionMutation(DEMO_SESSION_ID);
   const finishMutation = useFinishCardioSessionMutation(DEMO_SESSION_ID);
@@ -30,7 +31,7 @@ export function CardioSessionScreen(): React.JSX.Element {
       <Pressable onPress={() => startMutation.mutate()} style={styles.button}>
         <Text style={styles.buttonLabel}>{t('client.cardio.start')}</Text>
       </Pressable>
-      <View style={styles.card}>{renderBlocks(blocks, t, logIntervalMutation.mutate)}</View>
+      <View style={styles.card}>{renderBlocks(blocks, t, logIntervalMutation.mutate, styles)}</View>
       <IntervalTimer
         pauseLabel={t('client.cardio.pause')}
         resetLabel={t('client.cardio.reset')}
@@ -62,15 +63,12 @@ function renderBlocks(
     intervalIndex: number;
     sessionCardioBlockId: string;
   }) => void,
+  styles: ReturnType<typeof createStyles>,
 ) {
   if (blocks.length === 0) {
     return <Text style={styles.empty}>{t('client.cardio.empty')}</Text>;
   }
-  return (
-    <View style={styles.list}>
-      {blocks.map((block) => renderBlockItem(block, t, onLogInterval))}
-    </View>
-  );
+  return <View style={styles.list}>{blocks.map((block) => renderBlockItem(block, t, onLogInterval, styles))}</View>;
 }
 
 function renderBlockItem(
@@ -90,6 +88,7 @@ function renderBlockItem(
     intervalIndex: number;
     sessionCardioBlockId: string;
   }) => void,
+  styles: ReturnType<typeof createStyles>,
 ) {
   return (
     <View key={block.id} style={styles.item}>
@@ -118,81 +117,85 @@ function buildLogIntervalInput(block: {
   };
 }
 
-const styles = StyleSheet.create({
-  button: {
-    alignItems: 'center',
-    backgroundColor: COLORS.action,
-    borderRadius: 10,
-    justifyContent: 'center',
-    minHeight: 42,
-    paddingHorizontal: 12,
-    width: '100%',
-  },
-  buttonLabel: {
-    color: COLORS.white,
-    fontSize: 13,
-    fontWeight: '800',
-  },
-  card: {
-    backgroundColor: COLORS.card,
-    borderRadius: 14,
-    gap: 10,
-    padding: 14,
-    width: '100%',
-  },
-  empty: {
-    color: COLORS.muted,
-    fontSize: 14,
-  },
-  ghost: {
-    alignItems: 'center',
-    borderColor: '#d8e1ee',
-    borderRadius: 8,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: 34,
-    width: 150,
-  },
-  ghostLabel: {
-    color: COLORS.text,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  item: {
-    borderColor: '#dce5f2',
-    borderRadius: 10,
-    borderWidth: 1,
-    gap: 6,
-    padding: 10,
-  },
-  itemMeta: {
-    color: COLORS.muted,
-    fontSize: 12,
-  },
-  itemTitle: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  list: {
-    gap: 8,
-  },
-  page: {
-    alignItems: 'center',
-    backgroundColor: COLORS.bg,
-    gap: 10,
-    minHeight: '100%',
-    padding: 16,
-  },
-  subtitle: {
-    color: COLORS.muted,
-    fontSize: 13,
-    width: '100%',
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: 24,
-    fontWeight: '800',
-    width: '100%',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    button: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: 10,
+      justifyContent: 'center',
+      minHeight: 42,
+      paddingHorizontal: 12,
+      width: '100%',
+    },
+    buttonLabel: {
+      color: t.textOnNavy,
+      fontSize: 13,
+      fontWeight: '800',
+    },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: 14,
+      borderWidth: 1,
+      gap: 10,
+      padding: 14,
+      width: '100%',
+    },
+    empty: {
+      color: t.textMuted,
+      fontSize: 14,
+    },
+    ghost: {
+      alignItems: 'center',
+      borderColor: t.borderStrong,
+      borderRadius: 8,
+      borderWidth: 1,
+      justifyContent: 'center',
+      minHeight: 34,
+      width: 150,
+    },
+    ghostLabel: {
+      color: t.textStrong,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    item: {
+      borderColor: t.border,
+      borderRadius: 10,
+      borderWidth: 1,
+      gap: 6,
+      padding: 10,
+    },
+    itemMeta: {
+      color: t.textMuted,
+      fontSize: 12,
+    },
+    itemTitle: {
+      color: t.textStrong,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    list: {
+      gap: 8,
+    },
+    page: {
+      alignItems: 'center',
+      backgroundColor: t.bgSoft,
+      gap: 10,
+      minHeight: '100%',
+      padding: 16,
+    },
+    subtitle: {
+      color: t.textMuted,
+      fontSize: 13,
+      width: '100%',
+    },
+    title: {
+      color: t.textStrong,
+      fontSize: 24,
+      fontWeight: '800',
+      width: '100%',
+    },
+  });
+}

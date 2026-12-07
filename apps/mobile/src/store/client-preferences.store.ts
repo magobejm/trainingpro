@@ -9,6 +9,7 @@ import type {
   RestSoundId,
   WeekStartDay,
 } from '../features/timers/rest-sound.types';
+import { isThemeMode, type ThemeMode } from '../theme/light';
 import {
   isDistanceUnit,
   isWeightUnit,
@@ -18,6 +19,7 @@ import {
   type WeightUnit,
 } from '../utils/units';
 
+export { isThemeMode, type ThemeMode };
 export type { DistanceUnit, UnitPreferences, WeightUnit };
 
 export const CLIENT_PREFERENCES_STORAGE_KEY = 'trainerpro.mobile.client-preferences';
@@ -39,6 +41,7 @@ export type ClientPreferencesValues = {
   pushNotificationsEnabled: boolean;
   weightUnit: WeightUnit;
   distanceUnit: DistanceUnit;
+  themeMode: ThemeMode;
 };
 
 export type ClientPreferencesState = ClientPreferencesValues & {
@@ -57,6 +60,7 @@ export type ClientPreferencesState = ClientPreferencesValues & {
   setPushNotificationsEnabled: (value: boolean) => void;
   setWeightUnit: (value: WeightUnit) => void;
   setDistanceUnit: (value: DistanceUnit) => void;
+  setThemeMode: (value: ThemeMode) => void;
 };
 
 export const DEFAULT_CLIENT_PREFERENCES: ClientPreferencesValues = {
@@ -73,6 +77,7 @@ export const DEFAULT_CLIENT_PREFERENCES: ClientPreferencesValues = {
   restSound: 'bell',
   restSoundVolume: 0.85,
   restVibration: true,
+  themeMode: 'light',
   weekStart: 'mon',
   weightUnit: METRIC_UNITS.weightUnit,
 };
@@ -100,6 +105,7 @@ export function createClientPreferencesStore(storage: StateStorage) {
         setRestSound: (value) => set({ restSound: value }),
         setRestSoundVolume: (value) => set({ restSoundVolume: clampVolume(value) }),
         setRestVibration: (value) => set({ restVibration: value }),
+        setThemeMode: (value) => set({ themeMode: isThemeMode(value) ? value : DEFAULT_CLIENT_PREFERENCES.themeMode }),
         setWeekStart: (value) => set({ weekStart: value }),
         setWeightUnit: (value) => set({ weightUnit: isWeightUnit(value) ? value : METRIC_UNITS.weightUnit }),
       }),
@@ -119,6 +125,7 @@ export function createClientPreferencesStore(storage: StateStorage) {
           restSound: state.restSound,
           restSoundVolume: state.restSoundVolume,
           restVibration: state.restVibration,
+          themeMode: state.themeMode,
           weekStart: state.weekStart,
           weightUnit: state.weightUnit,
         }),
@@ -155,7 +162,7 @@ export async function migrateLegacyRestPreferences(
 
 /**
  * Shallow-merges persisted v1 state into the current state, keeping backwards compatibility:
- * snapshots saved before units existed (or with corrupt values) fall back to metric.
+ * snapshots saved before units or themeMode existed (or with corrupt values) fall back to defaults.
  */
 export function mergePersistedPreferences(persisted: unknown, current: ClientPreferencesState): ClientPreferencesState {
   const saved = persisted && typeof persisted === 'object' ? (persisted as Partial<ClientPreferencesValues>) : {};
@@ -163,6 +170,7 @@ export function mergePersistedPreferences(persisted: unknown, current: ClientPre
     ...current,
     ...saved,
     distanceUnit: isDistanceUnit(saved.distanceUnit) ? saved.distanceUnit : current.distanceUnit,
+    themeMode: isThemeMode(saved.themeMode) ? saved.themeMode : current.themeMode,
     weightUnit: isWeightUnit(saved.weightUnit) ? saved.weightUnit : current.weightUnit,
   };
 }

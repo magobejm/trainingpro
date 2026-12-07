@@ -5,8 +5,8 @@ import { useClientCalendarEventsQuery, useClientCalendarSessionsQuery } from '..
 import { usePhysicalTestSchedulesQuery, type ClientPhysicalTestSchedule } from '../../data/hooks/usePhysicalTests';
 import { useClientRoutineQuery, type ClientRoutine, type ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
-import { s } from '../../shell/client/client-shell.styles';
-import { LIGHT } from '../../theme/light';
+import { useClientShellStyles } from '../../shell/client/client-shell.styles';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { ClientNeatSection } from './ClientNeatSection';
 import { WarmupBadge, warmupStyles } from './WorkoutWarmups';
 import { useScheduledPlanDays } from '../../data/hooks/useClientRoutineQuery';
@@ -29,6 +29,8 @@ type RoutineScreenProps = {
 
 export function RoutineScreen({ onClose, onOpenSession, onOpenTest, onSelectDay }: RoutineScreenProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const s = useClientShellStyles();
   const { data: routine, isLoading } = useClientRoutineQuery();
   const today = useMemo(() => new Date(), []);
   const todayStr = formatLocalDate(today);
@@ -74,7 +76,7 @@ export function RoutineScreen({ onClose, onOpenSession, onOpenTest, onSelectDay 
       <View style={s.sidePanel}>
         <OverlayBackHeader onClose={onClose} title={t('mobile.client.routine.title')} />
         <View style={s.centered}>
-          <ActivityIndicator color={LIGHT.accent} />
+          <ActivityIndicator color={theme.accentText} />
         </View>
       </View>
     );
@@ -143,6 +145,8 @@ function CalendarScheduleSections(props: {
   t: (key: string) => string;
   todayTest: ClientPhysicalTestSchedule | null;
 }): React.JSX.Element {
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   const { schedule, t } = props;
 
   return (
@@ -198,6 +202,8 @@ function AssignedRoutineSection(props: {
   t: (key: string) => string;
   todayTest: ClientPhysicalTestSchedule | null;
 }): React.JSX.Element {
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   return (
     <>
       {props.todayTest ? (
@@ -223,6 +229,7 @@ function TodayTestCard(props: {
   schedule: ClientPhysicalTestSchedule;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const test = props.schedule.physicalTest;
   return (
     <Pressable onPress={props.onPress} style={styles.testCard}>
@@ -239,6 +246,7 @@ function TodayTestCard(props: {
 }
 
 function RoutineHeroCard(props: { routine: ClientRoutine; t: (key: string) => string }): React.JSX.Element {
+  const s = useClientShellStyles();
   return (
     <View style={s.routineHero}>
       <Text style={s.routineHeroName}>{props.routine.name}</Text>
@@ -263,6 +271,8 @@ function ScheduledWorkoutCard(props: {
   workout: ScheduledWorkout;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   const exerciseCount = props.workout.routineDay?.exercises.length;
   return (
     <Pressable
@@ -300,6 +310,8 @@ function RoutineDayCard(props: {
   subtitle?: string;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       onPress={props.onPress}
@@ -328,60 +340,70 @@ function RoutineDayCard(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  todaySection: {
-    marginBottom: 8,
-  },
-  restDayCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: 16,
-    borderWidth: 1,
-    marginTop: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 18,
-  },
-  restDayTitle: {
-    color: LIGHT.textStrong,
-    fontSize: 16,
-    fontWeight: '600',
-  },
-  restDaySubtitle: {
-    color: LIGHT.textMuted,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  otherDays: {
-    gap: 16,
-    marginTop: 8,
-  },
-  testAction: { color: '#c7d2fe', fontSize: 13, fontWeight: '800', marginTop: 8 },
-  testCard: { backgroundColor: '#312e81', borderRadius: 16, gap: 4, marginBottom: 12, padding: 16 },
-  testMeta: { color: '#a5b4fc', fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
-  testName: { color: '#fff', fontSize: 18, fontWeight: '800' },
-  testObjective: { color: '#c7d2fe', fontSize: 13, lineHeight: 18 },
-  dayRight: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-  },
-  daySubtitle: {
-    color: LIGHT.textMuted,
-    fontSize: 13,
-    marginTop: 4,
-  },
-  dayCardDone: {
-    borderColor: LIGHT.emerald,
-  },
-  donePill: {
-    backgroundColor: LIGHT.emeraldSoft,
-    borderRadius: LIGHT.radiusFull,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  donePillText: {
-    color: LIGHT.success,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    todaySection: {
+      marginBottom: 8,
+    },
+    restDayCard: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: 16,
+      borderWidth: 1,
+      marginTop: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 18,
+    },
+    restDayTitle: {
+      color: t.textStrong,
+      fontSize: 16,
+      fontWeight: '600',
+    },
+    restDaySubtitle: {
+      color: t.textMuted,
+      fontSize: 13,
+      marginTop: 4,
+    },
+    otherDays: {
+      gap: 16,
+      marginTop: 8,
+    },
+    testAction: { color: t.textOnNavy, fontSize: 13, fontWeight: '800', marginTop: 8 },
+    testCard: {
+      backgroundColor: t.bgNavy,
+      borderColor: t.bgNavySoft,
+      borderRadius: 16,
+      borderWidth: 1,
+      gap: 4,
+      marginBottom: 12,
+      padding: 16,
+    },
+    testMeta: { color: t.textOnNavyMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
+    testName: { color: t.textOnNavy, fontSize: 18, fontWeight: '800' },
+    testObjective: { color: t.textOnNavyMuted, fontSize: 13, lineHeight: 18 },
+    dayRight: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      gap: 12,
+    },
+    daySubtitle: {
+      color: t.textMuted,
+      fontSize: 13,
+      marginTop: 4,
+    },
+    dayCardDone: {
+      borderColor: t.emerald,
+    },
+    donePill: {
+      backgroundColor: t.emeraldSoft,
+      borderRadius: t.radiusFull,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    donePillText: {
+      color: t.success,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+  });
+}

@@ -13,7 +13,7 @@ import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { CoachClientNutritionDays, type NutritionAdherenceDay } from './CoachClientNutritionDays';
-import { ui } from './CoachUi';
+import { useCoachUi } from './CoachUi';
 
 type Adherence = {
   days: NutritionAdherenceDay[];
@@ -22,6 +22,7 @@ type Adherence = {
 
 export function CoachClientNutrition({ clientId }: { clientId: string }): React.JSX.Element | null {
   const { i18n, t } = useTranslation();
+  const ui = useCoachUi();
   const plans = useCoachQuery<{ items: NutritionPlan[] }>(`/nutrition/clients/${clientId}/plans`);
   const meals = useCoachQuery<{ items: NutritionMeal[] }>('/nutrition/meals');
   const foods = useCoachQuery<{ items: FoodMacroSource[] }>('/library/foods');

@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -17,6 +18,8 @@ export function BarcodeScannerModal(props: {
   t: Translate;
   visible: boolean;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const local = useThemedStyles(createStyles);
   const [permission, requestPermission] = useCameraPermissions();
   const [manual, setManual] = useState('');
   const handled = useRef('');
@@ -44,7 +47,7 @@ export function BarcodeScannerModal(props: {
           />
         ) : (
           <View style={local.camera}>
-            <Text style={[local.text, { color: '#fff' }]}>{props.t('client.nutrition.scanPermission')}</Text>
+            <Text style={local.cameraText}>{props.t('client.nutrition.scanPermission')}</Text>
             <Pressable accessibilityRole="button" onPress={() => void requestPermission()} style={local.button}>
               <Text style={local.buttonText}>{props.t('client.nutrition.scanGrant')}</Text>
             </Pressable>
@@ -58,6 +61,7 @@ export function BarcodeScannerModal(props: {
             onChangeText={setManual}
             onSubmitEditing={submitManual}
             placeholder={props.t('client.nutrition.scanManual')}
+            placeholderTextColor={theme.textMuted}
             style={local.input}
             value={manual}
           />
@@ -80,13 +84,23 @@ export function BarcodeScannerModal(props: {
   );
 }
 
-const local = StyleSheet.create({
-  button: { backgroundColor: '#1c74e9', borderRadius: 10, flex: 1, padding: 12 },
-  buttonText: { color: '#fff', fontWeight: '800', textAlign: 'center' },
-  camera: { alignItems: 'center', backgroundColor: '#0f172a', flex: 1, justifyContent: 'center', padding: 16 },
-  input: { backgroundColor: '#fff', borderColor: '#cbd5e1', borderRadius: 10, borderWidth: 1, padding: 10 },
-  panel: { backgroundColor: '#fff', gap: 10, padding: 16 },
-  root: { backgroundColor: '#000', flex: 1 },
-  row: { flexDirection: 'row', gap: 10 },
-  text: { color: '#0f172a', fontWeight: '600', textAlign: 'center' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    button: { backgroundColor: t.accent, borderRadius: 10, flex: 1, padding: 12 },
+    buttonText: { color: t.textOnNavy, fontWeight: '800', textAlign: 'center' },
+    camera: { alignItems: 'center', backgroundColor: t.bgNavy, flex: 1, justifyContent: 'center', padding: 16 },
+    cameraText: { color: t.textOnNavy, fontWeight: '600', textAlign: 'center' },
+    input: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.borderStrong,
+      borderRadius: 10,
+      borderWidth: 1,
+      color: t.textStrong,
+      padding: 10,
+    },
+    panel: { backgroundColor: t.bgCard, borderTopColor: t.border, borderTopWidth: 1, gap: 10, padding: 16 },
+    root: { backgroundColor: t.bgNavy, flex: 1 },
+    row: { flexDirection: 'row', gap: 10 },
+    text: { color: t.textStrong, fontWeight: '600', textAlign: 'center' },
+  });
+}

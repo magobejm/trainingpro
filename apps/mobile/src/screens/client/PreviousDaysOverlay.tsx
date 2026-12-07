@@ -15,8 +15,8 @@ import { useTranslation } from 'react-i18next';
 import type { ExerciseHistoryEntry } from '../../data/hooks/useTodaySession';
 import { useExerciseHistoryQuery } from '../../data/hooks/useTodaySession';
 import { useUnitPreferences } from '../../store/client-preferences.store';
-import { LIGHT } from '../../theme/light';
-import { SESSION } from '../../theme/sessionStyles';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { useSessionStyles } from '../../theme/sessionStyles';
 import { historyCell, historyColumns, historyDate } from './exercise-history.utils';
 
 type PreviousDaysOverlayProps = {
@@ -30,6 +30,9 @@ type PreviousDaysOverlayProps = {
 
 export function PreviousDaysOverlay(props: PreviousDaysOverlayProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const session = useSessionStyles();
+  const styles = useThemedStyles(createStyles);
   const query = useExerciseHistoryQuery(props.sourceExerciseId, props.sessionId, props.visible);
   return (
     <Modal visible={props.visible} animationType={'slide'} onRequestClose={props.onClose}>
@@ -38,10 +41,10 @@ export function PreviousDaysOverlay(props: PreviousDaysOverlayProps): React.JSX.
           <Pressable
             accessibilityLabel={t('mobile.client.history.close')}
             accessibilityRole={'button'}
-            style={SESSION.backBtn}
+            style={session.backBtn}
             onPress={props.onClose}
           >
-            <Text style={SESSION.backArrow}>{'←'}</Text>
+            <Text style={session.backArrow}>{'←'}</Text>
           </Pressable>
           <View style={styles.heading}>
             <Text style={styles.title}>{t('mobile.client.exercise.previousDays')}</Text>
@@ -50,7 +53,7 @@ export function PreviousDaysOverlay(props: PreviousDaysOverlayProps): React.JSX.
         </View>
         {query.isLoading ? (
           <View style={styles.centered}>
-            <ActivityIndicator color={LIGHT.accent} />
+            <ActivityIndicator color={theme.accentText} />
           </View>
         ) : query.isError ? (
           <View style={styles.centered}>
@@ -82,6 +85,7 @@ function HistoryCard({
   exerciseType: ExerciseBlockType;
 }): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const units = useUnitPreferences();
   const columns = historyColumns(entry.sets, exerciseType, units);
   const itemIds = [...new Set(entry.sets.map((set) => set.itemId))];
@@ -133,41 +137,51 @@ function HistoryCard({
   );
 }
 
-const styles = StyleSheet.create({
-  container: { ...SESSION.modalOverlay },
-  header: { ...SESSION.header, alignItems: 'center', flexDirection: 'row', gap: 12 },
-  heading: { flex: 1, gap: 4 },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
-  subtitle: { color: LIGHT.textMuted, fontSize: 14 },
-  centered: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: 24, gap: 16 },
-  empty: SESSION.emptyText,
-  list: { padding: 16, paddingBottom: 32, gap: 16 },
-  hint: { color: LIGHT.textMuted, fontSize: 13, lineHeight: 19 },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    overflow: 'hidden',
-  },
-  cardHeader: {
-    padding: 14,
-    backgroundColor: LIGHT.accentSoft,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 8,
-  },
-  date: { color: LIGHT.textStrong, fontSize: 16, fontWeight: '800' },
-  count: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '700' },
-  tableRow: { flexDirection: 'row', alignItems: 'stretch' },
-  tableHeader: { borderBottomColor: LIGHT.border, borderBottomWidth: 1 },
-  columnTitle: { color: LIGHT.textMuted, fontWeight: '700', fontSize: 11 },
-  cell: { color: LIGHT.textStrong, width: 82, textAlign: 'center', paddingHorizontal: 6, paddingVertical: 12, fontSize: 14 },
-  seriesCell: { width: 62 },
-  seriesNumber: { fontWeight: '700', color: LIGHT.accentDark },
-  alternateRow: { backgroundColor: LIGHT.bgSoft },
-  cardHint: { color: LIGHT.textMuted, paddingHorizontal: 12, paddingVertical: 8, fontSize: 11 },
-  retry: { backgroundColor: LIGHT.accentSoft, borderRadius: LIGHT.radiusMd, padding: 12 },
-  retryText: { color: LIGHT.accentDark, fontWeight: '700' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    container: { backgroundColor: t.bgSoft, flex: 1 },
+    header: {
+      alignItems: 'center',
+      borderBottomColor: t.border,
+      borderBottomWidth: 1,
+      flexDirection: 'row',
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 14,
+    },
+    heading: { flex: 1, gap: 4 },
+    title: { color: t.textStrong, fontSize: 18, fontWeight: '800' },
+    subtitle: { color: t.textMuted, fontSize: 14 },
+    centered: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: 24, gap: 16 },
+    empty: { color: t.textMuted, fontSize: 16 },
+    list: { padding: 16, paddingBottom: 32, gap: 16 },
+    hint: { color: t.textMuted, fontSize: 13, lineHeight: 19 },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      overflow: 'hidden',
+    },
+    cardHeader: {
+      padding: 14,
+      backgroundColor: t.accentSoft,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      alignItems: 'center',
+      gap: 8,
+    },
+    date: { color: t.textStrong, fontSize: 16, fontWeight: '800' },
+    count: { color: t.accentText, fontSize: 12, fontWeight: '700' },
+    tableRow: { flexDirection: 'row', alignItems: 'stretch' },
+    tableHeader: { borderBottomColor: t.border, borderBottomWidth: 1 },
+    columnTitle: { color: t.textMuted, fontWeight: '700', fontSize: 11 },
+    cell: { color: t.textStrong, width: 82, textAlign: 'center', paddingHorizontal: 6, paddingVertical: 12, fontSize: 14 },
+    seriesCell: { width: 62 },
+    seriesNumber: { fontWeight: '700', color: t.accentText },
+    alternateRow: { backgroundColor: t.bgSoft },
+    cardHint: { color: t.textMuted, paddingHorizontal: 12, paddingVertical: 8, fontSize: 11 },
+    retry: { backgroundColor: t.accentSoft, borderRadius: t.radiusMd, padding: 12 },
+    retryText: { color: t.accentText, fontWeight: '700' },
+  });
+}

@@ -1,6 +1,7 @@
 import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
-import { LIGHT } from './light';
+import type { MobileTheme } from './light';
+import { useThemedStyles } from './theme';
 
 type ConfirmModalProps = {
   cancelLabel: string;
@@ -15,6 +16,7 @@ type ConfirmModalProps = {
 };
 
 export function ConfirmModal(props: ConfirmModalProps): React.JSX.Element {
+  const styles = useThemedStyles(createConfirmStyles);
   return (
     <Modal visible={props.visible} transparent animationType={'fade'} onRequestClose={props.onCancel}>
       <Pressable style={styles.backdrop} onPress={props.onCancel}>
@@ -39,68 +41,72 @@ export function ConfirmModal(props: ConfirmModalProps): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  sheet: {
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusXl,
-    gap: 12,
-    maxWidth: 420,
-    padding: 24,
-    width: '100%',
-  },
-  title: {
-    color: LIGHT.textStrong,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  message: {
-    color: LIGHT.accentDark,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  question: {
-    color: LIGHT.textStrong,
-    fontSize: 15,
-    fontWeight: '800',
-    lineHeight: 22,
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-    marginTop: 8,
-  },
-  cancelBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  cancelText: {
-    color: LIGHT.accentDark,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  confirmBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  confirmBtnDanger: {
-    backgroundColor: LIGHT.redBg,
-  },
-  confirmText: {
-    color: LIGHT.textOnNavy,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});
+function createConfirmStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    backdrop: {
+      alignItems: 'center',
+      backgroundColor: t.overlay,
+      flex: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    sheet: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      gap: 12,
+      maxWidth: 420,
+      padding: 24,
+      width: '100%',
+    },
+    title: {
+      color: t.textStrong,
+      fontSize: 18,
+      fontWeight: '800',
+    },
+    message: {
+      color: t.accentText,
+      fontSize: 15,
+      lineHeight: 22,
+    },
+    question: {
+      color: t.textStrong,
+      fontSize: 15,
+      fontWeight: '800',
+      lineHeight: 22,
+    },
+    actions: {
+      flexDirection: 'row',
+      gap: 12,
+      marginTop: 8,
+    },
+    cancelBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    cancelText: {
+      color: t.accentText,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    confirmBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    confirmBtnDanger: {
+      backgroundColor: t.redBg,
+    },
+    confirmText: {
+      color: t.textOnNavy,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+  });
+}

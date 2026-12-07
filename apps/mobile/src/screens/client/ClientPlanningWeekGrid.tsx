@@ -1,10 +1,10 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
-import { computeDayTypeStats, TYPE_BADGE, type WeekSlot } from './client-planning.helpers';
-import { LIGHT } from '../../theme/light';
+import { computeDayTypeStats, getTypeBadge, type WeekSlot } from './client-planning.helpers';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   slots: WeekSlot[];
@@ -15,6 +15,7 @@ const WEEKDAY_KEYS = ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] as const;
 
 export function WeekDistributionGrid({ slots, onSelectDay }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{t('client.planning.weekDistribution')}</Text>
@@ -41,6 +42,8 @@ type SlotCellProps = {
 
 function SlotCell({ slot, onSelectDay }: SlotCellProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { isDark, theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   if (!slot.day) {
     return (
       <View style={[styles.cell, styles.cellRest]}>
@@ -49,9 +52,9 @@ function SlotCell({ slot, onSelectDay }: SlotCellProps): React.JSX.Element {
     );
   }
   const stats = computeDayTypeStats(slot.day);
-  const badge = stats.dominantType ? TYPE_BADGE[stats.dominantType] : null;
-  const bg = badge?.bg ?? 'rgba(168,85,247,0.2)';
-  const textColor = badge?.text ?? LIGHT.accentDark;
+  const badge = stats.dominantType ? getTypeBadge(stats.dominantType, isDark) : null;
+  const bg = badge?.bg ?? theme.accentSoft;
+  const textColor = badge?.text ?? theme.accentText;
   return (
     <Pressable onPress={() => onSelectDay(slot.day!)} style={[styles.cell, { backgroundColor: bg }]}>
       <Text style={[styles.cellDayNum, { color: textColor }]}>{`D${slot.day.dayIndex}`}</Text>
@@ -62,43 +65,55 @@ function SlotCell({ slot, onSelectDay }: SlotCellProps): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   cell: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     borderRadius: 8,
     height: 64,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     paddingHorizontal: 2,
-    width: '13.7%',
+    width: '13.7%' as const,
   },
-  cellDayNum: { fontSize: 13, fontWeight: '800' },
-  cellName: { fontSize: 8, fontWeight: '700', marginTop: 2, textAlign: 'center', textTransform: 'uppercase' },
-  cellRest: { backgroundColor: LIGHT.bgSoft, borderColor: LIGHT.border, borderWidth: 1 },
+  cellDayNum: { fontSize: 13, fontWeight: '800' as const },
+  cellName: {
+    fontSize: 8,
+    fontWeight: '700' as const,
+    marginTop: 2,
+    textAlign: 'center' as const,
+    textTransform: 'uppercase' as const,
+  },
+  cellRest: { backgroundColor: t.bgSoft, borderColor: t.border, borderWidth: 1 },
   container: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusLg,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusLg,
     borderWidth: 1,
     marginHorizontal: 12,
     marginTop: 12,
     padding: 12,
   },
-  grid: { flexDirection: 'row', justifyContent: 'space-between' },
+  grid: { flexDirection: 'row' as const, justifyContent: 'space-between' as const },
   restLabel: {
-    color: LIGHT.textMuted,
+    color: t.textMuted,
     fontSize: 8,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
   title: {
-    color: LIGHT.accentMuted,
+    color: t.textMuted,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     letterSpacing: 1,
     marginBottom: 8,
-    textTransform: 'uppercase',
+    textTransform: 'uppercase' as const,
   },
-  weekdayLabel: { color: LIGHT.textMuted, fontSize: 10, fontWeight: '700', textAlign: 'center', width: '13.7%' },
-  weekdayRow: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 4 },
+  weekdayLabel: {
+    color: t.textMuted,
+    fontSize: 10,
+    fontWeight: '700' as const,
+    textAlign: 'center' as const,
+    width: '13.7%' as const,
+  },
+  weekdayRow: { flexDirection: 'row' as const, justifyContent: 'space-between' as const, marginBottom: 4 },
 });

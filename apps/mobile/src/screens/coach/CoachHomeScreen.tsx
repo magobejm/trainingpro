@@ -5,7 +5,7 @@ import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { CalendarEditor, CalendarEventCard, type CoachCalendarEvent } from '../../features/coach/CoachCalendarScreen';
 import { countClientsWithOpenIncidents } from '../../features/coach/coach-triage-model';
 import { CoachPage, CoachButton, CoachStatus } from '../../features/coach/CoachUi';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { getCurrentLocale } from '../../i18n/locale';
 import { useCoachCopy } from './coach-copy';
 export function CoachHomeScreen(props: {
@@ -15,6 +15,7 @@ export function CoachHomeScreen(props: {
   onOpenSession: (sessionId: string) => void;
 }): React.JSX.Element {
   const c = useCoachCopy();
+  const styles = useThemedStyles(createStyles);
   const [editing, setEditing] = useState<CoachCalendarEvent | null>(null);
   const now = new Date();
   const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join(
@@ -75,20 +76,22 @@ export function CoachHomeScreen(props: {
     </CoachPage>
   );
 }
-const styles = StyleSheet.create({
-  title: { color: LIGHT.textStrong, fontSize: 20, fontWeight: '800' },
-  subtitle: { color: LIGHT.textMuted, fontSize: 14 },
-  text: { color: LIGHT.text, fontSize: 16 },
-  stats: { flexDirection: 'row', gap: 12 },
-  stat: {
-    flex: 1,
-    padding: 20,
-    gap: 6,
-    borderRadius: LIGHT.radiusLg,
-    backgroundColor: LIGHT.bgCard,
-    borderWidth: 1,
-    borderColor: LIGHT.border,
-  },
-  value: { color: LIGHT.accentDark, fontSize: 28, fontWeight: '800' },
-  event: { padding: 16, backgroundColor: LIGHT.bgCard, borderRadius: LIGHT.radiusMd },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    title: { color: t.textStrong, fontSize: 20, fontWeight: '800' },
+    subtitle: { color: t.textMuted, fontSize: 14 },
+    text: { color: t.text, fontSize: 16 },
+    stats: { flexDirection: 'row', gap: 12 },
+    stat: {
+      flex: 1,
+      padding: 20,
+      gap: 6,
+      borderRadius: t.radiusLg,
+      backgroundColor: t.bgCard,
+      borderWidth: 1,
+      borderColor: t.border,
+    },
+    value: { color: t.accentText, fontSize: 28, fontWeight: '800' },
+    event: { padding: 16, backgroundColor: t.bgCard, borderRadius: t.radiusMd },
+  });
+}

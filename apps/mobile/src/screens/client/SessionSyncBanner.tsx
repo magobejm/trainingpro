@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { SessionConflict } from '../../data/offline/session-draft';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type SessionSyncBannerProps = {
   conflicts: SessionConflict[];
@@ -12,6 +12,7 @@ type SessionSyncBannerProps = {
 };
 
 export function SessionSyncBanner(props: SessionSyncBannerProps): React.JSX.Element | null {
+  const styles = useThemedStyles(createStyles);
   if (props.pendingCount === 0 && props.conflicts.length === 0) return null;
   return (
     <View style={styles.wrap}>
@@ -23,6 +24,7 @@ export function SessionSyncBanner(props: SessionSyncBannerProps): React.JSX.Elem
 
 function PendingRow({ count, onRetry }: { count: number; onRetry: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.pending} testID={'session-sync-pending'}>
       <Text style={styles.pendingText}>{t('mobile.client.sync.pending', { count })}</Text>
@@ -35,6 +37,7 @@ function PendingRow({ count, onRetry }: { count: number; onRetry: () => void }):
 
 function ConflictList({ conflicts, onDismiss }: { conflicts: SessionConflict[]; onDismiss: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.conflict} testID={'session-sync-conflict'}>
       {conflicts.map((conflict) => (
@@ -49,22 +52,24 @@ function ConflictList({ conflicts, onDismiss }: { conflicts: SessionConflict[]; 
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: { gap: 8, paddingHorizontal: 16, paddingTop: 12 },
-  pending: {
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    gap: 8,
-    padding: 12,
-  },
-  pendingText: { color: LIGHT.accentDark, fontSize: 14, fontWeight: '700' },
-  conflict: {
-    backgroundColor: LIGHT.redSoft,
-    borderRadius: LIGHT.radiusMd,
-    gap: 8,
-    padding: 12,
-  },
-  conflictText: { color: LIGHT.error, fontSize: 14, fontWeight: '600' },
-  action: { alignSelf: 'flex-start', paddingVertical: 4 },
-  actionText: { color: LIGHT.accentDark, fontSize: 14, fontWeight: '700' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    wrap: { gap: 8, paddingHorizontal: 16, paddingTop: 12 },
+    pending: {
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      gap: 8,
+      padding: 12,
+    },
+    pendingText: { color: t.accentText, fontSize: 14, fontWeight: '700' },
+    conflict: {
+      backgroundColor: t.redSoft,
+      borderRadius: t.radiusMd,
+      gap: 8,
+      padding: 12,
+    },
+    conflictText: { color: t.error, fontSize: 14, fontWeight: '600' },
+    action: { alignSelf: 'flex-start', paddingVertical: 4 },
+    actionText: { color: t.accentText, fontSize: 14, fontWeight: '700' },
+  });
+}

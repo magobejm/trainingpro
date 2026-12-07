@@ -6,19 +6,9 @@ import '../../i18n';
 import type { FeedbackCategory } from '../../data/hooks/useClientNotes';
 import { useCreateIncidentMutation } from '../../data/hooks/useIncidents';
 import { FeedbackCategoryPicker } from './FeedbackCategoryPicker';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Severity = 'CRITICAL' | 'HIGH' | 'LOW' | 'MEDIUM';
-
-const COLORS = {
-  action: LIGHT.accent,
-  bg: LIGHT.bgSoft,
-  card: LIGHT.bgCard,
-  input: LIGHT.bgSoft,
-  muted: LIGHT.textMuted,
-  text: LIGHT.textStrong,
-  white: LIGHT.textOnNavy,
-};
 
 export function IncidentCreateScreen(): React.JSX.Element {
   const vm = useIncidentCreateViewModel(undefined);
@@ -80,6 +70,7 @@ function useIncidentFields() {
 type ViewModel = ReturnType<typeof useIncidentCreateViewModel>;
 
 function IncidentCreateView(props: ViewModel) {
+  const styles = useThemedStyles(createStyles);
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text style={styles.title}>{props.t('client.incident.title')}</Text>
@@ -103,6 +94,7 @@ function IncidentCreateView(props: ViewModel) {
 }
 
 function SeverityCard(props: ViewModel) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{props.t('client.incident.severity')}</Text>
@@ -112,6 +104,8 @@ function SeverityCard(props: ViewModel) {
 }
 
 function DescriptionCard(props: ViewModel) {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{props.t('client.incident.description')}</Text>
@@ -119,6 +113,7 @@ function DescriptionCard(props: ViewModel) {
         multiline
         onChangeText={props.setDescription}
         placeholder={props.t('client.incident.descriptionPlaceholder')}
+        placeholderTextColor={theme.textMuted}
         style={styles.textArea}
         value={props.description}
       />
@@ -127,12 +122,15 @@ function DescriptionCard(props: ViewModel) {
 }
 
 function SessionLinkCard(props: ViewModel) {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{props.t('client.incident.sessionId')}</Text>
       <TextInput
         onChangeText={props.setSessionId}
         placeholder={props.t('client.incident.sessionIdPlaceholder')}
+        placeholderTextColor={theme.textMuted}
         style={styles.input}
         value={props.sessionId}
       />
@@ -140,6 +138,7 @@ function SessionLinkCard(props: ViewModel) {
       <TextInput
         onChangeText={props.setSessionItemId}
         placeholder={props.t('client.incident.sessionItemIdPlaceholder')}
+        placeholderTextColor={theme.textMuted}
         style={styles.input}
         value={props.sessionItemId}
       />
@@ -162,78 +161,80 @@ function mapSeverityOptions(t: (key: string) => string) {
   ];
 }
 
-const styles = StyleSheet.create({
-  buttonDisabled: { opacity: 0.45 },
-  button: {
-    alignItems: 'center',
-    backgroundColor: COLORS.action,
-    borderRadius: 12,
-    justifyContent: 'center',
-    minHeight: 44,
-    paddingHorizontal: 20,
-    width: '100%',
-  },
-  buttonLabel: {
-    color: COLORS.white,
-    fontSize: 14,
-    fontWeight: '800',
-  },
-  card: {
-    backgroundColor: COLORS.card,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
-    borderWidth: 1,
-    gap: 10,
-    padding: 14,
-    width: '100%',
-  },
-  input: {
-    backgroundColor: COLORS.input,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusSm,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  label: {
-    color: COLORS.text,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  page: {
-    alignItems: 'center',
-    backgroundColor: COLORS.bg,
-    gap: 12,
-    minHeight: '100%',
-    padding: 16,
-  },
-  subtitle: {
-    color: COLORS.muted,
-    fontSize: 13,
-    width: '100%',
-  },
-  success: {
-    color: COLORS.action,
-    fontSize: 13,
-    fontWeight: '700',
-    width: '100%',
-  },
-  textArea: {
-    backgroundColor: COLORS.input,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusSm,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    minHeight: 90,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    textAlignVertical: 'top',
-  },
-  title: {
-    color: COLORS.text,
-    fontSize: 24,
-    fontWeight: '800',
-    width: '100%',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    buttonDisabled: { opacity: 0.45 },
+    button: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: 12,
+      justifyContent: 'center',
+      minHeight: 44,
+      paddingHorizontal: 20,
+      width: '100%',
+    },
+    buttonLabel: {
+      color: t.textOnNavy,
+      fontSize: 14,
+      fontWeight: '800',
+    },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusMd,
+      borderWidth: 1,
+      gap: 10,
+      padding: 14,
+      width: '100%',
+    },
+    input: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusSm,
+      borderWidth: 1,
+      color: t.textStrong,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+    },
+    label: {
+      color: t.textStrong,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    page: {
+      alignItems: 'center',
+      backgroundColor: t.bgSoft,
+      gap: 12,
+      minHeight: '100%',
+      padding: 16,
+    },
+    subtitle: {
+      color: t.textMuted,
+      fontSize: 13,
+      width: '100%',
+    },
+    success: {
+      color: t.accentText,
+      fontSize: 13,
+      fontWeight: '700',
+      width: '100%',
+    },
+    textArea: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusSm,
+      borderWidth: 1,
+      color: t.textStrong,
+      minHeight: 90,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      textAlignVertical: 'top',
+    },
+    title: {
+      color: t.textStrong,
+      fontSize: 24,
+      fontWeight: '800',
+      width: '100%',
+    },
+  });
+}

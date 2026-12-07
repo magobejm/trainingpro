@@ -2,8 +2,8 @@ import React from 'react';
 import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { SessionItem } from '../../data/hooks/useTodaySession';
-import { LIGHT } from '../../theme/light';
-import { SESSION } from '../../theme/sessionStyles';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { useSessionStyles } from '../../theme/sessionStyles';
 import { resolvePlannedSet } from './planned-set.utils';
 
 type SetNoteModalProps = {
@@ -15,6 +15,8 @@ type SetNoteModalProps = {
 
 export function SetNoteModal({ item, setIndex, visible, onClose }: SetNoteModalProps): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+  const sessionStyles = useSessionStyles();
   const plannedSet = setIndex != null ? resolvePlannedSet(item.plannedSets, setIndex) : null;
   const setNumber = (plannedSet?.setIndex ?? 0) + 1;
 
@@ -33,8 +35,8 @@ export function SetNoteModal({ item, setIndex, visible, onClose }: SetNoteModalP
           ) : (
             <Text style={styles.empty}>{t('mobile.client.setNote.empty')}</Text>
           )}
-          <Pressable style={styles.closeBtn} onPress={onClose}>
-            <Text style={styles.closeBtnText}>{t('client.wizard.close')}</Text>
+          <Pressable style={sessionStyles.secondaryBtn} onPress={onClose}>
+            <Text style={sessionStyles.secondaryBtnText}>{t('client.wizard.close')}</Text>
           </Pressable>
         </Pressable>
       </Pressable>
@@ -42,47 +44,47 @@ export function SetNoteModal({ item, setIndex, visible, onClose }: SetNoteModalP
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  sheet: {
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusXl,
-    gap: 12,
-    padding: 24,
-    width: '100%',
-  },
-  title: {
-    color: LIGHT.textStrong,
-    fontSize: 18,
-    fontWeight: '800',
-  },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: LIGHT.indigoSoft,
-    borderRadius: LIGHT.radiusSm,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  badgeText: {
-    color: LIGHT.indigo,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  note: {
-    color: LIGHT.text,
-    fontSize: 15,
-    lineHeight: 22,
-  },
-  empty: {
-    color: LIGHT.textMuted,
-    fontSize: 14,
-  },
-  closeBtn: SESSION.secondaryBtn,
-  closeBtnText: SESSION.secondaryBtnText,
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    backdrop: {
+      alignItems: 'center',
+      backgroundColor: t.overlay,
+      flex: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    sheet: {
+      backgroundColor: t.bgCard,
+      borderRadius: t.radiusXl,
+      gap: 12,
+      padding: 24,
+      width: '100%',
+    },
+    title: {
+      color: t.textStrong,
+      fontSize: 18,
+      fontWeight: '800',
+    },
+    badge: {
+      alignSelf: 'flex-start',
+      backgroundColor: t.indigoSoft,
+      borderRadius: t.radiusSm,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    badgeText: {
+      color: t.indigo,
+      fontSize: 12,
+      fontWeight: '700',
+    },
+    note: {
+      color: t.text,
+      fontSize: 15,
+      lineHeight: 22,
+    },
+    empty: {
+      color: t.textMuted,
+      fontSize: 14,
+    },
+  });
+}

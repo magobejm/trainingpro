@@ -7,7 +7,7 @@ import { COACH_BLOCKS, createCoachBlock, moveCoachItem, type CoachBlockKind } fr
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { stableDraftValue } from '../../data/coach-draft-policy';
-import { CoachButton, CoachConflict, CoachField, CoachPage, CoachStatus, confirmCoachDelete, ui } from './CoachUi';
+import { CoachButton, CoachConflict, CoachField, CoachPage, CoachStatus, confirmCoachDelete, useCoachUi } from './CoachUi';
 import { CoachRoutineEditor } from './CoachRoutineEditor';
 import { CoachPlanBlockEditor } from './CoachPlanBlockEditor';
 import type { PlanRecord } from './coach-plan-model';
@@ -16,6 +16,7 @@ import { CoachPdfButton } from './CoachPdfButton';
 import { useCoachTemplateSave } from './useCoachTemplateSave';
 export function CoachPlannerScreen({ warmup = false, clientId }: { warmup?: boolean; clientId?: string }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [search, setSearch] = useState('');
   const editor = useCoachEditor<{ id: string; duplicate: boolean }>();
   const selected = editor.value?.id ?? null;
@@ -187,6 +188,7 @@ function WarmupEditorView({
   save,
   saveBlocked,
 }: WarmupEditorProps & ReturnType<typeof useWarmupEditor>) {
+  const ui = useCoachUi();
   return (
     <CoachPage title={t('coachWorkspace.warmups')} onBack={onBack}>
       <CoachConflict conflict={saveBlocked} onDiscard={() => void draft.clear()} />
@@ -300,6 +302,7 @@ function warmupDocumentSections(value: PlanRecord, t: (key: string) => string) {
 
 function WarmupGroups({ groups, items, draft }: Pick<ReturnType<typeof useWarmupEditor>, 'groups' | 'items' | 'draft'>) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   return (
     <>
       {groups.map((group, index) => (

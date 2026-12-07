@@ -1,12 +1,12 @@
 import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { weekdayName } from '@trainerpro/shared';
 import '../../i18n';
 import type { DayData, DayWorkout, PlanDayView } from './client-calendar.helpers';
 import { WorkoutSkipActions } from './client-calendar-skip';
 import { formatLocalDate } from './routine-schedule.utils';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   data: DayData | undefined;
@@ -18,6 +18,7 @@ type Props = {
 
 export function CalendarWorkoutList(props: Props): React.JSX.Element {
   const { i18n, t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const workouts = props.data?.workouts ?? [];
   if (workouts.length === 0) {
     return (
@@ -56,6 +57,7 @@ function WorkoutRow(props: {
   todayStr: string;
   workout: DayWorkout;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const title = props.workout.title || props.t('client.calendar.chip.workout');
   return (
     <View style={styles.row}>
@@ -122,6 +124,7 @@ function WorkoutStatus(props: {
   t: (key: string, options?: Record<string, unknown>) => string;
   workout: DayWorkout;
 }): React.JSX.Element | null {
+  const styles = useThemedStyles(createStyles);
   const label = statusLabel(props.workout.outcome, props.t);
   if (!label && !props.workout.skipReason) return null;
   return (
@@ -144,20 +147,20 @@ function WorkoutStatus(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   block: { gap: 12 },
-  hint: { color: LIGHT.accentDark, fontSize: 13 },
-  meta: { color: LIGHT.textStrong, fontSize: 13, fontWeight: '600' },
+  hint: { color: t.accentText, fontSize: 13 },
+  meta: { color: t.textStrong, fontSize: 13, fontWeight: '600' as const },
   row: { gap: 6 },
   sessionButton: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: LIGHT.accentSoft,
+    alignItems: 'center' as const,
+    alignSelf: 'flex-start' as const,
+    backgroundColor: t.accentSoft,
     borderRadius: 10,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     minHeight: 48,
     paddingHorizontal: 14,
   },
-  sessionButtonText: { color: LIGHT.accentDark, fontSize: 15, fontWeight: '700' },
-  title: { color: LIGHT.textStrong, fontSize: 22, fontWeight: '800' },
+  sessionButtonText: { color: t.accentText, fontSize: 15, fontWeight: '700' as const },
+  title: { color: t.textStrong, fontSize: 22, fontWeight: '800' as const },
 });

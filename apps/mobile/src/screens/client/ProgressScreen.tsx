@@ -1,15 +1,15 @@
 import React, { useMemo, useState } from 'react';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { BarsChart, SummaryStrip } from '@trainerpro/ui';
 import '../../i18n';
 import { useProgressOverviewQuery } from '../../data/hooks/useProgressQuery';
 import type { ProgressMode } from '../../shell/client/client-shell.constants';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
 import { useUnitPreferences } from '../../store/client-preferences.store';
-import { LIGHT } from '../../theme/light';
-import { SCREEN } from '../../theme/sessionStyles';
+import { useScreenStyles } from '../../theme/sessionStyles';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { ClientRecordsPanel } from './ClientRecordsPanel';
 
@@ -40,16 +40,18 @@ function useProgressViewModel(mode: ProgressMode) {
 type ViewModel = ReturnType<typeof useProgressViewModel> & { mode: ProgressMode; onClose: () => void };
 
 function ProgressView(props: ViewModel) {
+  const screen = useScreenStyles();
+  const styles = useThemedStyles(createStyles);
   const titleKey = props.mode === 'volume' ? 'client.volume.title' : 'client.progress.title';
   const subtitleKey = props.mode === 'volume' ? 'client.volume.subtitle' : 'client.progress.subtitle';
   const [tab, setTab] = useState<'records' | 'summary'>('summary');
   return (
-    <View style={styles.root}>
+    <View style={screen.root}>
       <OverlayBackHeader onClose={props.onClose} title={props.t(titleKey)} />
       <ScrollView contentContainerStyle={styles.page}>
         <ProgressTabs onChange={setTab} t={props.t} tab={tab} />
         {tab === 'summary' ? <Text style={styles.subtitle}>{props.t(subtitleKey)}</Text> : null}
-        {tab === 'records' ? <ClientRecordsPanel t={props.t} /> : renderState(props)}
+        {tab === 'records' ? <ClientRecordsPanel t={props.t} /> : <ProgressSummaryState {...props} />}
       </ScrollView>
     </View>
   );
@@ -60,6 +62,7 @@ function ProgressTabs(props: {
   t: (key: string) => string;
   tab: 'records' | 'summary';
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.tabs}>
       <TabButton
@@ -77,16 +80,19 @@ function ProgressTabs(props: {
 }
 
 function TabButton(props: { active: boolean; label: string; onPress: () => void }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable accessibilityRole={'button'} onPress={props.onPress} style={[styles.tab, props.active && styles.tabOn]}>
-      <Text style={styles.tabText}>{props.label}</Text>
+      <Text style={[styles.tabText, props.active && styles.tabTextOn]}>{props.label}</Text>
     </Pressable>
   );
 }
 
-function renderState(props: ViewModel) {
+function ProgressSummaryState(props: ViewModel) {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   if (props.query.isLoading) {
-    return <ActivityIndicator size={SPINNER_SIZE} />;
+    return <ActivityIndicator color={theme.accentText} size={SPINNER_SIZE} />;
   }
   if (props.query.isError) {
     return <Text style={styles.info}>{props.t('client.progress.error')}</Text>;
@@ -164,29 +170,29 @@ function toDateString(input: Date): string {
   return input.toISOString().slice(0, 10);
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   info: {
-    color: LIGHT.textMuted,
+    color: t.textMuted,
     fontSize: 14,
-    width: '100%',
+    width: '100%' as const,
   },
   page: {
-    alignItems: 'center',
+    alignItems: 'center' as const,
     gap: 12,
     padding: 16,
   },
-  root: SCREEN.root,
   stack: {
     gap: 12,
-    width: '100%',
+    width: '100%' as const,
   },
-  tabs: { flexDirection: 'row', gap: 8, width: '100%' },
-  tab: { backgroundColor: LIGHT.bgCard, borderRadius: LIGHT.radiusFull, paddingHorizontal: 14, paddingVertical: 8 },
-  tabOn: { backgroundColor: LIGHT.accentSoft },
-  tabText: { color: LIGHT.textStrong, fontWeight: '700' },
+  tabs: { flexDirection: 'row' as const, gap: 8, width: '100%' as const },
+  tab: { backgroundColor: t.bgCard, borderRadius: t.radiusFull, paddingHorizontal: 14, paddingVertical: 8 },
+  tabOn: { backgroundColor: t.accentSoft },
+  tabText: { color: t.textStrong, fontWeight: '700' as const },
+  tabTextOn: { color: t.accentText },
   subtitle: {
-    color: LIGHT.textMuted,
+    color: t.textMuted,
     fontSize: 14,
-    width: '100%',
+    width: '100%' as const,
   },
 });

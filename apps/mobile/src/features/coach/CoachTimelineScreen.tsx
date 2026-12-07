@@ -5,8 +5,8 @@ import type { ClientTimelineItem, ClientTimelineResponse } from '@trainerpro/sha
 import { useTranslation } from 'react-i18next';
 import { createApiClient } from '../../data/api-client';
 import { useCoachAuth } from '../../data/hooks/useCoachData';
-import { LIGHT } from '../../theme/light';
-import { CoachButton, CoachPage, CoachStatus, ui } from './CoachUi';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { CoachButton, CoachPage, CoachStatus, useCoachUi } from './CoachUi';
 import { useReadonlyCopy, type ReadonlyCopyKey } from './coach-readonly-copy';
 import {
   TIMELINE_FILTERS,
@@ -21,6 +21,8 @@ type Copy = ReturnType<typeof useReadonlyCopy>;
 
 export function CoachTimelineScreen({ clientId }: { clientId: string }) {
   const c = useReadonlyCopy();
+  const ui = useCoachUi();
+  const styles = useThemedStyles(createStyles);
   const [filter, setFilter] = useState<TimelineFilter>('all');
   const { t, i18n } = useTranslation();
   const auth = useCoachAuth();
@@ -125,16 +127,18 @@ function itemDetail(item: ClientTimelineItem, c: Copy, t: (key: string) => strin
   return [severity, ...rest].join(' · ');
 }
 
-const styles = StyleSheet.create({
-  filter: {
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  filterOn: { backgroundColor: LIGHT.accentSoft, borderColor: LIGHT.accent },
-  filterText: { color: LIGHT.textMuted, fontSize: 13 },
-  filterTextOn: { color: LIGHT.accent, fontWeight: '700' },
-  filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    filter: {
+      borderColor: t.border,
+      borderRadius: t.radiusMd,
+      borderWidth: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    filterOn: { backgroundColor: t.accentSoft, borderColor: t.accentText },
+    filterText: { color: t.textMuted, fontSize: 13 },
+    filterTextOn: { color: t.accentText, fontWeight: '700' },
+    filters: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  });
+}

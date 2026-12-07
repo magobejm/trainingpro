@@ -14,14 +14,31 @@ export const LIBRARY_TABS: LibraryTab[] = [
   { id: 'sport', labelKey: 'client.library.tabs.sport' },
 ];
 
-export const LIBRARY_TYPE_BADGE: Record<LibraryTabId, { bg: string; text: string }> = {
-  cardio: { bg: 'rgba(249,115,22,0.2)', text: '#fdba74' },
-  isometric: { bg: 'rgba(20,184,166,0.2)', text: '#5eead4' },
-  mobility: { bg: 'rgba(34,197,94,0.2)', text: '#86efac' },
-  plio: { bg: 'rgba(234,179,8,0.2)', text: '#fde047' },
-  sport: { bg: 'rgba(236,72,153,0.2)', text: '#f9a8d4' },
-  strength: { bg: 'rgba(99,102,241,0.2)', text: '#a5b4fc' },
+export type LibraryBadgeTone = { bg: string; text: string };
+
+const LIBRARY_TYPE_BADGE_LIGHT: Record<LibraryTabId, LibraryBadgeTone> = {
+  cardio: { bg: '#ffedd5', text: '#9a3412' },
+  isometric: { bg: '#ccfbf1', text: '#115e59' },
+  mobility: { bg: '#dcfce7', text: '#166534' },
+  plio: { bg: '#fef3c7', text: '#92400e' },
+  sport: { bg: '#fce7f3', text: '#be185d' },
+  strength: { bg: '#e0e7ff', text: '#3730a3' },
 };
+
+const LIBRARY_TYPE_BADGE_DARK: Record<LibraryTabId, LibraryBadgeTone> = {
+  cardio: { bg: '#431407', text: '#fdba74' },
+  isometric: { bg: '#042f2e', text: '#5eead4' },
+  mobility: { bg: '#052e16', text: '#86efac' },
+  plio: { bg: '#422006', text: '#fde047' },
+  sport: { bg: '#500724', text: '#f9a8d4' },
+  strength: { bg: '#1e1b4b', text: '#a5b4fc' },
+};
+
+export const LIBRARY_TYPE_BADGE: Record<LibraryTabId, LibraryBadgeTone> = LIBRARY_TYPE_BADGE_LIGHT;
+
+export function getLibraryTypeBadge(tab: LibraryTabId, isDark = false): LibraryBadgeTone {
+  return isDark ? LIBRARY_TYPE_BADGE_DARK[tab] : LIBRARY_TYPE_BADGE_LIGHT[tab];
+}
 
 export type LibraryDisplayItem = {
   coachInstructions?: null | string;

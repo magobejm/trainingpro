@@ -4,12 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../store/auth.store';
 import { useDailyCheckinStore } from '../../store/daily-checkin.store';
 import { requestDailyCheckinFlush } from '../../data/offline/daily-checkin-sync';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 const LIVE_REGION = 'polite' as const;
 
 export function DailyCheckinSyncNotice(): React.JSX.Element | null {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const userId = useAuthStore((state) => state.userId);
   const pending = useDailyCheckinStore((state) => state.pending);
   const count = Object.values(pending).filter((entry) => entry.userId === userId).length;
@@ -24,8 +25,10 @@ export function DailyCheckinSyncNotice(): React.JSX.Element | null {
   );
 }
 
-const styles = StyleSheet.create({
-  notice: { marginHorizontal: 16, padding: 12, borderRadius: LIGHT.radiusSm, backgroundColor: LIGHT.accentSoft },
-  text: { color: LIGHT.text, fontSize: 14 },
-  retry: { alignSelf: 'flex-start', paddingVertical: 10, paddingRight: 16 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    notice: { marginHorizontal: 16, padding: 12, borderRadius: t.radiusSm, backgroundColor: t.accentSoft },
+    text: { color: t.text, fontSize: 14 },
+    retry: { alignSelf: 'flex-start', paddingVertical: 10, paddingRight: 16 },
+  });
+}

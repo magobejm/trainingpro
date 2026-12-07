@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { CountUpText } from '../../primitives/CountUpText';
-import { colors } from '../../theme/tokens';
+import { useThemeColors } from '../../theme/ThemeProvider';
 
 export type SummaryStripItem = {
   id: string;
@@ -13,20 +13,14 @@ type Props = {
   items: SummaryStripItem[];
 };
 
-const COLORS = {
-  border: colors.border,
-  card: colors.surface,
-  label: colors.textMuted,
-  value: colors.text,
-};
-
 export function SummaryStrip(props: Props): React.JSX.Element {
+  const palette = useThemeColors();
   return (
     <View style={styles.row}>
       {props.items.map((item) => (
-        <View key={item.id} style={styles.card}>
-          <Text style={styles.label}>{item.label}</Text>
-          <CountUpText style={styles.value} value={item.value} />
+        <View key={item.id} style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+          <Text style={[styles.label, { color: palette.textMuted }]}>{item.label}</Text>
+          <CountUpText style={[styles.value, { color: palette.text }]} value={item.value} />
         </View>
       ))}
     </View>
@@ -35,8 +29,6 @@ export function SummaryStrip(props: Props): React.JSX.Element {
 
 const styles = StyleSheet.create({
   card: {
-    backgroundColor: COLORS.card,
-    borderColor: COLORS.border,
     borderRadius: 12,
     borderWidth: 1,
     flex: 1,
@@ -44,7 +36,6 @@ const styles = StyleSheet.create({
     padding: 10,
   },
   label: {
-    color: COLORS.label,
     fontSize: 12,
     fontWeight: '600',
   },
@@ -53,7 +44,6 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   value: {
-    color: COLORS.value,
     fontSize: 18,
     fontWeight: '800',
     marginTop: 6,

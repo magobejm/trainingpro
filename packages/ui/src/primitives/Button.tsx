@@ -1,5 +1,6 @@
 import React from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
+import { useThemeColors } from '../theme/ThemeProvider';
 import { fontSize, radius, space } from '../theme/tokens';
 import { isButtonInactive, resolveButtonTone, type ButtonVariant } from './button.logic';
 
@@ -22,8 +23,9 @@ type HoverState = { hovered?: boolean; pressed?: boolean };
 
 export function Button(props: ButtonProps): React.JSX.Element {
   const { variant = 'primary', size = 'md' } = props;
+  const palette = useThemeColors();
   const inactive = isButtonInactive(props);
-  const idle = resolveButtonTone(variant);
+  const idle = resolveButtonTone(variant, {}, palette);
   return (
     <Pressable
       accessibilityLabel={props.accessibilityLabel ?? props.label}
@@ -34,7 +36,7 @@ export function Button(props: ButtonProps): React.JSX.Element {
       disabled={inactive}
       onPress={props.onPress}
       style={(state) => {
-        const tone = resolveButtonTone(variant, { ...(state as HoverState), disabled: inactive });
+        const tone = resolveButtonTone(variant, { ...(state as HoverState), disabled: inactive }, palette);
         return [
           styles.base,
           size === 'sm' ? styles.small : styles.medium,

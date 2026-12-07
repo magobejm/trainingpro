@@ -7,7 +7,7 @@ import { progressRecordsResponseSchema, type ProgressRecordsResponse, type Sessi
 import { createApiClient, type ActiveRole } from '../../data/api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { useUnitPreferences } from '../../store/client-preferences.store';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { WorkoutShareButton } from './WorkoutShareButton';
 import {
@@ -29,6 +29,7 @@ type Props = {
 
 export function WorkoutSummaryScreen(props: Props): React.JSX.Element | null {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { weightUnit } = useUnitPreferences();
   const cardRef = useRef<View>(null);
   const records = useSessionRecords(props.session, props.visible && !props.recordsPending);
@@ -61,6 +62,7 @@ export function WorkoutSummaryScreen(props: Props): React.JSX.Element | null {
 }
 
 function SummaryStats(props: { summary: WorkoutSummary; t: TFunction; weightUnit: WeightUnit }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const minutes = formatSummaryMinutes(props.summary.durationSeconds);
   const unit = weightUnitLabel(props.weightUnit);
   return (
@@ -88,6 +90,7 @@ function SummaryStats(props: { summary: WorkoutSummary; t: TFunction; weightUnit
 }
 
 function Stat(props: { label: string; value: string }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stat}>
       <Text style={styles.statLabel}>{props.label}</Text>
@@ -102,6 +105,7 @@ function RecordList(props: {
   t: TFunction;
   weightUnit: WeightUnit;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const unit = weightUnitLabel(props.weightUnit);
   return (
     <View style={styles.records}>
@@ -141,19 +145,21 @@ function fetchRecords(accessToken: string, activeRole: ActiveRole, date: string)
   return client.getParsed(`/progress/records?${params}`, progressRecordsResponseSchema);
 }
 
-const styles = StyleSheet.create({
-  page: { backgroundColor: LIGHT.bgSoft, flexGrow: 1, padding: 20 },
-  card: { backgroundColor: LIGHT.bgCard, borderRadius: LIGHT.radiusXl, marginBottom: 16, padding: 20 },
-  title: { color: LIGHT.textStrong, fontSize: 22, fontWeight: '800' },
-  day: { color: LIGHT.textMuted, fontSize: 15, marginTop: 4 },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
-  stat: { backgroundColor: LIGHT.bgSoft, borderRadius: LIGHT.radiusMd, minWidth: '46%', padding: 12 },
-  statLabel: { color: LIGHT.textMuted, fontSize: 12, fontWeight: '700' },
-  statValue: { color: LIGHT.textStrong, fontSize: 20, fontWeight: '800', marginTop: 4 },
-  records: { marginTop: 16 },
-  recordsTitle: { color: LIGHT.textStrong, fontSize: 16, fontWeight: '800', marginBottom: 8 },
-  muted: { color: LIGHT.textMuted, fontSize: 14 },
-  record: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '700', marginBottom: 4 },
-  close: { alignItems: 'center', padding: 12 },
-  closeText: { color: LIGHT.accentDark, fontWeight: '700' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    page: { backgroundColor: t.bgSoft, flexGrow: 1, padding: 20 },
+    card: { backgroundColor: t.bgCard, borderRadius: t.radiusXl, marginBottom: 16, padding: 20 },
+    title: { color: t.textStrong, fontSize: 22, fontWeight: '800' },
+    day: { color: t.textMuted, fontSize: 15, marginTop: 4 },
+    stats: { flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 16 },
+    stat: { backgroundColor: t.bgSoft, borderRadius: t.radiusMd, minWidth: '46%', padding: 12 },
+    statLabel: { color: t.textMuted, fontSize: 12, fontWeight: '700' },
+    statValue: { color: t.textStrong, fontSize: 20, fontWeight: '800', marginTop: 4 },
+    records: { marginTop: 16 },
+    recordsTitle: { color: t.textStrong, fontSize: 16, fontWeight: '800', marginBottom: 8 },
+    muted: { color: t.textMuted, fontSize: 14 },
+    record: { color: t.textStrong, fontSize: 15, fontWeight: '700', marginBottom: 4 },
+    close: { alignItems: 'center', padding: 12 },
+    closeText: { color: t.accentText, fontWeight: '700' },
+  });
+}

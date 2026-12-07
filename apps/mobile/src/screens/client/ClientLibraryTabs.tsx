@@ -1,10 +1,10 @@
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text } from 'react-native';
+import { Pressable, ScrollView, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import type { LibraryTabId } from './client-library.helpers';
-import { LIBRARY_TABS, LIBRARY_TYPE_BADGE } from './client-library.helpers';
-import { LIGHT } from '../../theme/light';
+import { getLibraryTypeBadge, LIBRARY_TABS } from './client-library.helpers';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   active: LibraryTabId;
@@ -13,6 +13,8 @@ type Props = {
 
 export function LibraryTabBar({ active, onSelect }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { isDark } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <ScrollView
       contentContainerStyle={styles.content}
@@ -22,7 +24,7 @@ export function LibraryTabBar({ active, onSelect }: Props): React.JSX.Element {
     >
       {LIBRARY_TABS.map((tab) => {
         const isActive = tab.id === active;
-        const badge = LIBRARY_TYPE_BADGE[tab.id];
+        const badge = getLibraryTypeBadge(tab.id, isDark);
         return (
           <Pressable
             key={tab.id}
@@ -39,16 +41,16 @@ export function LibraryTabBar({ active, onSelect }: Props): React.JSX.Element {
 
 const TAB_ROW_HEIGHT = 44;
 
-const styles = StyleSheet.create({
-  content: { alignItems: 'center', gap: 8, paddingHorizontal: 16 },
+const createStyles = (t: MobileTheme) => ({
+  content: { alignItems: 'center' as const, gap: 8, paddingHorizontal: 16 },
   scroll: { flexGrow: 0, flexShrink: 0, height: TAB_ROW_HEIGHT, marginBottom: 12 },
   tab: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusFull,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 7,
   },
-  tabText: { color: LIGHT.textMuted, fontSize: 13, fontWeight: '600' },
+  tabText: { color: t.textMuted, fontSize: 13, fontWeight: '600' as const },
 });

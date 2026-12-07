@@ -1,14 +1,15 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { CoachButton, CoachField, CoachPage, CoachStatus, confirmCoachDelete, ui } from '../../features/coach/CoachUi';
-import { LIGHT } from '../../theme/light';
+import { CoachButton, CoachField, CoachPage, CoachStatus, confirmCoachDelete } from '../../features/coach/CoachUi';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useCoachActionMutation, useCreateCoachMutation, type CoachAction } from '../../data/hooks/useCoachMutations';
 import { useCoachesQuery, type CoachView } from '../../data/hooks/useCoachesQuery';
 import { useCoachMetricsQuery } from '../../data/hooks/useOrgSubscription';
 
 export function AdminCoachesScreen(): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [archived, setArchived] = React.useState(false);
   const query = useCoachesQuery(archived);
   const action = useCoachActionMutation();
@@ -23,12 +24,12 @@ export function AdminCoachesScreen(): React.JSX.Element {
   return (
     <CoachPage title={t('mobile.admin.coaches.title')}>
       <CreateCoachCard />
-      <View style={ui.row}>
+      <View style={styles.row}>
         <CoachButton disabled={!archived} label={t('mobile.admin.coaches.active')} onPress={() => setArchived(false)} />
         <CoachButton disabled={archived} label={t('mobile.admin.coaches.archived')} onPress={() => setArchived(true)} />
       </View>
       <CoachStatus empty={query.data?.length === 0} query={query} />
-      {action.isError ? <Text style={ui.error}>{t('mobile.admin.coaches.error')}</Text> : null}
+      {action.isError ? <Text style={styles.error}>{t('mobile.admin.coaches.error')}</Text> : null}
       {query.data?.map((coach) => (
         <CoachCard coach={coach} key={coach.coachMembershipId} onAction={run} />
       ))}
@@ -39,6 +40,7 @@ export function AdminCoachesScreen(): React.JSX.Element {
 
 function CreateCoachCard(): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [email, setEmail] = React.useState('');
   const create = useCreateCoachMutation();
   const [copied, setCopied] = React.useState(false);
@@ -54,7 +56,7 @@ function CreateCoachCard(): React.JSX.Element {
     }
   };
   return (
-    <View style={ui.card}>
+    <View style={styles.card}>
       <CoachField label={t('mobile.admin.coaches.email')} onChange={setEmail} value={email} />
       <CoachButton
         disabled={!email.trim()}
@@ -62,15 +64,15 @@ function CreateCoachCard(): React.JSX.Element {
         loading={create.isPending}
         onPress={submit}
       />
-      {create.isError ? <Text style={ui.error}>{t('mobile.admin.coaches.error')}</Text> : null}
-      {create.isSuccess ? <Text style={ui.label}>{t('mobile.admin.coaches.created')}</Text> : null}
+      {create.isError ? <Text style={styles.error}>{t('mobile.admin.coaches.error')}</Text> : null}
+      {create.isSuccess ? <Text style={styles.label}>{t('mobile.admin.coaches.created')}</Text> : null}
       {password ? (
         <View style={styles.password}>
-          <Text selectable style={ui.label}>
+          <Text selectable style={styles.label}>
             {t('mobile.admin.coaches.tempPassword', { password })}
           </Text>
           <CoachButton label={t('mobile.admin.coaches.copyPassword')} onPress={copy} />
-          {copied ? <Text style={ui.muted}>{t('mobile.admin.coaches.copied')}</Text> : null}
+          {copied ? <Text style={styles.muted}>{t('mobile.admin.coaches.copied')}</Text> : null}
         </View>
       ) : null}
     </View>
@@ -81,14 +83,15 @@ type CoachCardProps = { coach: CoachView; onAction: (coach: CoachView, action: C
 
 function CoachCard(props: CoachCardProps): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { coach } = props;
   const archived = coach.archivedAt !== null;
   const status = coach.isActive ? t('mobile.admin.coaches.statusActive') : t('mobile.admin.coaches.statusInactive');
   return (
-    <View style={ui.card}>
-      <Text style={ui.label}>{coach.email}</Text>
-      {archived ? null : <Text style={ui.muted}>{status}</Text>}
-      <View style={ui.row}>
+    <View style={styles.card}>
+      <Text style={styles.label}>{coach.email}</Text>
+      {archived ? null : <Text style={styles.muted}>{status}</Text>}
+      <View style={styles.row}>
         {archived ? (
           <CoachButton label={t('mobile.admin.coaches.restore')} onPress={() => props.onAction(coach, 'restore')} />
         ) : (
@@ -107,16 +110,17 @@ function CoachCard(props: CoachCardProps): React.JSX.Element {
 
 function CoachMetrics(): React.JSX.Element | null {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const query = useCoachMetricsQuery();
   const coaches = query.data?.coaches ?? [];
   if (coaches.length === 0) {
     return null;
   }
   return (
-    <View style={ui.card}>
-      <Text style={ui.label}>{t('mobile.admin.metrics.title')}</Text>
+    <View style={styles.card}>
+      <Text style={styles.label}>{t('mobile.admin.metrics.title')}</Text>
       {coaches.map((coach) => (
-        <Text key={coach.coachEmail} style={ui.muted}>
+        <Text key={coach.coachEmail} style={styles.muted}>
           {t('mobile.admin.metrics.row', {
             active: coach.activeClients ?? t('mobile.admin.metrics.hidden'),
             adherence: coach.adherencePercent === null ? '—' : `${coach.adherencePercent}%`,
@@ -128,6 +132,27 @@ function CoachMetrics(): React.JSX.Element | null {
   );
 }
 
-const styles = StyleSheet.create({
-  password: { backgroundColor: LIGHT.bgSoft, borderRadius: LIGHT.radiusSm, gap: 8, padding: 12 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      gap: 12,
+      padding: 16,
+    },
+    error: { color: t.error, fontSize: 14 },
+    label: { color: t.text, fontSize: 14, fontWeight: '600' },
+    muted: { color: t.textMuted, fontSize: 14 },
+    password: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusSm,
+      borderWidth: 1,
+      gap: 8,
+      padding: 12,
+    },
+    row: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  });
+}

@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import type { DocumentPickerAsset } from 'expo-document-picker';
 import { useCoachAuth } from '../../data/hooks/useCoachData';
-import { CoachPage, CoachButton, CoachField, ui } from './CoachUi';
+import { CoachPage, CoachButton, CoachField, useCoachUi } from './CoachUi';
 import { EvaluatorResult } from './EvaluatorResult';
 import { acceptEvaluatorFile, isTechniqueResult } from './coach-evaluator-model';
 export function CoachEvaluatorScreen() {
@@ -95,6 +95,7 @@ function EvaluatorView({
   setError,
   picking,
 }: ReturnType<typeof useEvaluatorModel>) {
+  const ui = useCoachUi();
   return (
     <CoachPage title={label('Evaluador técnico', 'Technique evaluator')}>
       <Text style={ui.muted}>

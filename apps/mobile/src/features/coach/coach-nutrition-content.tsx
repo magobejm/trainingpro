@@ -6,7 +6,7 @@ import type {
   CoachStructuredDay as StructuredDay,
   CoachFreePlanItem as FreePlanItem,
 } from '@trainerpro/shared';
-import { CoachButton, CoachField, CoachSelect, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachSelect, useCoachUi } from './CoachUi';
 import { CoachLibraryScreen } from './CoachLibraryScreen';
 import { useNutritionCopy, type NutritionCopyKey } from './coach-nutrition-copy';
 import { nutritionId, readStructuredContent, readFreeContent } from './coach-nutrition-model';
@@ -27,6 +27,7 @@ export function StructuredNutritionContent({
   meals: NutritionMeal[];
 }) {
   const c = useNutritionCopy();
+  const ui = useCoachUi();
   const content = readStructuredContent(value);
   const [selected, setSelected] = useState(0);
   const week = content.weeks[selected];
@@ -96,6 +97,7 @@ function NutritionWeekEditor({
   meals: NutritionMeal[];
 }) {
   const c = useNutritionCopy();
+  const ui = useCoachUi();
   const [selected, setSelected] = useState(0);
   const day = week.days[selected];
   const update = (next: StructuredDay) => onChange({ ...week, days: week.days.map((d, i) => (i === selected ? next : d)) });
@@ -162,6 +164,7 @@ function NutritionDayEditor({
   meals: NutritionMeal[];
 }) {
   const c = useNutritionCopy();
+  const ui = useCoachUi();
   const [chosen, setChosen] = useState('');
   const update = (index: number, next: Partial<StructuredDay['meals'][number]>) =>
     onChange({ ...day, meals: day.meals.map((meal, i) => (i === index ? { ...meal, ...next } : meal)) });
@@ -218,6 +221,7 @@ export function FreeNutritionContent({
   meals: NutritionMeal[];
 }) {
   const c = useNutritionCopy();
+  const ui = useCoachUi();
   const content = readFreeContent(value);
   const [column, setColumn] = useState(Object.keys(content.columns)[0] ?? 'breakfast');
   const [chosen, setChosen] = useState('');

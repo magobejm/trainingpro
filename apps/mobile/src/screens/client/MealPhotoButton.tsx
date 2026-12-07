@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Platform, Pressable, Text, View } from 'react-native';
 import { useAuthStore } from '../../store/auth.store';
 import type { AiMealEstimate } from '../../data/hooks/useNutritionLogs';
-import { styles } from './nutrition-plan.styles';
+import { useNutritionPlanStyles } from './nutrition-plan.styles';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 type Props = {
@@ -15,6 +15,7 @@ export const MEAL_PHOTO_QUALITY = 0.6;
 
 /** One tap opens the native camera; the photo is uploaded and Gemini returns an estimate of the plate. */
 export function MealPhotoButton(props: Props): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   const accessToken = useAuthStore((state) => state.accessToken);
   const [state, setState] = useState<'denied' | 'error' | 'idle' | 'ready' | 'working'>('idle');
   const run = async (source: 'camera' | 'library') => {

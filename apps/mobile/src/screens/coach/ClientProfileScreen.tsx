@@ -5,7 +5,7 @@ import { useCoachAuth, useCoachQuery, useCoachWrite } from '../../data/hooks/use
 import { createApiClient } from '../../data/api-client';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus } from '../../features/coach/CoachUi';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useCoachCopy, type CoachCopyKey } from './coach-copy';
 import {
   clientFitnessLevelValues,
@@ -51,6 +51,7 @@ export function ClientProfileScreen(props: Props): React.JSX.Element {
 }
 function ClientProfileBody(props: Props & { client: ClientView; onEdit: () => void }) {
   const c = useCoachCopy();
+  const styles = useThemedStyles(createStyles);
   const write = useCoachWrite<{ temporaryPassword: string }>();
   const avatar = useClientAvatarUpload(props.clientId);
   const [confirmation, setConfirmation] = useState<'archive' | 'reset' | null>(null);
@@ -123,6 +124,7 @@ function ClientProfileBody(props: Props & { client: ClientView; onEdit: () => vo
 }
 function ClientProfileDetails({ client }: { client: ClientView }) {
   const c = useCoachCopy();
+  const styles = useThemedStyles(createStyles);
   const record = client as unknown as Record<string, unknown>;
   const rows: [CoachCopyKey, string][] = [];
   for (const key of ['phone', 'sex', 'fitnessLevel', 'injuries', 'allergies', 'considerations', 'notes'] as const) {
@@ -155,6 +157,7 @@ type Created = {
 };
 function CoachClientEditor(props: { client?: ClientView; onDone?: () => void; onCreated?: (id: string) => void }) {
   const c = useCoachCopy();
+  const styles = useThemedStyles(createStyles);
   const write = useCoachWrite<Created>();
   const objectives = useCoachQuery<{ items: ClientObjective[] }>('/clients/catalog/objectives');
   const [error, setError] = useState('');
@@ -286,16 +289,18 @@ function ClientFormFields(props: {
     </>
   );
 }
-const styles = StyleSheet.create({
-  body: { gap: 12 },
-  text: { color: LIGHT.text, fontSize: 15 },
-  error: { color: LIGHT.error, fontSize: 14 },
-  confirm: {
-    padding: 16,
-    gap: 12,
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-  },
-  password: { color: LIGHT.textStrong, fontSize: 20, fontWeight: '700' },
-  avatar: { width: 80, height: 80, borderRadius: LIGHT.radiusFull },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    body: { gap: 12 },
+    text: { color: t.text, fontSize: 15 },
+    error: { color: t.error, fontSize: 14 },
+    confirm: {
+      padding: 16,
+      gap: 12,
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+    },
+    password: { color: t.textStrong, fontSize: 20, fontWeight: '700' },
+    avatar: { width: 80, height: 80, borderRadius: t.radiusFull },
+  });
+}

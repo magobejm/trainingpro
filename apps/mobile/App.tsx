@@ -21,6 +21,8 @@ import { usePasswordRecoveryStore } from './src/store/password-recovery.store';
 import { AdminShell } from './src/shell/admin/AdminShell';
 import { ClientShell } from './src/shell/client/ClientShell';
 import { CoachShell } from './src/shell/coach/CoachShell';
+import type { MobileTheme } from './src/theme/light';
+import { MobileThemeProvider, useMobileTheme, useThemedStyles } from './src/theme/theme';
 
 type AppRole = 'admin' | 'client' | 'coach';
 
@@ -30,10 +32,12 @@ export default function App(): React.JSX.Element {
   useSessionSync();
   return (
     <ErrorBoundary>
-      <QueryClientProvider client={queryClient}>
-        <PersistQueries />
-        <MobileRoot />
-      </QueryClientProvider>
+      <MobileThemeProvider>
+        <QueryClientProvider client={queryClient}>
+          <PersistQueries />
+          <MobileRoot />
+        </QueryClientProvider>
+      </MobileThemeProvider>
     </ErrorBoundary>
   );
 }
@@ -124,24 +128,28 @@ function RoleShell(props: { role: AppRole }): React.JSX.Element {
 
 function LoadingBody(): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createAppStyles);
   return (
     <View style={styles.loadingWrap}>
-      <ActivityIndicator color={'#ec4899'} />
+      <ActivityIndicator color={theme.accent} />
       <Text style={styles.loadingText}>{t('mobile.shell.loading')}</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  loadingText: {
-    color: 'rgba(196,181,253,0.7)',
-    fontSize: 13,
-  },
-  loadingWrap: {
-    alignItems: 'center',
-    backgroundColor: '#07000f',
-    flex: 1,
-    gap: 8,
-    justifyContent: 'center',
-  },
-});
+function createAppStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    loadingText: {
+      color: t.textMuted,
+      fontSize: 13,
+    },
+    loadingWrap: {
+      alignItems: 'center',
+      backgroundColor: t.bgSoft,
+      flex: 1,
+      gap: 8,
+      justifyContent: 'center',
+    },
+  });
+}

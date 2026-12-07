@@ -7,8 +7,8 @@ import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
 import { hasNutritionPlanData } from './nutrition-plan.helpers';
 import { NutritionWeekPlan } from './NutritionWeekPlan';
 import { moveNutritionDay, NutritionTodayPanel } from './NutritionTodayPanel';
-import { styles } from './nutrition-plan.styles';
-import { LIGHT } from '../../theme/light';
+import { useNutritionPlanStyles } from './nutrition-plan.styles';
+import { useMobileTheme } from '../../theme/theme';
 
 type Props = { onClose: () => void; onOpenShopping: () => void };
 type PlanTab = 'estructurado' | 'libre';
@@ -18,6 +18,7 @@ const SPINNER_SIZE = 'large' as const;
 
 export function NutritionPlanScreen({ onClose, onOpenShopping }: Props): React.JSX.Element {
   const { i18n, t } = useTranslation();
+  const styles = useNutritionPlanStyles();
   const query = useClientNutritionQuery();
   const [activeTab, setActiveTab] = useState<PlanTab | null>(null);
   const [view, setView] = useState<ScreenView>('today');
@@ -63,10 +64,12 @@ function NutritionBody(props: {
   view: ScreenView;
   onOpenShopping: () => void;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useNutritionPlanStyles();
   if (props.query.isLoading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={LIGHT.accent} size={SPINNER_SIZE} />
+        <ActivityIndicator color={theme.accentText} size={SPINNER_SIZE} />
       </View>
     );
   }
@@ -120,6 +123,7 @@ function ViewToggle(props: {
   t: (key: string) => string;
   view: ScreenView;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   return (
     <View style={styles.toggleRow}>
       <ToggleButton
@@ -141,6 +145,7 @@ function PlanToggle(props: {
   onChange: (tab: PlanTab) => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   return (
     <View style={styles.toggleRow}>
       <ToggleButton
@@ -158,6 +163,7 @@ function PlanToggle(props: {
 }
 
 function ToggleButton(props: { active: boolean; label: string; onPress: () => void }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   return (
     <Pressable onPress={props.onPress} style={[styles.toggleBtn, props.active && styles.toggleBtnActive]}>
       <Text style={[styles.toggleText, props.active && styles.toggleTextActive]}>{props.label}</Text>

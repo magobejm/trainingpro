@@ -2,10 +2,11 @@ import React from 'react';
 import { Modal, Pressable, SafeAreaView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { ChatScreen } from '../shared/ChatScreen';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 export function WorkoutGuideChat(props: { visible: boolean; onClose: () => void; context?: string }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <Modal animationType={'slide'} visible={props.visible} onRequestClose={props.onClose}>
       <SafeAreaView style={styles.container}>
@@ -25,10 +26,12 @@ export function WorkoutGuideChat(props: { visible: boolean; onClose: () => void;
     </Modal>
   );
 }
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: LIGHT.bgCard },
-  header: { padding: 16, gap: 4, borderBottomWidth: 1, borderColor: LIGHT.border },
-  back: { minHeight: 44, justifyContent: 'center' },
-  link: { color: LIGHT.accentDark, fontSize: 16, fontWeight: '700' },
-  hint: { color: LIGHT.textMuted, fontSize: 13 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.bgCard },
+    header: { padding: 16, gap: 4, borderBottomWidth: 1, borderColor: t.border },
+    back: { minHeight: 44, justifyContent: 'center' },
+    link: { color: t.accentText, fontSize: 16, fontWeight: '700' },
+    hint: { color: t.textMuted, fontSize: 13 },
+  });
+}

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
-import { colors, fontSize, radius, space } from '../theme/tokens';
+import { useThemeColors } from '../theme/ThemeProvider';
+import { fontSize, radius, space } from '../theme/tokens';
 import { Badge, type BadgeTone } from '../primitives/Badge';
 import { StatusDot } from '../primitives/StatusDot';
 import { Button } from '../primitives/Button';
@@ -29,6 +30,7 @@ type Props = {
   selectionMode?: boolean;
 };
 function ClientAvatar({ item, palette }: { item: ClientCardItem; palette?: Props['palette'] }): React.JSX.Element {
+  const themeColors = useThemeColors();
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const initials = item.title
     .trim()
@@ -45,12 +47,13 @@ function ClientAvatar({ item, palette }: { item: ClientCardItem; palette?: Props
       style={styles.avatar}
     />
   ) : (
-    <View style={[styles.initials, palette && { backgroundColor: palette.soft }]}>
-      <Text style={[styles.initialsText, palette && { color: palette.accent }]}>{initials}</Text>
+    <View style={[styles.initials, { backgroundColor: palette?.soft ?? themeColors.primarySoft }]}>
+      <Text style={[styles.initialsText, { color: palette?.accent ?? themeColors.primary }]}>{initials}</Text>
     </View>
   );
 }
 export function ClientCardRow(props: Props): React.JSX.Element {
+  const themeColors = useThemeColors();
   return (
     <View {...{ dataSet: { 'density-list': 'true' } }} style={[styles.row, props.vertical && styles.vertical]}>
       {props.items.map((item) => (
@@ -62,7 +65,7 @@ export function ClientCardRow(props: Props): React.JSX.Element {
             styles.card,
             props.vertical && styles.fullCard,
             props.palette && { backgroundColor: props.palette.background, borderColor: props.palette.border },
-            (props.selectedId === item.id || props.selectedIds?.includes(item.id)) && styles.selected,
+            (props.selectedId === item.id || props.selectedIds?.includes(item.id)) && { borderColor: themeColors.primary },
           ]}
         >
           <Pressable
@@ -73,20 +76,27 @@ export function ClientCardRow(props: Props): React.JSX.Element {
             style={styles.content}
           >
             {props.selectionMode ? (
-              <Text style={[styles.mark, props.selectedIds?.includes(item.id) && styles.markOn]}>
+              <Text
+                style={[
+                  styles.mark,
+                  { color: props.selectedIds?.includes(item.id) ? themeColors.primary : themeColors.textMuted },
+                ]}
+              >
                 {props.selectedIds?.includes(item.id) ? '✓' : '○'}
               </Text>
             ) : null}
             <ClientAvatar item={item} palette={props.palette} />
             <View style={styles.titleRow}>
-              <Text style={[styles.title, props.palette && { color: props.palette.text }]}>{item.title}</Text>
+              <Text style={[styles.title, { color: props.palette?.text ?? themeColors.text }]}>{item.title}</Text>
               {item.statusDot ? <StatusDot reason={item.statusDot.reason} tone={item.statusDot.tone} /> : null}
             </View>
-            <Text style={[styles.subtitle, props.palette && { color: props.palette.muted }]}>
+            <Text style={[styles.subtitle, { color: props.palette?.muted ?? themeColors.textMuted }]}>
               {item.objective ?? item.subtitle}
             </Text>
             {item.objective ? (
-              <Text style={[styles.subtitle, props.palette && { color: props.palette.muted }]}>{item.subtitle}</Text>
+              <Text style={[styles.subtitle, { color: props.palette?.muted ?? themeColors.textMuted }]}>
+                {item.subtitle}
+              </Text>
             ) : null}
             {item.statusLabel ? <Badge label={item.statusLabel} tone={item.statusTone ?? 'neutral'} /> : null}
           </Pressable>
@@ -103,21 +113,18 @@ const styles = StyleSheet.create({
   fullCard: { flexBasis: 'auto', flexGrow: 0, maxWidth: '100%', width: '100%' },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: space.lg },
   card: { flexGrow: 1, flexBasis: 240, maxWidth: 360, gap: space.md },
-  selected: { borderColor: colors.primary },
-  mark: { color: colors.textMuted, fontSize: fontSize.lg, fontWeight: '700' },
-  markOn: { color: colors.primary },
+  mark: { fontSize: fontSize.lg, fontWeight: '700' },
   content: { gap: space.sm, alignItems: 'flex-start' },
   avatar: { width: 56, height: 56, borderRadius: radius.pill },
   initials: {
     width: 56,
     height: 56,
     borderRadius: radius.pill,
-    backgroundColor: colors.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  initialsText: { fontSize: fontSize.lg, fontWeight: '700', color: colors.primary },
+  initialsText: { fontSize: fontSize.lg, fontWeight: '700' },
   titleRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
-  title: { color: colors.text, flexShrink: 1, fontSize: fontSize.md, fontWeight: '700' },
-  subtitle: { color: colors.textMuted, fontSize: fontSize.sm },
+  title: { flexShrink: 1, fontSize: fontSize.md, fontWeight: '700' },
+  subtitle: { fontSize: fontSize.sm },
 });

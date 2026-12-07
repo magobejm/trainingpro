@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useUnitPreferences } from '../../store/client-preferences.store';
 import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { readMeasurementForm, type MeasurementKey } from './client-measures.helpers';
@@ -22,6 +22,7 @@ type Props = { onClose: () => void };
 
 export function ClientMeasuresForm(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { weightUnit } = useUnitPreferences();
   const save = useRecordMeasurementMutation();
   const [values, setValues] = useState(EMPTY);
@@ -65,10 +66,18 @@ export function ClientMeasuresForm(props: Props): React.JSX.Element {
 }
 
 function MeasureField(props: { label: string; onChange: (text: string) => void; value: string }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{props.label}</Text>
-      <TextInput keyboardType={'decimal-pad'} onChangeText={props.onChange} style={styles.input} value={props.value} />
+      <TextInput
+        keyboardType={'decimal-pad'}
+        onChangeText={props.onChange}
+        placeholderTextColor={theme.textMuted}
+        style={styles.input}
+        value={props.value}
+      />
     </View>
   );
 }
@@ -94,15 +103,28 @@ async function submit(
   }
 }
 
-const styles = StyleSheet.create({
-  backdrop: { alignItems: 'center', backgroundColor: LIGHT.overlay, flex: 1, justifyContent: 'center', padding: 20 },
-  cancel: { color: LIGHT.textMuted, fontWeight: '700', textAlign: 'center' },
-  card: { backgroundColor: LIGHT.bgCard, borderRadius: LIGHT.radiusLg, gap: 12, padding: 16, width: '100%' },
-  error: { color: LIGHT.error, fontSize: 13 },
+const createStyles = (t: MobileTheme) => ({
+  backdrop: {
+    alignItems: 'center' as const,
+    backgroundColor: t.overlay,
+    flex: 1,
+    justifyContent: 'center' as const,
+    padding: 20,
+  },
+  cancel: { color: t.textMuted, fontWeight: '700' as const, textAlign: 'center' as const },
+  card: { backgroundColor: t.bgCard, borderRadius: t.radiusLg, gap: 12, padding: 16, width: '100%' as const },
+  error: { color: t.error, fontSize: 13 },
   field: { gap: 4 },
-  input: { borderColor: LIGHT.borderStrong, borderRadius: LIGHT.radiusSm, borderWidth: 1, color: LIGHT.text, padding: 10 },
-  label: { color: LIGHT.textMuted, fontSize: 12, fontWeight: '700' },
-  save: { alignItems: 'center', backgroundColor: LIGHT.accent, borderRadius: LIGHT.radiusFull, paddingVertical: 12 },
-  saveText: { color: LIGHT.textOnNavy, fontWeight: '700' },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '700' },
+  input: {
+    backgroundColor: t.bgSoft,
+    borderColor: t.borderStrong,
+    borderRadius: t.radiusSm,
+    borderWidth: 1,
+    color: t.textStrong,
+    padding: 10,
+  },
+  label: { color: t.textMuted, fontSize: 12, fontWeight: '700' as const },
+  save: { alignItems: 'center' as const, backgroundColor: t.accent, borderRadius: t.radiusFull, paddingVertical: 12 },
+  saveText: { color: t.textOnNavy, fontWeight: '700' as const },
+  title: { color: t.textStrong, fontSize: 18, fontWeight: '700' as const },
 });

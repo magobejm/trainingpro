@@ -1,7 +1,7 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   label: string;
@@ -10,6 +10,8 @@ type Props = {
 };
 
 export function WellnessScoreRow({ label, onChange, value }: Props): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.row}>
       <View style={styles.header}>
@@ -17,22 +19,22 @@ export function WellnessScoreRow({ label, onChange, value }: Props): React.JSX.E
         <Text style={styles.value}>{String(value)}</Text>
       </View>
       <Slider
-        maximumTrackTintColor={LIGHT.borderStrong}
+        maximumTrackTintColor={theme.borderStrong}
         maximumValue={10}
-        minimumTrackTintColor={LIGHT.accent}
+        minimumTrackTintColor={theme.accent}
         minimumValue={1}
         onValueChange={onChange}
         step={1}
-        thumbTintColor={LIGHT.accent}
+        thumbTintColor={theme.accent}
         value={value}
       />
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  header: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  label: { color: LIGHT.textMuted, flex: 1, fontSize: 13, fontWeight: '600', paddingRight: 8 },
+const createStyles = (t: MobileTheme) => ({
+  header: { alignItems: 'center' as const, flexDirection: 'row' as const, justifyContent: 'space-between' as const },
+  label: { color: t.textMuted, flex: 1, fontSize: 13, fontWeight: '600' as const, paddingRight: 8 },
   row: { gap: 4 },
-  value: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
+  value: { color: t.textStrong, fontSize: 18, fontWeight: '800' as const },
 });

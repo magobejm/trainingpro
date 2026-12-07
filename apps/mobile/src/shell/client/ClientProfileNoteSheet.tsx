@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { commitProfileNote } from './client-profile-edit';
 
 type Props = {
@@ -15,6 +15,8 @@ type Props = {
 
 export function ClientProfileNoteSheet(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [draft, setDraft] = useState(props.value ?? '');
   const [message, setMessage] = useState('');
   const [saving, setSaving] = useState(false);
@@ -34,7 +36,7 @@ export function ClientProfileNoteSheet(props: Props): React.JSX.Element {
             multiline
             onChangeText={setDraft}
             placeholder={t('mobile.client.profile.noteEmpty')}
-            placeholderTextColor={LIGHT.textMuted}
+            placeholderTextColor={theme.textMuted}
             style={styles.input}
             textAlignVertical={'top'}
             value={draft}
@@ -87,37 +89,49 @@ async function persistNote(
   }
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: 8 },
-  backdrop: { alignItems: 'center', backgroundColor: LIGHT.overlay, flex: 1, justifyContent: 'center', padding: 20 },
-  card: { backgroundColor: LIGHT.bgCard, borderRadius: LIGHT.radiusLg, gap: 12, maxWidth: 480, padding: 16, width: '100%' },
-  close: {
-    alignItems: 'center',
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusFull,
-    borderWidth: 1,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  closeText: { color: LIGHT.textStrong, fontWeight: '700' },
-  error: { color: LIGHT.red, fontSize: 13 },
-  input: {
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
-    borderWidth: 1,
-    color: LIGHT.text,
-    fontSize: 15,
-    lineHeight: 22,
-    minHeight: 120,
-    padding: 12,
-  },
-  save: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusFull,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  saveText: { color: LIGHT.textOnNavy, fontWeight: '700' },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '700' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    actions: { flexDirection: 'row', gap: 8 },
+    backdrop: { alignItems: 'center', backgroundColor: t.overlay, flex: 1, justifyContent: 'center', padding: 20 },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      gap: 12,
+      maxWidth: 480,
+      padding: 16,
+      width: '100%',
+    },
+    close: {
+      alignItems: 'center',
+      borderColor: t.borderStrong,
+      borderRadius: t.radiusFull,
+      borderWidth: 1,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    closeText: { color: t.textStrong, fontWeight: '700' },
+    error: { color: t.error, fontSize: 13 },
+    input: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusMd,
+      borderWidth: 1,
+      color: t.textStrong,
+      fontSize: 15,
+      lineHeight: 22,
+      minHeight: 120,
+      padding: 12,
+    },
+    save: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusFull,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    saveText: { color: t.textOnNavy, fontWeight: '700' },
+    title: { color: t.textStrong, fontSize: 18, fontWeight: '700' },
+  });
+}

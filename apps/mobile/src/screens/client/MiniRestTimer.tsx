@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Platform, Pressable, StyleSheet, Text } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { triggerCountdownTick, triggerRestEndFeedback } from '../../features/timers/rest-feedback';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { formatRestLabel } from './session-completion.utils';
 
 type MiniRestTimerProps = {
@@ -13,6 +13,7 @@ type MiniRestTimerProps = {
 
 export function MiniRestTimer({ endAt, onPress, onFinish }: MiniRestTimerProps): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const finished = useRef(false);
   const lastTickSecond = useRef<number | null>(null);
   const onFinishRef = useRef(onFinish);
@@ -58,30 +59,32 @@ function isForeground(): boolean {
   return Platform.OS === 'web' || AppState.currentState === 'active';
 }
 
-const styles = StyleSheet.create({
-  bar: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.emeraldSoft,
-    borderColor: LIGHT.emerald,
-    borderRadius: LIGHT.radiusMd,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 8,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-  },
-  icon: {
-    fontSize: 16,
-  },
-  label: {
-    color: LIGHT.success,
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  time: {
-    color: LIGHT.textStrong,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    bar: {
+      alignItems: 'center',
+      backgroundColor: t.emeraldSoft,
+      borderColor: t.emerald,
+      borderRadius: t.radiusMd,
+      borderWidth: 1,
+      flexDirection: 'row',
+      gap: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+    },
+    icon: {
+      fontSize: 16,
+    },
+    label: {
+      color: t.success,
+      flex: 1,
+      fontSize: 13,
+      fontWeight: '600',
+    },
+    time: {
+      color: t.textStrong,
+      fontSize: 16,
+      fontWeight: '800',
+    },
+  });
+}

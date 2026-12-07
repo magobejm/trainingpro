@@ -2,14 +2,15 @@ import React from 'react';
 import { Platform, Pressable, Switch, Text, View } from 'react-native';
 import Slider from '@react-native-community/slider';
 import { useTranslation } from 'react-i18next';
-import { LIGHT } from '../../../theme/light';
+import { useMobileTheme } from '../../../theme/theme';
 import { useClientPreferencesStore } from '../../../store/client-preferences.store';
 import { DEFAULT_REST_OPTIONS, REST_SHIFT_OPTIONS, REST_SOUND_OPTIONS } from '../../../features/timers/rest-sound.types';
 import { previewRestSound, unlockRestAudio } from '../../../features/timers/rest-sound';
-import { toolsStyles as ts } from './tools.styles';
+import { useToolsStyles } from './tools.styles';
 
 export function RestToolsSection(): React.JSX.Element {
   const { t } = useTranslation();
+  const ts = useToolsStyles();
   const prefs = useClientPreferencesStore();
   const soundMuted = prefs.restSound === 'none';
 
@@ -72,6 +73,7 @@ function SoundPicker(props: {
   volume: number;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const ts = useToolsStyles();
   const handleTest = () => {
     unlockRestAudio();
     void previewRestSound(props.selected, props.volume, props.mixWithMusic);
@@ -117,6 +119,8 @@ function SoundPicker(props: {
 
 function VolumeRow(props: { disabled: boolean; onChange: (value: number) => void; value: number }) {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const ts = useToolsStyles();
   const percent = Math.round(props.value * 100);
   return (
     <View style={props.disabled ? ts.disabledRow : undefined}>
@@ -126,14 +130,14 @@ function VolumeRow(props: { disabled: boolean; onChange: (value: number) => void
       </View>
       <Slider
         disabled={props.disabled}
-        maximumTrackTintColor={LIGHT.borderStrong}
+        maximumTrackTintColor={theme.borderStrong}
         maximumValue={1}
-        minimumTrackTintColor={LIGHT.accent}
+        minimumTrackTintColor={theme.accent}
         minimumValue={0.1}
         onSlidingComplete={props.onChange}
         onValueChange={props.onChange}
         step={0.05}
-        thumbTintColor={LIGHT.accent}
+        thumbTintColor={theme.accent}
         value={props.value}
       />
     </View>
@@ -147,6 +151,7 @@ function ToggleRow(props: {
   onChange: (value: boolean) => void;
   value: boolean;
 }) {
+  const ts = useToolsStyles();
   return (
     <View style={[ts.settingRow, props.disabled && ts.disabledRow]}>
       <View style={ts.settingMeta}>
@@ -168,6 +173,7 @@ function ShiftSelector(props: {
   selected: (typeof REST_SHIFT_OPTIONS)[number];
 }) {
   const { t } = useTranslation();
+  const ts = useToolsStyles();
   return (
     <View style={{ gap: 8 }}>
       <Text style={ts.settingLabel}>{t('mobile.client.tools.shiftLabel')}</Text>
@@ -197,6 +203,7 @@ function DefaultRestSelector(props: {
   selected: (typeof DEFAULT_REST_OPTIONS)[number];
 }) {
   const { t } = useTranslation();
+  const ts = useToolsStyles();
   return (
     <View style={{ gap: 8 }}>
       <View style={{ gap: 2 }}>

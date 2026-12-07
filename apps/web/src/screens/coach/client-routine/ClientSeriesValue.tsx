@@ -1,7 +1,13 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
-import { formatClock, formatHeartRateBand, type HeartRateBandKind, type SetVariableKey } from '@trainerpro/shared';
+import {
+  formatClock,
+  formatHeartRateBand,
+  type HeartRateBandKind,
+  type RoutineEditorLogged,
+  type SetVariableKey,
+} from '@trainerpro/shared';
 import { SeriesTableBandCell } from '../components/RoutineBlockCard/SeriesTableBandCell';
 import { SeriesTableClockCell } from '../components/RoutineBlockCard/SeriesTableClockCell';
 import { SeriesTableNumericCell } from '../components/RoutineBlockCard/SeriesTableNumericCell';
@@ -31,7 +37,7 @@ export function ValueCell(props: {
   editable: boolean;
   label: string;
   locked: boolean;
-  logged: null | number | undefined;
+  logged: RoutineEditorLogged | null | undefined;
   onPatch: (patch: SetPatch) => void;
   placeholder: string;
   set: GridSet;
@@ -123,7 +129,7 @@ function RomSelect(props: { onPatch: (patch: SetPatch) => void; set: GridSet; t:
 
 type FieldValues = Partial<Record<BandKey | SetVariableKey, null | number | string>>;
 
-function displayValue(set: FieldValues, key: SetVariableKey): string {
+export function displayValue(set: FieldValues, key: SetVariableKey): string {
   const maxKey = BAND_MAX[key];
   if (maxKey) return formatHeartRateBand(asNumber(set[key]), asNumber(set[maxKey]));
   if (CLOCK.includes(key)) {
@@ -166,11 +172,11 @@ function ReadOnlyValue(props: { label: string; value: string }): React.JSX.Eleme
   );
 }
 
-function LoggedValue(props: { value: null | number | undefined; variable: SetVariableKey }): React.JSX.Element {
-  if (props.value == null) return <Text style={styles.emptyLog}>{EMPTY}</Text>;
-  return <Text style={styles.logged}>{displayValue({ [props.variable]: props.value }, props.variable)}</Text>;
+function LoggedValue(props: { value: RoutineEditorLogged | null | undefined; variable: SetVariableKey }): React.JSX.Element {
+  const shown = props.value ? displayValue(props.value, props.variable) : '';
+  if (!shown) return <Text style={styles.emptyLog}>{EMPTY}</Text>;
+  return <Text style={styles.logged}>{shown}</Text>;
 }
-
 const styles = StyleSheet.create({
   cell: { alignItems: 'center', gap: 2 },
   emptyLog: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '600', minHeight: 16 },

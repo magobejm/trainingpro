@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AppState, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LIGHT } from '../../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { CircularCountdown } from '../CircularCountdown';
 import { triggerCountdownTick, triggerRestEndFeedback } from '../../../features/timers/rest-feedback';
 import { unlockRestAudio } from '../../../features/timers/rest-sound';
@@ -18,7 +18,7 @@ import {
   type FreeTimerMode,
   type StopwatchLap,
 } from './free-timer.logic';
-import { toolsStyles as ts } from './tools.styles';
+import { useToolsStyles } from './tools.styles';
 
 type Props = {
   onClose: () => void;
@@ -27,6 +27,7 @@ type Props = {
 
 export function FreeTimerModal({ onClose, visible }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [mode, setMode] = useState<FreeTimerMode>('countdown');
   const countdown = useFreeCountdown(visible);
   const stopwatch = useFreeStopwatch();
@@ -49,6 +50,7 @@ export function FreeTimerModal({ onClose, visible }: Props): React.JSX.Element {
 
 function ModalHeader({ onClose, title }: { onClose: () => void; title: string }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.header}>
       <Pressable
@@ -66,6 +68,7 @@ function ModalHeader({ onClose, title }: { onClose: () => void; title: string })
 
 function ModeSelector({ mode, onSelect }: { mode: FreeTimerMode; onSelect: (m: FreeTimerMode) => void }) {
   const { t } = useTranslation();
+  const ts = useToolsStyles();
   const options: { id: FreeTimerMode; label: string }[] = [
     { id: 'countdown', label: t('mobile.client.tools.modeCountdown') },
     { id: 'stopwatch', label: t('mobile.client.tools.modeStopwatch') },
@@ -91,6 +94,8 @@ function ModeSelector({ mode, onSelect }: { mode: FreeTimerMode; onSelect: (m: F
 
 function CountdownView({ controller }: { controller: ReturnType<typeof useFreeCountdown> }) {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+  const ts = useToolsStyles();
   const remainingSec = Math.ceil(controller.remainingMs / 1000);
   return (
     <View style={styles.panel}>
@@ -144,6 +149,8 @@ function CountdownView({ controller }: { controller: ReturnType<typeof useFreeCo
 
 function StopwatchView({ controller }: { controller: ReturnType<typeof useFreeStopwatch> }) {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+  const ts = useToolsStyles();
   return (
     <View style={styles.panel}>
       <View style={styles.stopwatchCard}>
@@ -322,75 +329,77 @@ function isForeground(): boolean {
   return Platform.OS === 'web' || AppState.currentState === 'active';
 }
 
-const styles = StyleSheet.create({
-  backBtn: { padding: 8 },
-  backIcon: { color: LIGHT.textStrong, fontSize: 22, fontWeight: '700' },
-  content: { gap: 16, padding: 16, paddingBottom: 40 },
-  header: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderBottomColor: LIGHT.border,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    gap: 10,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-  },
-  headerTitle: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
-  lapIndex: { color: LIGHT.textMuted, fontSize: 13, fontWeight: '700', width: 72 },
-  lapRow: {
-    borderBottomColor: LIGHT.border,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    paddingVertical: 8,
-  },
-  lapSplit: { color: LIGHT.accentDark, fontSize: 14, fontWeight: '700' },
-  lapTotal: { color: LIGHT.textStrong, fontSize: 14, fontWeight: '800' },
-  modeWrap: { paddingHorizontal: 16, paddingTop: 14 },
-  panel: { gap: 18 },
-  primaryBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    justifyContent: 'center',
-    minHeight: 48,
-  },
-  primaryText: { color: LIGHT.textOnNavy, fontSize: 15, fontWeight: '800' },
-  ringWrap: { alignItems: 'center', paddingVertical: 8 },
-  root: { backgroundColor: LIGHT.bgSoft, flex: 1 },
-  secondaryBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    justifyContent: 'center',
-    minHeight: 48,
-  },
-  secondaryText: { color: LIGHT.accentDark, fontSize: 15, fontWeight: '800' },
-  shiftBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
-    borderWidth: 1,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  shiftText: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '800' },
-  stopwatchCard: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    paddingVertical: 38,
-  },
-  stopwatchTime: {
-    color: LIGHT.textStrong,
-    fontSize: 44,
-    fontWeight: '800',
-    fontVariant: ['tabular-nums'],
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    backBtn: { padding: 8 },
+    backIcon: { color: t.textStrong, fontSize: 22, fontWeight: '700' },
+    content: { gap: 16, padding: 16, paddingBottom: 40 },
+    header: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderBottomColor: t.border,
+      borderBottomWidth: 1,
+      flexDirection: 'row',
+      gap: 10,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+    },
+    headerTitle: { color: t.textStrong, fontSize: 18, fontWeight: '800' },
+    lapIndex: { color: t.textMuted, fontSize: 13, fontWeight: '700', width: 72 },
+    lapRow: {
+      borderBottomColor: t.border,
+      borderBottomWidth: 1,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      paddingVertical: 8,
+    },
+    lapSplit: { color: t.accentText, fontSize: 14, fontWeight: '700' },
+    lapTotal: { color: t.textStrong, fontSize: 14, fontWeight: '800' },
+    modeWrap: { paddingHorizontal: 16, paddingTop: 14 },
+    panel: { gap: 18 },
+    primaryBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      justifyContent: 'center',
+      minHeight: 48,
+    },
+    primaryText: { color: t.textOnNavy, fontSize: 15, fontWeight: '800' },
+    ringWrap: { alignItems: 'center', paddingVertical: 8 },
+    root: { backgroundColor: t.bgSoft, flex: 1 },
+    secondaryBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      justifyContent: 'center',
+      minHeight: 48,
+    },
+    secondaryText: { color: t.accentText, fontSize: 15, fontWeight: '800' },
+    shiftBtn: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusMd,
+      borderWidth: 1,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    shiftText: { color: t.textStrong, fontSize: 15, fontWeight: '800' },
+    stopwatchCard: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      paddingVertical: 38,
+    },
+    stopwatchTime: {
+      color: t.textStrong,
+      fontSize: 44,
+      fontWeight: '800',
+      fontVariant: ['tabular-nums'],
+    },
+  });
+}

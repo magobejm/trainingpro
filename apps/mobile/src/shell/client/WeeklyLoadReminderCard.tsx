@@ -7,13 +7,14 @@ import { buildDefaultWellnessRange } from '../../screens/client/client-mood.help
 import { localDateKey } from '../../screens/client/daily-checkin.utils';
 import { useAuthStore } from '../../store/auth.store';
 import { readState, useWeeklyLoadReminderStore } from '../../store/weekly-load-reminder.store';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = { onWrite: () => void };
 
 /** Recordatorio de viernes a domingo para contar la carga de la semana siguiente. */
 export function WeeklyLoadReminderCard({ onWrite }: Props): React.JSX.Element | null {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const userId = useAuthStore((state) => state.userId);
   const states = useWeeklyLoadReminderStore((state) => state.states);
   const postpone = useWeeklyLoadReminderStore((state) => state.postpone);
@@ -44,28 +45,30 @@ export function WeeklyLoadReminderCard({ onWrite }: Props): React.JSX.Element | 
   );
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
-  body: { color: LIGHT.text, fontSize: 13 },
-  btn: {
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusFull,
-    borderWidth: 1,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-  },
-  btnText: { color: LIGHT.text, fontSize: 12, fontWeight: '700' },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.accentMuted,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    gap: 6,
-    marginHorizontal: 16,
-    marginTop: 12,
-    padding: 14,
-  },
-  primary: { backgroundColor: LIGHT.accent, borderColor: LIGHT.accent },
-  primaryText: { color: LIGHT.textOnNavy, fontSize: 12, fontWeight: '700' },
-  title: { color: LIGHT.textStrong, fontSize: 14, fontWeight: '800' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 4 },
+    body: { color: t.text, fontSize: 13 },
+    btn: {
+      borderColor: t.borderStrong,
+      borderRadius: t.radiusFull,
+      borderWidth: 1,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+    },
+    btnText: { color: t.text, fontSize: 12, fontWeight: '700' },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.borderStrong,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      gap: 6,
+      marginHorizontal: 16,
+      marginTop: 12,
+      padding: 14,
+    },
+    primary: { backgroundColor: t.accent, borderColor: t.accent },
+    primaryText: { color: t.textOnNavy, fontSize: 12, fontWeight: '700' },
+    title: { color: t.textStrong, fontSize: 14, fontWeight: '800' },
+  });
+}

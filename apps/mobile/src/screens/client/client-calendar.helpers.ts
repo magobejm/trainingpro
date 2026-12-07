@@ -67,13 +67,30 @@ export type WorkoutChipTone = {
 
 const WORKOUT_SOLID = '#2563eb';
 const WORKOUT_TEXT = '#1d4ed8';
+const WORKOUT_DARK_PLANNED_BG = '#172f50';
+const WORKOUT_DARK_PLANNED_ACCENT = '#93c5fd';
+const WORKOUT_ON_SOLID_LIGHT = '#ffffff';
+const WORKOUT_ON_SOLID_DARK = '#f8fafc';
 
 /** La planificada usa el color claro de la rutina: el texto tiene que ser oscuro para leerse. */
-export function workoutChipTone(color: string | null | undefined, done: boolean): WorkoutChipTone {
+export function workoutChipTone(color: string | null | undefined, done: boolean, isDark = false): WorkoutChipTone {
   const stored = color && isLightColor(color) ? color : null;
   if (done || !stored) {
     const backgroundColor = color && !isLightColor(color) ? color : WORKOUT_SOLID;
-    return { backgroundColor, borderColor: backgroundColor, borderWidth: 1, color: '#ffffff' };
+    return {
+      backgroundColor,
+      borderColor: backgroundColor,
+      borderWidth: 1,
+      color: isDark ? WORKOUT_ON_SOLID_DARK : WORKOUT_ON_SOLID_LIGHT,
+    };
+  }
+  if (isDark) {
+    return {
+      backgroundColor: WORKOUT_DARK_PLANNED_BG,
+      borderColor: WORKOUT_DARK_PLANNED_ACCENT,
+      borderWidth: 1,
+      color: WORKOUT_DARK_PLANNED_ACCENT,
+    };
   }
   return { backgroundColor: stored, borderColor: WORKOUT_SOLID, borderWidth: 1, color: WORKOUT_TEXT };
 }

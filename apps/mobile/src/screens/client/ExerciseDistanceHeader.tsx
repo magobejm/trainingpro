@@ -3,7 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { SessionItem } from '@trainerpro/shared';
 import { useUnitPreferences } from '../../store/client-preferences.store';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { formatDistanceMeters } from '../../utils/units';
 
 function sumDistance(values: Array<number | null | undefined>): number | null {
@@ -22,6 +22,7 @@ export function exerciseDistanceMeters(item: SessionItem): number | null {
 
 export function ExerciseDistanceHeader(props: { item: SessionItem }): React.JSX.Element | null {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { distanceUnit } = useUnitPreferences();
   if (props.item.type !== 'sport') return null;
   const metres = exerciseDistanceMeters(props.item);
@@ -36,14 +37,16 @@ export function ExerciseDistanceHeader(props: { item: SessionItem }): React.JSX.
   );
 }
 
-const styles = StyleSheet.create({
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 8,
-    padding: 16,
-  },
-  label: { color: LIGHT.textStrong, fontWeight: '700' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      gap: 8,
+      padding: 16,
+    },
+    label: { color: t.textStrong, fontWeight: '700' },
+  });
+}

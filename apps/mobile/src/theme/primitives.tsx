@@ -1,34 +1,43 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
-import { LIGHT } from './light';
+import type { MobileTheme } from './light';
+import { useMobileTheme, useThemedStyles } from './theme';
 
 const MODAL_ANIMATION = 'fade' as const;
 
 type IconProps = { size?: number; color?: string };
 
-function IconUser({ size = 20, color = LIGHT.accent }: IconProps) {
-  return <Text style={{ color, fontSize: size }}>{'👤'}</Text>;
+function IconUser({ size = 20, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.accentText, fontSize: size }}>{'👤'}</Text>;
 }
-function IconCalendar({ size = 18, color = LIGHT.textOnNavyMuted }: IconProps) {
-  return <Text style={{ color, fontSize: size }}>{'📅'}</Text>;
+function IconCalendar({ size = 18, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.textOnNavyMuted, fontSize: size }}>{'📅'}</Text>;
 }
-function IconChevron({ size = 18, color = LIGHT.accentMuted }: IconProps) {
-  return <Text style={{ color, fontSize: size, fontWeight: '700' }}>{'›'}</Text>;
+function IconChevron({ size = 18, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.accentMuted, fontSize: size, fontWeight: '700' }}>{'›'}</Text>;
 }
-function IconBack({ size = 20, color = LIGHT.text }: IconProps) {
-  return <Text style={{ color, fontSize: size, fontWeight: '700' }}>{'←'}</Text>;
+function IconBack({ size = 20, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.text, fontSize: size, fontWeight: '700' }}>{'←'}</Text>;
 }
-function IconChat({ size = 22, color = LIGHT.accentMuted }: IconProps) {
-  return <Text style={{ color, fontSize: size }}>{'💬'}</Text>;
+function IconChat({ size = 22, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.textMuted, fontSize: size }}>{'💬'}</Text>;
 }
-function IconHome({ size = 24, color = LIGHT.accentMuted }: IconProps) {
-  return <Text style={{ color, fontSize: size }}>{'🏠'}</Text>;
+function IconHome({ size = 24, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.textMuted, fontSize: size }}>{'🏠'}</Text>;
 }
-function IconMenu({ size = 22, color = LIGHT.accentMuted }: IconProps) {
-  return <Text style={{ color, fontSize: size }}>{'☰'}</Text>;
+function IconMenu({ size = 22, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.textMuted, fontSize: size }}>{'☰'}</Text>;
 }
 
 export function Card(props: { children: React.ReactNode; style?: StyleProp<ViewStyle> }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   return <View style={[ps.card, props.style]}>{props.children}</View>;
 }
 
@@ -39,6 +48,8 @@ export function ActionCard(props: {
   onPress?: () => void;
   disabled?: boolean;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const ps = useThemedStyles(createPrimitiveStyles);
   return (
     <Pressable
       disabled={props.disabled}
@@ -55,13 +66,14 @@ export function ActionCard(props: {
         {props.subtitle ? <Text style={ps.actionSubtitle}>{props.subtitle}</Text> : null}
       </View>
       <View style={ps.actionChevronWrap}>
-        <IconChevron color={LIGHT.accent} />
+        <IconChevron color={theme.accentText} />
       </View>
     </Pressable>
   );
 }
 
 export function StatSquare(props: { label: string; value: string | number | null }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   return (
     <View style={ps.statSquare}>
       <Text style={ps.statValue}>{props.value ?? '–'}</Text>
@@ -71,6 +83,7 @@ export function StatSquare(props: { label: string; value: string | number | null
 }
 
 export function InfoButton(props: { label: string; onPress: () => void }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   return (
     <Pressable onPress={props.onPress} style={({ pressed }) => [ps.infoButton, pressed && ps.infoButtonPressed]}>
       <Text style={ps.infoButtonText}>{props.label}</Text>
@@ -79,6 +92,7 @@ export function InfoButton(props: { label: string; onPress: () => void }): React
 }
 
 export function Badge(props: { label: string; variant?: 'default' | 'success' | 'navy' }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   const variant = props.variant ?? 'default';
   return (
     <View style={[ps.badge, variant === 'success' && ps.badgeSuccess, variant === 'navy' && ps.badgeNavy]}>
@@ -94,6 +108,7 @@ export function IconButton(props: {
   children: React.ReactNode;
   style?: StyleProp<ViewStyle>;
 }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   return (
     <Pressable onPress={props.onPress} style={[ps.iconButton, props.style]}>
       {props.children}
@@ -102,6 +117,7 @@ export function IconButton(props: {
 }
 
 export function BackHeader(props: { onBack: () => void; title?: string }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   return (
     <View style={ps.backHeader}>
       <IconButton onPress={props.onBack}>
@@ -120,14 +136,18 @@ export function BottomNav<T extends string = TabId>(props: {
   labels: Record<T, string>;
   items?: Array<{ id: T; icon: React.ReactNode }>;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const ps = useThemedStyles(createPrimitiveStyles);
+  const activeColor = theme.accentText;
+  const idleColor = theme.textMuted;
   return (
     <View style={[ps.bottomNavWrap, props.items && ps.coachBottomNav]}>
       <View style={ps.bottomNav}>
         {(
           props.items ?? [
-            { id: 'chat' as T, icon: <IconChat color={props.active === 'chat' ? LIGHT.accentDark : LIGHT.accentMuted} /> },
-            { id: 'home' as T, icon: <IconHome color={props.active === 'home' ? LIGHT.accentDark : LIGHT.accentMuted} /> },
-            { id: 'more' as T, icon: <IconMenu color={props.active === 'more' ? LIGHT.accentDark : LIGHT.accentMuted} /> },
+            { id: 'chat' as T, icon: <IconChat color={props.active === 'chat' ? activeColor : idleColor} /> },
+            { id: 'home' as T, icon: <IconHome color={props.active === 'home' ? activeColor : idleColor} /> },
+            { id: 'more' as T, icon: <IconMenu color={props.active === 'more' ? activeColor : idleColor} /> },
           ]
         ).map((item) => (
           <NavItem
@@ -144,6 +164,7 @@ export function BottomNav<T extends string = TabId>(props: {
 }
 
 function NavItem(props: { icon: React.ReactNode; label: string; active: boolean; onPress: () => void }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   return (
     <Pressable
       accessibilityRole="tab"
@@ -165,6 +186,7 @@ export function AppModal(props: {
   confirmLabel?: string;
   onConfirm?: () => void;
 }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   return (
     <Modal animationType={MODAL_ANIMATION} onRequestClose={props.onClose} transparent visible={props.visible}>
       <View style={ps.modalOverlay}>
@@ -192,6 +214,7 @@ export function AppModal(props: {
 }
 
 export function ScreenRoot(props: { children: React.ReactNode; style?: StyleProp<ViewStyle> }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   return <View style={[ps.screenRoot, props.style]}>{props.children}</View>;
 }
 
@@ -201,6 +224,7 @@ export function PrimaryButton(props: {
   disabled?: boolean;
   variant?: 'primary' | 'success' | 'danger';
 }): React.JSX.Element {
+  const ps = useThemedStyles(createPrimitiveStyles);
   const variant = props.variant ?? 'primary';
   return (
     <Pressable
@@ -220,200 +244,213 @@ export function PrimaryButton(props: {
 
 export { IconUser, IconCalendar, IconChevron, IconBack, IconChat, IconHome, IconMenu };
 
-const ps = StyleSheet.create({
-  screenRoot: {
-    backgroundColor: LIGHT.bgSoft,
-    flex: 1,
-  },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    shadowColor: LIGHT.text,
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.06,
-    shadowRadius: 8,
-  },
-  actionCard: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    flexDirection: 'row',
-    gap: 16,
-    padding: 20,
-  },
-  actionCardPressed: { backgroundColor: LIGHT.bgSoft },
-  actionCardDisabled: { opacity: 0.6 },
-  actionIconWrap: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    height: 56,
-    justifyContent: 'center',
-    width: 56,
-  },
-  actionTextWrap: { flex: 1, gap: 2 },
-  actionTitle: { color: LIGHT.textStrong, fontSize: 17, fontWeight: '600' },
-  actionSubtitle: { color: LIGHT.textMuted, fontSize: 14, marginTop: 2 },
-  actionChevronWrap: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    height: 32,
-    justifyContent: 'center',
-    width: 32,
-  },
-  statSquare: {
-    alignItems: 'center',
-    aspectRatio: 1,
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 8,
-  },
-  statValue: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
-  statLabel: {
-    color: LIGHT.accentMuted,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginTop: 4,
-    textAlign: 'center',
-    textTransform: 'uppercase',
-  },
-  infoButton: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    justifyContent: 'center',
-    minHeight: 80,
-    padding: 16,
-  },
-  infoButtonPressed: { backgroundColor: LIGHT.bgSoft },
-  infoButtonText: {
-    color: LIGHT.text,
-    fontSize: 14,
-    fontWeight: '600',
-    lineHeight: 18,
-    textAlign: 'center',
-  },
-  badge: {
-    alignSelf: 'flex-start',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusSm,
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-  },
-  badgeSuccess: { backgroundColor: LIGHT.emeraldSoft },
-  badgeNavy: { backgroundColor: LIGHT.bgNavy },
-  badgeText: { color: LIGHT.accentDark, fontSize: 11, fontWeight: '700' },
-  badgeTextSuccess: { color: LIGHT.success },
-  badgeTextNavy: { color: LIGHT.textOnNavy },
-  iconButton: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusFull,
-    borderWidth: 1,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
-  backHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 24,
-    paddingTop: 24,
-    paddingBottom: 8,
-  },
-  backHeaderTitle: { color: LIGHT.textStrong, flex: 1, fontSize: 18, fontWeight: '800' },
-  bottomNavWrap: {
-    backgroundColor: LIGHT.bgCard,
-    borderTopColor: LIGHT.border,
-    borderTopWidth: 1,
-    bottom: 0,
-    left: 0,
-    paddingBottom: 16,
-    paddingHorizontal: 40,
-    paddingTop: 10,
-    position: 'absolute',
-    right: 0,
-  },
-  bottomNav: {
-    backgroundColor: 'transparent',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  coachBottomNav: {
-    position: 'relative',
-    backgroundColor: LIGHT.bgCard,
-    borderTopColor: LIGHT.border,
-    borderTopWidth: 1,
-    paddingHorizontal: 8,
-    paddingTop: 10,
-  },
-  navItem: { alignItems: 'center', gap: 4, minWidth: 44, minHeight: 44, padding: 4 },
-  navLabel: { color: LIGHT.accentMuted, fontSize: 10, fontWeight: '600' },
-  navLabelActive: { color: LIGHT.accentDark },
-  modalOverlay: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  modalCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    maxHeight: '85%',
-    overflow: 'hidden',
-    width: '100%',
-  },
-  modalHeader: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgSoft,
-    borderBottomColor: LIGHT.border,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    padding: 16,
-  },
-  modalTitle: { color: LIGHT.textStrong, flex: 1, fontSize: 16, fontWeight: '800' },
-  modalCloseBtn: { padding: 8 },
-  modalCloseText: { color: LIGHT.textMuted, fontSize: 18 },
-  modalBody: { maxHeight: 360 },
-  modalBodyInner: { padding: 16 },
-  modalFooter: {
-    borderTopColor: LIGHT.border,
-    borderTopWidth: 1,
-    padding: 16,
-  },
-  modalConfirmBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
-    paddingVertical: 14,
-  },
-  modalConfirmText: { color: LIGHT.textOnNavy, fontWeight: '800' },
-  primaryBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
-    paddingVertical: 16,
-  },
-  primaryBtnSuccess: { backgroundColor: LIGHT.emeraldBg },
-  primaryBtnDanger: { backgroundColor: LIGHT.redBg },
-  primaryBtnDisabled: { opacity: 0.5 },
-  primaryBtnText: { color: LIGHT.textOnNavy, fontSize: 16, fontWeight: '800' },
-});
+function createCardStyles(t: MobileTheme) {
+  return {
+    screenRoot: { backgroundColor: t.bgSoft, flex: 1 },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      shadowColor: t.shadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 0.12,
+      shadowRadius: 8,
+    },
+    actionCard: {
+      alignItems: 'center' as const,
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      flexDirection: 'row' as const,
+      gap: 16,
+      padding: 20,
+    },
+    actionCardPressed: { backgroundColor: t.bgSoft },
+    actionCardDisabled: { opacity: 0.6 },
+    actionIconWrap: {
+      alignItems: 'center' as const,
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      height: 56,
+      justifyContent: 'center' as const,
+      width: 56,
+    },
+    actionTextWrap: { flex: 1, gap: 2 },
+    actionTitle: { color: t.textStrong, fontSize: 17, fontWeight: '600' as const },
+    actionSubtitle: { color: t.textMuted, fontSize: 14, marginTop: 2 },
+    actionChevronWrap: {
+      alignItems: 'center' as const,
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusFull,
+      height: 32,
+      justifyContent: 'center' as const,
+      width: 32,
+    },
+    statSquare: {
+      alignItems: 'center' as const,
+      aspectRatio: 1,
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      flex: 1,
+      justifyContent: 'center' as const,
+      padding: 8,
+    },
+    statValue: { color: t.textStrong, fontSize: 18, fontWeight: '800' as const },
+    statLabel: {
+      color: t.textMuted,
+      fontSize: 9,
+      fontWeight: '700' as const,
+      letterSpacing: 0.5,
+      marginTop: 4,
+      textAlign: 'center' as const,
+      textTransform: 'uppercase' as const,
+    },
+    infoButton: {
+      alignItems: 'center' as const,
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      justifyContent: 'center' as const,
+      minHeight: 80,
+      padding: 16,
+    },
+    infoButtonPressed: { backgroundColor: t.bgSoft },
+    infoButtonText: {
+      color: t.text,
+      fontSize: 14,
+      fontWeight: '600' as const,
+      lineHeight: 18,
+      textAlign: 'center' as const,
+    },
+  };
+}
+
+function createChromeStyles(t: MobileTheme) {
+  return {
+    badge: {
+      alignSelf: 'flex-start' as const,
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusSm,
+      paddingHorizontal: 8,
+      paddingVertical: 4,
+    },
+    badgeSuccess: { backgroundColor: t.emeraldSoft },
+    badgeNavy: { backgroundColor: t.bgNavy },
+    badgeText: { color: t.accentText, fontSize: 11, fontWeight: '700' as const },
+    badgeTextSuccess: { color: t.success },
+    badgeTextNavy: { color: t.textOnNavy },
+    iconButton: {
+      alignItems: 'center' as const,
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusFull,
+      borderWidth: 1,
+      height: 40,
+      justifyContent: 'center' as const,
+      width: 40,
+    },
+    backHeader: {
+      alignItems: 'center' as const,
+      flexDirection: 'row' as const,
+      gap: 12,
+      paddingHorizontal: 24,
+      paddingTop: 24,
+      paddingBottom: 8,
+    },
+    backHeaderTitle: { color: t.textStrong, flex: 1, fontSize: 18, fontWeight: '800' as const },
+    bottomNavWrap: {
+      backgroundColor: t.bgCard,
+      borderTopColor: t.border,
+      borderTopWidth: 1,
+      bottom: 0,
+      left: 0,
+      paddingBottom: 16,
+      paddingHorizontal: 40,
+      paddingTop: 10,
+      position: 'absolute' as const,
+      right: 0,
+    },
+    bottomNav: {
+      backgroundColor: 'transparent',
+      flexDirection: 'row' as const,
+      justifyContent: 'space-between' as const,
+    },
+    coachBottomNav: {
+      position: 'relative' as const,
+      backgroundColor: t.bgCard,
+      borderTopColor: t.border,
+      borderTopWidth: 1,
+      paddingHorizontal: 8,
+      paddingTop: 10,
+    },
+    navItem: { alignItems: 'center' as const, gap: 4, minWidth: 44, minHeight: 44, padding: 4 },
+    navLabel: { color: t.textMuted, fontSize: 10, fontWeight: '600' as const },
+    navLabelActive: { color: t.accentText },
+  };
+}
+
+function createModalAndButtonStyles(t: MobileTheme) {
+  return {
+    modalOverlay: {
+      alignItems: 'center' as const,
+      backgroundColor: t.overlay,
+      flex: 1,
+      justifyContent: 'center' as const,
+      padding: 24,
+    },
+    modalCard: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      maxHeight: '85%' as const,
+      overflow: 'hidden' as const,
+      width: '100%' as const,
+    },
+    modalHeader: {
+      alignItems: 'center' as const,
+      backgroundColor: t.bgSoft,
+      borderBottomColor: t.border,
+      borderBottomWidth: 1,
+      flexDirection: 'row' as const,
+      justifyContent: 'space-between' as const,
+      padding: 16,
+    },
+    modalTitle: { color: t.textStrong, flex: 1, fontSize: 16, fontWeight: '800' as const },
+    modalCloseBtn: { padding: 8 },
+    modalCloseText: { color: t.textMuted, fontSize: 18 },
+    modalBody: { maxHeight: 360 },
+    modalBodyInner: { padding: 16 },
+    modalFooter: { borderTopColor: t.border, borderTopWidth: 1, padding: 16 },
+    modalConfirmBtn: {
+      alignItems: 'center' as const,
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      paddingVertical: 14,
+    },
+    modalConfirmText: { color: t.textOnNavy, fontWeight: '800' as const },
+    primaryBtn: {
+      alignItems: 'center' as const,
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      paddingVertical: 16,
+    },
+    primaryBtnSuccess: { backgroundColor: t.emeraldBg },
+    primaryBtnDanger: { backgroundColor: t.redBg },
+    primaryBtnDisabled: { opacity: 0.5 },
+    primaryBtnText: { color: t.textOnNavy, fontSize: 16, fontWeight: '800' as const },
+  };
+}
+
+function createPrimitiveStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    ...createCardStyles(t),
+    ...createChromeStyles(t),
+    ...createModalAndButtonStyles(t),
+  });
+}

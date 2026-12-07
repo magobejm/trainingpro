@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import {
@@ -17,12 +17,11 @@ import { LibraryItemCard } from './ClientLibraryItemCard';
 import { LibraryItemDetail } from './ClientLibraryItemDetail';
 import { LibrarySearchBar } from './ClientLibrarySearchBar';
 import { LibraryTabBar } from './ClientLibraryTabs';
-import { LIGHT } from '../../theme/light';
-import { SCREEN } from '../../theme/sessionStyles';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { useScreenStyles } from '../../theme/sessionStyles';
 
 type Props = { onClose: () => void };
 
-const SPINNER_COLOR = LIGHT.accent;
 const SPINNER_SIZE = 'large' as const;
 
 function useLibraryTabData(activeTab: LibraryTabId, q: string) {
@@ -46,6 +45,9 @@ function useLibraryTabData(activeTab: LibraryTabId, q: string) {
 
 export function ClientLibraryScreen({ onClose }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  const screenStyles = useScreenStyles();
   const [activeTab, setActiveTab] = useState<LibraryTabId>('strength');
   const [search, setSearch] = useState('');
   const [selectedItem, setSelectedItem] = useState<LibraryDisplayItem | null>(null);
@@ -54,14 +56,14 @@ export function ClientLibraryScreen({ onClose }: Props): React.JSX.Element {
   const items = (data ?? []) as LibraryDisplayItem[];
 
   return (
-    <View style={styles.container}>
+    <View style={screenStyles.root}>
       <OverlayBackHeader onClose={onClose} title={t('client.library.title')} />
       <LibrarySearchBar onChange={setSearch} value={search} />
       <LibraryTabBar active={activeTab} onSelect={setActiveTab} />
 
       {isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={SPINNER_COLOR} size={SPINNER_SIZE} />
+          <ActivityIndicator color={theme.accentText} size={SPINNER_SIZE} />
         </View>
       ) : isError && items.length === 0 ? (
         <View style={styles.center}>
@@ -76,7 +78,14 @@ export function ClientLibraryScreen({ onClose }: Props): React.JSX.Element {
           contentContainerStyle={styles.list}
           data={items}
           keyExtractor={(item) => item.id}
-          refreshControl={<RefreshControl onRefresh={() => void refetch()} refreshing={isRefetching} />}
+          refreshControl={
+            <RefreshControl
+              colors={[theme.accentText]}
+              onRefresh={() => void refetch()}
+              refreshing={isRefetching}
+              tintColor={theme.accentText}
+            />
+          }
           renderItem={({ item }) => (
             <LibraryItemCard activeTab={activeTab} item={item} onPress={() => setSelectedItem(item)} />
           )}
@@ -89,9 +98,8 @@ export function ClientLibraryScreen({ onClose }: Props): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  center: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  container: SCREEN.root,
-  emptyText: { color: LIGHT.textMuted, fontSize: 14 },
+const createStyles = (t: MobileTheme) => ({
+  center: { alignItems: 'center' as const, flex: 1, justifyContent: 'center' as const },
+  emptyText: { color: t.textMuted, fontSize: 14 },
   list: { paddingBottom: 32 },
 });

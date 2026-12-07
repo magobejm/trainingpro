@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import {
   cycleChartPoints,
   formatMetric,
@@ -9,7 +9,7 @@ import {
   type ProgressRoutineCycle,
 } from '@trainerpro/shared';
 import { useUnitPreferences } from '../../../store/client-preferences.store';
-import { LIGHT } from '../../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { MetricCard, MetricDetailSheet } from './ProgressMetricViews';
 import { adaptMetricDefs } from './progress-units';
 import { useProgressRoutine } from './use-progress-dashboard';
@@ -18,6 +18,8 @@ const SLIDE = 'slide' as const;
 
 export function RoutineProgress(props: { assignmentId: string }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const units = useUnitPreferences();
   const query = useProgressRoutine(props.assignmentId);
   const [selected, setSelected] = useState<number[] | null>(null);
@@ -28,7 +30,7 @@ export function RoutineProgress(props: { assignmentId: string }): React.JSX.Elem
   const metrics = adaptMetricDefs(routineMetricDefs, units);
   const activeDetail = detailKey ? (metrics.find((m) => m.key === detailKey) ?? null) : null;
   useEffect(() => setSelected(null), [props.assignmentId]);
-  if (query.isLoading) return <ActivityIndicator />;
+  if (query.isLoading) return <ActivityIndicator color={theme.accentText} />;
   if (query.isError || !routine) return <Text style={styles.muted}>{t('progressDashboard.noData')}</Text>;
   const chosen = selected ?? cycles.map((c) => c.index);
   const compare = chosen.length > 1;
@@ -116,6 +118,7 @@ export function RoutineProgress(props: { assignmentId: string }): React.JSX.Elem
 
 function AdherenceCard(props: { adherence: ReturnType<typeof selectedAdherence> }) {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { adherence } = props;
   return (
     <View style={styles.card}>
@@ -135,6 +138,7 @@ function AdherenceCard(props: { adherence: ReturnType<typeof selectedAdherence> 
 }
 
 function CycleTile(props: { cycle: ProgressRoutineCycle; label: string; on: boolean; onPress: () => void }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -156,6 +160,7 @@ function CyclePicker(props: {
   onConfirm: (selected: number[]) => void;
 }) {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [draft, setDraft] = useState<number[]>(props.initial);
   const toggle = (index: number) =>
     setDraft((cur) => (cur.includes(index) ? cur.filter((i) => i !== index) : [...cur, index]));
@@ -197,45 +202,50 @@ function CyclePicker(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  active: { color: LIGHT.success, fontSize: 12, fontWeight: '800' },
-  adherenceCount: { color: LIGHT.success, fontSize: 13, fontWeight: '800' },
-  bar: { backgroundColor: '#e2e8f0', borderRadius: 6, height: 10, overflow: 'hidden', width: '100%' },
-  barFill: { backgroundColor: LIGHT.emerald, height: 10 },
-  between: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+const createStyles = (t: MobileTheme) => ({
+  active: { color: t.success, fontSize: 12, fontWeight: '800' as const },
+  adherenceCount: { color: t.success, fontSize: 13, fontWeight: '800' as const },
+  bar: { backgroundColor: t.border, borderRadius: 6, height: 10, overflow: 'hidden' as const, width: '100%' as const },
+  barFill: { backgroundColor: t.emerald, height: 10 },
+  between: {
+    alignItems: 'center' as const,
+    flexDirection: 'row' as const,
+    gap: 8,
+    justifyContent: 'space-between' as const,
+  },
   card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusXl,
     borderWidth: 1,
     gap: 8,
     padding: 14,
-    width: '100%',
+    width: '100%' as const,
   },
   carousel: { gap: 8 },
-  compareBtn: { backgroundColor: LIGHT.accentSoft, borderRadius: LIGHT.radiusMd, paddingHorizontal: 12, paddingVertical: 8 },
-  compareText: { color: LIGHT.accent, fontSize: 12, fontWeight: '800' },
-  confirmBtn: { backgroundColor: LIGHT.accent, borderRadius: LIGHT.radiusMd, paddingHorizontal: 14, paddingVertical: 8 },
-  confirmText: { color: '#ffffff', fontSize: 12, fontWeight: '800' },
+  compareBtn: { backgroundColor: t.accentSoft, borderRadius: t.radiusMd, paddingHorizontal: 12, paddingVertical: 8 },
+  compareText: { color: t.accentText, fontSize: 12, fontWeight: '800' as const },
+  confirmBtn: { backgroundColor: t.accent, borderRadius: t.radiusMd, paddingHorizontal: 14, paddingVertical: 8 },
+  confirmText: { color: t.textOnNavy, fontSize: 12, fontWeight: '800' as const },
   disabled: { opacity: 0.4 },
   flex: { flex: 1 },
-  heading: { color: LIGHT.textStrong, fontSize: 14, fontWeight: '800' },
-  muted: { color: LIGHT.textMuted, fontSize: 12 },
-  note: { color: LIGHT.textMuted, fontSize: 11, lineHeight: 16 },
-  sheet: { backgroundColor: LIGHT.bgSoft, flex: 1, gap: 12, padding: 16, paddingTop: 56 },
-  stack: { gap: 12, width: '100%' },
-  text: { color: LIGHT.textStrong, fontSize: 13 },
+  heading: { color: t.textStrong, fontSize: 14, fontWeight: '800' as const },
+  muted: { color: t.textMuted, fontSize: 12 },
+  note: { color: t.textMuted, fontSize: 11, lineHeight: 16 },
+  sheet: { backgroundColor: t.bgSoft, flex: 1, gap: 12, padding: 16, paddingTop: 56 },
+  stack: { gap: 12, width: '100%' as const },
+  text: { color: t.textStrong, fontSize: 13 },
   tile: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusLg,
+    backgroundColor: t.bgCard,
+    borderColor: t.borderStrong,
+    borderRadius: t.radiusLg,
     borderWidth: 1,
     gap: 2,
     minWidth: 150,
     opacity: 0.8,
     padding: 10,
   },
-  tileOn: { backgroundColor: LIGHT.accentSoft, borderColor: LIGHT.accent, borderWidth: 2, opacity: 1 },
-  tileWide: { width: '100%' },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
+  tileOn: { backgroundColor: t.accentSoft, borderColor: t.accent, borderWidth: 2, opacity: 1 },
+  tileWide: { width: '100%' as const },
+  title: { color: t.textStrong, fontSize: 18, fontWeight: '800' as const },
 });

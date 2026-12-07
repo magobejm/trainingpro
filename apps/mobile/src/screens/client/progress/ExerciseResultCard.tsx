@@ -1,9 +1,9 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, Text, View } from 'react-native';
 import { formatMetric, type ProgressExerciseType } from '@trainerpro/shared';
 import { useUnitPreferences } from '../../../store/client-preferences.store';
-import { LIGHT } from '../../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { getFullMediaUrl } from '../../../utils/library-media.helpers';
 import { formatExerciseLoad } from './progress-units';
 import type { ProgressExerciseCard } from './use-progress-dashboard';
@@ -12,6 +12,7 @@ const WEIGHTED: ProgressExerciseType[] = ['strength', 'plio', 'isometric', 'spor
 
 export function ExerciseResultCard(props: { exercise: ProgressExerciseCard; onPress: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { weightUnit } = useUnitPreferences();
   const notApplicable = t('progressDashboard.notApplicable');
   const weighted = WEIGHTED.includes(props.exercise.exerciseType);
@@ -82,60 +83,61 @@ export function ExerciseResultCard(props: { exercise: ProgressExerciseCard; onPr
   );
 }
 
-const box = {
-  borderRadius: LIGHT.radiusMd,
-  flex: 1,
-  gap: 4,
-  minWidth: 0,
-  paddingHorizontal: 8,
-  paddingVertical: 10,
-} as const;
-
 const label = { fontSize: 9, fontWeight: '800' as const, textAlign: 'center' as const, textTransform: 'uppercase' as const };
 const value = { fontSize: 16, fontWeight: '800' as const, textAlign: 'center' as const };
 
-const styles = StyleSheet.create({
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 12,
-    padding: 12,
-    width: '100%',
-  },
-  boxes: { flexDirection: 'row', gap: 8 },
-  copy: { flex: 1, gap: 4, minWidth: 0 },
-  identity: { alignItems: 'center', flexDirection: 'row', gap: 12 },
-  link: { color: LIGHT.accent, fontSize: 12, fontWeight: '700' },
-  muscle: {
-    ...label,
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: 6,
-    color: LIGHT.accent,
-    overflow: 'hidden',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  name: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '800' },
-  photo: { backgroundColor: LIGHT.bgNavy, borderRadius: LIGHT.radiusLg, height: 56, width: 56 },
-  prBox: { ...box, backgroundColor: '#eff6ff' },
-  prLabel: { ...label, color: LIGHT.accent },
-  prValue: { ...value, color: LIGHT.accentDark },
-  timesBox: { ...box, backgroundColor: '#ecfdf5' },
-  timesLabel: { ...label, color: '#047857' },
-  timesValue: { ...value, color: '#065f46' },
-  type: {
-    ...label,
-    backgroundColor: '#f1f5f9',
-    borderRadius: 6,
-    color: LIGHT.textMuted,
-    overflow: 'hidden',
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-  },
-  weightBox: { ...box, backgroundColor: LIGHT.bgSoft },
-  weightLabel: { ...label, color: LIGHT.textMuted },
-  weightValue: { ...value, color: LIGHT.textStrong },
-});
+const createStyles = (t: MobileTheme) => {
+  const box = {
+    borderRadius: t.radiusMd,
+    flex: 1,
+    gap: 4,
+    minWidth: 0,
+    paddingHorizontal: 8,
+    paddingVertical: 10,
+  };
+  return {
+    badges: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6 },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      gap: 12,
+      padding: 12,
+      width: '100%' as const,
+    },
+    boxes: { flexDirection: 'row' as const, gap: 8 },
+    copy: { flex: 1, gap: 4, minWidth: 0 },
+    identity: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 12 },
+    link: { color: t.accentText, fontSize: 12, fontWeight: '700' as const },
+    muscle: {
+      ...label,
+      backgroundColor: t.accentSoft,
+      borderRadius: 6,
+      color: t.accentText,
+      overflow: 'hidden' as const,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+    },
+    name: { color: t.textStrong, fontSize: 15, fontWeight: '800' as const },
+    photo: { backgroundColor: t.bgNavy, borderRadius: t.radiusLg, height: 56, width: 56 },
+    prBox: { ...box, backgroundColor: t.accentSoft },
+    prLabel: { ...label, color: t.accentText },
+    prValue: { ...value, color: t.accentDark },
+    timesBox: { ...box, backgroundColor: t.emeraldSoft },
+    timesLabel: { ...label, color: t.success },
+    timesValue: { ...value, color: t.success },
+    type: {
+      ...label,
+      backgroundColor: t.bgSoft,
+      borderRadius: 6,
+      color: t.textMuted,
+      overflow: 'hidden' as const,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+    },
+    weightBox: { ...box, backgroundColor: t.bgSoft },
+    weightLabel: { ...label, color: t.textMuted },
+    weightValue: { ...value, color: t.textStrong },
+  };
+};

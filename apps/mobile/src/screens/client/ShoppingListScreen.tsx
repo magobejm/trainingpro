@@ -6,10 +6,13 @@ import { useClientNutritionQuery } from '../../data/hooks/useClientNutrition';
 import { QueryErrorNotice } from './QueryErrorNotice';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
 import { readBought, writeBought } from './shopping-storage';
-import { styles } from './nutrition-plan.styles';
+import { useNutritionPlanStyles } from './nutrition-plan.styles';
+import { useMobileTheme } from '../../theme/theme';
 
 export function ShoppingListScreen({ onClose }: { onClose: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useNutritionPlanStyles();
   const query = useClientNutritionQuery();
   const plan = query.data?.estructuradoPlan ?? query.data?.librePlan;
   const weekKey = plan ? `${plan.id}:${resolvePlanDay(plan, plan.assignedAt, new Date()).weekIndex}` : '';
@@ -29,10 +32,16 @@ export function ShoppingListScreen({ onClose }: { onClose: () => void }): React.
       <OverlayBackHeader onClose={onClose} title={t('client.nutrition.shopping')} />
       <ScrollView
         contentContainerStyle={styles.content}
-        refreshControl={<RefreshControl onRefresh={() => void query.refetch()} refreshing={query.isRefetching} />}
+        refreshControl={
+          <RefreshControl
+            onRefresh={() => void query.refetch()}
+            refreshing={query.isRefetching}
+            tintColor={theme.accentText}
+          />
+        }
       >
         <RangeToggle onChange={setRange} range={range} t={t} />
-        {query.isPending && !query.isError ? <ActivityIndicator /> : null}
+        {query.isPending && !query.isError ? <ActivityIndicator color={theme.accentText} /> : null}
         {query.isError && !plan ? <QueryErrorNotice onRetry={() => void query.refetch()} /> : null}
         {!query.isPending && !query.isError && groups.length === 0 ? (
           <Text style={styles.empty}>{t('client.nutrition.shoppingEmpty')}</Text>
@@ -51,6 +60,7 @@ function ShoppingGroup(props: {
   onToggle: (foodId: string) => void;
   t: (key: string, options?: Record<string, unknown>) => string;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   const label = categoryLabel(props.group.category, props.t);
   return (
     <View style={styles.mealCard}>
@@ -80,6 +90,7 @@ function RangeToggle(props: {
   range: ShoppingRange;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   return (
     <View style={styles.toggleRow}>
       <Pressable

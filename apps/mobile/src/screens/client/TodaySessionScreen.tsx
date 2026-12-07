@@ -17,8 +17,8 @@ import type {
   SessionItem,
   SessionView,
 } from '../../data/hooks/useTodaySession';
-import { SESSION } from '../../theme/sessionStyles';
-import { LIGHT } from '../../theme/light';
+import { useSessionStyles } from '../../theme/sessionStyles';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { showError, showToast } from '../../shell/client/feedback';
 import { ActiveExerciseScreen } from './ActiveExerciseScreen';
 import { RoutineDayScreen } from './RoutineDayScreen';
@@ -88,13 +88,15 @@ type TodaySessionBodyProps = {
 };
 
 function TodaySessionBody(props: TodaySessionBodyProps): React.JSX.Element {
+  const sessionStyles = useSessionStyles();
+  const styles = useThemedStyles(createStyles);
   return (
-    <SafeAreaView style={styles.safeArea}>
-      <View style={styles.container}>
+    <SafeAreaView style={sessionStyles.safeArea}>
+      <View style={sessionStyles.container}>
         {props.banner}
         {props.isPending ? (
           <View style={styles.pendingWrap}>
-            <Text style={styles.emptyText}>{props.t('mobile.shell.loading')}</Text>
+            <Text style={sessionStyles.emptyText}>{props.t('mobile.shell.loading')}</Text>
           </View>
         ) : null}
 
@@ -157,6 +159,8 @@ function TodaySessionBody(props: TodaySessionBodyProps): React.JSX.Element {
 /* eslint-disable max-lines-per-function -- session screen wires mutations, rest timer, and selected exercise sync. */
 export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodaySessionScreenProps): React.JSX.Element {
   const { t } = useTranslation();
+  const sessionStyles = useSessionStyles();
+  const styles = useThemedStyles(createStyles);
   const sessionQuery = useSessionQuery(sessionId);
   const actions = useOfflineSessionActions(sessionId, sessionQuery.data ?? null, sessionQuery.dataUpdatedAt);
   const rawSession = sessionQuery.data ?? actions.draft?.session ?? null;
@@ -348,7 +352,7 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
   if (!session) {
     return (
       <View style={styles.centerContainer}>
-        <Text style={styles.emptyText}>{t('client.today.empty')}</Text>
+        <Text style={sessionStyles.emptyText}>{t('client.today.empty')}</Text>
       </View>
     );
   }
@@ -446,23 +450,18 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
   );
 }
 
-const styles = StyleSheet.create({
-  safeArea: SESSION.safeArea,
-  container: SESSION.container,
-  centerContainer: {
-    alignItems: 'center',
-    flex: 1,
-    justifyContent: 'center',
-  },
-  emptyText: SESSION.emptyText,
-  pendingWrap: {
-    flex: 1,
-    justifyContent: 'center',
-    padding: 16,
-  },
-  startBanner: {
-    ...SESSION.primaryBtn,
-    backgroundColor: LIGHT.emeraldBg,
-  },
-  startBannerText: SESSION.primaryBtnText,
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    centerContainer: {
+      alignItems: 'center',
+      backgroundColor: t.bgSoft,
+      flex: 1,
+      justifyContent: 'center',
+    },
+    pendingWrap: {
+      flex: 1,
+      justifyContent: 'center',
+      padding: 16,
+    },
+  });
+}

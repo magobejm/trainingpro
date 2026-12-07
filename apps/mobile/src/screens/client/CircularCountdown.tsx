@@ -1,7 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import {
   circularProgressOffset,
   circularRingMetrics,
@@ -17,6 +17,8 @@ type CircularCountdownProps = {
 };
 
 export function CircularCountdown(props: CircularCountdownProps): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const { remaining, size, strokeWidth, totalSeconds } = props;
   const { circumference, cx, cy, radius } = circularRingMetrics(size, strokeWidth);
   const offset = circularProgressOffset(remaining, totalSeconds, circumference);
@@ -26,14 +28,14 @@ export function CircularCountdown(props: CircularCountdownProps): React.JSX.Elem
   return (
     <View style={[styles.wrap, { height: size, width: size }]}>
       <Svg height={size} width={size}>
-        <Circle cx={cx} cy={cy} fill={'none'} r={radius} stroke={LIGHT.emeraldSoft} strokeWidth={strokeWidth} />
+        <Circle cx={cx} cy={cy} fill={'none'} r={radius} stroke={theme.emeraldSoft} strokeWidth={strokeWidth} />
         <G transform={`rotate(-90 ${cx} ${cy})`}>
           <Circle
             cx={cx}
             cy={cy}
             fill={'none'}
             r={radius}
-            stroke={LIGHT.emerald}
+            stroke={theme.emerald}
             strokeDasharray={`${circumference} ${circumference}`}
             strokeDashoffset={offset}
             strokeLinecap={'round'}
@@ -54,23 +56,25 @@ export function CircularCountdown(props: CircularCountdownProps): React.JSX.Elem
   );
 }
 
-const styles = StyleSheet.create({
-  wrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  face: {
-    alignItems: 'center',
-    bottom: 0,
-    justifyContent: 'center',
-    left: 0,
-    position: 'absolute',
-    right: 0,
-    top: 0,
-  },
-  line: {
-    color: LIGHT.textStrong,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    wrap: {
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    face: {
+      alignItems: 'center',
+      bottom: 0,
+      justifyContent: 'center',
+      left: 0,
+      position: 'absolute',
+      right: 0,
+      top: 0,
+    },
+    line: {
+      color: t.textStrong,
+      fontWeight: '800',
+      textAlign: 'center',
+    },
+  });
+}

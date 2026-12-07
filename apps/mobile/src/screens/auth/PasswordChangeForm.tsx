@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useToast } from '@trainerpro/ui';
 import { validateNewPassword, type PasswordIssue } from '@trainerpro/shared';
 import { changeCurrentPassword } from '../../data/auth-service';
-import { CoachButton, CoachField, ui } from '../../features/coach/CoachUi';
+import { CoachButton, CoachField } from '../../features/coach/CoachUi';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 const ISSUE_KEYS: Record<PasswordIssue, string> = {
   mismatch: 'auth.reset.mismatch',
@@ -13,6 +14,7 @@ const ISSUE_KEYS: Record<PasswordIssue, string> = {
 
 export function PasswordChangeForm(): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const toast = useToast();
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
@@ -44,15 +46,15 @@ export function PasswordChangeForm(): React.JSX.Element {
   };
   const issueText = issue ? t(ISSUE_KEYS[issue]) : null;
   return (
-    <View style={ui.card}>
-      <Text style={ui.label}>{t('auth.password.title')}</Text>
+    <View style={styles.card}>
+      <Text style={styles.label}>{t('auth.password.title')}</Text>
       <CoachField label={t('auth.password.current')} onChange={setCurrentPassword} secure value={currentPassword} />
       <CoachField label={t('auth.reset.password.placeholder')} onChange={setPassword} secure value={password} />
-      {issue === 'tooShort' ? <Text style={ui.error}>{issueText}</Text> : null}
+      {issue === 'tooShort' ? <Text style={styles.error}>{issueText}</Text> : null}
       <CoachField label={t('auth.reset.confirm.placeholder')} onChange={setConfirmation} secure value={confirmation} />
-      {issue === 'mismatch' ? <Text style={ui.error}>{issueText}</Text> : null}
-      {error ? <Text style={ui.error}>{error}</Text> : null}
-      {saved ? <Text style={ui.muted}>{t('auth.password.updated')}</Text> : null}
+      {issue === 'mismatch' ? <Text style={styles.error}>{issueText}</Text> : null}
+      {error ? <Text style={styles.error}>{error}</Text> : null}
+      {saved ? <Text style={styles.muted}>{t('auth.password.updated')}</Text> : null}
       <CoachButton
         label={pending ? t('auth.password.saving') : t('auth.password.submit')}
         loading={pending}
@@ -60,4 +62,20 @@ export function PasswordChangeForm(): React.JSX.Element {
       />
     </View>
   );
+}
+
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      gap: 12,
+      padding: 16,
+    },
+    error: { color: t.error, fontSize: 14 },
+    label: { color: t.text, fontSize: 14, fontWeight: '600' },
+    muted: { color: t.textMuted, fontSize: 14 },
+  });
 }

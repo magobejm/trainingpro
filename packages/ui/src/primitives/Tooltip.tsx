@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View, type ViewProps } from 'react-native';
-import { colors, fontSize, radius, shadow, space } from '../theme/tokens';
+import { useThemeColors } from '../theme/ThemeProvider';
+import { fontSize, radius, shadow, space } from '../theme/tokens';
 
 const POINTER_NONE = 'none' as const;
 const bubbleWidth = { width: 'max-content' } as unknown as ViewProps['style'];
@@ -12,6 +13,7 @@ export function Tooltip(props: {
   fill?: boolean;
   label: string;
 }): React.JSX.Element {
+  const palette = useThemeColors();
   const [open, setOpen] = useState(false);
   const hover = {
     onBlur: () => setOpen(false),
@@ -27,12 +29,13 @@ export function Tooltip(props: {
           pointerEvents={POINTER_NONE}
           style={[
             styles.bubble,
+            { backgroundColor: palette.surfaceInverse },
             props.align === 'center' ? styles.alignCenter : null,
             props.align === 'right' ? styles.alignRight : null,
             bubbleWidth,
           ]}
         >
-          <Text style={styles.text}>{props.label}</Text>
+          <Text style={[styles.text, { color: palette.textInverse }]}>{props.label}</Text>
         </View>
       ) : null}
     </View>
@@ -41,7 +44,6 @@ export function Tooltip(props: {
 
 const styles = StyleSheet.create({
   bubble: {
-    backgroundColor: colors.surfaceInverse,
     borderRadius: radius.md,
     bottom: '100%',
     left: 0,
@@ -60,7 +62,6 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   text: {
-    color: colors.onPrimary,
     fontSize: fontSize.xs,
   },
 });

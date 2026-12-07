@@ -3,8 +3,8 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { NO_WORKOUT_DAYS, RISK_ADHERENCE } from '@trainerpro/shared';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
-import { LIGHT } from '../../theme/light';
-import { CoachPage, CoachStatus, ui } from './CoachUi';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { CoachPage, CoachStatus, useCoachUi } from './CoachUi';
 import { useReadonlyCopy } from './coach-readonly-copy';
 import {
   TRIAGE_TABS,
@@ -30,6 +30,8 @@ type Copy = ReturnType<typeof useReadonlyCopy>;
 
 export function CoachTriageScreen(props: TriageActions): React.JSX.Element {
   const c = useReadonlyCopy();
+  const ui = useCoachUi();
+  const styles = useThemedStyles(createStyles);
   const { i18n } = useTranslation();
   const query = useCoachQuery<Triage>('/coach/triage');
   const write = useCoachWrite();
@@ -90,6 +92,8 @@ function Section(props: {
   rows: Row[];
   title: string;
 }) {
+  const ui = useCoachUi();
+  const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
   const visible = expanded ? props.rows : props.rows.slice(0, MAX_ROWS);
   const hidden = props.rows.length - MAX_ROWS;
@@ -270,21 +274,23 @@ function wearableDetail(row: { hrvMs: number | null; sleepMinutes: number | null
   return parts.join(' · ');
 }
 
-const styles = StyleSheet.create({
-  heading: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
-  tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  tab: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: 'transparent' },
-  tabOn: { borderBottomColor: LIGHT.accent },
-  tabText: { color: LIGHT.textMuted, fontSize: 14 },
-  tabTextOn: { color: LIGHT.accent, fontWeight: '700' },
-  row: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    padding: 12,
-    borderRadius: LIGHT.radiusMd,
-    backgroundColor: LIGHT.bgSoft,
-  },
-  rowText: { flex: 1, gap: 2 },
-  toggle: { color: LIGHT.accent, fontSize: 14, fontWeight: '600', paddingVertical: 4 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    heading: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+    tabs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+    tab: { paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 2, borderBottomColor: 'transparent' },
+    tabOn: { borderBottomColor: t.accentText },
+    tabText: { color: t.textMuted, fontSize: 14 },
+    tabTextOn: { color: t.accentText, fontWeight: '700' },
+    row: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 8,
+      padding: 12,
+      borderRadius: t.radiusMd,
+      backgroundColor: t.bgSoft,
+    },
+    rowText: { flex: 1, gap: 2 },
+    toggle: { color: t.accentText, fontSize: 14, fontWeight: '600', paddingVertical: 4 },
+  });
+}

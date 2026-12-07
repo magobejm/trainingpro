@@ -1,10 +1,10 @@
 import React from 'react';
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { getCurrentLocale } from '../../i18n/locale';
 import '../../i18n';
 import type { ClientProgressPhoto } from '../../data/hooks/useClientMeQuery';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { groupPhotosByPose, PROGRESS_POSES, type ProgressPose } from './client-measures.helpers';
 
 type Props = { photos: ClientProgressPhoto[] };
@@ -12,6 +12,7 @@ const GROUPS: Array<ProgressPose | 'other'> = [...PROGRESS_POSES, 'other'];
 
 export function MeasuresPhotos(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const groups = groupPhotosByPose(props.photos);
   return (
     <View style={styles.section}>
@@ -25,6 +26,7 @@ export function MeasuresPhotos(props: Props): React.JSX.Element {
 }
 
 function PhotoGroup(props: { photos: ClientProgressPhoto[]; title: string }): React.JSX.Element | null {
+  const styles = useThemedStyles(createStyles);
   if (props.photos.length === 0) return null;
   return (
     <View style={styles.group}>
@@ -47,14 +49,14 @@ function formatWhen(iso: string): string {
   return date.toLocaleDateString(getCurrentLocale(), { day: 'numeric', month: 'short' });
 }
 
-const styles = StyleSheet.create({
-  date: { color: LIGHT.textMuted, fontSize: 11, marginTop: 4, textAlign: 'center' },
-  empty: { color: LIGHT.textMuted, fontSize: 13, marginTop: 8 },
+const createStyles = (t: MobileTheme) => ({
+  date: { color: t.textMuted, fontSize: 11, marginTop: 4, textAlign: 'center' as const },
+  empty: { color: t.textMuted, fontSize: 13, marginTop: 8 },
   group: { marginTop: 12 },
-  pose: { color: LIGHT.text, fontSize: 13, fontWeight: '700', marginBottom: 6 },
+  pose: { color: t.text, fontSize: 13, fontWeight: '700' as const, marginBottom: 6 },
   row: { gap: 10 },
   section: { marginTop: 20, paddingHorizontal: 16 },
-  sectionTitle: { color: LIGHT.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  thumb: { borderColor: LIGHT.border, borderRadius: LIGHT.radiusMd, borderWidth: 1, height: 120, width: 90 },
+  sectionTitle: { color: t.textMuted, fontSize: 12, fontWeight: '700' as const, textTransform: 'uppercase' as const },
+  thumb: { borderColor: t.border, borderRadius: t.radiusMd, borderWidth: 1, height: 120, width: 90 },
   thumbWrap: { width: 90 },
 });

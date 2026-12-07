@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { exerciseMetricDefs, type DashboardPoint, type DateRange, type ProgressExerciseRef } from '@trainerpro/shared';
 import { useUnitPreferences } from '../../../store/client-preferences.store';
-import { LIGHT } from '../../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { ProgressPeriod } from './ProgressPeriod';
 import { MetricCard, MetricDetailSheet } from './ProgressMetricViews';
 import { adaptMetricDefs, exerciseKpisForUnits } from './progress-units';
@@ -16,6 +16,8 @@ export function ExerciseProgress(props: {
   historyFrom?: string | null;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const units = useUnitPreferences();
   const query = useProgressDaily(props.exercise, props.range);
   const [active, setActive] = useState<string[]>([]);
@@ -39,7 +41,7 @@ export function ExerciseProgress(props: {
         <Text style={styles.muted}>{t('progressDashboard.globalScope')}</Text>
         <ProgressPeriod historyFrom={props.historyFrom} onChange={props.onRange} range={props.range} />
       </View>
-      {query.isLoading ? <ActivityIndicator /> : null}
+      {query.isLoading ? <ActivityIndicator color={theme.accentText} /> : null}
       {query.isError || (data && !data.points.length) ? (
         <Text style={styles.muted}>{t('progressDashboard.noData')}</Text>
       ) : null}
@@ -104,39 +106,57 @@ export function ExerciseProgress(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusXl,
     borderWidth: 1,
     gap: 8,
     padding: 14,
-    width: '100%',
+    width: '100%' as const,
   },
   chip: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusFull,
+    backgroundColor: t.bgCard,
+    borderColor: t.borderStrong,
+    borderRadius: t.radiusFull,
     borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 8,
   },
-  chipOn: { backgroundColor: LIGHT.accent, borderColor: LIGHT.accent },
-  chipText: { color: LIGHT.textStrong, fontSize: 12, fontWeight: '700' },
-  chipTextOn: { color: '#ffffff' },
+  chipOn: { backgroundColor: t.accent, borderColor: t.accent },
+  chipText: { color: t.textStrong, fontSize: 12, fontWeight: '700' as const },
+  chipTextOn: { color: t.textOnNavy },
   chips: { gap: 8 },
-  prBox: { backgroundColor: '#eff6ff', borderRadius: LIGHT.radiusLg, flex: 1, gap: 4, padding: 10 },
-  prLabel: { color: LIGHT.accent, fontSize: 10, fontWeight: '800', textAlign: 'center', textTransform: 'uppercase' },
-  prValue: { color: LIGHT.accentDark, fontSize: 16, fontWeight: '800', textAlign: 'center' },
-  timesBox: { backgroundColor: '#ecfdf5', borderRadius: LIGHT.radiusLg, flex: 1, gap: 4, padding: 10 },
-  timesLabel: { color: '#047857', fontSize: 10, fontWeight: '800', textAlign: 'center', textTransform: 'uppercase' },
-  timesValue: { color: '#065f46', fontSize: 16, fontWeight: '800', textAlign: 'center' },
-  weightBox: { backgroundColor: LIGHT.bgSoft, borderRadius: LIGHT.radiusLg, flex: 1, gap: 4, padding: 10 },
-  weightLabel: { color: LIGHT.textMuted, fontSize: 10, fontWeight: '800', textAlign: 'center', textTransform: 'uppercase' },
-  weightValue: { color: LIGHT.textStrong, fontSize: 16, fontWeight: '800', textAlign: 'center' },
-  muted: { color: LIGHT.textMuted, fontSize: 12 },
-  row: { flexDirection: 'row', gap: 8, width: '100%' },
-  stack: { gap: 12, width: '100%' },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
+  prBox: { backgroundColor: t.accentSoft, borderRadius: t.radiusLg, flex: 1, gap: 4, padding: 10 },
+  prLabel: {
+    color: t.accentText,
+    fontSize: 10,
+    fontWeight: '800' as const,
+    textAlign: 'center' as const,
+    textTransform: 'uppercase' as const,
+  },
+  prValue: { color: t.accentDark, fontSize: 16, fontWeight: '800' as const, textAlign: 'center' as const },
+  timesBox: { backgroundColor: t.emeraldSoft, borderRadius: t.radiusLg, flex: 1, gap: 4, padding: 10 },
+  timesLabel: {
+    color: t.success,
+    fontSize: 10,
+    fontWeight: '800' as const,
+    textAlign: 'center' as const,
+    textTransform: 'uppercase' as const,
+  },
+  timesValue: { color: t.success, fontSize: 16, fontWeight: '800' as const, textAlign: 'center' as const },
+  weightBox: { backgroundColor: t.bgSoft, borderRadius: t.radiusLg, flex: 1, gap: 4, padding: 10 },
+  weightLabel: {
+    color: t.textMuted,
+    fontSize: 10,
+    fontWeight: '800' as const,
+    textAlign: 'center' as const,
+    textTransform: 'uppercase' as const,
+  },
+  weightValue: { color: t.textStrong, fontSize: 16, fontWeight: '800' as const, textAlign: 'center' as const },
+  muted: { color: t.textMuted, fontSize: 12 },
+  row: { flexDirection: 'row' as const, gap: 8, width: '100%' as const },
+  stack: { gap: 12, width: '100%' as const },
+  title: { color: t.textStrong, fontSize: 18, fontWeight: '800' as const },
 });

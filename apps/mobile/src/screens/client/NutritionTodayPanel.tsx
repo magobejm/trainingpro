@@ -16,7 +16,7 @@ import type { ClientNutrition, NutritionPlan } from '../../data/hooks/useClientN
 import { useNutritionLogs, type NutritionMealLog } from '../../data/hooks/useNutritionLogs';
 import { NutritionMealActions } from './NutritionMealActions';
 import { NutritionSubstituteSheet } from './NutritionSubstituteSheet';
-import { styles } from './nutrition-plan.styles';
+import { useNutritionPlanStyles } from './nutrition-plan.styles';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -35,6 +35,7 @@ export function NutritionTodayPanel({
   plan: NutritionPlan;
   t: Translate;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   const day = resolvePlanDay(plan, plan.assignedAt, date);
   const dateKey = formatKey(date);
   const logs = useNutritionLogs(dateKey);

@@ -7,6 +7,7 @@ import {
   useSetNotificationPreferenceMutation,
   type NotificationPreference,
 } from '../../data/hooks/useNotificationPreferences';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 const TOPIC_KEYS: Array<NotificationPreference['topic']> = [
   'SESSION_COMPLETED',
@@ -32,22 +33,25 @@ function useNotificationSettingsModel() {
 type ViewModel = ReturnType<typeof useNotificationSettingsModel>;
 
 function NotificationSettingsView(props: ViewModel) {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const denied = useDeniedPushPermission();
   if (props.query.isLoading) {
-    return <ActivityIndicator />;
+    return <ActivityIndicator color={theme.accentText} />;
   }
   const preferences = props.query.data ?? [];
   return (
     <View style={styles.page}>
       <Text style={styles.title}>{props.t('coach.notifications.title')}</Text>
       <Text style={styles.subtitle}>{props.t('coach.notifications.subtitle')}</Text>
-      {denied ? <PermissionNotice t={props.t} /> : null}
-      <View style={styles.list}>{renderRows(TOPIC_KEYS, preferences, props)}</View>
+      {denied ? <PermissionNotice styles={styles} t={props.t} /> : null}
+      <View style={styles.list}>{renderRows(TOPIC_KEYS, preferences, props, styles)}</View>
     </View>
   );
 }
 
-function PermissionNotice(props: { t: (key: string) => string }) {
+function PermissionNotice(props: { styles: ReturnType<typeof createStyles>; t: (key: string) => string }) {
+  const { styles } = props;
   return (
     <View style={styles.notice}>
       <Text style={styles.noticeText}>{props.t('coach.notifications.permissionDenied')}</Text>
@@ -78,6 +82,7 @@ function renderRows(
   topics: Array<NotificationPreference['topic']>,
   preferences: NotificationPreference[],
   props: ViewModel,
+  styles: ReturnType<typeof createStyles>,
 ) {
   return topics.map((topic) => {
     const enabled = preferences.find((item) => item.topic === topic)?.enabled ?? false;
@@ -85,7 +90,9 @@ function renderRows(
       <View key={topic} style={styles.row}>
         <Text style={styles.rowLabel}>{labelForTopic(topic, props.t)}</Text>
         <Pressable onPress={() => props.update(topic, !enabled)} style={[styles.toggle, enabled ? styles.toggleOn : null]}>
-          <Text style={styles.toggleLabel}>{readToggleLabel(enabled, props.t)}</Text>
+          <Text style={[styles.toggleLabel, enabled ? styles.toggleLabelOn : null]}>
+            {readToggleLabel(enabled, props.t)}
+          </Text>
         </Pressable>
       </View>
     );
@@ -100,81 +107,89 @@ function readToggleLabel(enabled: boolean, t: (key: string) => string): string {
   return enabled ? t('coach.notifications.on') : t('coach.notifications.off');
 }
 
-const styles = StyleSheet.create({
-  list: {
-    backgroundColor: '#ffffff',
-    borderColor: '#dbe3ef',
-    borderRadius: 14,
-    borderWidth: 1,
-    gap: 8,
-    padding: 12,
-  },
-  page: {
-    backgroundColor: '#eef3f9',
-    flex: 1,
-    gap: 12,
-    padding: 18,
-  },
-  notice: {
-    backgroundColor: '#fff4e5',
-    borderColor: '#f0c36d',
-    borderRadius: 12,
-    borderWidth: 1,
-    gap: 8,
-    padding: 12,
-  },
-  noticeButton: {
-    alignSelf: 'flex-start',
-    backgroundColor: '#ec4899',
-    borderRadius: 999,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  noticeButtonLabel: {
-    color: '#ffffff',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  noticeText: {
-    color: '#6b4a12',
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  row: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-  },
-  rowLabel: {
-    color: '#1a2a43',
-    flex: 1,
-    fontSize: 13,
-    fontWeight: '700',
-    paddingRight: 12,
-  },
-  subtitle: {
-    color: '#5d6f85',
-    fontSize: 14,
-  },
-  title: {
-    color: '#0f2036',
-    fontSize: 26,
-    fontWeight: '800',
-  },
-  toggle: {
-    alignItems: 'center',
-    backgroundColor: '#d8e0ec',
-    borderRadius: 999,
-    minWidth: 88,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  toggleLabel: {
-    color: '#10233c',
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  toggleOn: {
-    backgroundColor: '#6dd59f',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    list: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: 14,
+      borderWidth: 1,
+      gap: 8,
+      padding: 12,
+    },
+    page: {
+      backgroundColor: t.bgSoft,
+      flex: 1,
+      gap: 12,
+      padding: 18,
+    },
+    notice: {
+      backgroundColor: t.redSoft,
+      borderColor: t.error,
+      borderRadius: 12,
+      borderWidth: 1,
+      gap: 8,
+      padding: 12,
+    },
+    noticeButton: {
+      alignSelf: 'flex-start',
+      backgroundColor: t.accent,
+      borderRadius: 999,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    noticeButtonLabel: {
+      color: t.textOnNavy,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+    noticeText: {
+      color: t.error,
+      fontSize: 13,
+      fontWeight: '700',
+    },
+    row: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+    },
+    rowLabel: {
+      color: t.text,
+      flex: 1,
+      fontSize: 13,
+      fontWeight: '700',
+      paddingRight: 12,
+    },
+    subtitle: {
+      color: t.textMuted,
+      fontSize: 14,
+    },
+    title: {
+      color: t.textStrong,
+      fontSize: 26,
+      fontWeight: '800',
+    },
+    toggle: {
+      alignItems: 'center',
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: 999,
+      borderWidth: 1,
+      minWidth: 88,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    toggleLabel: {
+      color: t.textMuted,
+      fontSize: 12,
+      fontWeight: '800',
+    },
+    toggleLabelOn: {
+      color: t.success,
+    },
+    toggleOn: {
+      backgroundColor: t.emeraldSoft,
+      borderColor: t.emerald,
+    },
+  });
+}

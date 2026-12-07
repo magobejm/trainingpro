@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { LIGHT } from './light';
+import { useClientPlanStyles, type ClientPlanTheme } from './light';
 
 export type NutritionConsideration = {
   code: string;
@@ -16,6 +16,7 @@ type Props = {
 };
 
 export function ConsiderationBadges(props: Props): React.JSX.Element | null {
+  const styles = useClientPlanStyles(createStyles);
   const items = props.items ?? [];
   if (items.length === 0) {
     return null;
@@ -23,7 +24,7 @@ export function ConsiderationBadges(props: Props): React.JSX.Element | null {
   return (
     <View style={styles.wrap}>
       {items.map((item) => (
-        <View key={`${item.code}-${item.variant}`} style={[styles.badge, toneStyle(item.tone)]}>
+        <View key={`${item.code}-${item.variant}`} style={[styles.badge, toneStyle(item.tone, styles)]}>
           <Text style={styles.text}>
             {props.t(`client.nutrition.considerations.${item.code}.${item.variant}`, item.values ?? {})}
           </Text>
@@ -33,7 +34,7 @@ export function ConsiderationBadges(props: Props): React.JSX.Element | null {
   );
 }
 
-function toneStyle(tone: NutritionConsideration['tone']) {
+function toneStyle(tone: NutritionConsideration['tone'], styles: ReturnType<typeof createStyles>) {
   if (tone === 'bad') {
     return styles.bad;
   }
@@ -43,33 +44,36 @@ function toneStyle(tone: NutritionConsideration['tone']) {
   return styles.neutral;
 }
 
-const styles = StyleSheet.create({
-  bad: {
-    backgroundColor: LIGHT.redSoft,
-    borderColor: LIGHT.error,
-  },
-  badge: {
-    borderRadius: 10,
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 8,
-  },
-  good: {
-    backgroundColor: LIGHT.emeraldSoft,
-    borderColor: LIGHT.emerald,
-  },
-  neutral: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
-  },
-  text: {
-    color: LIGHT.textStrong,
-    fontSize: 12,
-    lineHeight: 16,
-  },
-  wrap: {
-    gap: 6,
-    marginTop: 8,
-    width: '100%',
-  },
-});
+function createStyles(planTheme: ClientPlanTheme) {
+  const { colors: c } = planTheme;
+  return StyleSheet.create({
+    bad: {
+      backgroundColor: c.redSoft,
+      borderColor: c.error,
+    },
+    badge: {
+      borderRadius: 10,
+      borderWidth: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+    },
+    good: {
+      backgroundColor: c.emeraldSoft,
+      borderColor: c.emerald,
+    },
+    neutral: {
+      backgroundColor: c.bgSoft,
+      borderColor: c.border,
+    },
+    text: {
+      color: c.textStrong,
+      fontSize: 12,
+      lineHeight: 16,
+    },
+    wrap: {
+      gap: 6,
+      marginTop: 8,
+      width: '100%',
+    },
+  });
+}

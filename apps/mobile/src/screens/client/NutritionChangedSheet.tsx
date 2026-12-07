@@ -11,9 +11,10 @@ import {
   type NutritionMealLog,
 } from '../../data/hooks/useNutritionLogs';
 import { useAuthStore } from '../../store/auth.store';
+import { useMobileTheme } from '../../theme/theme';
 import { BarcodeScannerModal } from './BarcodeScannerModal';
 import { MealPhotoButton, pickMealPhoto, uploadLabelPhoto } from './MealPhotoButton';
-import { styles } from './nutrition-plan.styles';
+import { useNutritionPlanStyles } from './nutrition-plan.styles';
 
 const NUMBER_KEYBOARD = 'numeric' as const;
 
@@ -34,6 +35,8 @@ export function NutritionChangedSheet(props: {
   ) => void;
   t: Translate;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useNutritionPlanStyles();
   const [items, setItems] = useState<DraftItem[]>(props.initial);
   const [query, setQuery] = useState('');
   const [comment, setComment] = useState(props.initialComment);
@@ -51,6 +54,7 @@ export function NutritionChangedSheet(props: {
       <TextInput
         onChangeText={setQuery}
         placeholder={props.t('client.nutrition.searchFoods')}
+        placeholderTextColor={theme.textMuted}
         style={styles.comment}
         value={query}
       />
@@ -74,6 +78,7 @@ export function NutritionChangedSheet(props: {
           <TextInput
             keyboardType={NUMBER_KEYBOARD}
             onChangeText={(amount) => setItems((current) => updateAmount(current, item.foodId, amount))}
+            placeholderTextColor={theme.textMuted}
             style={styles.amount}
             value={item.amount}
           />
@@ -82,6 +87,7 @@ export function NutritionChangedSheet(props: {
       <TextInput
         onChangeText={setComment}
         placeholder={props.t('client.nutrition.comment')}
+        placeholderTextColor={theme.textMuted}
         style={styles.comment}
         value={comment}
       />
@@ -180,6 +186,8 @@ function EstimateCard(props: {
   onChange: (value: EstimateDraft) => void;
   t: Translate;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useNutritionPlanStyles();
   const fields = [
     ['kcal', 'client.nutrition.estimateKcal'],
     ['proteinG', 'client.nutrition.estimateProtein'],
@@ -198,6 +206,7 @@ function EstimateCard(props: {
             accessibilityLabel={props.t(label)}
             keyboardType={NUMBER_KEYBOARD}
             onChangeText={(value) => props.onChange({ ...props.draft, [key]: value })}
+            placeholderTextColor={theme.textMuted}
             style={styles.amount}
             value={props.draft[key]}
           />
@@ -236,6 +245,7 @@ export function fromDraft(draft: EstimateDraft | null): AiMealEstimate | null {
 }
 
 export function SavedMealNote(props: { log: NutritionMealLog; t: Translate }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   const estimate = props.log.aiEstimate;
   return (
     <View style={styles.sheet}>

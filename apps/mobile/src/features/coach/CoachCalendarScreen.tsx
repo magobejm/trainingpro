@@ -2,7 +2,7 @@ import { useCoachEditor } from './useCoachEditor';
 import React, { useState } from 'react';
 import type { SessionOutcome } from '@trainerpro/shared';
 import { Text, View, Pressable, StyleSheet } from 'react-native';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
@@ -14,7 +14,7 @@ import {
   CoachSelect,
   CoachStatus,
   confirmCoachDelete,
-  ui,
+  useCoachUi,
 } from './CoachUi';
 import { CoachClientPicker } from './CoachClientPicker';
 import {
@@ -68,6 +68,7 @@ export function CoachCalendarScreen({
   onOpen: (feature: string, clientId?: string) => void;
 }) {
   const { t, i18n } = useTranslation();
+  const ui = useCoachUi();
   const [date, setDate] = useState(localCoachDate());
   const [mode, setMode] = useState('week');
   const [filter, setFilter] = useState(clientId ?? '');
@@ -153,8 +154,10 @@ export function CalendarEventCard({
   onOpenSession: (id: string) => void;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
+  const calendarStyles = useThemedStyles(createCalendarStyles);
   return (
-    <View style={[ui.card, eventTone(event.type)]}>
+    <View style={[ui.card, eventTone(event.type, calendarStyles)]}>
       <Text style={ui.label}>
         {t('coachWorkspace.event.' + event.type)}
         {event.time ? ' · ' + event.time : ''}
@@ -287,19 +290,21 @@ export function CalendarEditor({
   );
 }
 
-const calendarStyles = StyleSheet.create({
-  call: { borderLeftWidth: 4, borderLeftColor: LIGHT.purple },
-  workout: { borderLeftWidth: 4, borderLeftColor: LIGHT.accent },
-  physical_test: { borderLeftWidth: 4, borderLeftColor: LIGHT.emerald },
-  reminder: { borderLeftWidth: 4, borderLeftColor: LIGHT.orange },
-  note: { borderLeftWidth: 4, borderLeftColor: LIGHT.indigo },
-  grid: { flexDirection: 'row', flexWrap: 'wrap' },
-  day: { width: '14.285%', minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: LIGHT.radiusSm },
-  selected: { backgroundColor: LIGHT.accent },
-  selectedText: { color: LIGHT.textOnNavy, fontWeight: '700' },
-});
-function eventTone(type: string) {
-  return calendarStyles[type as 'call' | 'workout' | 'physical_test' | 'reminder' | 'note'] ?? calendarStyles.note;
+function createCalendarStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    call: { borderLeftWidth: 4, borderLeftColor: t.purple },
+    workout: { borderLeftWidth: 4, borderLeftColor: t.accent },
+    physical_test: { borderLeftWidth: 4, borderLeftColor: t.emerald },
+    reminder: { borderLeftWidth: 4, borderLeftColor: t.orange },
+    note: { borderLeftWidth: 4, borderLeftColor: t.indigo },
+    grid: { flexDirection: 'row', flexWrap: 'wrap' },
+    day: { width: '14.285%', minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: t.radiusSm },
+    selected: { backgroundColor: t.accent },
+    selectedText: { color: t.textOnNavy, fontWeight: '700' },
+  });
+}
+function eventTone(type: string, styles: ReturnType<typeof createCalendarStyles>) {
+  return styles[type as 'call' | 'workout' | 'physical_test' | 'reminder' | 'note'] ?? styles.note;
 }
 
 function CalendarTextFields({ value, set }: { value: EventDraft; set: (key: keyof EventDraft, next: string) => void }) {
@@ -330,6 +335,8 @@ function CalendarDateGrid({
   setDate: (date: string) => void;
   language: string;
 }) {
+  const ui = useCoachUi();
+  const calendarStyles = useThemedStyles(createCalendarStyles);
   return (
     <View style={calendarStyles.grid}>
       {days.map((value) => (

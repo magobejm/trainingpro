@@ -8,9 +8,9 @@ import type { MeasurementKey } from '../../screens/client/client-measures.helper
 import { useRecordMeasurementMutation } from '../../screens/client/use-client-progress';
 import { useUnitPreferences } from '../../store/client-preferences.store';
 import { kgToDisplayWeight, type WeightUnit } from '../../utils/units';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { AvatarImage } from './client-shell.primitives';
-import { s } from './client-shell.styles';
+import { useClientShellStyles } from './client-shell.styles';
 import { commitProfileMeasure, commitProfilePhone, commitProfileText } from './client-profile-edit';
 import type { PickedImageFile } from './open-image-file';
 import { useUpdateOwnProfileMutation, useUploadOwnAvatarMutation } from './use-client-profile';
@@ -21,6 +21,8 @@ type Editor = ReturnType<typeof useInlineEditor>;
 
 export function ProfileIdentityFields(props: { client: ClientMe }): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   const save = useUpdateOwnProfileMutation();
   return (
     <View style={styles.stack}>
@@ -70,6 +72,9 @@ export function ProfileMeasureStat(props: {
 
 export function ProfileAvatarButton(props: { client: ClientMe }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   const upload = useUploadOwnAvatarMutation();
   const [message, setMessage] = useState('');
   return (
@@ -93,7 +98,7 @@ export function ProfileAvatarButton(props: { client: ClientMe }): React.JSX.Elem
           />
         )}
         <View pointerEvents={'none'} style={styles.avatarPencil}>
-          {upload.isPending ? <ActivityIndicator color={LIGHT.accent} size={'small'} /> : <PencilMark editing={false} />}
+          {upload.isPending ? <ActivityIndicator color={theme.accent} size={'small'} /> : <PencilMark editing={false} />}
         </View>
       </View>
       {message ? <Text style={styles.error}>{message}</Text> : null}
@@ -107,6 +112,8 @@ function InlineProfileField(props: {
   onCommit: (raw: string) => Promise<CommitResult>;
   value: string;
 }): React.JSX.Element {
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   const editor = useInlineEditor(props.value, props.onCommit);
   return (
     <View style={s.fieldCard}>
@@ -127,6 +134,8 @@ function InlineProfileField(props: {
 }
 
 function HeroMeasure(props: { editor: Editor; label: string }): React.JSX.Element {
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={s.profileStatCol}>
       <View style={styles.heroValue}>
@@ -145,6 +154,7 @@ function HeroMeasure(props: { editor: Editor; label: string }): React.JSX.Elemen
 }
 
 function SquareMeasure(props: { editor: Editor; label: string }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.square}>
       {props.editor.editing ? (
@@ -163,6 +173,8 @@ function SquareMeasure(props: { editor: Editor; label: string }): React.JSX.Elem
 }
 
 function FieldInput(props: { editor: Editor; keyboard: 'decimal-pad' | 'default' | 'phone-pad' }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <TextInput
       autoFocus
@@ -170,6 +182,7 @@ function FieldInput(props: { editor: Editor; keyboard: 'decimal-pad' | 'default'
       onBlur={() => void props.editor.finish('blur')}
       onChangeText={props.editor.setDraft}
       onSubmitEditing={() => void props.editor.finish('commit')}
+      placeholderTextColor={theme.textMuted}
       returnKeyType={'done'}
       selectTextOnFocus
       style={styles.input}
@@ -180,6 +193,8 @@ function FieldInput(props: { editor: Editor; keyboard: 'decimal-pad' | 'default'
 
 function CommitButton(props: { compact?: boolean; editor: Editor }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const editing = props.editor.editing;
   const label = editing ? 'mobile.client.profile.save' : 'mobile.client.profile.edit';
   return (
@@ -196,12 +211,13 @@ function CommitButton(props: { compact?: boolean; editor: Editor }): React.JSX.E
       }}
       style={[styles.pencil, props.compact ? styles.pencilCompact : null]}
     >
-      {props.editor.busy ? <ActivityIndicator color={LIGHT.accent} size={'small'} /> : <PencilMark editing={editing} />}
+      {props.editor.busy ? <ActivityIndicator color={theme.accent} size={'small'} /> : <PencilMark editing={editing} />}
     </Pressable>
   );
 }
 
 function PencilMark(props: { editing: boolean }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return <Text style={styles.pencilText}>{props.editing ? '✓' : '✎'}</Text>;
 }
 
@@ -396,59 +412,72 @@ async function sendAvatar(
   }
 }
 
-const styles = StyleSheet.create({
-  avatarColumn: { alignItems: 'center', width: 72 },
-  avatarHit: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
-  avatarPencil: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusFull,
-    borderWidth: 1,
-    bottom: -2,
-    height: 26,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: -2,
-    width: 26,
-  },
-  avatarSlot: { height: 64, width: 64 },
-  error: { color: LIGHT.error, fontSize: 11 },
-  grow: { flex: 1 },
-  heroValue: { alignItems: 'center', flexDirection: 'row', gap: 4 },
-  input: { color: LIGHT.textStrong, fontSize: 14, fontWeight: '700', minWidth: 36, padding: 0 },
-  pencil: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    height: 28,
-    justifyContent: 'center',
-    width: 28,
-  },
-  pencilCompact: { height: 22, width: 22 },
-  pencilText: { color: LIGHT.accentDark, fontSize: 14, fontWeight: '700' },
-  row: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  square: {
-    alignItems: 'center',
-    aspectRatio: 1,
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 8,
-  },
-  squareLabel: {
-    color: LIGHT.accentMuted,
-    fontSize: 9,
-    fontWeight: '700',
-    letterSpacing: 0.5,
-    marginTop: 4,
-    textAlign: 'center',
-    textTransform: 'uppercase',
-  },
-  squarePencil: { position: 'absolute', right: 4, top: 4 },
-  squareValue: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
-  stack: { gap: 12 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    avatarColumn: { alignItems: 'center', width: 72 },
+    avatarHit: { bottom: 0, left: 0, position: 'absolute', right: 0, top: 0 },
+    avatarPencil: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderColor: t.borderStrong,
+      borderRadius: t.radiusFull,
+      borderWidth: 1,
+      bottom: -2,
+      height: 26,
+      justifyContent: 'center',
+      position: 'absolute',
+      right: -2,
+      width: 26,
+    },
+    avatarSlot: { height: 64, width: 64 },
+    error: { color: t.error, fontSize: 11 },
+    grow: { flex: 1 },
+    heroValue: { alignItems: 'center', flexDirection: 'row', gap: 4 },
+    input: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusSm,
+      borderWidth: 1,
+      color: t.textStrong,
+      fontSize: 14,
+      fontWeight: '700',
+      minWidth: 36,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+    },
+    pencil: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusFull,
+      height: 28,
+      justifyContent: 'center',
+      width: 28,
+    },
+    pencilCompact: { height: 22, width: 22 },
+    pencilText: { color: t.accentText, fontSize: 14, fontWeight: '700' },
+    row: { alignItems: 'center', flexDirection: 'row', gap: 8 },
+    square: {
+      alignItems: 'center',
+      aspectRatio: 1,
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      flex: 1,
+      justifyContent: 'center',
+      padding: 8,
+    },
+    squareLabel: {
+      color: t.textMuted,
+      fontSize: 9,
+      fontWeight: '700',
+      letterSpacing: 0.5,
+      marginTop: 4,
+      textAlign: 'center',
+      textTransform: 'uppercase',
+    },
+    squarePencil: { position: 'absolute', right: 4, top: 4 },
+    squareValue: { color: t.textStrong, fontSize: 18, fontWeight: '800' },
+    stack: { gap: 12 },
+  });
+}

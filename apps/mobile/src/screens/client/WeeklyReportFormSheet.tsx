@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { UpsertWeeklyReportInput, WeeklyReportView } from '../../data/hooks/useWeeklyReport';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { WellnessScoreRow } from './WellnessScoreRow';
 
 type Props = {
@@ -22,6 +22,8 @@ const TAPS_HANDLED = 'handled' as const;
 
 export function WeeklyReportFormSheet(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [mood, setMood] = useState(DEFAULT_SCORE);
   const [energy, setEnergy] = useState(DEFAULT_SCORE);
   const [sleepHours, setSleepHours] = useState('');
@@ -50,7 +52,7 @@ export function WeeklyReportFormSheet(props: Props): React.JSX.Element {
             <TextInput
               keyboardType={KEYBOARD_DECIMAL}
               onChangeText={setSleepHours}
-              placeholderTextColor={LIGHT.textMuted}
+              placeholderTextColor={theme.textMuted}
               style={styles.input}
               value={sleepHours}
             />
@@ -58,7 +60,7 @@ export function WeeklyReportFormSheet(props: Props): React.JSX.Element {
             <TextInput
               keyboardType={KEYBOARD_NUMBER}
               onChangeText={setAdherence}
-              placeholderTextColor={LIGHT.textMuted}
+              placeholderTextColor={theme.textMuted}
               style={styles.input}
               value={adherence}
             />
@@ -67,7 +69,7 @@ export function WeeklyReportFormSheet(props: Props): React.JSX.Element {
               multiline
               onChangeText={setNotes}
               placeholder={t('client.report.notesPlaceholder')}
-              placeholderTextColor={LIGHT.textMuted}
+              placeholderTextColor={theme.textMuted}
               style={[styles.input, styles.notes]}
               value={notes}
             />
@@ -117,50 +119,50 @@ function parseOptionalNumber(raw: string, min: number, max: number): null | numb
   return Math.min(max, Math.max(min, value));
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: 12, marginTop: 16 },
+const createStyles = (t: MobileTheme) => ({
+  actions: { flexDirection: 'row' as const, gap: 12, marginTop: 16 },
   backdrop: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
+    alignItems: 'center' as const,
+    backgroundColor: t.overlay,
     flex: 1,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     padding: 24,
   },
-  fieldLabel: { color: LIGHT.textMuted, fontSize: 13, fontWeight: '600', marginTop: 8 },
+  fieldLabel: { color: t.textMuted, fontSize: 13, fontWeight: '600' as const, marginTop: 8 },
   input: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
+    backgroundColor: t.bgSoft,
+    borderColor: t.border,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
-    color: LIGHT.textStrong,
+    color: t.textStrong,
     fontSize: 14,
     marginTop: 6,
     padding: 12,
   },
-  notes: { minHeight: 72, textAlignVertical: 'top' },
+  notes: { minHeight: 72, textAlignVertical: 'top' as const },
   saveBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
+    alignItems: 'center' as const,
+    backgroundColor: t.accent,
+    borderRadius: t.radiusMd,
     flex: 1,
     paddingVertical: 12,
   },
-  saveText: { color: LIGHT.textOnNavy, fontSize: 14, fontWeight: '700' },
+  saveText: { color: t.textOnNavy, fontSize: 14, fontWeight: '700' as const },
   sheet: {
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusXl,
-    maxHeight: '90%',
+    backgroundColor: t.bgCard,
+    borderRadius: t.radiusXl,
+    maxHeight: '90%' as const,
     padding: 24,
-    width: '100%',
+    width: '100%' as const,
   },
   skipBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
+    alignItems: 'center' as const,
+    backgroundColor: t.accentSoft,
+    borderRadius: t.radiusMd,
     flex: 1,
     paddingVertical: 12,
   },
-  skipText: { color: LIGHT.accentDark, fontSize: 14, fontWeight: '700' },
-  subtitle: { color: LIGHT.textMuted, fontSize: 13, marginBottom: 12 },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
+  skipText: { color: t.accentText, fontSize: 14, fontWeight: '700' as const },
+  subtitle: { color: t.textMuted, fontSize: 13, marginBottom: 12 },
+  title: { color: t.textStrong, fontSize: 18, fontWeight: '800' as const },
 });

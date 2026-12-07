@@ -1,4 +1,5 @@
 import { Alert, Platform, ToastAndroid } from 'react-native';
+import { DARK } from '../../theme/theme';
 
 export function showComingSoon(label: string): void {
   const message = `${label} — próximamente`;
@@ -39,6 +40,7 @@ type WebNode = {
 type WebDocument = {
   body: { appendChild: (node: WebNode) => void };
   createElement: (tag: string) => WebNode;
+  documentElement?: { dataset?: { theme?: string } };
   getElementById: (id: string) => null | WebNode;
 };
 
@@ -51,12 +53,14 @@ function showWebToast(message: string): void {
   node.id = WEB_TOAST_ID;
   node.setAttribute('role', 'status');
   node.textContent = message;
+  const isDark = doc.documentElement?.dataset?.theme === 'dark';
   Object.assign(node.style, {
-    background: '#1e3a8a',
+    background: isDark ? DARK.bgNavy : '#1e3a8a',
+    border: isDark ? `1px solid ${DARK.border}` : 'none',
     borderRadius: '12px',
     bottom: '24px',
-    boxShadow: '0 8px 24px rgba(0,0,0,0.2)',
-    color: '#ffffff',
+    boxShadow: isDark ? `0 8px 24px ${DARK.shadow}` : '0 8px 24px rgba(0,0,0,0.2)',
+    color: isDark ? DARK.textOnNavy : '#ffffff',
     fontSize: '14px',
     fontWeight: '600',
     left: '50%',

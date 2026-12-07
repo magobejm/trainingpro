@@ -1,6 +1,6 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { LIGHT } from '../../theme/light';
+import { Text, View } from 'react-native';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 export type NutritionConsideration = {
   code: string;
@@ -16,6 +16,7 @@ type Props = {
 };
 
 export function ConsiderationBadges(props: Props): React.JSX.Element | null {
+  const styles = useThemedStyles(createStyles);
   const items = props.items ?? [];
   if (items.length === 0) {
     return null;
@@ -23,7 +24,7 @@ export function ConsiderationBadges(props: Props): React.JSX.Element | null {
   return (
     <View style={styles.wrap}>
       {items.map((item) => (
-        <View key={`${item.code}-${item.variant}`} style={[styles.badge, toneStyle(item.tone)]}>
+        <View key={`${item.code}-${item.variant}`} style={[styles.badge, styles[item.tone]]}>
           <Text style={styles.text}>
             {props.t(`client.nutrition.considerations.${item.code}.${item.variant}`, item.values ?? {})}
           </Text>
@@ -33,20 +34,10 @@ export function ConsiderationBadges(props: Props): React.JSX.Element | null {
   );
 }
 
-function toneStyle(tone: NutritionConsideration['tone']) {
-  if (tone === 'bad') {
-    return styles.bad;
-  }
-  if (tone === 'good') {
-    return styles.good;
-  }
-  return styles.neutral;
-}
-
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   bad: {
-    backgroundColor: LIGHT.redSoft,
-    borderColor: LIGHT.error,
+    backgroundColor: t.redSoft,
+    borderColor: t.error,
   },
   badge: {
     borderRadius: 10,
@@ -55,21 +46,21 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   good: {
-    backgroundColor: LIGHT.emeraldSoft,
-    borderColor: LIGHT.emerald,
+    backgroundColor: t.emeraldSoft,
+    borderColor: t.emerald,
   },
   neutral: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
+    backgroundColor: t.bgSoft,
+    borderColor: t.border,
   },
   text: {
-    color: LIGHT.textStrong,
+    color: t.textStrong,
     fontSize: 12,
     lineHeight: 16,
   },
   wrap: {
     gap: 6,
     marginTop: 8,
-    width: '100%',
+    width: '100%' as const,
   },
 });

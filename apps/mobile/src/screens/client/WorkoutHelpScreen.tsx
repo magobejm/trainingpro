@@ -1,13 +1,14 @@
 import React, { useState } from 'react';
 import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useWorkoutGuide } from './WorkoutGuideContext';
 import { GuideButton } from './WorkoutGuideCard';
 import { WorkoutGuideChat } from './WorkoutGuideChat';
 
 export function WorkoutHelpScreen({ onClose }: { onClose: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const guide = useWorkoutGuide();
   const [chatOpen, setChatOpen] = useState(false);
   return (
@@ -47,11 +48,13 @@ export function WorkoutHelpScreen({ onClose }: { onClose: () => void }): React.J
     </SafeAreaView>
   );
 }
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: LIGHT.bgSoft },
-  content: { padding: 20, gap: 16, paddingBottom: 48 },
-  title: { color: LIGHT.textStrong, fontSize: 26, fontWeight: '800' },
-  heading: { color: LIGHT.textStrong, fontSize: 17, fontWeight: '700' },
-  text: { color: LIGHT.text, fontSize: 15, lineHeight: 23 },
-  card: { padding: 16, backgroundColor: LIGHT.bgCard, borderRadius: LIGHT.radiusMd, gap: 8 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    container: { flex: 1, backgroundColor: t.bgSoft },
+    content: { padding: 20, gap: 16, paddingBottom: 48 },
+    title: { color: t.textStrong, fontSize: 26, fontWeight: '800' },
+    heading: { color: t.textStrong, fontSize: 17, fontWeight: '700' },
+    text: { color: t.text, fontSize: 15, lineHeight: 23 },
+    card: { padding: 16, backgroundColor: t.bgCard, borderRadius: t.radiusMd, gap: 8 },
+  });
+}

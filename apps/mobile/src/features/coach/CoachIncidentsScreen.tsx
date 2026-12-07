@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { getCurrentLocale } from '../../i18n/locale';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
-import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
 import { CoachClientPicker } from './CoachClientPicker';
 type Incident = {
   id: string;
@@ -21,6 +21,7 @@ type Incident = {
 };
 export function CoachIncidentsScreen({ clientId }: { clientId?: string }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [client, setClient] = useState(clientId ?? '');
   const [status, setStatus] = useState('');
   const [selected, setSelected] = useState<Incident | null>(null);
@@ -75,6 +76,7 @@ export function CoachIncidentsScreen({ clientId }: { clientId?: string }) {
 }
 function IncidentEditor({ incident, onBack }: { incident: Incident; onBack: () => void }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const query = useCoachQuery<Incident>('/incidents/' + incident.id);
   const write = useCoachWrite();
   const current = query.data ?? incident;

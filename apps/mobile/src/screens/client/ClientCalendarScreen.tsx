@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import {
@@ -21,8 +21,8 @@ import {
   type PlanDayView,
 } from './client-calendar.helpers';
 import { useClientPreferencesStore } from '../../store/client-preferences.store';
-import { LIGHT } from '../../theme/light';
-import { SCREEN } from '../../theme/sessionStyles';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { useScreenStyles } from '../../theme/sessionStyles';
 
 type Props = {
   onClose: () => void;
@@ -33,6 +33,8 @@ type Props = {
 
 export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, onOpenTest }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+  const screenStyles = useScreenStyles();
   const [showMonth, setShowMonth] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
   const [currentMonth, setCurrentMonth] = useState(() => startOfMonth(new Date()));
@@ -77,7 +79,7 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
   );
 
   return (
-    <View style={styles.container}>
+    <View style={screenStyles.root}>
       {showMonth ? (
         <MonthHeader
           label={monthLabel}
@@ -86,15 +88,7 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
           onPrev={() => setCurrentMonth((month) => shiftMonth(month, -1))}
         />
       ) : (
-        <View style={styles.headerBar}>
-          <Pressable accessibilityLabel={t('client.calendar.detail.close')} onPress={onClose} style={styles.backButton}>
-            <Text style={styles.backIcon}>{'←'}</Text>
-          </Pressable>
-          <Text style={styles.headerTitle}>{t('client.calendar.title')}</Text>
-          <Pressable accessibilityLabel={t('client.calendar.openMonth')} onPress={openMonth} style={styles.monthButton}>
-            <Text style={styles.monthButtonText}>{t('client.calendar.openMonth')}</Text>
-          </Pressable>
-        </View>
+        <CalendarHeaderBar onClose={onClose} onOpenMonth={openMonth} />
       )}
       <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
         {showMonth ? (
@@ -131,6 +125,22 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
         onOpenSession={onOpenSession}
         onOpenTest={onOpenTest}
       />
+    </View>
+  );
+}
+
+function CalendarHeaderBar(props: { onClose: () => void; onOpenMonth: () => void }): React.JSX.Element {
+  const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.headerBar}>
+      <Pressable accessibilityLabel={t('client.calendar.detail.close')} onPress={props.onClose} style={styles.backButton}>
+        <Text style={styles.backIcon}>{'←'}</Text>
+      </Pressable>
+      <Text style={styles.headerTitle}>{t('client.calendar.title')}</Text>
+      <Pressable accessibilityLabel={t('client.calendar.openMonth')} onPress={props.onOpenMonth} style={styles.monthButton}>
+        <Text style={styles.monthButtonText}>{t('client.calendar.openMonth')}</Text>
+      </Pressable>
     </View>
   );
 }
@@ -200,27 +210,26 @@ function shiftMonth(month: Date, delta: number): Date {
   return new Date(month.getFullYear(), month.getMonth() + delta, 1);
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   backButton: { padding: 8 },
-  backIcon: { color: LIGHT.textStrong, fontSize: 22, fontWeight: '700' },
-  container: SCREEN.root,
+  backIcon: { color: t.textStrong, fontSize: 22, fontWeight: '700' as const },
   content: { paddingBottom: 32, paddingHorizontal: 12 },
   headerBar: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderBottomColor: LIGHT.border,
+    alignItems: 'center' as const,
+    backgroundColor: t.bgCard,
+    borderBottomColor: t.border,
     borderBottomWidth: 1,
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 8,
     paddingHorizontal: 12,
     paddingVertical: 10,
   },
-  headerTitle: { color: LIGHT.textStrong, flex: 1, fontSize: 18, fontWeight: '800' },
+  headerTitle: { color: t.textStrong, flex: 1, fontSize: 18, fontWeight: '800' as const },
   monthButton: {
-    backgroundColor: LIGHT.accentSoft,
+    backgroundColor: t.accentSoft,
     borderRadius: 20,
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  monthButtonText: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '700' },
+  monthButtonText: { color: t.accentText, fontSize: 12, fontWeight: '700' as const },
 });

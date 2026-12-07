@@ -2,7 +2,7 @@ import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useClientPreferencesStore } from '../../store/client-preferences.store';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { CircularCountdown } from './CircularCountdown';
 
 type RestTimerOverlayProps = {
@@ -23,6 +23,7 @@ export function RestTimerOverlay({
   onShift,
 }: RestTimerOverlayProps): React.JSX.Element | null {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const shiftSeconds = useClientPreferencesStore((state) => state.restShiftSeconds);
 
   if (!visible) return null;
@@ -53,74 +54,76 @@ export function RestTimerOverlay({
   );
 }
 
-const styles = StyleSheet.create({
-  overlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    justifyContent: 'center',
-    padding: 24,
-    zIndex: 100,
-  },
-  card: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusXl,
-    gap: 24,
-    padding: 32,
-    width: '100%',
-  },
-  label: {
-    color: LIGHT.accent,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  shiftRow: {
-    flexDirection: 'row',
-    gap: 12,
-    width: '100%',
-  },
-  shiftBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgSoft,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  shiftText: {
-    color: LIGHT.textStrong,
-    fontSize: 16,
-    fontWeight: '800',
-  },
-  actions: {
-    flexDirection: 'row',
-    gap: 12,
-    width: '100%',
-  },
-  secondaryBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 14,
-  },
-  secondaryText: {
-    color: LIGHT.accentDark,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-  primaryBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.emeraldBg,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 14,
-  },
-  primaryText: {
-    color: LIGHT.textOnNavy,
-    fontSize: 14,
-    fontWeight: '700',
-  },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    overlay: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: 'center',
+      backgroundColor: t.overlay,
+      justifyContent: 'center',
+      padding: 24,
+      zIndex: 100,
+    },
+    card: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderRadius: t.radiusXl,
+      gap: 24,
+      padding: 32,
+      width: '100%',
+    },
+    label: {
+      color: t.accentText,
+      fontSize: 12,
+      fontWeight: '700',
+      letterSpacing: 1,
+      textTransform: 'uppercase',
+    },
+    shiftRow: {
+      flexDirection: 'row',
+      gap: 12,
+      width: '100%',
+    },
+    shiftBtn: {
+      alignItems: 'center',
+      backgroundColor: t.bgSoft,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    shiftText: {
+      color: t.textStrong,
+      fontSize: 16,
+      fontWeight: '800',
+    },
+    actions: {
+      flexDirection: 'row',
+      gap: 12,
+      width: '100%',
+    },
+    secondaryBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 14,
+    },
+    secondaryText: {
+      color: t.accentText,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+    primaryBtn: {
+      alignItems: 'center',
+      backgroundColor: t.emeraldBg,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 14,
+    },
+    primaryText: {
+      color: t.textOnNavy,
+      fontSize: 14,
+      fontWeight: '700',
+    },
+  });
+}

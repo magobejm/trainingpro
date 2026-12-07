@@ -11,8 +11,9 @@ import {
   setVariablesForType,
   type CoachBlockKind,
 } from '@trainerpro/shared';
+import { useMobileTheme } from '../../theme/theme';
 import { ClockField } from './ClockField';
-import { CoachButton, CoachField, CoachPage, CoachSelect, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachPage, CoachSelect, useCoachUi } from './CoachUi';
 import { CoachLibraryScreen } from './CoachLibraryScreen';
 import type { PlanRecord } from './coach-plan-model';
 const blockNumbers: Record<CoachBlockKind, string[]> = {
@@ -123,6 +124,7 @@ export function CoachPlanBlockEditor({
 }
 function BlockWeightRanges({ value, onChange }: { value: PlanRecord; onChange: (next: PlanRecord) => void }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const ranges = (value.perSetWeightRanges as PlanRecord[]) ?? [];
   return (
     <View style={ui.card}>
@@ -172,6 +174,7 @@ function BlockVariables({
   warmup?: boolean;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const locked = resolveLockedFields(kind, value.lockedFields as string[] | undefined);
   const modes = (value.fieldModes as { fieldKey: string; mode: string }[]) ?? [];
   const setMode = (fieldKey: string, mode: string) =>
@@ -222,6 +225,7 @@ function BlockSets({
   onChange: (next: PlanRecord) => void;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const sets = (value.sets as PlanRecord[]) ?? [];
   const update = (index: number, key: string, next: unknown) =>
     onChange({ ...value, sets: sets.map((set, i) => (i === index ? { ...set, [key]: next } : set)) });
@@ -312,6 +316,8 @@ function SetUnitField({
   onChange: (next: number | null) => void;
 }) {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const ui = useCoachUi();
   const display = value == null ? '' : String(toSetDisplayValue(kind, field, value));
   const [raw, setRaw] = useState(display);
   useEffect(() => setRaw(display), [display]);
@@ -337,6 +343,7 @@ function SetUnitField({
       <Text style={ui.label}>{label}</Text>
       <TextInput
         accessibilityLabel={label}
+        placeholderTextColor={theme.textMuted}
         style={ui.input}
         keyboardType={'decimal-pad'}
         value={raw}

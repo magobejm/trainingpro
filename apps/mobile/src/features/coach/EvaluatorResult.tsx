@@ -2,11 +2,12 @@ import React from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { CoachPdfButton } from './CoachPdfButton';
-import { ui } from './CoachUi';
+import { useCoachUi } from './CoachUi';
 import type { CoachTechniqueResult } from './coach-evaluator-model';
 
 export function EvaluatorResult({ result }: { result: CoachTechniqueResult }) {
   const { i18n } = useTranslation();
+  const ui = useCoachUi();
   const en = i18n.language.startsWith('en');
   const sections = [
     { title: en ? 'Immediate correction' : 'Corrección inmediata', lines: [result.correccion_inmediata] },

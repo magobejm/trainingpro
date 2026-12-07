@@ -29,7 +29,7 @@ import { AttachmentsPicker, type AttachmentDraft } from '../../features/chat/Att
 import { TechniqueAnalysisButton } from '../../features/chat/TechniqueAnalysisButton';
 import { VideoAttachment } from '../../features/chat/VideoAttachment';
 import { extractExerciseName } from '../client/exercise-comment.utils';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useAuthStore } from '../../store/auth.store';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { canRespondToCall, isOwnChatMessage } from '../coach/coach-client-model';
@@ -45,6 +45,7 @@ type ChatScreenProps = {
 };
 
 export function ChatScreen(props: ChatScreenProps): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const threadQuery = useThreadQuery(props.clientId);
   const role = useAuthStore((state) => state.activeRole);
   const c = useCoachCopy();
@@ -73,6 +74,8 @@ function useChatViewModel(threadId: string, initialMessage?: string) {
 
 function ThreadStatus(props: { embedded?: boolean; query: ReturnType<typeof useThreadQuery> }) {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.page, props.embedded && styles.pageEmbedded]}>
       {props.query.isError ? (
@@ -83,7 +86,7 @@ function ThreadStatus(props: { embedded?: boolean; query: ReturnType<typeof useT
           </Pressable>
         </View>
       ) : (
-        <ActivityIndicator color={LIGHT.accent} />
+        <ActivityIndicator color={theme.accent} />
       )}
     </View>
   );
@@ -160,10 +163,12 @@ function canSendMessage(text: string, attachments: AttachmentDraft[], threadId: 
 type ViewModel = ReturnType<typeof useChatViewModel> & { embedded?: boolean; interlocutorName?: string };
 
 function ChatView(props: ViewModel) {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   if (props.threadId && props.messagesQuery.isLoading) {
     return (
       <View style={[styles.page, props.embedded && styles.pageEmbedded]}>
-        <ActivityIndicator color={LIGHT.accent} />
+        <ActivityIndicator color={theme.accent} />
       </View>
     );
   }
@@ -202,6 +207,7 @@ function ChatView(props: ViewModel) {
 }
 
 function ChatHeader(props: { retentionTitle: string; subtitle: string; title: string }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <>
       <Text style={styles.title}>{props.title}</Text>
@@ -211,6 +217,8 @@ function ChatHeader(props: { retentionTitle: string; subtitle: string; title: st
 }
 
 function ChatComposer(props: ViewModel & { embedded?: boolean }) {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.inputPanel, props.embedded && styles.inputPanelEmbedded]}>
       <View style={styles.inputRow}>
@@ -219,7 +227,7 @@ function ChatComposer(props: ViewModel & { embedded?: boolean }) {
           multiline
           onChangeText={props.setText}
           placeholder={props.t('client.chat.placeholder')}
-          placeholderTextColor={LIGHT.accentMuted}
+          placeholderTextColor={theme.textMuted}
           style={styles.textInput}
           value={props.text}
         />
@@ -244,6 +252,7 @@ function ChatComposer(props: ViewModel & { embedded?: boolean }) {
 }
 
 const MessageBubble = React.memo(function MessageBubble(props: { message: ChatMessage }) {
+  const styles = useThemedStyles(createStyles);
   const role = useAuthStore((state) => state.activeRole);
   if (props.message.callProposal && !props.message.text) {
     return <CallProposalCard proposal={props.message.callProposal} />;
@@ -265,6 +274,7 @@ function renderMessage(message: ChatMessage): React.ReactElement {
 
 function CallProposalCard(props: { proposal: NonNullable<ChatMessage['callProposal']> }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const proposal = props.proposal;
   const tone = proposal.initiatedBy === 'CLIENT' ? CALL_REQUEST_COLOR : CALL_COLOR;
   const role = useAuthStore((state) => state.activeRole);
@@ -324,6 +334,7 @@ function CallProposalCard(props: { proposal: NonNullable<ChatMessage['callPropos
 }
 
 function CallButton(props: { label: string; onPress: () => void; disabled?: boolean }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityRole="button"
@@ -340,6 +351,7 @@ function AttachmentItem(props: {
   attachment: ChatMessage['attachments'][number];
   messageText?: null | string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const url = isHttpUrl(props.attachment.publicUrl) ? props.attachment.publicUrl : null;
   if (!url) {
     return <Text style={styles.attachmentItem}>{props.attachment.fileName}</Text>;
@@ -372,112 +384,129 @@ function openAttachment(url: string): void {
   void Linking.openURL(url);
 }
 
-const CALL_TEXT = '#f8fafc';
+function createChatLayoutStyles(t: MobileTheme) {
+  return {
+    keyboard: { flex: 1, minHeight: 0 },
+    disabled: { opacity: 0.5 },
+    callButton: { backgroundColor: 'rgba(255, 255, 255, 0.16)', borderRadius: 10, marginTop: 8, paddingVertical: 8 },
+    callButtonText: { color: t.textOnNavy, fontSize: 12, fontWeight: '700' as const, textAlign: 'center' as const },
+    callCard: { alignSelf: 'stretch' as const, borderRadius: 14, marginVertical: 4, padding: 12 },
+    callText: { color: t.textOnNavy, fontSize: 12, marginTop: 2 },
+    callTitle: { color: t.textOnNavy, fontSize: 13, fontWeight: '700' as const },
+    page: {
+      backgroundColor: t.bgSoft,
+      gap: 10,
+      flex: 1,
+      minHeight: 0,
+      padding: 14,
+    },
+    pageEmbedded: {
+      flex: 1,
+      minHeight: undefined,
+      padding: 0,
+      paddingBottom: 80,
+    },
+    embeddedHeader: {
+      alignItems: 'center' as const,
+      backgroundColor: t.emeraldBg,
+      flexDirection: 'row' as const,
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
+    embeddedAvatar: {
+      alignItems: 'center' as const,
+      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+      borderRadius: t.radiusFull,
+      height: 40,
+      justifyContent: 'center' as const,
+      overflow: 'hidden' as const,
+      width: 40,
+    },
+    embeddedCoachName: { color: t.textOnNavy, fontSize: 16, fontWeight: '800' as const },
+    embeddedOnline: { color: t.textOnNavy, fontSize: 12, fontWeight: '500' as const },
+  };
+}
 
-const styles = StyleSheet.create({
-  keyboard: { flex: 1, minHeight: 0 },
-  disabled: { opacity: 0.5 },
-  callButton: { backgroundColor: '#ffffff22', borderRadius: 10, marginTop: 8, paddingVertical: 8 },
-  callButtonText: { color: CALL_TEXT, fontSize: 12, fontWeight: '700', textAlign: 'center' },
-  callCard: { alignSelf: 'stretch', borderRadius: 14, marginVertical: 4, padding: 12 },
-  callText: { color: CALL_TEXT, fontSize: 12, marginTop: 2 },
-  callTitle: { color: CALL_TEXT, fontSize: 13, fontWeight: '700' },
-  page: {
-    backgroundColor: LIGHT.bgSoft,
-    gap: 10,
-    flex: 1,
-    minHeight: 0,
-    padding: 14,
-  },
-  pageEmbedded: {
-    flex: 1,
-    minHeight: undefined,
-    padding: 0,
-    paddingBottom: 80,
-  },
-  embeddedHeader: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.emeraldBg,
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-  },
-  embeddedAvatar: {
-    alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.2)',
-    borderRadius: LIGHT.radiusFull,
-    height: 40,
-    justifyContent: 'center',
-    overflow: 'hidden',
-    width: 40,
-  },
-  embeddedCoachName: { color: LIGHT.textOnNavy, fontSize: 16, fontWeight: '800' },
-  embeddedOnline: { color: LIGHT.emeraldSoft, fontSize: 12, fontWeight: '500' },
-  attachmentImage: { borderRadius: 8, height: 140, marginTop: 6, width: 180 },
-  attachmentItem: { color: LIGHT.textMuted, fontSize: 11, fontWeight: '600' },
-  attachmentLink: { color: LIGHT.accent, fontSize: 12, fontWeight: '700', textDecorationLine: 'underline' },
-  draft: { color: LIGHT.accent, fontSize: 12, fontWeight: '700' },
-  bubble: {
-    borderRadius: 16,
-    maxWidth: '85%',
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  bubbleClient: {
-    alignSelf: 'flex-end',
-    backgroundColor: LIGHT.emeraldSoft,
-    borderColor: LIGHT.emerald,
-    borderWidth: 1,
-  },
-  bubbleCoach: {
-    alignSelf: 'flex-start',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderWidth: 1,
-  },
-  bubbleText: { color: LIGHT.textStrong, fontSize: 15 },
-  error: { color: LIGHT.error, fontSize: 12, fontWeight: '700' },
-  inputPanel: {
-    backgroundColor: LIGHT.bg,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusMd,
-    borderWidth: 1,
-    gap: 8,
-    marginTop: 8,
-    padding: 10,
-    width: '100%',
-  },
-  inputPanelEmbedded: {
-    borderRadius: 0,
-    borderWidth: 0,
-    borderTopColor: LIGHT.borderStrong,
-    borderTopWidth: 1,
-    marginTop: 0,
-  },
-  inputRow: { alignItems: 'flex-end', flexDirection: 'row' },
-  sendButton: {
-    alignItems: 'center',
-    alignSelf: 'flex-end',
-    backgroundColor: LIGHT.emeraldBg,
-    borderRadius: LIGHT.radiusFull,
-    height: 44,
-    justifyContent: 'center',
-    minWidth: 80,
-    paddingHorizontal: 12,
-  },
-  sendLabel: { color: LIGHT.textOnNavy, fontSize: 13, fontWeight: '800' },
-  textInput: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    flex: 1,
-    minHeight: 44,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    textAlignVertical: 'center',
-  },
-  title: { color: LIGHT.textStrong, fontSize: 24, fontWeight: '800' },
-});
+function createChatBubbleAndComposerStyles(t: MobileTheme) {
+  return {
+    attachmentImage: { borderRadius: 8, height: 140, marginTop: 6, width: 180 },
+    attachmentItem: { color: t.textMuted, fontSize: 11, fontWeight: '600' as const },
+    attachmentLink: {
+      color: t.accentText,
+      fontSize: 12,
+      fontWeight: '700' as const,
+      textDecorationLine: 'underline' as const,
+    },
+    draft: { color: t.accentText, fontSize: 12, fontWeight: '700' as const },
+    bubble: {
+      borderRadius: 16,
+      maxWidth: '85%' as const,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+    },
+    bubbleClient: {
+      alignSelf: 'flex-end' as const,
+      backgroundColor: t.emeraldSoft,
+      borderColor: t.emerald,
+      borderWidth: 1,
+    },
+    bubbleCoach: {
+      alignSelf: 'flex-start' as const,
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderWidth: 1,
+    },
+    bubbleText: { color: t.textStrong, fontSize: 15 },
+    error: { color: t.error, fontSize: 12, fontWeight: '700' as const },
+    inputPanel: {
+      backgroundColor: t.bg,
+      borderColor: t.borderStrong,
+      borderRadius: t.radiusMd,
+      borderWidth: 1,
+      gap: 8,
+      marginTop: 8,
+      padding: 10,
+      width: '100%' as const,
+    },
+    inputPanelEmbedded: {
+      borderRadius: 0,
+      borderWidth: 0,
+      borderTopColor: t.borderStrong,
+      borderTopWidth: 1,
+      marginTop: 0,
+    },
+    inputRow: { alignItems: 'flex-end' as const, flexDirection: 'row' as const },
+    sendButton: {
+      alignItems: 'center' as const,
+      alignSelf: 'flex-end' as const,
+      backgroundColor: t.emeraldBg,
+      borderRadius: t.radiusFull,
+      height: 44,
+      justifyContent: 'center' as const,
+      minWidth: 80,
+      paddingHorizontal: 12,
+    },
+    sendLabel: { color: t.textOnNavy, fontSize: 13, fontWeight: '800' as const },
+    textInput: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      color: t.textStrong,
+      flex: 1,
+      minHeight: 44,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      textAlignVertical: 'center' as const,
+    },
+    title: { color: t.textStrong, fontSize: 24, fontWeight: '800' as const },
+  };
+}
+
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    ...createChatLayoutStyles(t),
+    ...createChatBubbleAndComposerStyles(t),
+  });
+}

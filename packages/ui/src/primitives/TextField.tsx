@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, TextInput, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
-import { colors, fontSize, radius, space } from '../theme/tokens';
+import { useThemeColors } from '../theme/ThemeProvider';
+import { fontSize, radius, space } from '../theme/tokens';
 import { Field } from './Field';
 import { resolveFieldBorder } from './field.logic';
 
@@ -15,13 +16,14 @@ export type TextFieldProps = Omit<TextInputProps, 'style'> & {
 
 export function TextField(props: TextFieldProps): React.JSX.Element {
   const { containerStyle, disabled, error, help, label, required, onBlur, onFocus, ...input } = props;
+  const palette = useThemeColors();
   const [focused, setFocused] = useState(false);
   return (
     <Field error={error} help={help} label={label} required={required} style={containerStyle}>
       <TextInput
         accessibilityLabel={input.accessibilityLabel ?? label ?? input.placeholder}
         editable={!disabled}
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={palette.textMuted}
         {...input}
         onBlur={(event) => {
           setFocused(false);
@@ -33,8 +35,11 @@ export function TextField(props: TextFieldProps): React.JSX.Element {
         }}
         style={[
           styles.input,
-          { borderColor: resolveFieldBorder({ disabled, error, focused }) },
-          disabled ? styles.disabled : null,
+          {
+            backgroundColor: disabled ? palette.surfaceMuted : palette.surface,
+            borderColor: resolveFieldBorder({ disabled, error, focused }, palette),
+            color: disabled ? palette.textMuted : palette.text,
+          },
           input.multiline ? styles.multiline : null,
         ]}
       />
@@ -43,15 +48,9 @@ export function TextField(props: TextFieldProps): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  disabled: {
-    backgroundColor: colors.surfaceMuted,
-    color: colors.textMuted,
-  },
   input: {
-    backgroundColor: colors.surface,
     borderRadius: radius.md,
     borderWidth: 1,
-    color: colors.text,
     fontSize: fontSize.sm,
     minHeight: 40,
     paddingHorizontal: space.md,

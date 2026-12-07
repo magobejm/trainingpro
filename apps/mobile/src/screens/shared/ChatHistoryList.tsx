@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, Vie
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 import type { ChatMessage, useChatMessagesQuery } from '../../data/hooks/useChat';
 import { useChatListAnchor } from './useChatListAnchor';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { appendedMessageCount, messageDateLabel, messageDay, shouldLoadHistory } from './chat-history-list-state';
 
 type Props = {
@@ -15,6 +15,7 @@ type Props = {
 
 export function ChatHistoryList({ query, renderMessage, sentVersion }: Props): React.JSX.Element {
   const { t, i18n } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { list, anchor, data, unread, jumpToEnd, onScroll, onContentSizeChange, onLayout, loadOlder, beginReading } =
     useListReading(query, sentVersion);
   return (
@@ -170,13 +171,15 @@ function useListReading(query: Props['query'], sentVersion: number) {
 
 function HistoryStatus({ query, retry }: { query: Props['query']; retry: () => void }) {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.historyStatus}>
       {query.isLoadingOlder ? (
-        <ActivityIndicator color={LIGHT.accent} />
+        <ActivityIndicator color={theme.accent} />
       ) : (
         <>
-          {!query.hasOlder && !query.isLoading ? <Text>{t('chat.history.start')}</Text> : null}
+          {!query.hasOlder && !query.isLoading ? <Text style={styles.status}>{t('chat.history.start')}</Text> : null}
           {query.historyError ? <RetryNotice label={t('chat.history.error')} retry={retry} /> : null}
           {query.refreshError || query.isError ? (
             <RetryNotice label={t('chat.history.refreshError')} retry={() => void query.refetch()} />
@@ -189,6 +192,7 @@ function HistoryStatus({ query, retry }: { query: Props['query']; retry: () => v
 
 function RetryNotice({ label, retry }: { label: string; retry: () => void }) {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.notice}>
       <Text style={styles.error}>{label}</Text>
@@ -199,31 +203,33 @@ function RetryNotice({ label, retry }: { label: string; retry: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  area: { flex: 1, minHeight: 0 },
-  content: { padding: 16, paddingBottom: 8, flexGrow: 1 },
-  item: { paddingVertical: 4 },
-  status: { alignItems: 'center', paddingVertical: 8, color: LIGHT.textMuted },
-  historyStatus: { minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
-  notice: { alignItems: 'center', gap: 6, paddingVertical: 8 },
-  error: { color: LIGHT.error, fontSize: 12 },
-  retry: { color: LIGHT.accent, fontWeight: '700' },
-  datePill: {
-    alignSelf: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusSm,
-    marginVertical: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-  },
-  dateText: { color: LIGHT.accent, fontSize: 11, fontWeight: '600', textTransform: 'uppercase' },
-  newMessages: {
-    alignSelf: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusFull,
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    marginBottom: 6,
-  },
-  newMessagesText: { color: LIGHT.textOnNavy, fontWeight: '700' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    area: { flex: 1, minHeight: 0 },
+    content: { padding: 16, paddingBottom: 8, flexGrow: 1 },
+    item: { paddingVertical: 4 },
+    status: { alignItems: 'center', paddingVertical: 8, color: t.textMuted },
+    historyStatus: { minHeight: 72, alignItems: 'center', justifyContent: 'center', paddingVertical: 8 },
+    notice: { alignItems: 'center', gap: 6, paddingVertical: 8 },
+    error: { color: t.error, fontSize: 12 },
+    retry: { color: t.accentText, fontWeight: '700' },
+    datePill: {
+      alignSelf: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusSm,
+      marginVertical: 8,
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+    },
+    dateText: { color: t.accentText, fontSize: 11, fontWeight: '600', textTransform: 'uppercase' },
+    newMessages: {
+      alignSelf: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusFull,
+      paddingHorizontal: 16,
+      paddingVertical: 10,
+      marginBottom: 6,
+    },
+    newMessagesText: { color: t.textOnNavy, fontWeight: '700' },
+  });
+}

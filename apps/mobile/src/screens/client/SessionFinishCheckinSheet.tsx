@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { WellnessScoreRow } from './WellnessScoreRow';
 
 export type FinishCheckinPayload = {
@@ -23,6 +23,8 @@ const DEFAULT_SCORE = 5;
 
 export function SessionFinishCheckinSheet(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [mood, setMood] = useState(DEFAULT_SCORE);
   const [fatigue, setFatigue] = useState(DEFAULT_SCORE);
   const [pain, setPain] = useState(DEFAULT_SCORE);
@@ -61,7 +63,7 @@ export function SessionFinishCheckinSheet(props: Props): React.JSX.Element {
               multiline
               onChangeText={setComment}
               placeholder={t('client.wellnessPost.commentPlaceholder')}
-              placeholderTextColor={LIGHT.textMuted}
+              placeholderTextColor={theme.textMuted}
               style={styles.input}
               value={comment}
             />
@@ -85,58 +87,60 @@ export function SessionFinishCheckinSheet(props: Props): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: 12, marginTop: 12 },
-  backdrop: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 24,
-  },
-  fieldLabel: { color: LIGHT.textMuted, fontSize: 13, fontWeight: '600', marginTop: 8 },
-  input: {
-    backgroundColor: LIGHT.bgSoft,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    fontSize: 14,
-    marginTop: 6,
-    minHeight: 72,
-    padding: 12,
-    textAlignVertical: 'top',
-  },
-  saveBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  saveText: { color: LIGHT.textOnNavy, fontSize: 14, fontWeight: '700' },
-  sheet: {
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusXl,
-    maxHeight: '90%',
-    padding: 24,
-    width: '100%',
-  },
-  skipBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    flex: 1,
-    paddingVertical: 12,
-  },
-  skipText: { color: LIGHT.accentDark, fontSize: 14, fontWeight: '700' },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800', marginBottom: 12 },
-  toggle: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    marginTop: 12,
-    paddingVertical: 10,
-  },
-  toggleText: { color: LIGHT.accentDark, fontSize: 13, fontWeight: '700' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    actions: { flexDirection: 'row', gap: 12, marginTop: 12 },
+    backdrop: {
+      alignItems: 'center',
+      backgroundColor: t.overlay,
+      flex: 1,
+      justifyContent: 'center',
+      padding: 24,
+    },
+    fieldLabel: { color: t.textMuted, fontSize: 13, fontWeight: '600', marginTop: 8 },
+    input: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusMd,
+      borderWidth: 1,
+      color: t.textStrong,
+      fontSize: 14,
+      marginTop: 6,
+      minHeight: 72,
+      padding: 12,
+      textAlignVertical: 'top',
+    },
+    saveBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    saveText: { color: t.textOnNavy, fontSize: 14, fontWeight: '700' },
+    sheet: {
+      backgroundColor: t.bgCard,
+      borderRadius: t.radiusXl,
+      maxHeight: '90%',
+      padding: 24,
+      width: '100%',
+    },
+    skipBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      flex: 1,
+      paddingVertical: 12,
+    },
+    skipText: { color: t.accentText, fontSize: 14, fontWeight: '700' },
+    title: { color: t.textStrong, fontSize: 18, fontWeight: '800', marginBottom: 12 },
+    toggle: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      marginTop: 12,
+      paddingVertical: 10,
+    },
+    toggleText: { color: t.accentText, fontSize: 13, fontWeight: '700' },
+  });
+}

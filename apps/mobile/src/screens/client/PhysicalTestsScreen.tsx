@@ -11,13 +11,12 @@ import {
 } from '../../data/hooks/usePhysicalTests';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
 import { PhysicalTestResultForm } from './physical-test-result-form';
-import { LIGHT } from '../../theme/light';
-import { SCREEN, SESSION } from '../../theme/sessionStyles';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { useScreenStyles, useSessionStyles } from '../../theme/sessionStyles';
 
 type Props = { onClose: () => void };
 type Tab = 'catalog' | 'history';
 
-const SPINNER_COLOR = LIGHT.accent;
 const SPINNER_SIZE = 'large' as const;
 const MODAL_ANIMATION = 'slide' as const;
 
@@ -28,6 +27,9 @@ type CategoryGroup = {
 
 export function PhysicalTestsScreen({ onClose }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const screen = useScreenStyles();
+  const styles = useThemedStyles(createStyles);
   const query = useClientPhysicalTestsQuery();
   const [tab, setTab] = useState<Tab>('catalog');
   const [selected, setSelected] = useState<ClientPhysicalTestAssignment | null>(null);
@@ -41,12 +43,12 @@ export function PhysicalTestsScreen({ onClose }: Props): React.JSX.Element {
   const history = useMemo(() => flattenHistory(query.data ?? []), [query.data]);
 
   return (
-    <View style={styles.container}>
+    <View style={screen.root}>
       <OverlayBackHeader onClose={onClose} title={t('client.physicalTests.title')} />
       <TabBar active={tab} onChange={setTab} t={t} />
       {query.isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator color={SPINNER_COLOR} size={SPINNER_SIZE} />
+          <ActivityIndicator color={theme.accentText} size={SPINNER_SIZE} />
         </View>
       ) : query.isError ? (
         <View style={styles.center}>
@@ -83,6 +85,7 @@ function TabBar({
   onChange: (tab: Tab) => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.tabBar}>
       <Pressable onPress={() => onChange('catalog')} style={[styles.tab, active === 'catalog' && styles.tabActive]}>
@@ -108,6 +111,7 @@ function CatalogTab({
   onSelect: (item: ClientPhysicalTestAssignment) => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   if (groups.length === 0) {
     return (
       <View style={styles.center}>
@@ -156,6 +160,7 @@ function HistoryTab({
   onSelect: (item: { assignment: ClientPhysicalTestAssignment; result: PhysicalTestResultView }) => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   if (items.length === 0) {
     return (
       <View style={styles.center}>
@@ -191,14 +196,16 @@ function DetailModal({
   onRecord: () => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const session = useSessionStyles();
+  const styles = useThemedStyles(createStyles);
   if (!assignment) return <></>;
   const test = assignment.physicalTest;
   return (
     <Modal visible animationType={MODAL_ANIMATION} onRequestClose={onClose}>
       <View style={styles.modalRoot}>
         <View style={styles.modalHeader}>
-          <Pressable onPress={onClose} style={SESSION.backBtn}>
-            <Text style={SESSION.backArrow}>{'←'}</Text>
+          <Pressable onPress={onClose} style={session.backBtn}>
+            <Text style={session.backArrow}>{'←'}</Text>
           </Pressable>
           <Text style={styles.modalTitle}>{test.name}</Text>
         </View>
@@ -227,14 +234,16 @@ function HistoryDetail(props: {
   onClose: () => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const session = useSessionStyles();
+  const styles = useThemedStyles(createStyles);
   if (!props.item) return <></>;
   const test = props.item.assignment.physicalTest;
   return (
     <Modal visible animationType={MODAL_ANIMATION} onRequestClose={props.onClose}>
       <View style={styles.modalRoot}>
         <View style={styles.modalHeader}>
-          <Pressable onPress={props.onClose} style={SESSION.backBtn}>
-            <Text style={SESSION.backArrow}>{'←'}</Text>
+          <Pressable onPress={props.onClose} style={session.backBtn}>
+            <Text style={session.backArrow}>{'←'}</Text>
           </Pressable>
           <Text style={styles.modalTitle}>{test.name}</Text>
         </View>
@@ -254,6 +263,7 @@ function HistoryDetail(props: {
 }
 
 function InfoBlock({ label, text }: { label: string; text: string }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.infoBlock}>
       <Text style={styles.infoLabel}>{label}</Text>
@@ -271,13 +281,15 @@ function RecordModal({
   onClose: () => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const session = useSessionStyles();
+  const styles = useThemedStyles(createStyles);
   if (!assignment) return <></>;
   return (
     <Modal visible animationType={MODAL_ANIMATION} onRequestClose={onClose}>
       <View style={styles.modalRoot}>
         <View style={styles.modalHeader}>
-          <Pressable onPress={onClose} style={SESSION.backBtn}>
-            <Text style={SESSION.backArrow}>{'←'}</Text>
+          <Pressable onPress={onClose} style={session.backBtn}>
+            <Text style={session.backArrow}>{'←'}</Text>
           </Pressable>
           <Text style={styles.modalTitle}>{t('client.physicalTests.recordTitle')}</Text>
         </View>
@@ -333,110 +345,123 @@ function formatRecordedInputs(inputs: RecordPhysicalTestInput): string {
     .join(' · ');
 }
 
-const styles = StyleSheet.create({
-  categoryLabel: {
-    color: LIGHT.accentDark,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    marginBottom: 8,
-    textTransform: 'uppercase',
-  },
-  categorySection: { gap: 8, marginBottom: 16 },
-  center: { alignItems: 'center', flex: 1, justifyContent: 'center', padding: 24 },
-  container: SCREEN.root,
-  empty: { color: LIGHT.textMuted, fontSize: 14, textAlign: 'center' },
-  error: { color: LIGHT.error, fontSize: 13, marginBottom: 8, textAlign: 'center' },
-  formHint: { color: LIGHT.textMuted, fontSize: 13, lineHeight: 18, marginBottom: 16 },
-  historyCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 8,
-    padding: 14,
-  },
-  historyDate: { color: LIGHT.textMuted, fontSize: 12 },
-  historyName: { color: LIGHT.textStrong, flex: 1, fontSize: 14, fontWeight: '700' },
-  historyTop: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  infoBlock: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 6,
-    marginBottom: 12,
-    padding: 14,
-  },
-  infoLabel: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '800', textTransform: 'uppercase' },
-  infoText: { color: LIGHT.textStrong, fontSize: 14, lineHeight: 20 },
-  latestCard: {
-    backgroundColor: LIGHT.accentSoft,
-    borderColor: LIGHT.borderStrong,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 4,
-    marginBottom: 16,
-    padding: 14,
-  },
-  latestTitle: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '800' },
-  levelBadge: {
-    backgroundColor: LIGHT.indigoSoft,
-    borderRadius: LIGHT.radiusFull,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  levelBadgeText: { color: LIGHT.indigo, fontSize: 11, fontWeight: '700' },
-  list: { padding: 16, paddingBottom: 32 },
-  modalContent: { padding: 16, paddingBottom: 40 },
-  modalHeader: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderBottomColor: LIGHT.border,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    gap: 12,
-    paddingHorizontal: 16,
-    paddingTop: 48,
-    paddingBottom: 14,
-  },
-  modalRoot: { backgroundColor: LIGHT.bgSoft, flex: 1 },
-  modalTitle: { color: LIGHT.textStrong, flex: 1, fontSize: 17, fontWeight: '800' },
-  noResult: { color: LIGHT.textMuted, fontSize: 12 },
-  primaryBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
-    marginTop: 8,
-    paddingVertical: 14,
-  },
-  primaryBtnText: { color: LIGHT.textOnNavy, fontSize: 15, fontWeight: '800' },
-  resultClass: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '700' },
-  resultRow: { alignItems: 'center', flexDirection: 'row', gap: 10 },
-  resultScore: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '800' },
-  tab: {
-    borderBottomColor: 'transparent',
-    borderBottomWidth: 2,
-    flex: 1,
-    paddingVertical: 10,
-  },
-  tabActive: { borderBottomColor: LIGHT.accent },
-  tabBar: {
-    borderBottomColor: LIGHT.border,
-    borderBottomWidth: 1,
-    flexDirection: 'row',
-    paddingHorizontal: 16,
-  },
-  tabText: { color: LIGHT.textMuted, fontSize: 13, fontWeight: '600', textAlign: 'center' },
-  tabTextActive: { color: LIGHT.textStrong },
-  testCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 8,
-    padding: 14,
-  },
-  testCardTop: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  testName: { color: LIGHT.textStrong, flex: 1, fontSize: 15, fontWeight: '700' },
-});
+function createCardStyles(t: MobileTheme) {
+  return {
+    categoryLabel: {
+      color: t.accentText,
+      fontSize: 12,
+      fontWeight: '800' as const,
+      letterSpacing: 0.5,
+      marginBottom: 8,
+      textTransform: 'uppercase' as const,
+    },
+    categorySection: { gap: 8, marginBottom: 16 },
+    historyCard: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      gap: 8,
+      padding: 14,
+    },
+    historyDate: { color: t.textMuted, fontSize: 12 },
+    historyName: { color: t.textStrong, flex: 1, fontSize: 14, fontWeight: '700' as const },
+    historyTop: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+    infoBlock: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      gap: 6,
+      marginBottom: 12,
+      padding: 14,
+    },
+    infoLabel: { color: t.accentText, fontSize: 12, fontWeight: '800' as const, textTransform: 'uppercase' as const },
+    infoText: { color: t.textStrong, fontSize: 14, lineHeight: 20 },
+    latestCard: {
+      backgroundColor: t.accentSoft,
+      borderColor: t.borderStrong,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      gap: 4,
+      marginBottom: 16,
+      padding: 14,
+    },
+    latestTitle: { color: t.accentText, fontSize: 12, fontWeight: '800' as const },
+    levelBadge: {
+      backgroundColor: t.indigoSoft,
+      borderRadius: t.radiusFull,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    levelBadgeText: { color: t.indigo, fontSize: 11, fontWeight: '700' as const },
+    testCard: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      gap: 8,
+      padding: 14,
+    },
+    testCardTop: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+    testName: { color: t.textStrong, flex: 1, fontSize: 15, fontWeight: '700' as const },
+  };
+}
+
+function createLayoutStyles(t: MobileTheme) {
+  return {
+    center: { alignItems: 'center' as const, flex: 1, justifyContent: 'center' as const, padding: 24 },
+    empty: { color: t.textMuted, fontSize: 14, textAlign: 'center' as const },
+    error: { color: t.error, fontSize: 13, marginBottom: 8, textAlign: 'center' as const },
+    formHint: { color: t.textMuted, fontSize: 13, lineHeight: 18, marginBottom: 16 },
+    list: { padding: 16, paddingBottom: 32 },
+    modalContent: { padding: 16, paddingBottom: 40 },
+    modalHeader: {
+      alignItems: 'center' as const,
+      backgroundColor: t.bgCard,
+      borderBottomColor: t.border,
+      borderBottomWidth: 1,
+      flexDirection: 'row' as const,
+      gap: 12,
+      paddingHorizontal: 16,
+      paddingTop: 48,
+      paddingBottom: 14,
+    },
+    modalRoot: { backgroundColor: t.bgSoft, flex: 1 },
+    modalTitle: { color: t.textStrong, flex: 1, fontSize: 17, fontWeight: '800' as const },
+    noResult: { color: t.textMuted, fontSize: 12 },
+    primaryBtn: {
+      alignItems: 'center' as const,
+      backgroundColor: t.accent,
+      borderRadius: t.radiusMd,
+      marginTop: 8,
+      paddingVertical: 14,
+    },
+    primaryBtnText: { color: t.textOnNavy, fontSize: 15, fontWeight: '800' as const },
+    resultClass: { color: t.accentText, fontSize: 12, fontWeight: '700' as const },
+    resultRow: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 10 },
+    resultScore: { color: t.textStrong, fontSize: 15, fontWeight: '800' as const },
+    tab: {
+      borderBottomColor: 'transparent',
+      borderBottomWidth: 2,
+      flex: 1,
+      paddingVertical: 10,
+    },
+    tabActive: { borderBottomColor: t.accent },
+    tabBar: {
+      borderBottomColor: t.border,
+      borderBottomWidth: 1,
+      flexDirection: 'row' as const,
+      paddingHorizontal: 16,
+    },
+    tabText: { color: t.textMuted, fontSize: 13, fontWeight: '600' as const, textAlign: 'center' as const },
+    tabTextActive: { color: t.textStrong },
+  };
+}
+
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    ...createCardStyles(t),
+    ...createLayoutStyles(t),
+  });
+}

@@ -3,7 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import type { NutritionMealLog } from '../../data/hooks/useNutritionLogs';
 import { useDeleteNutritionLog, useSaveNutritionLog } from '../../data/hooks/useNutritionLogs';
 import { NutritionChangedSheet, SavedMealNote } from './NutritionChangedSheet';
-import { styles } from './nutrition-plan.styles';
+import { useNutritionPlanStyles } from './nutrition-plan.styles';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 type Status = NutritionMealLog['status'];
@@ -18,6 +18,7 @@ export function NutritionMealActions(props: {
   saved?: NutritionMealLog;
   t: Translate;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   const save = useSaveNutritionLog(props.date);
   const remove = useDeleteNutritionLog(props.date);
   const [open, setOpen] = useState(false);
@@ -92,6 +93,7 @@ function initialDraft(saved: NutritionMealLog | undefined, planned: PlannedFood[
 }
 
 function StatusButton(props: { active: boolean; label: string; onPress: () => void }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   return (
     <Pressable onPress={props.onPress} style={[styles.toggleBtn, props.active && styles.toggleBtnActive]}>
       <Text style={[styles.toggleText, props.active && styles.toggleTextActive]}>{props.label}</Text>

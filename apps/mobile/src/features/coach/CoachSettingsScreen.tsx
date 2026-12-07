@@ -9,11 +9,12 @@ import type { NotificationPreference } from '../../data/hooks/useNotificationPre
 import { useAuthStore } from '../../store/auth.store';
 import { useClientPreferencesStore } from '../../store/client-preferences.store';
 import { getSupabaseClient } from '../../data/supabase-client';
-import { CoachButton, CoachPage, CoachSelect, CoachStatus, ui } from './CoachUi';
+import { CoachButton, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
 import { PasswordChangeForm } from '../../screens/auth/PasswordChangeForm';
 
 export function CoachPreferencesScreen() {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const query = useCoachQuery<NotificationPreference[]>('/notifications/preferences');
   const write = useCoachWrite();
   const [denied, setDenied] = useState(false);

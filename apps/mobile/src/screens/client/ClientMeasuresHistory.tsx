@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { getCurrentLocale } from '../../i18n/locale';
 import '../../i18n';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useUnitPreferences } from '../../store/client-preferences.store';
 import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { formatDelta, previousMeasure, type MeasurementKey } from './client-measures.helpers';
@@ -19,6 +19,7 @@ const LABELS: Record<MeasurementKey, string> = {
 
 export function ClientMeasuresHistory(): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { weightUnit } = useUnitPreferences();
   const query = useClientMeasurementsQuery();
   const items = query.data ?? [];
@@ -40,6 +41,7 @@ function HistoryRow(props: {
   t: (key: string) => string;
   weightUnit: WeightUnit;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const author = props.t(
     props.item.recordedBy === 'client' ? 'client.measures.history.byClient' : 'client.measures.history.byCoach',
   );
@@ -81,11 +83,11 @@ function formatWhen(iso: string): string {
   return date.toLocaleDateString(getCurrentLocale(), { day: 'numeric', month: 'short' });
 }
 
-const styles = StyleSheet.create({
-  empty: { color: LIGHT.textMuted, fontSize: 13, marginTop: 8 },
-  row: { borderBottomColor: LIGHT.border, borderBottomWidth: 1, gap: 4, paddingVertical: 10 },
+const createStyles = (t: MobileTheme) => ({
+  empty: { color: t.textMuted, fontSize: 13, marginTop: 8 },
+  row: { borderBottomColor: t.border, borderBottomWidth: 1, gap: 4, paddingVertical: 10 },
   section: { marginTop: 20, paddingHorizontal: 16 },
-  title: { color: LIGHT.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  values: { color: LIGHT.text, fontSize: 14 },
-  when: { color: LIGHT.textMuted, fontSize: 12 },
+  title: { color: t.textMuted, fontSize: 12, fontWeight: '700' as const, textTransform: 'uppercase' as const },
+  values: { color: t.text, fontSize: 14 },
+  when: { color: t.textMuted, fontSize: 12 },
 });

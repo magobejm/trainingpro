@@ -2,7 +2,7 @@ import { formatFoodAmount } from '@trainerpro/shared';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useNutritionSubstitutes } from '../../data/hooks/useNutritionSubstitutes';
-import { styles } from './nutrition-plan.styles';
+import { useNutritionPlanStyles } from './nutrition-plan.styles';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -13,6 +13,7 @@ export function NutritionSubstituteSheet(props: {
   onClose: () => void;
   t: Translate;
 }): React.JSX.Element {
+  const styles = useNutritionPlanStyles();
   const query = useNutritionSubstitutes(props.foodId, Math.max(1, Math.round(props.grams)));
   return (
     <View style={styles.sheet}>

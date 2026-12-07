@@ -4,7 +4,7 @@ import { MEAL_CATEGORIES, type CoachNutritionMeal as NutritionMeal } from '@trai
 import { useCoachAuth, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { createApiClient } from '../../data/api-client';
-import { CoachButton, CoachField, CoachPage, CoachSelect, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachPage, CoachSelect, useCoachUi } from './CoachUi';
 import { CoachLibraryScreen } from './CoachLibraryScreen';
 import { useNutritionCopy, type NutritionCopyKey } from './coach-nutrition-copy';
 import {
@@ -106,6 +106,7 @@ function NutritionMealView({
   save,
   totals,
 }: MealEditorProps & ReturnType<typeof useNutritionMealModel>) {
+  const ui = useCoachUi();
   return (
     <CoachPage title={meal ? c('edit') : c('newMeal')} onBack={onClose}>
       <MealFoodPicker
@@ -195,6 +196,7 @@ function MealFoodPicker({
   onPick: (food: NutritionFood) => void;
 }) {
   const c = useNutritionCopy();
+  const ui = useCoachUi();
   return (
     <Modal visible={visible} onRequestClose={onClose}>
       <SafeAreaView style={ui.page}>

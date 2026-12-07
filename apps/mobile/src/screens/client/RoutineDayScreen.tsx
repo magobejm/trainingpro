@@ -5,8 +5,8 @@ import { useTranslation } from 'react-i18next';
 import type { ClientRoutineDay, ClientRoutineExercise } from '../../data/hooks/useClientRoutineQuery';
 import type { SessionItem, SessionView } from '../../data/hooks/useTodaySession';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
-import { s } from '../../shell/client/client-shell.styles';
-import { LIGHT } from '../../theme/light';
+import { useClientShellStyles } from '../../shell/client/client-shell.styles';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { PrimaryButton } from '../../theme/primitives';
 import { ExerciseCard } from './ExerciseCard';
 import { ExerciseOrderBadge } from './ExerciseOrderBadge';
@@ -58,6 +58,8 @@ export function RoutineDayScreen(props: RoutineDayScreenProps): React.JSX.Elemen
 
 function PreviewDay(props: PreviewProps): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
 
   return (
     <View style={s.sidePanel}>
@@ -107,6 +109,8 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
 
 function ActiveDay(props: ActiveProps): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   const blocks = useMemo(() => buildExerciseBlocks(props.exercises), [props.exercises]);
   const isFinished = props.session.status === 'COMPLETED';
   const resting = props.rest != null && props.onOpenRest != null && props.onRestFinish != null;
@@ -181,6 +185,7 @@ function ActiveExerciseRow(props: {
   total: number;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const order = props.exercise.completionOrder;
   return (
     <View style={[styles.activeRow, props.complete && styles.activeRowDone]}>
@@ -213,6 +218,7 @@ function ExerciseBlockContainer(props: {
   children: React.ReactNode;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   if (props.block.type === 'single') {
     return <View style={styles.singleBlock}>{props.children}</View>;
   }
@@ -227,152 +233,90 @@ function ExerciseBlockContainer(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  activeDay: {
-    flex: 1,
-    position: 'relative',
-  },
-  scrollBottom: {
-    paddingBottom: 80,
-  },
-  scrollBottomWithRest: {
-    paddingBottom: 160,
-  },
-  miniRest: {
-    bottom: 12,
-    left: 16,
-    position: 'absolute',
-    right: 16,
-    zIndex: 20,
-  },
-  notice: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '700' },
-  dayHeader: {
-    alignItems: 'baseline',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  dayTitle: {
-    color: LIGHT.textStrong,
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  activeHeader: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 16,
-  },
-  activeTitle: {
-    color: LIGHT.textStrong,
-    flex: 1,
-    fontSize: 28,
-    fontWeight: '800',
-  },
-  headerRight: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    gap: 8,
-  },
-  timerBadge: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.emeraldSoft,
-    borderRadius: LIGHT.radiusFull,
-    flexDirection: 'row',
-    gap: 6,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-  },
-  timerDot: {
-    backgroundColor: LIGHT.emerald,
-    borderRadius: 4,
-    height: 8,
-    width: 8,
-  },
-  timerText: {
-    color: LIGHT.success,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  singleBlock: {
-    marginBottom: 12,
-  },
-  groupBlock: {
-    backgroundColor: 'rgba(30, 58, 138, 0.05)',
-    borderColor: 'rgba(30, 58, 138, 0.2)',
-    borderRadius: LIGHT.radius2xl,
-    borderWidth: 2,
-    marginBottom: 16,
-    padding: 12,
-    paddingTop: 20,
-    position: 'relative',
-  },
-  groupBadge: {
-    backgroundColor: LIGHT.bgNavy,
-    borderRadius: LIGHT.radiusFull,
-    left: 12,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    position: 'absolute',
-    top: -12,
-  },
-  groupBadgeText: {
-    color: LIGHT.textOnNavy,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  activeRow: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 8,
-    padding: 16,
-  },
-  activeRowDone: {
-    borderColor: LIGHT.emerald,
-  },
-  activeRowLeft: {
-    alignItems: 'center',
-    flex: 1,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    paddingRight: 8,
-  },
-  activeRowName: {
-    color: LIGHT.textStrong,
-    fontSize: 16,
-    fontWeight: '700',
-  },
-  donePill: {
-    backgroundColor: LIGHT.emeraldSoft,
-    borderRadius: LIGHT.radiusFull,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  donePillText: {
-    color: LIGHT.success,
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  editBtn: {
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusMd,
-    paddingHorizontal: 14,
-    paddingVertical: 6,
-  },
-  editBtnText: {
-    color: LIGHT.accent,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  chevron: {
-    color: LIGHT.accent,
-    fontSize: 22,
-    fontWeight: '700',
-  },
-});
+function createHeaderStyles(t: MobileTheme) {
+  return {
+    activeDay: { flex: 1, position: 'relative' as const },
+    scrollBottom: { paddingBottom: 80 },
+    scrollBottomWithRest: { paddingBottom: 160 },
+    miniRest: { bottom: 12, left: 16, position: 'absolute' as const, right: 16, zIndex: 20 },
+    notice: { color: t.textStrong, fontSize: 15, fontWeight: '700' as const },
+    activeHeader: {
+      alignItems: 'center' as const,
+      flexDirection: 'row' as const,
+      justifyContent: 'space-between' as const,
+      marginBottom: 16,
+    },
+    activeTitle: { color: t.textStrong, flex: 1, fontSize: 28, fontWeight: '800' as const },
+    headerRight: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+    timerBadge: {
+      alignItems: 'center' as const,
+      backgroundColor: t.emeraldSoft,
+      borderRadius: t.radiusFull,
+      flexDirection: 'row' as const,
+      gap: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 6,
+    },
+    timerDot: { backgroundColor: t.emerald, borderRadius: 4, height: 8, width: 8 },
+    timerText: { color: t.success, fontSize: 13, fontWeight: '700' as const },
+    singleBlock: { marginBottom: 12 },
+    groupBlock: {
+      backgroundColor: t.accentSoft,
+      borderColor: t.borderStrong,
+      borderRadius: t.radius2xl,
+      borderWidth: 2,
+      marginBottom: 16,
+      padding: 12,
+      paddingTop: 20,
+      position: 'relative' as const,
+    },
+    groupBadge: {
+      backgroundColor: t.bgNavy,
+      borderRadius: t.radiusFull,
+      left: 12,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      position: 'absolute' as const,
+      top: -12,
+    },
+    groupBadgeText: { color: t.textOnNavy, fontSize: 11, fontWeight: '700' as const },
+  };
+}
+
+function createRowStyles(t: MobileTheme) {
+  return {
+    activeRow: {
+      alignItems: 'center' as const,
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      flexDirection: 'row' as const,
+      justifyContent: 'space-between' as const,
+      marginBottom: 8,
+      padding: 16,
+    },
+    activeRowDone: { borderColor: t.emerald },
+    activeRowLeft: {
+      alignItems: 'center' as const,
+      flex: 1,
+      flexDirection: 'row' as const,
+      flexWrap: 'wrap' as const,
+      gap: 8,
+      paddingRight: 8,
+    },
+    activeRowName: { color: t.textStrong, fontSize: 16, fontWeight: '700' as const },
+    donePill: { backgroundColor: t.emeraldSoft, borderRadius: t.radiusFull, paddingHorizontal: 10, paddingVertical: 4 },
+    donePillText: { color: t.success, fontSize: 12, fontWeight: '700' as const },
+    editBtn: { backgroundColor: t.accentSoft, borderRadius: t.radiusMd, paddingHorizontal: 14, paddingVertical: 6 },
+    editBtnText: { color: t.accentText, fontSize: 13, fontWeight: '700' as const },
+    chevron: { color: t.accentText, fontSize: 22, fontWeight: '700' as const },
+  };
+}
+
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    ...createHeaderStyles(t),
+    ...createRowStyles(t),
+  });
+}

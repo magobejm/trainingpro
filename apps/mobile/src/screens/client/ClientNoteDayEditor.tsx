@@ -1,10 +1,10 @@
 import React, { useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { useClientCalendarEventsQuery, useSaveClientDayNoteMutation } from '../../data/hooks/useClientCalendar';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { dayLabel, shiftDate } from './client-notes.helpers';
 
 type Props = {
@@ -14,16 +14,16 @@ type Props = {
   onShift: (date: string) => void;
 };
 
-const SPINNER_COLOR = LIGHT.accent;
-
 export function ClientNoteDayEditor(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const calendar = useClientCalendarEventsQuery(props.date, props.date);
   const remote = calendar.data?.data.find((event) => event.type === 'client_note')?.content ?? null;
   if (props.knownContent === null && calendar.isLoading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator color={SPINNER_COLOR} />
+        <ActivityIndicator color={theme.accentText} />
       </View>
     );
   }
@@ -53,6 +53,8 @@ function NoteDraft(props: {
   onShift: (date: string) => void;
 }): React.JSX.Element {
   const { i18n, t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const save = useSaveClientDayNoteMutation();
   const [draft, setDraft] = useState(props.content);
   const [saved, setSaved] = useState(false);
@@ -75,7 +77,7 @@ function NoteDraft(props: {
           setSaved(false);
         }}
         placeholder={t('client.diary.placeholder')}
-        placeholderTextColor={LIGHT.textMuted}
+        placeholderTextColor={theme.textMuted}
         style={styles.input}
         textAlignVertical={'top'}
         value={draft}
@@ -91,36 +93,38 @@ function NoteDraft(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  error: { color: LIGHT.textMuted, marginHorizontal: 16, marginTop: 24, textAlign: 'center' },
+const createStyles = (t: MobileTheme) => ({
+  error: { color: t.textMuted, marginHorizontal: 16, marginTop: 24, textAlign: 'center' as const },
   input: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
     borderRadius: 12,
     borderWidth: 1,
-    color: LIGHT.textStrong,
+    color: t.textStrong,
     flex: 1,
     fontSize: 16,
     marginHorizontal: 16,
     padding: 14,
   },
-  loading: { alignItems: 'center', flex: 1, justifyContent: 'center' },
-  nav: { flexDirection: 'row', gap: 8, marginBottom: 12, marginHorizontal: 16 },
+  loading: { alignItems: 'center' as const, backgroundColor: t.bg, flex: 1, justifyContent: 'center' as const },
+  nav: { flexDirection: 'row' as const, gap: 8, marginBottom: 12, marginHorizontal: 16 },
   navButton: {
-    backgroundColor: LIGHT.bgCard,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
     borderRadius: 12,
+    borderWidth: 1,
     flex: 1,
     paddingVertical: 10,
   },
-  navText: { color: LIGHT.accent, fontWeight: '700', textAlign: 'center' },
+  navText: { color: t.accentText, fontWeight: '700' as const, textAlign: 'center' as const },
   save: {
-    backgroundColor: LIGHT.accent,
+    backgroundColor: t.accent,
     borderRadius: 12,
     marginHorizontal: 16,
     marginTop: 12,
     paddingVertical: 14,
   },
-  saveText: { color: LIGHT.textOnNavy, fontWeight: '700', textAlign: 'center' },
-  saved: { color: LIGHT.emerald, fontWeight: '600', marginVertical: 10, textAlign: 'center' },
-  screen: { backgroundColor: LIGHT.bg, flex: 1, paddingBottom: 24 },
+  saveText: { color: t.textOnNavy, fontWeight: '700' as const, textAlign: 'center' as const },
+  saved: { color: t.success, fontWeight: '600' as const, marginVertical: 10, textAlign: 'center' as const },
+  screen: { backgroundColor: t.bg, flex: 1, paddingBottom: 24 },
 });

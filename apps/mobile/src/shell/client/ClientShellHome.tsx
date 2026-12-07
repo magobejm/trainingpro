@@ -8,18 +8,24 @@ import { buildMonthGrid, todayAttentionCount } from '../../screens/client/client
 import { useTodayKey } from '../../screens/client/useTodayKey';
 import { resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
 import { ActionCard, IconUser } from '../../theme/primitives';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme } from '../../theme/theme';
 import { getCurrentLocale } from '../../i18n/locale';
-import { s } from './client-shell.styles';
+import { useClientShellStyles } from './client-shell.styles';
 import { AvatarImage } from './client-shell.primitives';
 import { HomeNeatCard } from './HomeNeatCard';
 import { WeeklyLoadReminderCard } from './WeeklyLoadReminderCard';
 import { DailyCheckinSyncNotice } from '../../screens/client/DailyCheckinSyncNotice';
 
 function HomeProfileMark(props: { avatarUrl?: null | string }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const s = useClientShellStyles();
   return (
     <View style={s.profileCardAvatar}>
-      {props.avatarUrl ? <AvatarImage avatarUrl={props.avatarUrl} size={44} /> : <IconUser size={20} color={LIGHT.accent} />}
+      {props.avatarUrl ? (
+        <AvatarImage avatarUrl={props.avatarUrl} size={44} />
+      ) : (
+        <IconUser size={20} color={theme.accentText} />
+      )}
     </View>
   );
 }
@@ -36,6 +42,7 @@ type HomeHubProps = {
 
 export function HomeHub(props: HomeHubProps): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
   const { data: client } = useClientMeQuery();
   const { data: routine } = useClientRoutineQuery();
   const todayKey = useTodayKey();

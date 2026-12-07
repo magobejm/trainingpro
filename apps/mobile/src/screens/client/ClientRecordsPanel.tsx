@@ -7,7 +7,7 @@ import { progressRecordsResponseSchema, type ProgressRecordsResponse } from '@tr
 import { createApiClient, type ActiveRole } from '../../data/api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { useUnitPreferences } from '../../store/client-preferences.store';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
 import { formatSummaryWeight } from './workout-summary';
 import { flattenExercises } from './records-view';
@@ -66,32 +66,21 @@ function RecordList(props: {
   t: TFunction;
   weightUnit: WeightUnit;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const records = latestPerExercise(props.records);
   const unit = weightUnitLabel(props.weightUnit);
-  if (records.length === 0) return <Text style={{ color: LIGHT.textMuted }}>{props.t('client.progress.recordsEmpty')}</Text>;
+  if (records.length === 0) return <Text style={styles.empty}>{props.t('client.progress.recordsEmpty')}</Text>;
   return (
-    <View style={{ gap: 8 }}>
+    <View style={styles.list}>
       {records.map((record) => (
-        <View
-          key={record.exerciseId}
-          style={{
-            alignItems: 'center',
-            backgroundColor: LIGHT.bgCard,
-            borderColor: LIGHT.border,
-            borderRadius: LIGHT.radiusMd,
-            borderWidth: 1,
-            flexDirection: 'row',
-            gap: 12,
-            padding: 12,
-          }}
-        >
-          <View style={{ flex: 1, gap: 2, minWidth: 0 }}>
-            <Text numberOfLines={2} style={{ color: LIGHT.textStrong, fontSize: 15, fontWeight: '700' }}>
+        <View key={record.exerciseId} style={styles.recordCard}>
+          <View style={styles.recordCopy}>
+            <Text numberOfLines={2} style={styles.recordName}>
               {record.exerciseName}
             </Text>
-            <Text style={{ color: LIGHT.textMuted, fontSize: 12 }}>{record.sessionDate}</Text>
+            <Text style={styles.recordDate}>{record.sessionDate}</Text>
           </View>
-          <Text style={{ color: LIGHT.accentDark, fontSize: 18, fontWeight: '800' }}>
+          <Text style={styles.recordValue}>
             {props.t('client.progress.recordValue', {
               e1rm: formatSummaryWeight(record.e1rm, props.weightUnit),
               unit,
@@ -108,23 +97,22 @@ function ExercisePicker(props: {
   options: Array<{ id: string; name: string; type: ExerciseType }>;
   selectedId: string | null;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
-    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-      {props.options.map((option) => (
-        <Pressable
-          accessibilityRole={'button'}
-          key={`${option.type}:${option.id}`}
-          onPress={() => props.onSelect(option.id)}
-          style={{
-            backgroundColor: option.id === props.selectedId ? LIGHT.accentSoft : LIGHT.bgCard,
-            borderRadius: LIGHT.radiusFull,
-            paddingHorizontal: 12,
-            paddingVertical: 8,
-          }}
-        >
-          <Text style={{ color: LIGHT.textStrong, fontWeight: '700' }}>{option.name}</Text>
-        </Pressable>
-      ))}
+    <View style={styles.picker}>
+      {props.options.map((option) => {
+        const selected = option.id === props.selectedId;
+        return (
+          <Pressable
+            accessibilityRole={'button'}
+            key={`${option.type}:${option.id}`}
+            onPress={() => props.onSelect(option.id)}
+            style={[styles.chip, selected && styles.chipOn]}
+          >
+            <Text style={[styles.chipText, selected && styles.chipTextOn]}>{option.name}</Text>
+          </Pressable>
+        );
+      })}
     </View>
   );
 }
@@ -173,3 +161,27 @@ function yearRange(): { from: string; to: string } {
   from.setDate(from.getDate() - 365);
   return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
 }
+
+const createStyles = (t: MobileTheme) => ({
+  chip: { backgroundColor: t.bgCard, borderRadius: t.radiusFull, paddingHorizontal: 12, paddingVertical: 8 },
+  chipOn: { backgroundColor: t.accentSoft },
+  chipText: { color: t.textStrong, fontWeight: '700' as const },
+  chipTextOn: { color: t.accentText },
+  empty: { color: t.textMuted },
+  list: { gap: 8 },
+  picker: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 8 },
+  recordCard: {
+    alignItems: 'center' as const,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusMd,
+    borderWidth: 1,
+    flexDirection: 'row' as const,
+    gap: 12,
+    padding: 12,
+  },
+  recordCopy: { flex: 1, gap: 2, minWidth: 0 },
+  recordDate: { color: t.textMuted, fontSize: 12 },
+  recordName: { color: t.textStrong, fontSize: 15, fontWeight: '700' as const },
+  recordValue: { color: t.accentText, fontSize: 18, fontWeight: '800' as const },
+});

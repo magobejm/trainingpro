@@ -1,6 +1,6 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import { colors } from '../../theme/tokens';
+import { useThemeColors } from '../../theme/ThemeProvider';
 
 export type BarsChartPoint = {
   id: string;
@@ -15,14 +15,6 @@ type Props = {
   title: string;
 };
 
-const COLORS = {
-  axis: colors.border,
-  bar: colors.primary,
-  card: colors.surface,
-  label: colors.textMuted,
-  text: colors.text,
-};
-
 export function BarsChart(props: Props): React.JSX.Element {
   if (props.bars.length === 0) {
     return <EmptyChart title={props.title} emptyLabel={props.emptyLabel} />;
@@ -31,25 +23,32 @@ export function BarsChart(props: Props): React.JSX.Element {
 }
 
 function EmptyChart(props: { emptyLabel: string; title: string }) {
+  const palette = useThemeColors();
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>{props.title}</Text>
-      <Text style={styles.empty}>{props.emptyLabel}</Text>
+    <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+      <Text style={[styles.title, { color: palette.text }]}>{props.title}</Text>
+      <Text style={[styles.empty, { color: palette.textMuted }]}>{props.emptyLabel}</Text>
     </View>
   );
 }
 
 function ChartBody(props: Props & { maxHeight: number }) {
+  const palette = useThemeColors();
   const maxValue = readMaxValue(props.bars);
   return (
-    <View style={styles.card}>
-      <Text style={styles.title}>{props.title}</Text>
-      <View style={[styles.chartArea, { height: props.maxHeight + 24 }]}>
+    <View style={[styles.card, { backgroundColor: palette.surface, borderColor: palette.border }]}>
+      <Text style={[styles.title, { color: palette.text }]}>{props.title}</Text>
+      <View style={[styles.chartArea, { borderTopColor: palette.border, height: props.maxHeight + 24 }]}>
         {props.bars.map((item) => (
           <View key={item.id} style={styles.barItem}>
-            <Text style={styles.value}>{formatValue(item.value)}</Text>
-            <View style={[styles.bar, { height: readBarHeight(item.value, maxValue, props.maxHeight) }]} />
-            <Text style={styles.label}>{item.label}</Text>
+            <Text style={[styles.value, { color: palette.text }]}>{formatValue(item.value)}</Text>
+            <View
+              style={[
+                styles.bar,
+                { backgroundColor: palette.primary, height: readBarHeight(item.value, maxValue, props.maxHeight) },
+              ]}
+            />
+            <Text style={[styles.label, { color: palette.textMuted }]}>{item.label}</Text>
           </View>
         ))}
       </View>
@@ -75,7 +74,6 @@ function formatValue(value: number): string {
 
 const styles = StyleSheet.create({
   bar: {
-    backgroundColor: COLORS.bar,
     borderRadius: 8,
     minWidth: 26,
     width: '100%',
@@ -88,8 +86,6 @@ const styles = StyleSheet.create({
     minWidth: 40,
   },
   card: {
-    backgroundColor: COLORS.card,
-    borderColor: COLORS.axis,
     borderRadius: 14,
     borderWidth: 1,
     gap: 12,
@@ -97,27 +93,22 @@ const styles = StyleSheet.create({
   },
   chartArea: {
     alignItems: 'flex-end',
-    borderTopColor: COLORS.axis,
     borderTopWidth: 1,
     flexDirection: 'row',
     gap: 10,
     paddingTop: 8,
   },
   empty: {
-    color: COLORS.label,
     fontSize: 13,
   },
   label: {
-    color: COLORS.label,
     fontSize: 11,
   },
   title: {
-    color: COLORS.text,
     fontSize: 14,
     fontWeight: '800',
   },
   value: {
-    color: COLORS.text,
     fontSize: 11,
     fontWeight: '700',
   },

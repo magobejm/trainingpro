@@ -2,11 +2,12 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { glossary, glossaryLocale } from '@trainerpro/shared';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 /** Shared glossary sections. The client screen scrolls this; the coach page already scrolls. */
 export function GlossaryList(): React.JSX.Element {
   const { i18n } = useTranslation();
+  const styles = useThemedStyles(createGlossaryStyles);
   const page = glossary(glossaryLocale(i18n.language));
   return (
     <View style={styles.page}>
@@ -27,20 +28,22 @@ export function GlossaryList(): React.JSX.Element {
   );
 }
 
-const styles = StyleSheet.create({
-  body: { color: LIGHT.text, fontSize: 14, lineHeight: 20 },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 6,
-    padding: 16,
-  },
-  group: { gap: 8 },
-  groupTitle: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
-  intro: { color: LIGHT.textMuted, fontSize: 14, lineHeight: 20 },
-  page: { gap: 16 },
-  short: { color: LIGHT.textMuted, fontSize: 14, lineHeight: 20 },
-  term: { color: LIGHT.textStrong, fontSize: 16, fontWeight: '800' },
-});
+function createGlossaryStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    body: { color: t.text, fontSize: 14, lineHeight: 20 },
+    card: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusXl,
+      borderWidth: 1,
+      gap: 6,
+      padding: 16,
+    },
+    group: { gap: 8 },
+    groupTitle: { color: t.textStrong, fontSize: 18, fontWeight: '800' },
+    intro: { color: t.textMuted, fontSize: 14, lineHeight: 20 },
+    page: { gap: 16 },
+    short: { color: t.textMuted, fontSize: 14, lineHeight: 20 },
+    term: { color: t.textStrong, fontSize: 16, fontWeight: '800' },
+  });
+}

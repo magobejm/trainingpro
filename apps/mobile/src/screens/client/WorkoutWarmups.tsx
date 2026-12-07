@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Modal, Button } from '@trainerpro/ui';
 import Svg, { Path } from 'react-native-svg';
 import { buildExerciseBlocks, type ClientRoutineWarmup } from '@trainerpro/shared';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { ExerciseCard } from './ExerciseCard';
 const WARMUP_ICON = 'warmup' as const;
 const ROUTINE_ICON = 'routine' as const;
@@ -17,6 +17,7 @@ export function warmupExerciseCount(warmups: ClientRoutineWarmup[] = []) {
 
 export function WarmupBadge({ warmups }: { warmups?: ClientRoutineWarmup[] }) {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const count = warmupExerciseCount(warmups);
   return count ? <Text style={styles.badge}>{t('mobile.client.warmup.badge', { count })}</Text> : null;
 }
@@ -64,6 +65,8 @@ export function WorkoutSection({
 }) {
   const [open, setOpen] = useState(initialOpen);
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.section}>
       <Pressable
@@ -74,7 +77,7 @@ export function WorkoutSection({
         style={styles.sectionHeader}
       >
         <View style={styles.icon}>
-          <Svg width={20} height={20} viewBox={ICON_VIEW_BOX} fill={ICON_FILL} stroke={LIGHT.accent} strokeWidth={1.7}>
+          <Svg width={20} height={20} viewBox={ICON_VIEW_BOX} fill={ICON_FILL} stroke={theme.accentText} strokeWidth={1.7}>
             <Path
               d={
                 icon === 'warmup'
@@ -101,6 +104,7 @@ export function WorkoutSection({
 /** Consultation only: no session identifiers, result drafts or mutation callbacks enter this component. */
 export function WorkoutWarmups({ warmups = [], active = false }: { warmups?: ClientRoutineWarmup[]; active?: boolean }) {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [selected, setSelected] = useState<number | null>(null);
   const exercises = warmups.flatMap((warmup) => warmup.exercises);
@@ -188,33 +192,35 @@ export function WorkoutWarmups({ warmups = [], active = false }: { warmups?: Cli
 export const warmupStyles = StyleSheet.create({
   nameRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
 });
-const styles = StyleSheet.create({
-  section: {
-    borderWidth: 1,
-    borderColor: LIGHT.border,
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radius2xl,
-    marginBottom: 16,
-  },
-  sectionHeader: { minHeight: 64, padding: 16, flexDirection: 'row', gap: 10, alignItems: 'center' },
-  heading: { flex: 1, gap: 4 },
-  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  title: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '700' },
-  subtitle: { color: LIGHT.accent, fontSize: 12, lineHeight: 18 },
-  badge: {
-    color: LIGHT.accent,
-    borderColor: LIGHT.border,
-    borderWidth: 1,
-    borderRadius: 5,
-    paddingHorizontal: 6,
-    paddingVertical: 2,
-    fontSize: 10,
-  },
-  icon: { color: LIGHT.accent, backgroundColor: LIGHT.accentSoft, padding: 8, borderRadius: 12 },
-  chevron: { color: LIGHT.accent, fontSize: 22 },
-  content: { borderTopWidth: 1, borderTopColor: LIGHT.border, padding: 12, gap: 8 },
-  warmup: { gap: 8 },
-  single: { gap: 8 },
-  group: { borderWidth: 1, borderColor: LIGHT.border, borderRadius: LIGHT.radius2xl, padding: 8, gap: 8 },
-  groupTitle: { color: LIGHT.accentDark, fontSize: 11, fontWeight: '700' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    section: {
+      borderWidth: 1,
+      borderColor: t.border,
+      backgroundColor: t.bgCard,
+      borderRadius: t.radius2xl,
+      marginBottom: 16,
+    },
+    sectionHeader: { minHeight: 64, padding: 16, flexDirection: 'row', gap: 10, alignItems: 'center' },
+    heading: { flex: 1, gap: 4 },
+    titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
+    title: { color: t.textStrong, fontSize: 15, fontWeight: '700' },
+    subtitle: { color: t.accentText, fontSize: 12, lineHeight: 18 },
+    badge: {
+      color: t.accentText,
+      borderColor: t.border,
+      borderWidth: 1,
+      borderRadius: 5,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      fontSize: 10,
+    },
+    icon: { backgroundColor: t.accentSoft, padding: 8, borderRadius: 12 },
+    chevron: { color: t.accentText, fontSize: 22 },
+    content: { borderTopWidth: 1, borderTopColor: t.border, padding: 12, gap: 8 },
+    warmup: { gap: 8 },
+    single: { gap: 8 },
+    group: { borderWidth: 1, borderColor: t.border, borderRadius: t.radius2xl, padding: 8, gap: 8 },
+    groupTitle: { color: t.accentText, fontSize: 11, fontWeight: '700' },
+  });
+}

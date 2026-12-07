@@ -1,17 +1,18 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import type { ClientMe } from '../../data/hooks/useClientMeQuery';
 import { useUnitPreferences } from '../../store/client-preferences.store';
 import { formatWeight } from '../../utils/units';
 import { computeBmi, formatMetric } from './client-measures.helpers';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = { client: ClientMe };
 
 export function MeasuresGrid({ client }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const { weightUnit } = useUnitPreferences();
   const bmi = computeBmi(client.heightCm, client.weightKg);
 
@@ -33,6 +34,7 @@ export function MeasuresGrid({ client }: Props): React.JSX.Element {
 }
 
 function MeasureCard(props: { label: string; value: string }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{props.label}</Text>
@@ -41,22 +43,22 @@ function MeasureCard(props: { label: string; value: string }): React.JSX.Element
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusMd,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
     flex: 1,
-    minWidth: '45%',
+    minWidth: '45%' as const,
     padding: 14,
   },
   grid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
+    flexDirection: 'row' as const,
+    flexWrap: 'wrap' as const,
     gap: 10,
     paddingHorizontal: 16,
   },
-  label: { color: LIGHT.textMuted, fontSize: 11, marginBottom: 4, textTransform: 'uppercase' },
-  value: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '700' },
+  label: { color: t.textMuted, fontSize: 11, marginBottom: 4, textTransform: 'uppercase' as const },
+  value: { color: t.textStrong, fontSize: 18, fontWeight: '700' as const },
 });

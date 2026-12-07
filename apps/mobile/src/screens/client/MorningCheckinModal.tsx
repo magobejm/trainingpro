@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { readSleepHours, sleepScore } from '../../health';
 import {
   canSubmitMorningCheckin,
@@ -21,6 +21,7 @@ type Props = {
 
 export function MorningCheckinModal(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [sleep, setSleep] = useState<null | number>(null);
   const [motivation, setMotivation] = useState<null | number>(null);
   const [recovery, setRecovery] = useState<null | number>(null);
@@ -108,6 +109,7 @@ function ScaleCard(props: {
   value: null | number;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const selected = props.options.find((option) => option.value === props.value);
 
   return (
@@ -133,82 +135,84 @@ function ScaleCard(props: {
   );
 }
 
-const styles = StyleSheet.create({
-  actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
-  backdrop: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 20,
-  },
-  card: {
-    backgroundColor: '#eff6ff99',
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    gap: 8,
-    padding: 14,
-  },
-  header: { alignItems: 'center', flexDirection: 'row', gap: 10, marginBottom: 16 },
-  headerText: { flex: 1 },
-  icon: { fontSize: 18 },
-  iconWrap: {
-    alignItems: 'center',
-    backgroundColor: '#fef3c7',
-    borderRadius: LIGHT.radiusLg,
-    height: 36,
-    justifyContent: 'center',
-    width: 36,
-  },
-  option: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: 12,
-    borderWidth: 1,
-    flex: 1,
-    gap: 4,
-    paddingVertical: 8,
-  },
-  optionEmoji: { fontSize: 20 },
-  optionSelected: {
-    backgroundColor: LIGHT.accent,
-    borderColor: LIGHT.accentMuted,
-    transform: [{ scale: 1.04 }],
-  },
-  optionValue: { color: LIGHT.text, fontSize: 10, fontWeight: '800' },
-  optionValueSelected: { color: LIGHT.textOnNavy },
-  question: { color: LIGHT.textStrong, fontSize: 12, fontWeight: '800' },
-  saveBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusLg,
-    flex: 1.4,
-    paddingVertical: 14,
-  },
-  saveBtnDisabled: { opacity: 0.45 },
-  saveText: { color: LIGHT.textOnNavy, fontSize: 14, fontWeight: '800' },
-  scaleRow: { flexDirection: 'row', gap: 6 },
-  scroll: { gap: 12, paddingBottom: 8 },
-  selectedLabel: { color: LIGHT.accentDark, fontSize: 11, fontWeight: '700', textAlign: 'center' },
-  sheet: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: 32,
-    borderWidth: 1,
-    maxHeight: '90%',
-    padding: 24,
-    width: '100%',
-  },
-  skipBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusLg,
-    flex: 1,
-    paddingVertical: 14,
-  },
-  skipText: { color: LIGHT.accent, fontSize: 14, fontWeight: '800' },
-  subtitle: { color: LIGHT.accent, fontSize: 12, fontWeight: '600' },
-  title: { color: LIGHT.textStrong, fontSize: 17, fontWeight: '800' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    actions: { flexDirection: 'row', gap: 10, marginTop: 8 },
+    backdrop: {
+      alignItems: 'center',
+      backgroundColor: t.overlay,
+      flex: 1,
+      justifyContent: 'center',
+      padding: 20,
+    },
+    card: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      gap: 8,
+      padding: 14,
+    },
+    header: { alignItems: 'center', flexDirection: 'row', gap: 10, marginBottom: 16 },
+    headerText: { flex: 1 },
+    icon: { fontSize: 18 },
+    iconWrap: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusLg,
+      height: 36,
+      justifyContent: 'center',
+      width: 36,
+    },
+    option: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: 12,
+      borderWidth: 1,
+      flex: 1,
+      gap: 4,
+      paddingVertical: 8,
+    },
+    optionEmoji: { fontSize: 20 },
+    optionSelected: {
+      backgroundColor: t.accent,
+      borderColor: t.accentMuted,
+      transform: [{ scale: 1.04 }],
+    },
+    optionValue: { color: t.text, fontSize: 10, fontWeight: '800' },
+    optionValueSelected: { color: t.textOnNavy },
+    question: { color: t.textStrong, fontSize: 12, fontWeight: '800' },
+    saveBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accent,
+      borderRadius: t.radiusLg,
+      flex: 1.4,
+      paddingVertical: 14,
+    },
+    saveBtnDisabled: { opacity: 0.45 },
+    saveText: { color: t.textOnNavy, fontSize: 14, fontWeight: '800' },
+    scaleRow: { flexDirection: 'row', gap: 6 },
+    scroll: { gap: 12, paddingBottom: 8 },
+    selectedLabel: { color: t.accentText, fontSize: 11, fontWeight: '700', textAlign: 'center' },
+    sheet: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: 32,
+      borderWidth: 1,
+      maxHeight: '90%',
+      padding: 24,
+      width: '100%',
+    },
+    skipBtn: {
+      alignItems: 'center',
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusLg,
+      flex: 1,
+      paddingVertical: 14,
+    },
+    skipText: { color: t.accentText, fontSize: 14, fontWeight: '800' },
+    subtitle: { color: t.accentText, fontSize: 12, fontWeight: '600' },
+    title: { color: t.textStrong, fontSize: 17, fontWeight: '800' },
+  });
+}

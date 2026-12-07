@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { YouTubeVideoModal } from '../../components/YouTubeVideoModal';
 import { getFullMediaUrl } from '../../utils/library-media.helpers';
 import type { LibraryDisplayItem, LibraryTabId } from './client-library.helpers';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   category: LibraryTabId;
@@ -17,6 +17,7 @@ const MODAL_ANIM = 'slide' as const;
 
 export function LibraryItemDetail({ category, item, onClose }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const [videoOpen, setVideoOpen] = useState(false);
 
   const typeLabel = item?.methodType ?? item?.plioType ?? item?.mobilityType ?? item?.isometricType ?? null;
@@ -95,55 +96,60 @@ export function LibraryItemDetail({ category, item, onClose }: Props): React.JSX
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   body: { padding: 20 },
-  bodyText: { color: LIGHT.text, fontSize: 14, lineHeight: 21, marginTop: 6 },
-  closeBtn: { alignItems: 'center', justifyContent: 'center', minHeight: 44, minWidth: 44 },
-  closeBtnText: { color: LIGHT.textMuted, fontSize: 20 },
-  container: { backgroundColor: LIGHT.bgSoft, flex: 1 },
-  fieldLabel: { color: LIGHT.textMuted, fontSize: 12, fontWeight: '700', textTransform: 'uppercase' },
-  fieldRow: { color: LIGHT.textStrong, fontSize: 14, marginBottom: 4 },
-  photo: {
-    backgroundColor: LIGHT.bgCard,
-    borderRadius: LIGHT.radiusMd,
-    height: 220,
-    marginBottom: 16,
-    width: '100%',
+  bodyText: { color: t.text, fontSize: 14, lineHeight: 21, marginTop: 6 },
+  closeBtn: { alignItems: 'center' as const, justifyContent: 'center' as const, minHeight: 44, minWidth: 44 },
+  closeBtnText: { color: t.textMuted, fontSize: 20 },
+  container: { backgroundColor: t.bgSoft, flex: 1 },
+  fieldLabel: {
+    color: t.textMuted,
+    fontSize: 12,
+    fontWeight: '700' as const,
+    textTransform: 'uppercase' as const,
   },
+  fieldRow: { color: t.textStrong, fontSize: 14, marginBottom: 4 },
   header: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderBottomColor: LIGHT.border,
+    alignItems: 'center' as const,
+    backgroundColor: t.bgCard,
+    borderBottomColor: t.border,
     borderBottomWidth: 1,
-    flexDirection: 'row',
+    flexDirection: 'row' as const,
     gap: 12,
-    justifyContent: 'space-between',
+    justifyContent: 'space-between' as const,
+    paddingBottom: 12,
     paddingHorizontal: 16,
     paddingTop: 52,
-    paddingBottom: 12,
+  },
+  photo: {
+    backgroundColor: t.bgCard,
+    borderRadius: t.radiusMd,
+    height: 220,
+    marginBottom: 16,
+    width: '100%' as const,
   },
   section: { marginBottom: 18 },
-  title: { color: LIGHT.textStrong, flex: 1, fontSize: 18, fontWeight: '700' },
+  title: { color: t.textStrong, flex: 1, fontSize: 18, fontWeight: '700' as const },
   typeChip: {
-    alignSelf: 'flex-start',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusSm,
-    color: LIGHT.accentDark,
+    alignSelf: 'flex-start' as const,
+    backgroundColor: t.accentSoft,
+    borderRadius: t.radiusSm,
+    color: t.accentText,
     fontSize: 12,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     marginBottom: 16,
     paddingHorizontal: 10,
     paddingVertical: 4,
-    textTransform: 'capitalize',
+    textTransform: 'capitalize' as const,
   },
   videoBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderColor: LIGHT.accent,
-    borderRadius: LIGHT.radiusMd,
+    alignItems: 'center' as const,
+    backgroundColor: t.accentSoft,
+    borderColor: t.accentText,
+    borderRadius: t.radiusMd,
     borderWidth: 1,
     marginTop: 8,
     paddingVertical: 14,
   },
-  videoBtnText: { color: LIGHT.accentDark, fontWeight: '700' },
+  videoBtnText: { color: t.accentText, fontWeight: '700' as const },
 });

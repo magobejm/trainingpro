@@ -38,6 +38,11 @@ describe('session RPE', () => {
     expect(sessionRpeBand(7.5).key).toBe('veryHard');
     expect(sessionRpeBand(9.5).key).toBe('extremelyHard');
     expect(sessionRpeBand(10).key).toBe('max');
+    const lightHard = sessionRpeBand(7, false);
+    const darkHard = sessionRpeBand(7, true);
+    expect(darkHard.key).toBe('hard');
+    expect(darkHard.bg).not.toBe(lightHard.bg);
+    expect(darkHard.text).not.toBe(lightHard.text);
   });
 
   it('finishes the session with the perceived RPE', () => {

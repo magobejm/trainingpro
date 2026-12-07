@@ -13,7 +13,7 @@ import {
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { stableDraftValue } from '../../data/coach-draft-policy';
-import { CoachButton, CoachConflict, CoachField, CoachPage, CoachSelect, ui } from './CoachUi';
+import { CoachButton, CoachConflict, CoachField, CoachPage, CoachSelect, useCoachUi } from './CoachUi';
 import { CoachClientPicker } from './CoachClientPicker';
 import { CoachPdfButton } from './CoachPdfButton';
 import { CoachPlanBlockEditor } from './CoachPlanBlockEditor';
@@ -211,6 +211,7 @@ function RoutineSaveActions({
   );
 }
 function RoutineObjectives({ value, onChange }: { value: PlanRecord; onChange: (next: PlanRecord) => void }) {
+  const ui = useCoachUi();
   const query = useCoachQuery<{ items: { id: string; label: string }[] }>('/plans/templates/routines/catalog/objectives');
   const ids = (value.objectiveIds as string[]) ?? [];
   return (
@@ -233,6 +234,7 @@ function RoutineObjectives({ value, onChange }: { value: PlanRecord; onChange: (
 }
 function RoutineNeats({ value, onChange }: { value: PlanRecord; onChange: (next: PlanRecord) => void }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const neats = (value.neats as PlanRecord[]) ?? [];
   return (
     <View style={ui.card}>
@@ -280,6 +282,7 @@ function RoutineDay({
   onMove: (entry: PlanEntry, to: number) => void;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const entries = routineEntries(value);
   const add = (kind: CoachBlockKind) => {
     const key = COACH_BLOCK_ARRAYS[kind];
@@ -341,6 +344,7 @@ function RoutineDay({
 }
 function RoutineGroups({ value, onChange }: { value: PlanRecord; onChange: (next: PlanRecord) => void }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const groups = (value.groups as PlanRecord[]) ?? [];
   return (
     <View style={ui.card}>
@@ -390,6 +394,7 @@ function RoutineGroups({ value, onChange }: { value: PlanRecord; onChange: (next
 }
 function DayWarmups({ value, onChange }: { value: PlanRecord; onChange: (next: PlanRecord) => void }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const query = useCoachQuery<{ items: { id: string; name: string }[] }>('/plans/templates/warmups?summary=true');
   const ids = (value.warmupTemplateIds as string[]) ?? [];
   return (

@@ -5,7 +5,7 @@ import { OverlayBackHeader } from '../../../shell/client/client-shell.primitives
 import { AppPreferencesSection } from './AppPreferencesSection';
 import { FreeTimerModal } from './FreeTimerModal';
 import { RestToolsSection } from './RestToolsSection';
-import { toolsStyles as ts } from './tools.styles';
+import { useToolsStyles } from './tools.styles';
 
 type Props = {
   onClose: () => void;
@@ -13,6 +13,7 @@ type Props = {
 
 export function ClientToolsScreen({ onClose }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const ts = useToolsStyles();
   const [timerOpen, setTimerOpen] = useState(false);
 
   return (

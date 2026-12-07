@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { formatFoodAmount, type DayMealMacros, type MacroComparison } from '@trainerpro/shared';
-import { LIGHT } from './light';
+import { useClientPlanStyles, type ClientPlanTheme } from './light';
 
 const MACRO_LABEL: Record<MacroComparison['key'], string> = {
   caloriesKcal: 'client.nutrition.target',
@@ -17,10 +17,11 @@ export function MacroTargetBars({
   comparison: MacroComparison[];
   t: (key: string, options?: Record<string, unknown>) => string;
 }): React.JSX.Element {
+  const styles = useClientPlanStyles(createStyles);
   return (
     <View style={styles.card}>
       {comparison.map((item) => (
-        <MacroBar item={item} key={item.key} t={t} />
+        <MacroBar item={item} key={item.key} styles={styles} t={t} />
       ))}
     </View>
   );
@@ -39,6 +40,7 @@ export function DayMealsList({
   showTitle?: boolean;
   t: (key: string, options?: Record<string, unknown>) => string;
 }): React.JSX.Element {
+  const styles = useClientPlanStyles(createStyles);
   return (
     <View style={styles.list}>
       {meals.map((meal) => (
@@ -48,6 +50,7 @@ export function DayMealsList({
           meal={meal}
           onPressItem={onPressItem}
           showTitle={showTitle}
+          styles={styles}
           t={t}
         />
       ))}
@@ -57,9 +60,11 @@ export function DayMealsList({
 
 function MacroBar({
   item,
+  styles,
   t,
 }: {
   item: MacroComparison;
+  styles: ReturnType<typeof createStyles>;
   t: (key: string, options?: Record<string, unknown>) => string;
 }): React.JSX.Element {
   const width = Math.min(item.percent ?? 0, 100);
@@ -85,12 +90,14 @@ function MealBlock({
   meal,
   onPressItem,
   showTitle,
+  styles,
   t,
 }: {
   extra?: React.ReactNode;
   meal: DayMealMacros;
   onPressItem?: (item: DayMealMacros['items'][number]) => void;
   showTitle: boolean;
+  styles: ReturnType<typeof createStyles>;
   t: (key: string, options?: Record<string, unknown>) => string;
 }): React.JSX.Element {
   return (
@@ -129,34 +136,37 @@ function formatMacro(item: MacroComparison, t: (key: string, options?: Record<st
   return t('client.nutrition.ofTarget', { percent: item.percent, target: Math.round(item.target), unit, value });
 }
 
-const styles = StyleSheet.create({
-  barBlock: { gap: 4 },
-  barHeader: { flexDirection: 'row', justifyContent: 'space-between' },
-  barLabel: { color: LIGHT.textStrong, fontSize: 13, fontWeight: '700' },
-  barValue: { color: LIGHT.textMuted, fontSize: 12 },
-  card: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 12,
-    marginBottom: 16,
-    marginHorizontal: 16,
-    padding: 16,
-  },
-  fill: { backgroundColor: LIGHT.accent, borderRadius: LIGHT.radiusFull, height: 8 },
-  fillOver: { backgroundColor: LIGHT.orange },
-  item: { color: LIGHT.textMuted, fontSize: 13 },
-  list: { gap: 12, paddingHorizontal: 16 },
-  meal: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    gap: 6,
-    padding: 14,
-  },
-  mealTitle: { color: LIGHT.textStrong, fontSize: 15, fontWeight: '800' },
-  mealTotal: { color: LIGHT.accentDark, fontSize: 12, fontWeight: '700' },
-  track: { backgroundColor: LIGHT.bgSoft, borderRadius: LIGHT.radiusFull, height: 8, overflow: 'hidden' },
-});
+function createStyles(planTheme: ClientPlanTheme) {
+  const { colors: c } = planTheme;
+  return StyleSheet.create({
+    barBlock: { gap: 4 },
+    barHeader: { flexDirection: 'row', justifyContent: 'space-between' },
+    barLabel: { color: c.textStrong, fontSize: 13, fontWeight: '700' },
+    barValue: { color: c.textMuted, fontSize: 12 },
+    card: {
+      backgroundColor: c.bgCard,
+      borderColor: c.border,
+      borderRadius: c.radiusXl,
+      borderWidth: 1,
+      gap: 12,
+      marginBottom: 16,
+      marginHorizontal: 16,
+      padding: 16,
+    },
+    fill: { backgroundColor: c.accent, borderRadius: c.radiusFull, height: 8 },
+    fillOver: { backgroundColor: c.orange },
+    item: { color: c.textMuted, fontSize: 13 },
+    list: { gap: 12, paddingHorizontal: 16 },
+    meal: {
+      backgroundColor: c.bgCard,
+      borderColor: c.border,
+      borderRadius: c.radiusXl,
+      borderWidth: 1,
+      gap: 6,
+      padding: 14,
+    },
+    mealTitle: { color: c.textStrong, fontSize: 15, fontWeight: '800' },
+    mealTotal: { color: c.accentDark, fontSize: 12, fontWeight: '700' },
+    track: { backgroundColor: c.bgSoft, borderRadius: c.radiusFull, height: 8, overflow: 'hidden' },
+  });
+}

@@ -1,4 +1,3 @@
-import { clientPlanDecorations } from '../theme/tokens';
 import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import {
@@ -9,7 +8,7 @@ import {
   type ClientRoutineSet,
   type RoutineSetColumn,
 } from '@trainerpro/shared';
-import { LIGHT } from './light';
+import { useClientPlanStyles, useClientPlanTheme, type ClientPlanTheme } from './light';
 type ClientExerciseCardProps = {
   columns?: RoutineSetColumn[];
   exercise: ClientRoutineExercise;
@@ -34,7 +33,9 @@ export function ClientExerciseCard({
   onVideo,
   t,
 }: ClientExerciseCardProps): React.JSX.Element {
-  const typeBadge = resolveTypeBadge(exercise.type);
+  const planTheme = useClientPlanTheme();
+  const styles = useClientPlanStyles(createStyles);
+  const typeBadge = resolveTypeBadge(exercise.type, planTheme);
   const repRange = formatExerciseRepRange(exercise);
   const hasGenericInstructions = Boolean(exercise.coachInstructions?.trim());
   const hasTrainerNote = Boolean(exercise.notes?.trim());
@@ -123,13 +124,17 @@ export function ClientExerciseCard({
                   <View style={styles.tableHeaderRow}>
                     <Text style={[styles.tableHeaderCell, styles.seriesCol]}>{t('client.today.set')}</Text>
                     {columns.map((column) => (
-                      <Text key={column.key} numberOfLines={1} style={[styles.tableHeaderCell, columnWidth(column.key)]}>
+                      <Text
+                        key={column.key}
+                        numberOfLines={1}
+                        style={[styles.tableHeaderCell, columnWidth(column.key, styles)]}
+                      >
                         {t(column.labelKey).toUpperCase()}
                       </Text>
                     ))}
                   </View>
                   {exercise.sets.map((set) => (
-                    <RoutineSetRow columns={columns} key={set.setIndex} set={set} t={t} />
+                    <RoutineSetRow columns={columns} key={set.setIndex} set={set} styles={styles} t={t} />
                   ))}
                 </View>
               </ScrollView>
@@ -149,9 +154,10 @@ export function ClientExerciseCard({
 function RoutineSetRow(props: {
   columns: ReturnType<typeof routineSetColumnsForType>;
   set: ClientRoutineSet;
+  styles: ReturnType<typeof createStyles>;
   t: (key: string) => string;
 }): React.JSX.Element {
-  const { set, columns, t } = props;
+  const { set, columns, styles, t } = props;
   const advanced = isAdvancedRoutineSet(set);
   const setLabel = `${t('client.today.set')} ${set.setIndex + 1}`;
 
@@ -171,7 +177,7 @@ function RoutineSetRow(props: {
         {set.note ? <Text style={styles.advancedLabel}>{set.note}</Text> : null}
       </View>
       {columns.map((column) => (
-        <Text key={column.key} numberOfLines={1} style={[styles.tableCell, columnWidth(column.key)]}>
+        <Text key={column.key} numberOfLines={1} style={[styles.tableCell, columnWidth(column.key, styles)]}>
           {column.format(set)}
         </Text>
       ))}
@@ -179,172 +185,189 @@ function RoutineSetRow(props: {
   );
 }
 
-function resolveTypeBadge(type: string): { bg: string; label: string; text: string } {
+function resolveTypeBadge(type: string, planTheme: ClientPlanTheme): { bg: string; label: string; text: string } {
+  const { colors: c, decorations: d } = planTheme;
   const map: Record<string, { bg: string; label: string; text: string }> = {
-    cardio: { bg: LIGHT.accentSoft, label: 'Cardio', text: LIGHT.accentDark },
-    isometric: { bg: clientPlanDecorations.isometricBackground, label: 'Isométrico', text: LIGHT.orange },
-    mobility: { bg: LIGHT.emeraldSoft, label: 'Movilidad', text: LIGHT.success },
-    plio: { bg: clientPlanDecorations.plioBackground, label: 'Pliométrico', text: clientPlanDecorations.plioText },
-    sport: { bg: clientPlanDecorations.sportBackground, label: 'Deporte', text: LIGHT.purple },
-    strength: { bg: LIGHT.accentSoft, label: 'Fuerza', text: LIGHT.accentDark },
+    cardio: { bg: c.accentSoft, label: 'Cardio', text: c.accentDark },
+    isometric: { bg: d.isometricBackground, label: 'Isométrico', text: c.orange },
+    mobility: { bg: c.emeraldSoft, label: 'Movilidad', text: c.success },
+    plio: { bg: d.plioBackground, label: 'Pliométrico', text: d.plioText },
+    sport: { bg: d.sportBackground, label: 'Deporte', text: c.purple },
+    strength: { bg: c.accentSoft, label: 'Fuerza', text: c.accentDark },
   };
-  return map[type] ?? { bg: LIGHT.accentSoft, label: 'Fuerza', text: LIGHT.accentDark };
+  return map[type] ?? { bg: c.accentSoft, label: 'Fuerza', text: c.accentDark };
 }
 
-const styles = StyleSheet.create({
-  exerciseBody: { gap: 10, paddingTop: 10 },
-  exerciseCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
-    borderWidth: 1,
-    padding: 16,
-  },
-  exerciseChevron: { color: LIGHT.accent, fontSize: 14 },
-  exerciseHeader: { alignItems: 'center', flexDirection: 'row', gap: 8 },
-  exerciseName: { color: LIGHT.textStrong, flex: 1, fontSize: 16, fontWeight: '700' },
-  exerciseTypeBadge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
-  exerciseTypeText: { fontSize: 10, fontWeight: '800' },
-  card: {
-    marginBottom: 16,
-  },
-  headerLeft: {
-    flex: 1,
-  },
-  setsHint: {
-    color: LIGHT.accent,
-    fontSize: 14,
-    fontWeight: '700',
-    marginTop: 4,
-  },
-  headerActions: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  iconBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    height: 36,
-    justifyContent: 'center',
-    width: 36,
-  },
-  mediaBox: {
-    borderRadius: LIGHT.radiusLg,
-    height: 160,
-    overflow: 'hidden',
-    position: 'relative',
-    width: '100%',
-  },
-  playOverlay: {
-    ...StyleSheet.absoluteFillObject,
-    alignItems: 'center',
-    backgroundColor: clientPlanDecorations.imageOverlay,
-    justifyContent: 'center',
-  },
-  playButton: {
-    alignItems: 'center',
-    backgroundColor: clientPlanDecorations.imageLabel,
-    borderRadius: 28,
-    height: 56,
-    justifyContent: 'center',
-    width: 56,
-  },
-  playIcon: {
-    color: LIGHT.textOnNavy,
-    fontSize: 22,
-    marginLeft: 3,
-  },
-  metaRow: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: 4,
-  },
-  metaLink: {
-    color: LIGHT.accent,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  metaRange: {
-    color: LIGHT.accent,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 0.4,
-    textTransform: 'uppercase',
-  },
-  tableScroll: {
-    marginTop: 8,
-  },
-  tableScrollContent: {
-    flexGrow: 1,
-  },
-  table: {
-    flexGrow: 1,
-    gap: 8,
-    minWidth: '100%',
-  },
-  tableHeaderRow: {
-    flexDirection: 'row',
-    gap: 8,
-  },
-  tableHeaderCell: {
-    color: LIGHT.accentMuted,
-    fontSize: 9,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-  },
-  tableRow: {
-    alignItems: 'flex-start',
-    flexDirection: 'row',
-    gap: 8,
-  },
-  seriesCol: {
-    minWidth: 64,
-    width: 64,
-  },
-  seriesNumber: {
-    color: LIGHT.textStrong,
-    fontSize: 13,
-    fontWeight: '700',
-  },
-  advancedLabel: {
-    color: LIGHT.indigo,
-    fontSize: 10,
-    fontWeight: '700',
-    marginTop: 2,
-  },
-  tableCell: {
-    color: LIGHT.textStrong,
-    fontSize: 13,
-    fontWeight: '600',
-  },
-  compactCell: {
-    flexBasis: 32,
-    flexGrow: 1,
-    flexShrink: 1,
-    minWidth: 32,
-  },
-  mediumCell: {
-    flexBasis: 40,
-    flexGrow: 1,
-    flexShrink: 1,
-    minWidth: 36,
-  },
-  wideCell: {
-    flexBasis: 68,
-    flexGrow: 1.6,
-    flexShrink: 0,
-    minWidth: 68,
-  },
-});
+function createCardSectionStyles(planTheme: ClientPlanTheme) {
+  const { colors: c, decorations: d } = planTheme;
+  return {
+    exerciseBody: { gap: 10, paddingTop: 10 },
+    exerciseCard: {
+      backgroundColor: c.bgCard,
+      borderColor: c.border,
+      borderRadius: c.radiusXl,
+      borderWidth: 1,
+      padding: 16,
+    },
+    exerciseChevron: { color: c.accentText, fontSize: 14 },
+    exerciseHeader: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+    exerciseName: { color: c.textStrong, flex: 1, fontSize: 16, fontWeight: '700' as const },
+    exerciseTypeBadge: { borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 },
+    exerciseTypeText: { fontSize: 10, fontWeight: '800' as const },
+    card: {
+      marginBottom: 16,
+    },
+    headerLeft: {
+      flex: 1,
+    },
+    setsHint: {
+      color: c.accentText,
+      fontSize: 14,
+      fontWeight: '700' as const,
+      marginTop: 4,
+    },
+    headerActions: {
+      flexDirection: 'row' as const,
+      gap: 8,
+    },
+    iconBtn: {
+      alignItems: 'center' as const,
+      backgroundColor: c.accentSoft,
+      borderRadius: c.radiusFull,
+      height: 36,
+      justifyContent: 'center' as const,
+      width: 36,
+    },
+    mediaBox: {
+      borderRadius: c.radiusLg,
+      height: 160,
+      overflow: 'hidden' as const,
+      position: 'relative' as const,
+      width: '100%' as const,
+    },
+    playOverlay: {
+      ...StyleSheet.absoluteFillObject,
+      alignItems: 'center' as const,
+      backgroundColor: d.imageOverlay,
+      justifyContent: 'center' as const,
+    },
+    playButton: {
+      alignItems: 'center' as const,
+      backgroundColor: d.imageLabel,
+      borderRadius: 28,
+      height: 56,
+      justifyContent: 'center' as const,
+      width: 56,
+    },
+    playIcon: {
+      color: c.textOnNavy,
+      fontSize: 22,
+      marginLeft: 3,
+    },
+  };
+}
+
+function createTableSectionStyles(planTheme: ClientPlanTheme) {
+  const { colors: c } = planTheme;
+  return {
+    metaRow: {
+      alignItems: 'center' as const,
+      flexDirection: 'row' as const,
+      justifyContent: 'space-between' as const,
+      marginTop: 4,
+    },
+    metaLink: {
+      color: c.accentText,
+      fontSize: 11,
+      fontWeight: '700' as const,
+      letterSpacing: 0.4,
+      textTransform: 'uppercase' as const,
+    },
+    metaRange: {
+      color: c.accentText,
+      fontSize: 11,
+      fontWeight: '700' as const,
+      letterSpacing: 0.4,
+      textTransform: 'uppercase' as const,
+    },
+    tableScroll: {
+      marginTop: 8,
+    },
+    tableScrollContent: {
+      flexGrow: 1,
+    },
+    table: {
+      flexGrow: 1,
+      gap: 8,
+      minWidth: '100%' as const,
+    },
+    tableHeaderRow: {
+      flexDirection: 'row' as const,
+      gap: 8,
+    },
+    tableHeaderCell: {
+      color: c.accentMuted,
+      fontSize: 9,
+      fontWeight: '700' as const,
+      textTransform: 'uppercase' as const,
+    },
+    tableRow: {
+      alignItems: 'flex-start' as const,
+      flexDirection: 'row' as const,
+      gap: 8,
+    },
+    seriesCol: {
+      minWidth: 64,
+      width: 64,
+    },
+    seriesNumber: {
+      color: c.textStrong,
+      fontSize: 13,
+      fontWeight: '700' as const,
+    },
+    advancedLabel: {
+      color: c.indigo,
+      fontSize: 10,
+      fontWeight: '700' as const,
+      marginTop: 2,
+    },
+    tableCell: {
+      color: c.textStrong,
+      fontSize: 13,
+      fontWeight: '600' as const,
+    },
+    compactCell: {
+      flexBasis: 32,
+      flexGrow: 1,
+      flexShrink: 1,
+      minWidth: 32,
+    },
+    mediumCell: {
+      flexBasis: 40,
+      flexGrow: 1,
+      flexShrink: 1,
+      minWidth: 36,
+    },
+    wideCell: {
+      flexBasis: 68,
+      flexGrow: 1.6,
+      flexShrink: 0,
+      minWidth: 68,
+    },
+  };
+}
+
+function createStyles(planTheme: ClientPlanTheme) {
+  return StyleSheet.create({
+    ...createCardSectionStyles(planTheme),
+    ...createTableSectionStyles(planTheme),
+  });
+}
 
 const MEDIUM_COLUMNS = new Set(['distanceMeters', 'rom', 'weightKg']);
 const WIDE_COLUMNS = new Set(['durationSeconds', 'restSeconds']);
 
-function columnWidth(key: string): object {
+function columnWidth(key: string, styles: ReturnType<typeof createStyles>): object {
   if (WIDE_COLUMNS.has(key)) return styles.wideCell;
   if (MEDIUM_COLUMNS.has(key)) return styles.mediumCell;
   return styles.compactCell;

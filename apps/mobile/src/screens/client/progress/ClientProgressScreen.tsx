@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, Text, View } from 'react-native';
 import { defaultRange, type ProgressExerciseRef } from '@trainerpro/shared';
 import '../../../i18n';
 import { OverlayBackHeader } from '../../../shell/client/client-shell.primitives';
-import { LIGHT } from '../../../theme/light';
-import { SCREEN } from '../../../theme/sessionStyles';
+import { useScreenStyles } from '../../../theme/sessionStyles';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { ExerciseProgress } from './ExerciseProgress';
 import { ExerciseSearch } from './ExerciseSearch';
 import { pickCurrentRoutine } from './exercise-filter';
@@ -16,6 +16,9 @@ type Step = 'exercise' | 'home' | 'routine';
 
 export function ClientProgressScreen(props: { onClose: () => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const screen = useScreenStyles();
+  const styles = useThemedStyles(createStyles);
   const [view, setView] = useState<Step>('home');
   const [exercise, setExercise] = useState<ProgressExerciseRef | null>(null);
   const [range, setRange] = useState(() => defaultRange());
@@ -29,12 +32,12 @@ export function ClientProgressScreen(props: { onClose: () => void }): React.JSX.
     }
   };
   return (
-    <View style={SCREEN.root}>
+    <View style={screen.root}>
       <OverlayBackHeader onClose={back} title={t('client.progress.title')} />
       <ScrollView contentContainerStyle={styles.page}>
         {view === 'home' ? (
           <>
-            {catalog.isLoading ? <ActivityIndicator /> : null}
+            {catalog.isLoading ? <ActivityIndicator color={theme.accentText} /> : null}
             <Pressable
               accessibilityRole="button"
               disabled={!current}
@@ -67,19 +70,19 @@ export function ClientProgressScreen(props: { onClose: () => void }): React.JSX.
   );
 }
 
-const styles = StyleSheet.create({
-  between: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
-  kicker: { color: LIGHT.accent, fontSize: 11, fontWeight: '800', textTransform: 'uppercase' },
-  link: { color: LIGHT.accent, fontSize: 11, fontWeight: '800' },
-  page: { alignItems: 'center', gap: 12, padding: 16, paddingBottom: 48 },
+const createStyles = (t: MobileTheme) => ({
+  between: { alignItems: 'center' as const, flexDirection: 'row' as const, justifyContent: 'space-between' as const },
+  kicker: { color: t.accentText, fontSize: 11, fontWeight: '800' as const, textTransform: 'uppercase' as const },
+  link: { color: t.accentText, fontSize: 11, fontWeight: '800' as const },
+  page: { alignItems: 'center' as const, gap: 12, padding: 16, paddingBottom: 48 },
   routineCard: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusXl,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radiusXl,
     borderWidth: 1,
     gap: 6,
     padding: 16,
-    width: '100%',
+    width: '100%' as const,
   },
-  routineName: { color: LIGHT.textStrong, fontSize: 22, fontWeight: '800' },
+  routineName: { color: t.textStrong, fontSize: 22, fontWeight: '800' as const },
 });

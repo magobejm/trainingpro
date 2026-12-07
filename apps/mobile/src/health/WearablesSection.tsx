@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useState } from 'react';
-import { AppState, Platform, Pressable, Text, View, Linking } from 'react-native';
+import { AppState, Linking, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { isHttpUrl } from '@trainerpro/shared';
 import { createApiClient } from '../data/api-client';
 import { useAuthStore } from '../store/auth.store';
-import { s } from '../shell/client/client-shell.styles';
+import { useClientShellStyles } from '../shell/client/client-shell.styles';
+import { useThemedStyles, type MobileTheme } from '../theme/theme';
 import { readHealthSnapshot } from './index';
 import { readWearableReturn } from './wearable-return';
 import { linkedCloudProviders, type CloudProvider, type SavedConnection } from './wearable-links';
@@ -14,6 +15,7 @@ let handledReturnUrl = '';
 
 export function WearablesSection(): React.JSX.Element {
   const { t } = useTranslation();
+  const s = useClientShellStyles();
   const accessToken = useAuthStore((state) => state.accessToken);
   const [linked, setLinked] = useState<ReadonlySet<CloudProvider>>(new Set());
   const [notice, setNotice] = useState('');
@@ -73,6 +75,8 @@ function ProviderRow(props: {
   onDisconnect: () => void;
   t: (key: string, values?: Record<string, string>) => string;
 }): React.JSX.Element {
+  const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   return (
     <View>
       <Pressable
@@ -82,7 +86,7 @@ function ProviderRow(props: {
       >
         <View style={{ flex: 1 }}>
           <Text style={s.moreItemLabel}>{props.name}</Text>
-          <Text style={hint}>
+          <Text style={styles.hint}>
             {props.t(props.connected ? 'mobile.client.link.connected' : 'mobile.client.link.disconnected')}
           </Text>
         </View>
@@ -100,7 +104,11 @@ function ProviderRow(props: {
   );
 }
 
-const hint = { color: '#93c5fd', marginTop: 4 };
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    hint: { color: t.textMuted, marginTop: 4 },
+  });
+}
 
 async function loadLinks(accessToken: string | null): Promise<ReadonlySet<CloudProvider> | null> {
   if (!accessToken) return new Set();

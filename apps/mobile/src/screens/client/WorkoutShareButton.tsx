@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { captureRef } from 'react-native-view-shot';
 import * as Sharing from 'expo-sharing';
 import type { TFunction } from 'i18next';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { showToast } from '../../shell/client/feedback';
 
 export function WorkoutShareButton(props: { target: React.RefObject<View | null>; t: TFunction }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   const [busy, setBusy] = useState(false);
   return (
     <Pressable
@@ -14,9 +15,9 @@ export function WorkoutShareButton(props: { target: React.RefObject<View | null>
       accessibilityRole={'button'}
       disabled={busy}
       onPress={() => void shareCard(props.target, props.t, setBusy)}
-      style={shareStyle}
+      style={styles.shareStyle}
     >
-      <Text style={shareText}>{props.t('mobile.client.summary.share')}</Text>
+      <Text style={styles.shareText}>{props.t('mobile.client.summary.share')}</Text>
     </Pressable>
   );
 }
@@ -44,11 +45,15 @@ async function shareCard(
   }
 }
 
-const shareStyle = {
-  alignItems: 'center' as const,
-  backgroundColor: LIGHT.bgNavy,
-  borderRadius: LIGHT.radiusMd,
-  marginBottom: 8,
-  padding: 14,
-};
-const shareText = { color: LIGHT.textOnNavy, fontWeight: '700' as const };
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    shareStyle: {
+      alignItems: 'center',
+      backgroundColor: t.bgNavy,
+      borderRadius: t.radiusMd,
+      marginBottom: 8,
+      padding: 14,
+    },
+    shareText: { color: t.textOnNavy, fontWeight: '700' },
+  });
+}

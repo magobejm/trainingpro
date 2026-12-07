@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, Text, TextInput, View } from 'react-native';
 import { useSkipClientSessionMutation, useUndoSkipClientSessionMutation } from '../../data/hooks/useClientCalendar';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { sessionSkipErrorKey } from '../../data/client-session-skip-error';
 import type { DayWorkout } from './client-calendar.helpers';
 
@@ -14,6 +14,7 @@ export function WorkoutSkipActions(props: {
   todayStr: string;
   workout: DayWorkout;
 }): React.JSX.Element | null {
+  const styles = useThemedStyles(createStyles);
   const skip = useSkipClientSessionMutation();
   const undo = useUndoSkipClientSessionMutation();
   const [open, setOpen] = useState(false);
@@ -64,6 +65,7 @@ export function WorkoutSkipActions(props: {
 }
 
 function ActionButton(props: { label: string; onPress: () => void; disabled?: boolean }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable accessibilityRole="button" disabled={props.disabled} onPress={props.onPress} style={styles.button}>
       <Text style={styles.buttonText}>{props.label}</Text>
@@ -79,6 +81,8 @@ function SkipReasonModal(props: {
   open: boolean;
   t: Translate;
 }): React.JSX.Element {
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [reason, setReason] = useState('');
   return (
     <Modal animationType={'fade'} onRequestClose={props.onClose} transparent visible={props.open}>
@@ -93,6 +97,7 @@ function SkipReasonModal(props: {
           <TextInput
             onChangeText={setReason}
             placeholder={props.t('client.calendar.workout.skipReason')}
+            placeholderTextColor={theme.textMuted}
             style={styles.input}
             value={reason}
           />
@@ -110,29 +115,44 @@ function SkipReasonModal(props: {
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   actions: { gap: 8 },
-  error: { color: LIGHT.error, fontSize: 14 },
-  backdrop: { alignItems: 'center', backgroundColor: LIGHT.overlay, flex: 1, justifyContent: 'center', padding: 24 },
+  error: { color: t.error, fontSize: 14 },
+  backdrop: {
+    alignItems: 'center' as const,
+    backgroundColor: t.overlay,
+    flex: 1,
+    justifyContent: 'center' as const,
+    padding: 24,
+  },
   button: {
-    alignItems: 'center',
-    alignSelf: 'flex-start',
-    backgroundColor: LIGHT.accentSoft,
+    alignItems: 'center' as const,
+    alignSelf: 'flex-start' as const,
+    backgroundColor: t.accentSoft,
     borderRadius: 10,
-    justifyContent: 'center',
+    justifyContent: 'center' as const,
     minHeight: 48,
     paddingHorizontal: 14,
   },
-  buttonText: { color: LIGHT.accentDark, fontSize: 15, fontWeight: '700' },
+  buttonText: { color: t.accentText, fontSize: 15, fontWeight: '700' as const },
   input: {
-    borderColor: LIGHT.border,
+    backgroundColor: t.bgSoft,
+    borderColor: t.border,
     borderRadius: 10,
     borderWidth: 1,
-    color: LIGHT.textStrong,
+    color: t.textStrong,
     fontSize: 16,
     minHeight: 48,
     paddingHorizontal: 12,
   },
-  sheet: { backgroundColor: LIGHT.bgCard, borderRadius: 16, gap: 12, padding: 16, width: '100%' },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800' },
+  sheet: {
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: 16,
+    borderWidth: 1,
+    gap: 12,
+    padding: 16,
+    width: '100%' as const,
+  },
+  title: { color: t.textStrong, fontSize: 18, fontWeight: '800' as const },
 });

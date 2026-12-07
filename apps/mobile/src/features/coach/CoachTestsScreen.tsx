@@ -6,12 +6,13 @@ import { useTranslation } from 'react-i18next';
 import type { PhysicalTestView, ClientPhysicalTestAssignment } from '../../data/hooks/usePhysicalTests';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
-import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, confirmCoachDelete, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, confirmCoachDelete, useCoachUi } from './CoachUi';
 import { localCoachDate } from './coach-calendar';
 import { CoachValueTree } from './CoachProgressScreen';
 import { testForCoachSchedule, type CoachPhysicalTestSchedule } from './coach-test-schedule';
 export function CoachTestsScreen({ clientId }: { clientId: string }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [selected, setSelected] = useState('');
   const {
     value: record,
@@ -104,6 +105,7 @@ function TestResultEditor({
   onBack: () => void;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const write = useCoachWrite();
   const draft = useCoachDraft<Record<string, string>>(
     'test:' + clientId + ':' + test.id + ':' + (scheduleId ?? 'unscheduled'),
@@ -215,6 +217,7 @@ function ScheduledTestRow({
   clientId: string;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   return (
     <View style={ui.card}>
       <Text style={ui.label}>

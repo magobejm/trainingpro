@@ -19,7 +19,8 @@ import {
 } from '../../screens/client/routine-schedule.utils';
 import type { PlanDayView } from '../../screens/client/client-calendar.helpers';
 import { ConfirmModal } from '../../theme/ConfirmModal';
-import { s } from './client-shell.styles';
+import { useMobileTheme } from '../../theme/theme';
+import { useClientShellStyles } from './client-shell.styles';
 
 type RoutineDayPreviewPanelProps = {
   day: ClientRoutineDay;
@@ -31,6 +32,8 @@ type RoutineDayPreviewPanelProps = {
 /* eslint-disable max-lines-per-function -- preview start gates day-change confirm against calendar and session state. */
 export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const s = useClientShellStyles();
   const queryClient = useQueryClient();
   const ensureMutation = useEnsureClientSessionMutation();
   const undoSkip = useUndoSkipClientSessionMutation();
@@ -130,7 +133,7 @@ export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): Reac
     return (
       <View style={s.sidePanel}>
         <View style={s.centered}>
-          <ActivityIndicator />
+          <ActivityIndicator color={theme.accent} />
         </View>
       </View>
     );

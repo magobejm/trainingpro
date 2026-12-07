@@ -1,7 +1,7 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { TFunction } from 'i18next';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 export function SetCopyActions(props: {
   lastEnabled: boolean;
@@ -11,6 +11,7 @@ export function SetCopyActions(props: {
   t: TFunction;
   targetEnabled: boolean;
 }): React.JSX.Element | null {
+  const styles = useThemedStyles(createStyles);
   if (props.readOnly) return null;
   return (
     <View style={styles.row}>
@@ -25,6 +26,7 @@ export function SetCopyActions(props: {
 }
 
 function CopyChip(props: { enabled: boolean; label: string; onPress: () => void }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <Pressable
       accessibilityLabel={props.label}
@@ -39,15 +41,17 @@ function CopyChip(props: { enabled: boolean; label: string; onPress: () => void 
   );
 }
 
-const styles = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 8, marginBottom: 8 },
-  chip: {
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-  },
-  chipDisabled: { backgroundColor: LIGHT.bgSoft },
-  chipText: { color: LIGHT.accentDark, fontSize: 13, fontWeight: '700' },
-  chipTextDisabled: { color: LIGHT.textMuted },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    row: { flexDirection: 'row', gap: 8, marginBottom: 8 },
+    chip: {
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusFull,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+    },
+    chipDisabled: { backgroundColor: t.bgSoft },
+    chipText: { color: t.accentText, fontSize: 13, fontWeight: '700' },
+    chipTextDisabled: { color: t.textMuted },
+  });
+}

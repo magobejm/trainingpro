@@ -1,9 +1,9 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import type { ClientRoutine } from '../../data/hooks/useClientRoutineQuery';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
   routine: ClientRoutine;
@@ -11,6 +11,7 @@ type Props = {
 
 export function PlanHero({ routine }: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const trainingDays = routine.planDays.length;
   return (
     <View style={styles.hero}>
@@ -30,6 +31,7 @@ export function PlanHero({ routine }: Props): React.JSX.Element {
 }
 
 function Chip({ text, accent }: { text: string; accent?: boolean }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.chip, accent ? styles.chipAccent : null]}>
       <Text style={[styles.chipText, accent ? styles.chipTextAccent : null]}>{text}</Text>
@@ -37,28 +39,40 @@ function Chip({ text, accent }: { text: string; accent?: boolean }): React.JSX.E
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   chip: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusSm,
+    backgroundColor: t.bgSoft,
+    borderColor: t.border,
+    borderRadius: t.radiusSm,
     borderWidth: 1,
     paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  chipAccent: { backgroundColor: LIGHT.accentSoft, borderColor: LIGHT.accent },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 8 },
-  chipText: { color: LIGHT.accentDark, fontSize: 10, fontWeight: '700', letterSpacing: 0.5, textTransform: 'uppercase' },
-  chipTextAccent: { color: LIGHT.accent },
+  chipAccent: { backgroundColor: t.accentSoft, borderColor: t.accentText },
+  chipRow: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 6, marginTop: 8 },
+  chipText: {
+    color: t.textStrong,
+    fontSize: 10,
+    fontWeight: '700' as const,
+    letterSpacing: 0.5,
+    textTransform: 'uppercase' as const,
+  },
+  chipTextAccent: { color: t.accentText },
   hero: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radius2xl,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
+    borderRadius: t.radius2xl,
     borderWidth: 1,
     marginHorizontal: 12,
     marginTop: 12,
     padding: 16,
   },
-  label: { color: LIGHT.textMuted, fontSize: 11, fontWeight: '700', letterSpacing: 1, textTransform: 'uppercase' },
-  name: { color: LIGHT.textStrong, fontSize: 22, fontWeight: '800', marginTop: 4 },
+  label: {
+    color: t.textMuted,
+    fontSize: 11,
+    fontWeight: '700' as const,
+    letterSpacing: 1,
+    textTransform: 'uppercase' as const,
+  },
+  name: { color: t.textStrong, fontSize: 22, fontWeight: '800' as const, marginTop: 4 },
 });

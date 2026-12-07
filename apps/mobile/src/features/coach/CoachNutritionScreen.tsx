@@ -4,7 +4,7 @@ import { FlatList, Text, View } from 'react-native';
 import type { CoachNutritionMeal as NutritionMeal, CoachNutritionPlan as NutritionPlan } from '@trainerpro/shared';
 import { useTranslation } from 'react-i18next';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
-import { CoachButton, CoachField, CoachSelect, CoachStatus, confirmCoachDelete, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachSelect, CoachStatus, confirmCoachDelete, useCoachUi } from './CoachUi';
 import { CoachLibraryScreen } from './CoachLibraryScreen';
 import { NutritionMealEditor } from './coach-nutrition-meal';
 import { NutritionPlanEditor } from './coach-nutrition-plan';
@@ -23,6 +23,7 @@ const FOODS_CATEGORY = 'foods';
 export function CoachNutritionScreen({ clientId }: { clientId?: string }): React.JSX.Element {
   const c = useNutritionCopy();
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const [tab, setTab] = useState<'foods' | 'meals' | 'plans'>('plans');
   const [search, setSearch] = useState('');
   const [assigned, setAssigned] = useState(Boolean(clientId));
@@ -122,6 +123,7 @@ function NutritionHubHeader(props: {
   tab: 'foods' | 'meals' | 'plans';
 }): React.JSX.Element {
   const c = useNutritionCopy();
+  const ui = useCoachUi();
   return (
     <View style={ui.field}>
       {props.clientId ? <CoachClientNutrition clientId={props.clientId} /> : null}
@@ -160,6 +162,7 @@ function NutritionHubCard(props: {
   pending: boolean;
   tab: 'meals' | 'plans';
 }): React.JSX.Element {
+  const ui = useCoachUi();
   return (
     <View style={ui.card}>
       <Text style={ui.label}>{props.item.name}</Text>

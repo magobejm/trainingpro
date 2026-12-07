@@ -11,7 +11,7 @@ import {
   View,
 } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { completeRpeValue, sanitizeRpeInput } from './effort-input.utils';
 import {
   cleanSessionComment,
@@ -32,6 +32,8 @@ type Props = {
 
 export function SessionRpeModal(props: Props): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const [draft, setDraft] = useState(formatSessionRpe(DEFAULT_SESSION_RPE));
   const [comment, setComment] = useState('');
   const sessionRpe = completeRpeValue(draft);
@@ -76,7 +78,7 @@ export function SessionRpeModal(props: Props): React.JSX.Element {
               multiline
               onChangeText={setComment}
               placeholder={t('mobile.client.rpe.commentPlaceholder')}
-              placeholderTextColor={LIGHT.textMuted}
+              placeholderTextColor={theme.textMuted}
               style={styles.commentInput}
               textAlignVertical={'top'}
               value={comment}
@@ -107,8 +109,10 @@ export function SessionRpeModal(props: Props): React.JSX.Element {
 
 function SessionRpeCard(props: { draft: string; onChange: (value: string) => void }): React.JSX.Element {
   const { t } = useTranslation();
+  const { isDark, theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const current = completeRpeValue(props.draft) ?? DEFAULT_SESSION_RPE;
-  const band = sessionRpeBand(current);
+  const band = sessionRpeBand(current, isDark);
   const label = t(`mobile.client.rpe.band.${band.key}.label`);
   const hint = t(`mobile.client.rpe.band.${band.key}.hint`);
   const step = (delta: number) => {
@@ -129,6 +133,7 @@ function SessionRpeCard(props: { draft: string; onChange: (value: string) => voi
             accessibilityLabel={t('mobile.client.rpe.question')}
             keyboardType={'decimal-pad'}
             onChangeText={(value) => props.onChange(sanitizeRpeInput(value))}
+            placeholderTextColor={theme.textMuted}
             selectTextOnFocus
             style={styles.value}
             value={props.draft}
@@ -149,116 +154,131 @@ function SessionRpeCard(props: { draft: string; onChange: (value: string) => voi
   );
 }
 
-const styles = StyleSheet.create({
-  backdrop: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.overlay,
-    flex: 1,
-    justifyContent: 'center',
-    padding: 12,
-  },
-  band: { borderRadius: 12, borderWidth: 1, marginBottom: 12, paddingHorizontal: 10, paddingVertical: 10 },
-  bandHint: { fontWeight: '500', opacity: 0.9 },
-  bandText: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
-  card: {
-    backgroundColor: '#eef2ff99',
-    borderColor: LIGHT.indigoSoft,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    padding: 12,
-  },
-  commentInput: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    color: LIGHT.textStrong,
-    fontSize: 14,
-    minHeight: 84,
-    padding: 10,
-  },
-  commentLabel: { color: LIGHT.textStrong, fontSize: 13, fontWeight: '800', marginBottom: 6, marginTop: 14 },
-  closeBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.accentSoft,
-    borderRadius: LIGHT.radiusFull,
-    height: 32,
-    justifyContent: 'center',
-    position: 'absolute',
-    right: 16,
-    top: 16,
-    width: 32,
-    zIndex: 2,
-  },
-  closeText: { color: LIGHT.accent, fontSize: 14, fontWeight: '700' },
-  header: { alignItems: 'center', flexDirection: 'row', gap: 10, marginBottom: 16, paddingRight: 32 },
-  headerText: { flex: 1 },
-  help: { color: LIGHT.accent, fontSize: 12, fontWeight: '600', marginBottom: 16 },
-  icon: { fontSize: 18 },
-  iconWrap: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.indigoSoft,
-    borderRadius: LIGHT.radiusLg,
-    height: 36,
-    justifyContent: 'center',
-    width: 36,
-  },
-  question: { color: LIGHT.textStrong, fontSize: 14, fontWeight: '800', marginBottom: 4 },
-  saveBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.indigo,
-    borderRadius: LIGHT.radiusLg,
-    marginTop: 8,
-    paddingVertical: 14,
-  },
-  skipBtn: { alignItems: 'center', paddingVertical: 12 },
-  skipText: { color: LIGHT.indigo, fontSize: 13, fontWeight: '800' },
-  saveBtnDisabled: { opacity: 0.45 },
-  saveText: { color: LIGHT.textOnNavy, fontSize: 14, fontWeight: '800' },
-  scroll: { paddingBottom: 8 },
-  scrollView: { flexGrow: 0, flexShrink: 1 },
-  sheet: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
-    borderRadius: 32,
-    borderWidth: 1,
-    flexShrink: 1,
-    maxHeight: '90%',
-    maxWidth: 480,
-    padding: 16,
-    width: '100%',
-  },
-  stepBtn: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.indigoSoft,
-    borderRadius: 12,
-    height: 48,
-    justifyContent: 'center',
-    width: 48,
-  },
-  stepText: { color: LIGHT.text, fontSize: 12, fontWeight: '800' },
-  subtitle: { color: LIGHT.indigo, fontSize: 12, fontWeight: '600' },
-  title: { color: LIGHT.textStrong, fontSize: 17, fontWeight: '800' },
-  value: {
-    color: LIGHT.textStrong,
-    fontSize: 32,
-    fontWeight: '900',
-    height: 52,
-    padding: 0,
-    textAlign: 'center',
-    width: 80,
-  },
-  valueMax: { color: LIGHT.indigo, fontSize: 14, fontWeight: '800' },
-  valueRow: {
-    alignItems: 'center',
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.indigoSoft,
-    borderRadius: LIGHT.radiusLg,
-    borderWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginBottom: 12,
-    padding: 8,
-  },
-  valueWrap: { alignItems: 'center' },
-});
+function createModalStyles(t: MobileTheme) {
+  return {
+    backdrop: {
+      alignItems: 'center' as const,
+      backgroundColor: t.overlay,
+      flex: 1,
+      justifyContent: 'center' as const,
+      padding: 12,
+    },
+    closeBtn: {
+      alignItems: 'center' as const,
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusFull,
+      height: 32,
+      justifyContent: 'center' as const,
+      position: 'absolute' as const,
+      right: 16,
+      top: 16,
+      width: 32,
+      zIndex: 2,
+    },
+    closeText: { color: t.accentText, fontSize: 14, fontWeight: '700' as const },
+    commentInput: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      color: t.textStrong,
+      fontSize: 14,
+      minHeight: 84,
+      padding: 10,
+    },
+    commentLabel: { color: t.textStrong, fontSize: 13, fontWeight: '800' as const, marginBottom: 6, marginTop: 14 },
+    header: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 10, marginBottom: 16, paddingRight: 32 },
+    headerText: { flex: 1 },
+    icon: { fontSize: 18 },
+    iconWrap: {
+      alignItems: 'center' as const,
+      backgroundColor: t.indigoSoft,
+      borderRadius: t.radiusLg,
+      height: 36,
+      justifyContent: 'center' as const,
+      width: 36,
+    },
+    saveBtn: {
+      alignItems: 'center' as const,
+      backgroundColor: t.accent,
+      borderRadius: t.radiusLg,
+      marginTop: 8,
+      paddingVertical: 14,
+    },
+    saveBtnDisabled: { opacity: 0.45 },
+    saveText: { color: t.textOnNavy, fontSize: 14, fontWeight: '800' as const },
+    scroll: { paddingBottom: 8 },
+    scrollView: { flexGrow: 0, flexShrink: 1 },
+    sheet: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: 32,
+      borderWidth: 1,
+      flexShrink: 1,
+      maxHeight: '90%' as const,
+      maxWidth: 480,
+      padding: 16,
+      width: '100%' as const,
+    },
+    skipBtn: { alignItems: 'center' as const, paddingVertical: 12 },
+    skipText: { color: t.accentText, fontSize: 13, fontWeight: '800' as const },
+    subtitle: { color: t.indigo, fontSize: 12, fontWeight: '600' as const },
+    title: { color: t.textStrong, fontSize: 17, fontWeight: '800' as const },
+  };
+}
+
+function createCardStyles(t: MobileTheme) {
+  return {
+    band: { borderRadius: 12, borderWidth: 1, marginBottom: 12, paddingHorizontal: 10, paddingVertical: 10 },
+    bandHint: { fontWeight: '500' as const, opacity: 0.9 },
+    bandText: { fontSize: 12, fontWeight: '800' as const, textAlign: 'center' as const },
+    card: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      padding: 12,
+    },
+    help: { color: t.accentText, fontSize: 12, fontWeight: '600' as const, marginBottom: 16 },
+    question: { color: t.textStrong, fontSize: 14, fontWeight: '800' as const, marginBottom: 4 },
+    stepBtn: {
+      alignItems: 'center' as const,
+      backgroundColor: t.indigoSoft,
+      borderRadius: 12,
+      height: 48,
+      justifyContent: 'center' as const,
+      width: 48,
+    },
+    stepText: { color: t.text, fontSize: 12, fontWeight: '800' as const },
+    value: {
+      backgroundColor: t.bgCard,
+      color: t.textStrong,
+      fontSize: 32,
+      fontWeight: '900' as const,
+      height: 52,
+      padding: 0,
+      textAlign: 'center' as const,
+      width: 80,
+    },
+    valueMax: { color: t.indigo, fontSize: 14, fontWeight: '800' as const },
+    valueRow: {
+      alignItems: 'center' as const,
+      backgroundColor: t.bgCard,
+      borderColor: t.indigoSoft,
+      borderRadius: t.radiusLg,
+      borderWidth: 1,
+      flexDirection: 'row' as const,
+      justifyContent: 'space-between' as const,
+      marginBottom: 12,
+      padding: 8,
+    },
+    valueWrap: { alignItems: 'center' as const },
+  };
+}
+
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    ...createModalStyles(t),
+    ...createCardStyles(t),
+  });
+}

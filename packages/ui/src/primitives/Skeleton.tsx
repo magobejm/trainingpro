@@ -1,7 +1,8 @@
 import React from 'react';
 import { StyleSheet, View, type DimensionValue, type StyleProp, type ViewStyle } from 'react-native';
 import { useReducedMotion } from '../theme/motion';
-import { colors, radius } from '../theme/tokens';
+import { useThemeColors } from '../theme/ThemeProvider';
+import { radius } from '../theme/tokens';
 
 export type SkeletonProps = {
   height?: number;
@@ -13,12 +14,13 @@ export type SkeletonProps = {
 /** Bloque gris que parpadea mientras carga el contenido real. */
 export function Skeleton(props: SkeletonProps): React.JSX.Element {
   const reduced = useReducedMotion();
+  const palette = useThemeColors();
   return (
     <View
       accessibilityElementsHidden
       style={[
-        styles.base,
         {
+          backgroundColor: palette.border,
           borderRadius: props.radius ?? radius.md,
           height: props.height ?? 16,
           opacity: reduced ? 0.7 : undefined,
@@ -32,9 +34,6 @@ export function Skeleton(props: SkeletonProps): React.JSX.Element {
 }
 
 const styles = StyleSheet.create({
-  base: {
-    backgroundColor: colors.border,
-  },
   pulse: {
     // @ts-expect-error web-only
     animationDuration: '1400ms',

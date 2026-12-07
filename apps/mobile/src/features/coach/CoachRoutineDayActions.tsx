@@ -2,7 +2,7 @@ import React from 'react';
 import { View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { moveCoachItem } from '@trainerpro/shared';
-import { CoachButton, ui } from './CoachUi';
+import { CoachButton, useCoachUi } from './CoachUi';
 import { freshRoutineDay, duplicateRoutineDay, type PlanRecord } from './coach-plan-model';
 export function CoachRoutineDayActions({
   value,
@@ -18,6 +18,7 @@ export function CoachRoutineDayActions({
   update: (value: PlanRecord) => void;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const day = days[dayIndex];
   return (
     <View style={ui.row}>

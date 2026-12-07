@@ -3,8 +3,10 @@ import {
   CLIENT_PREFERENCES_STORAGE_KEY,
   createClientPreferencesStore,
   DEFAULT_CLIENT_PREFERENCES,
+  isThemeMode,
   mergePersistedPreferences,
   migrateLegacyRestPreferences,
+  type ThemeMode,
 } from '../client-preferences.store';
 
 function makeMemoryStorage(initial?: Record<string, string>) {
@@ -24,9 +26,10 @@ describe('client-preferences.store', () => {
   it('initializes with expected defaults', () => {
     const store = createClientPreferencesStore(makeMemoryStorage());
     expect(store.getState()).toMatchObject(DEFAULT_CLIENT_PREFERENCES);
+    expect(store.getState().themeMode).toBe('light');
   });
 
-  it('clamps volume between 0 and 1 and updates setters', () => {
+  it('clamps volume between 0 and 1 and updates setters including themeMode', () => {
     const store = createClientPreferencesStore(makeMemoryStorage());
     store.getState().setRestSoundVolume(1.5);
     expect(store.getState().restSoundVolume).toBe(1);
@@ -45,6 +48,7 @@ describe('client-preferences.store', () => {
     store.getState().setRestCountdownBeeps(true);
     store.getState().setWeightUnit('lb');
     store.getState().setDistanceUnit('mi');
+    store.getState().setThemeMode('dark');
 
     expect(store.getState().restSound).toBe('gong');
     expect(store.getState().restShiftSeconds).toBe(30);
@@ -55,9 +59,25 @@ describe('client-preferences.store', () => {
     expect(store.getState().restCountdownBeeps).toBe(true);
     expect(store.getState().weightUnit).toBe('lb');
     expect(store.getState().distanceUnit).toBe('mi');
+    expect(store.getState().themeMode).toBe('dark');
+
+    store.getState().setThemeMode('system');
+    expect(store.getState().themeMode).toBe('system');
+    store.getState().setThemeMode('invalid' as ThemeMode);
+    expect(store.getState().themeMode).toBe('light');
   });
 
-  it('defaults units to metric and falls back when persisted v1 state omits or corrupts them', () => {
+  it('validates theme modes via isThemeMode', () => {
+    expect(isThemeMode('light')).toBe(true);
+    expect(isThemeMode('dark')).toBe(true);
+    expect(isThemeMode('system')).toBe(true);
+    expect(isThemeMode('auto')).toBe(false);
+    expect(isThemeMode(null)).toBe(false);
+    expect(isThemeMode(undefined)).toBe(false);
+    expect(isThemeMode(42)).toBe(false);
+  });
+
+  it('defaults units and themeMode when persisted v1 state omits or corrupts them', () => {
     const storage = makeMemoryStorage({
       [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({
         state: { autoStartRest: false, language: 'en' },
@@ -67,22 +87,33 @@ describe('client-preferences.store', () => {
     const store = createClientPreferencesStore(storage);
     expect(store.getState().weightUnit).toBe('kg');
     expect(store.getState().distanceUnit).toBe('km');
+    expect(store.getState().themeMode).toBe('light');
     expect(store.getState().language).toBe('en');
 
-    const merged = mergePersistedPreferences({ distanceUnit: 'yards', weightUnit: 'stones' }, store.getState());
+    const merged = mergePersistedPreferences(
+      { distanceUnit: 'yards', themeMode: 'neon', weightUnit: 'stones' },
+      store.getState(),
+    );
     expect(merged.weightUnit).toBe('kg');
     expect(merged.distanceUnit).toBe('km');
+    expect(merged.themeMode).toBe('light');
   });
 
-  it('persists and rehydrates imperial unit selections', () => {
+  it('persists and rehydrates imperial unit and themeMode selections', () => {
     const storage = makeMemoryStorage();
     const first = createClientPreferencesStore(storage);
     first.getState().setWeightUnit('lb');
     first.getState().setDistanceUnit('mi');
+    first.getState().setThemeMode('dark');
 
     const second = createClientPreferencesStore(storage);
     expect(second.getState().weightUnit).toBe('lb');
     expect(second.getState().distanceUnit).toBe('mi');
+    expect(second.getState().themeMode).toBe('dark');
+
+    second.getState().setThemeMode('system');
+    const third = createClientPreferencesStore(storage);
+    expect(third.getState().themeMode).toBe('system');
   });
 
   it('migrates legacy autoStartRest preference once and removes the old key', async () => {

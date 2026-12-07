@@ -1,16 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { useClientDayNotes, type ClientDayNoteItem } from '../../data/hooks/useClientCalendar';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
-import { LIGHT } from '../../theme/light';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { ClientNoteDayEditor } from './ClientNoteDayEditor';
 import { buildNoteRows, todayKey, type NoteRow } from './client-notes.helpers';
 
 type Props = { onClose: () => void };
 
-const SPINNER_COLOR = LIGHT.accent;
 const SEARCH_WAIT_MS = 350;
 
 export function ClientNotesScreen(props: Props): React.JSX.Element {
@@ -72,6 +71,8 @@ function NotesList(props: {
   query: string;
 }): React.JSX.Element {
   const { i18n, t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
   const rows = buildNoteRows(props.items, i18n.language);
   return (
     <View style={styles.screen}>
@@ -79,7 +80,7 @@ function NotesList(props: {
       <TextInput
         onChangeText={props.onSearch}
         placeholder={t('client.diary.searchPlaceholder')}
-        placeholderTextColor={LIGHT.textMuted}
+        placeholderTextColor={theme.textMuted}
         style={styles.search}
         value={props.draft}
       />
@@ -113,7 +114,9 @@ function NotesBody(props: {
   showFooter: boolean;
 }): React.JSX.Element {
   const { t } = useTranslation();
-  if (props.isLoading) return <ActivityIndicator color={SPINNER_COLOR} style={styles.spinner} />;
+  const { theme } = useMobileTheme();
+  const styles = useThemedStyles(createStyles);
+  if (props.isLoading) return <ActivityIndicator color={theme.accentText} style={styles.spinner} />;
   if (props.isError) return <Text style={styles.empty}>{t('client.diary.loadError')}</Text>;
   if (props.rows.length === 0) {
     const key = props.query.length >= 2 ? 'client.diary.noResults' : 'client.diary.empty';
@@ -123,16 +126,24 @@ function NotesBody(props: {
     <FlatList
       data={props.rows}
       keyExtractor={(row) => row.key}
-      ListFooterComponent={props.showFooter ? <ActivityIndicator color={SPINNER_COLOR} style={styles.footer} /> : null}
+      ListFooterComponent={props.showFooter ? <ActivityIndicator color={theme.accentText} style={styles.footer} /> : null}
       onEndReached={props.onEndReached}
       onEndReachedThreshold={0.4}
-      refreshControl={<RefreshControl onRefresh={props.onRefresh} refreshing={props.isRefreshing} />}
+      refreshControl={
+        <RefreshControl
+          colors={[theme.accentText]}
+          onRefresh={props.onRefresh}
+          refreshing={props.isRefreshing}
+          tintColor={theme.accentText}
+        />
+      }
       renderItem={({ item }) => <NoteRowView onOpen={props.onOpen} row={item} />}
     />
   );
 }
 
 function NoteRowView(props: { onOpen: (date: string) => void; row: NoteRow }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
   if (props.row.kind === 'month') return <Text style={styles.month}>{props.row.title}</Text>;
   const row = props.row;
   return (
@@ -145,33 +156,35 @@ function NoteRowView(props: { onOpen: (date: string) => void; row: NoteRow }): R
   );
 }
 
-const styles = StyleSheet.create({
+const createStyles = (t: MobileTheme) => ({
   card: {
-    backgroundColor: LIGHT.bgCard,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
     borderRadius: 12,
+    borderWidth: 1,
     marginBottom: 8,
     marginHorizontal: 16,
     padding: 14,
   },
-  content: { color: LIGHT.text, fontSize: 14, marginTop: 4 },
-  date: { color: LIGHT.textStrong, fontWeight: '700' },
-  empty: { color: LIGHT.textMuted, marginHorizontal: 16, marginTop: 24, textAlign: 'center' },
+  content: { color: t.text, fontSize: 14, marginTop: 4 },
+  date: { color: t.textStrong, fontWeight: '700' as const },
+  empty: { color: t.textMuted, marginHorizontal: 16, marginTop: 24, textAlign: 'center' as const },
   footer: { marginVertical: 16 },
   month: {
-    color: LIGHT.textMuted,
+    color: t.textMuted,
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: '700' as const,
     marginBottom: 8,
     marginHorizontal: 16,
     marginTop: 8,
   },
-  screen: { backgroundColor: LIGHT.bg, flex: 1 },
+  screen: { backgroundColor: t.bg, flex: 1 },
   search: {
-    backgroundColor: LIGHT.bgCard,
-    borderColor: LIGHT.border,
+    backgroundColor: t.bgCard,
+    borderColor: t.border,
     borderRadius: 12,
     borderWidth: 1,
-    color: LIGHT.textStrong,
+    color: t.textStrong,
     fontSize: 14,
     marginBottom: 12,
     marginHorizontal: 16,
@@ -180,13 +193,13 @@ const styles = StyleSheet.create({
   },
   spinner: { marginTop: 32 },
   today: {
-    alignSelf: 'flex-start',
-    backgroundColor: LIGHT.accent,
+    alignSelf: 'flex-start' as const,
+    backgroundColor: t.accent,
     borderRadius: 12,
     marginBottom: 12,
     marginHorizontal: 16,
     paddingHorizontal: 14,
     paddingVertical: 10,
   },
-  todayText: { color: LIGHT.textOnNavy, fontWeight: '700' },
+  todayText: { color: t.textOnNavy, fontWeight: '700' as const },
 });

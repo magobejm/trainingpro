@@ -17,7 +17,7 @@ import type {
 import { useCoachAuth, useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { createApiClient } from '../../data/api-client';
-import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, ui } from './CoachUi';
+import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
 import { CoachPdfButton } from './CoachPdfButton';
 import { defaultNutritionSetup } from './coach-nutrition-setup';
 import { useNutritionCopy } from './coach-nutrition-copy';
@@ -131,6 +131,7 @@ function NutritionPlanView({
   save,
 }: PlanEditorProps & ReturnType<typeof useNutritionPlanModel>) {
   const [step, setStep] = useState<PlanStep>('goal');
+  const ui = useCoachUi();
   return (
     <CoachPage title={plan ? c('edit') : c('newPlan')} onBack={onClose}>
       <PlanStepBar onChange={setStep} step={step} />
@@ -225,6 +226,7 @@ function hasInvalidSetup(value: unknown): boolean {
 }
 function NutritionCheckpoints({ plan }: { plan: NutritionPlan }) {
   const c = useNutritionCopy();
+  const ui = useCoachUi();
   const query = useCoachQuery<{ items: NutritionCheckpoint[] }>('/nutrition/plans/' + plan.id + '/checkpoints');
   const write = useCoachWrite();
   const draft = useCoachDraft('nutrition-checkpoint:' + plan.id, { note: '', startDate: '', endDate: '' });

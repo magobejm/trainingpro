@@ -18,8 +18,8 @@ import {
   type SessionItem,
 } from '../../data/hooks/useTodaySession';
 import { YouTubeVideoModal } from '../../components/YouTubeVideoModal';
-import { LIGHT } from '../../theme/light';
-import { SESSION } from '../../theme/sessionStyles';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { useSessionStyles } from '../../theme/sessionStyles';
 import { showToast } from '../../shell/client/feedback';
 import {
   elapsedRestSeconds,
@@ -95,6 +95,7 @@ function ActiveExerciseFrame(props: {
   screen: ActiveExerciseScreenProps;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const screen = props.screen;
   const fieldScroll = useFieldScroll();
   const finishedRestKey = useRef<string | null>(null);
@@ -220,6 +221,8 @@ function ExerciseHeader(props: {
   onNavigate: (item: SessionItem) => void;
   t: (key: string) => string;
 }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
+  const sessionStyles = useSessionStyles();
   const index = props.group.findIndex((entry) => entry.id === props.item.id);
   const repsRange = formatSessionRepRange(props.item);
   return (
@@ -230,7 +233,7 @@ function ExerciseHeader(props: {
         onPress={props.onClose}
         style={styles.backBtn}
       >
-        <Text style={SESSION.backArrow}>{'←'}</Text>
+        <Text style={sessionStyles.backArrow}>{'←'}</Text>
       </Pressable>
       <View style={styles.titleWrap}>
         {props.group.length > 1 ? (
@@ -284,6 +287,7 @@ function ExerciseOverlays(props: {
   youtubeUrl: null | string;
 }): React.JSX.Element {
   const { t } = useTranslation();
+  const styles = useThemedStyles(createStyles);
   const romIndex = props.draft.romSet ?? 1;
   return (
     <>
@@ -369,18 +373,29 @@ function openVideo(url: null | string, open: (value: boolean) => void, t: (key: 
   open(true);
 }
 
-const styles = StyleSheet.create({
-  container: { backgroundColor: LIGHT.bgSoft, flex: 1 },
-  header: { alignItems: 'center', flexDirection: 'row', gap: 8, padding: 16 },
-  backBtn: { ...SESSION.backBtn, height: 48, width: 48 },
-  titleWrap: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 4 },
-  titleBlock: { flex: 1 },
-  title: { color: LIGHT.textStrong, fontSize: 18, fontWeight: '800', textAlign: 'center' },
-  repRange: { color: LIGHT.textMuted, fontSize: 13, textAlign: 'center' },
-  navBtn: { alignItems: 'center', height: 48, justifyContent: 'center', width: 48 },
-  navArrow: { color: LIGHT.accent, fontSize: 28, fontWeight: '700' },
-  navDisabled: { opacity: 0.3 },
-  scroll: { gap: 16, padding: 16, paddingBottom: 24 },
-  notesOverlay: { alignItems: 'center', backgroundColor: LIGHT.overlay, flex: 1, justifyContent: 'center', padding: 24 },
-  notesCard: { backgroundColor: LIGHT.bgCard, borderRadius: LIGHT.radiusXl, maxHeight: '70%', padding: 16, width: '100%' },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    container: { backgroundColor: t.bgSoft, flex: 1 },
+    header: { alignItems: 'center', flexDirection: 'row', gap: 8, padding: 16 },
+    backBtn: {
+      alignItems: 'center',
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderRadius: t.radiusFull,
+      borderWidth: 1,
+      height: 48,
+      justifyContent: 'center',
+      width: 48,
+    },
+    titleWrap: { alignItems: 'center', flex: 1, flexDirection: 'row', gap: 4 },
+    titleBlock: { flex: 1 },
+    title: { color: t.textStrong, fontSize: 18, fontWeight: '800', textAlign: 'center' },
+    repRange: { color: t.textMuted, fontSize: 13, textAlign: 'center' },
+    navBtn: { alignItems: 'center', height: 48, justifyContent: 'center', width: 48 },
+    navArrow: { color: t.accentText, fontSize: 28, fontWeight: '700' },
+    navDisabled: { opacity: 0.3 },
+    scroll: { gap: 16, padding: 16, paddingBottom: 24 },
+    notesOverlay: { alignItems: 'center', backgroundColor: t.overlay, flex: 1, justifyContent: 'center', padding: 24 },
+    notesCard: { backgroundColor: t.bgCard, borderRadius: t.radiusXl, maxHeight: '70%', padding: 16, width: '100%' },
+  });
+}

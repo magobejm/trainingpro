@@ -26,8 +26,17 @@ export function formatSessionRpe(value: number): string {
   return Number.isInteger(rpe) ? String(rpe) : rpe.toFixed(1);
 }
 
-export function sessionRpeBand(value: number): SessionRpeBand {
+export function sessionRpeBand(value: number, isDark = false): SessionRpeBand {
   const rpe = clampSessionRpe(value);
+  if (isDark) {
+    if (rpe <= 2) return { key: 'veryEasy', bg: '#0c2e24', border: '#065f46', text: '#6ee7b7' };
+    if (rpe <= 3.5) return { key: 'easy', bg: '#102b19', border: '#166534', text: '#86efac' };
+    if (rpe <= 5.5) return { key: 'moderate', bg: '#142645', border: '#1d4ed8', text: '#93c5fd' };
+    if (rpe <= 7) return { key: 'hard', bg: '#38250a', border: '#92400e', text: '#fde68a' };
+    if (rpe <= 8.5) return { key: 'veryHard', bg: '#3b1c0c', border: '#9a3412', text: '#fdba74' };
+    if (rpe <= 9.5) return { key: 'extremelyHard', bg: '#3d1522', border: '#9f1239', text: '#fda4af' };
+    return { key: 'max', bg: '#3d151b', border: '#991b1b', text: '#fca5a5' };
+  }
   if (rpe <= 2) return { key: 'veryEasy', bg: '#ecfdf5', border: '#a7f3d0', text: '#047857' };
   if (rpe <= 3.5) return { key: 'easy', bg: '#f0fdf4', border: '#bbf7d0', text: '#15803d' };
   if (rpe <= 5.5) return { key: 'moderate', bg: '#eff6ff', border: '#bfdbfe', text: '#1d4ed8' };

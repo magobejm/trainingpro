@@ -13,14 +13,31 @@ export type DayTypeStats = {
   byType: TypeCount[];
 };
 
-export const TYPE_BADGE: Record<ExerciseType, { bg: string; label: string; text: string }> = {
-  cardio: { bg: 'rgba(59,130,246,0.18)', label: 'Cardio', text: '#60a5fa' },
-  isometric: { bg: 'rgba(251,146,60,0.18)', label: 'Isométrico', text: '#fb923c' },
-  mobility: { bg: 'rgba(52,211,153,0.18)', label: 'Movilidad', text: '#34d399' },
-  plio: { bg: 'rgba(250,204,21,0.18)', label: 'Pliométrico', text: '#facc15' },
-  sport: { bg: 'rgba(167,139,250,0.18)', label: 'Deporte', text: '#a78bfa' },
-  strength: { bg: 'rgba(236,72,153,0.18)', label: 'Fuerza', text: '#ec4899' },
+export type TypeBadgeTone = { bg: string; label: string; text: string };
+
+const TYPE_BADGE_LIGHT: Record<ExerciseType, TypeBadgeTone> = {
+  cardio: { bg: '#dbeafe', label: 'Cardio', text: '#1d4ed8' },
+  isometric: { bg: '#ffedd5', label: 'Isométrico', text: '#9a3412' },
+  mobility: { bg: '#d1fae5', label: 'Movilidad', text: '#047857' },
+  plio: { bg: '#fef3c7', label: 'Pliométrico', text: '#92400e' },
+  sport: { bg: '#ede9fe', label: 'Deporte', text: '#6d28d9' },
+  strength: { bg: '#fce7f3', label: 'Fuerza', text: '#be185d' },
 };
+
+const TYPE_BADGE_DARK: Record<ExerciseType, TypeBadgeTone> = {
+  cardio: { bg: '#172f50', label: 'Cardio', text: '#93c5fd' },
+  isometric: { bg: '#431407', label: 'Isométrico', text: '#fdba74' },
+  mobility: { bg: '#11372a', label: 'Movilidad', text: '#6ee7b7' },
+  plio: { bg: '#422006', label: 'Pliométrico', text: '#fde047' },
+  sport: { bg: '#2e1065', label: 'Deporte', text: '#c4b5fd' },
+  strength: { bg: '#500724', label: 'Fuerza', text: '#f9a8d4' },
+};
+
+export const TYPE_BADGE: Record<ExerciseType, TypeBadgeTone> = TYPE_BADGE_LIGHT;
+
+export function getTypeBadge(type: ExerciseType, isDark = false): TypeBadgeTone {
+  return isDark ? TYPE_BADGE_DARK[type] : TYPE_BADGE_LIGHT[type];
+}
 
 const TYPE_ORDER: ExerciseType[] = ['strength', 'cardio', 'plio', 'mobility', 'isometric', 'sport'];
 

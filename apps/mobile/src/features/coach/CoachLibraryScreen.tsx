@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { COACH_LIBRARY_PATHS, isHttpUrl, type CoachBlockKind } from '@trainerpro/shared';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
+import { useMobileTheme } from '../../theme/theme';
 import {
   CoachButton,
   CoachConflict,
@@ -12,7 +13,7 @@ import {
   CoachSelect,
   CoachStatus,
   confirmCoachDelete,
-  ui,
+  useCoachUi,
 } from './CoachUi';
 import { useCoachUpload } from './useCoachUpload';
 import { useCoachEditor } from './useCoachEditor';
@@ -31,12 +32,13 @@ type CoachLibraryProps = {
 };
 export function CoachLibraryScreen({ initialCategory, onPick, onBack }: CoachLibraryProps) {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
+  const ui = useCoachUi();
   const [category, setCategory] = useState(initialCategory ?? 'strength');
   const [search, setSearch] = useState('');
   const [scope, setScope] = useState('');
   const editor = useCoachEditor<CoachLibraryItem | 'new'>();
   const selected = editor.value;
-  const setSelected = editor.select;
   const [cursor, setCursor] = useState('');
   const [filters, setFilters] = useState<Record<string, string>>({});
   const catalogs = useCoachQuery<Record<string, Catalog[]>>(category === 'foods' ? null : '/library/catalogs');
@@ -58,11 +60,12 @@ export function CoachLibraryScreen({ initialCategory, onPick, onBack }: CoachLib
         }}
       />
     );
+  const onRefresh = () => void query.refetch();
   return (
     <FlatList
       style={ui.page}
       contentContainerStyle={ui.content}
-      refreshControl={<RefreshControl onRefresh={() => void query.refetch()} refreshing={query.isRefetching} />}
+      refreshControl={<RefreshControl onRefresh={onRefresh} refreshing={query.isRefetching} tintColor={theme.accentText} />}
       data={items}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={
@@ -109,7 +112,7 @@ export function CoachLibraryScreen({ initialCategory, onPick, onBack }: CoachLib
               }}
             />
           ) : null}
-          <CoachButton label={t('coachWorkspace.create')} onPress={() => setSelected('new')} />
+          <CoachButton label={t('coachWorkspace.create')} onPress={() => editor.select('new')} />
           <CoachStatus query={query} empty={items.length === 0} />
         </View>
       }
@@ -120,7 +123,7 @@ export function CoachLibraryScreen({ initialCategory, onPick, onBack }: CoachLib
           onPick={onPick}
           resource={resource}
           write={write}
-          onEdit={setSelected}
+          onEdit={editor.select}
         />
       )}
       ListFooterComponent={<LibraryPages cursor={cursor} nextCursor={query.data?.nextCursor} onChange={setCursor} />}
@@ -137,6 +140,7 @@ function LibraryPages({
   onChange: (cursor: string) => void;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   return (
     <View style={ui.row}>
       {cursor ? <CoachButton label={t('coachWorkspace.firstPage')} onPress={() => onChange('')} /> : null}
@@ -156,6 +160,7 @@ function LibraryCatalogFilters({
   onChange: (filters: Record<string, string>) => void;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   const specific: Record<string, [string, string]> = {
     strength: ['muscleGroupIds', 'muscleGroups'],
     cardio: ['cardioTypeIds', 'cardioMethodTypes'],
@@ -205,6 +210,7 @@ function LibraryItemCard({
   onEdit: (item: CoachLibraryItem) => void;
 }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   return (
     <View style={ui.card}>
       <Text style={ui.label}>{item.name}</Text>
@@ -404,6 +410,7 @@ function LibrarySpecialFields({
   referenceFields,
 }: Pick<ReturnType<typeof useLibraryEditor>, 'catalogs' | 'value' | 'set' | 'referenceFields'> & { category: string }) {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   return category === 'foods' ? (
     <>
       <CoachSelect

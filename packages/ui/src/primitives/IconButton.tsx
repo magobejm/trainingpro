@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, type StyleProp, type ViewStyle } from 'react-native';
+import { useThemeColors } from '../theme/ThemeProvider';
 import { radius } from '../theme/tokens';
 import { resolveIconButtonColors, type IconButtonTone } from './button.logic';
 
@@ -20,6 +21,7 @@ type HoverState = { hovered?: boolean; pressed?: boolean };
 
 export function IconButton(props: IconButtonProps): React.JSX.Element {
   const { size = 32, tone = 'neutral' } = props;
+  const palette = useThemeColors();
   return (
     <Pressable
       accessibilityLabel={props.accessibilityLabel}
@@ -28,7 +30,7 @@ export function IconButton(props: IconButtonProps): React.JSX.Element {
       disabled={props.disabled}
       onPress={props.onPress}
       style={(state) => {
-        const colorsNow = resolveIconButtonColors(tone, { ...(state as HoverState), disabled: props.disabled });
+        const colorsNow = resolveIconButtonColors(tone, { ...(state as HoverState), disabled: props.disabled }, palette);
         return [
           styles.base,
           { backgroundColor: colorsNow.background, height: size, width: size },
@@ -38,7 +40,9 @@ export function IconButton(props: IconButtonProps): React.JSX.Element {
       }}
       testID={props.testID}
     >
-      {(state) => props.icon(resolveIconButtonColors(tone, { ...(state as HoverState), disabled: props.disabled }).icon)}
+      {(state) =>
+        props.icon(resolveIconButtonColors(tone, { ...(state as HoverState), disabled: props.disabled }, palette).icon)
+      }
     </Pressable>
   );
 }

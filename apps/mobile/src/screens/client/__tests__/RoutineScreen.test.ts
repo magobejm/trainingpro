@@ -34,7 +34,7 @@ jest.mock('../../../data/hooks/useClientRoutineQuery', () => ({
 }));
 jest.mock('../../../data/hooks/usePhysicalTests', () => ({ usePhysicalTestSchedulesQuery: () => ({ data: [] }) }));
 jest.mock('../../../shell/client/client-shell.primitives', () => ({ OverlayBackHeader: () => null }));
-jest.mock('../../../shell/client/client-shell.styles', () => ({ s: {} }));
+jest.mock('../../../shell/client/client-shell.styles', () => ({ useClientShellStyles: () => ({}) }));
 jest.mock('../ClientNeatSection', () => ({ ClientNeatSection: () => null }));
 jest.mock('../WorkoutWarmups', () => ({ WarmupBadge: () => null, warmupStyles: {} }));
 

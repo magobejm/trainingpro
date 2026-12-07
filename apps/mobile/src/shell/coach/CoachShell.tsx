@@ -27,7 +27,7 @@ import { CoachFeatureScreen } from '../../features/coach/CoachFeatureScreen';
 import { CoachPage, CoachButton } from '../../features/coach/CoachUi';
 import { CoachRouteVisibleContext } from './route-visibility';
 import { BottomNav, BackHeader } from '../../theme/primitives';
-import { LIGHT } from '../../theme/light';
+import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import {
   backCoachRoute,
   backCoachRouteIfCurrent,
@@ -50,6 +50,7 @@ export function CoachShell(): React.JSX.Element {
 }
 function CoachWorkspace(): React.JSX.Element {
   const c = useCoachCopy();
+  const styles = useThemedStyles(createStyles);
   const [navigation, setNavigation] = React.useState(initialCoachNavigation);
   const target = useNotificationTargetStore((state) => state.target);
   const clear = useNotificationTargetStore((state) => state.clear);
@@ -234,13 +235,15 @@ function CoachMore(props: { onOpen: (feature: string, clientId?: string) => void
     </CoachPage>
   );
 }
-const styles = StyleSheet.create({
-  root: {
-    flex: 1,
-    backgroundColor: LIGHT.bgSoft,
-    paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0,
-  },
-  hidden: { display: 'none' },
-  body: { flex: 1, minHeight: 0 },
-  icon: { color: LIGHT.accent, fontSize: 24 },
-});
+function createStyles(t: MobileTheme) {
+  return StyleSheet.create({
+    root: {
+      flex: 1,
+      backgroundColor: t.bgSoft,
+      paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0,
+    },
+    hidden: { display: 'none' },
+    body: { flex: 1, minHeight: 0 },
+    icon: { color: t.accentText, fontSize: 24 },
+  });
+}

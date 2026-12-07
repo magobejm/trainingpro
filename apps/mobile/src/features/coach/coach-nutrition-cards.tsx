@@ -8,12 +8,13 @@ import {
 import React from 'react';
 import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { CoachButton, ui } from './CoachUi';
+import { CoachButton, useCoachUi } from './CoachUi';
 import { useNutritionCopy } from './coach-nutrition-copy';
 
 export function NutritionPlanFacts({ plan }: { plan: NutritionPlan }): React.JSX.Element {
   const { t } = useTranslation();
   const c = useNutritionCopy();
+  const ui = useCoachUi();
   const setup = readPlanSetup(plan.setupData);
   const totals = {
     caloriesKcal: setup?.targetCalories ?? 0,
@@ -34,6 +35,7 @@ export function NutritionPlanFacts({ plan }: { plan: NutritionPlan }): React.JSX
 
 export function NutritionMealFacts({ meal }: { meal: NutritionMeal }): React.JSX.Element {
   const { t } = useTranslation();
+  const ui = useCoachUi();
   return (
     <View>
       <Text style={ui.text}>{t('coach.nutrition.mealKcal', { value: Math.round(meal.totals?.caloriesKcal ?? 0) })}</Text>

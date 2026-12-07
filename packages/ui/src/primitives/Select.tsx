@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Platform, Pressable, StyleSheet, Text, type StyleProp, type ViewStyle } from 'react-native';
+import { useThemeColors } from '../theme/ThemeProvider';
 import { colors, fontSize, radius, space, webShadow } from '../theme/tokens';
 import { Field } from './Field';
 import { findSelectLabel, nextSelectValue, resolveFieldBorder, type SelectOption } from './field.logic';
@@ -117,8 +118,9 @@ function WebSelect(props: SelectProps & { border: string; onFocus: () => void })
 }
 
 export function Select(props: SelectProps): React.JSX.Element {
+  const palette = useThemeColors();
   const [focused, setFocused] = useState(false);
-  const border = resolveFieldBorder({ disabled: props.disabled, error: props.error, focused });
+  const border = resolveFieldBorder({ disabled: props.disabled, error: props.error, focused }, palette);
   return (
     <Field error={props.error} help={props.help} label={props.label} required={props.required} style={props.containerStyle}>
       {Platform.OS === 'web' ? (
@@ -128,9 +130,11 @@ export function Select(props: SelectProps): React.JSX.Element {
           accessibilityRole={NATIVE_ROLE}
           disabled={props.disabled}
           onPress={() => props.onChange(nextSelectValue(props.options, props.value))}
-          style={[styles.native, { borderColor: border }]}
+          style={[styles.native, { backgroundColor: palette.surface, borderColor: border }]}
         >
-          <Text style={styles.nativeLabel}>{findSelectLabel(props.options, props.value, props.placeholder)}</Text>
+          <Text style={[styles.nativeLabel, { color: palette.text }]}>
+            {findSelectLabel(props.options, props.value, props.placeholder)}
+          </Text>
         </Pressable>
       )}
     </Field>

@@ -18,6 +18,13 @@ import {
 } from '@trainerpro/shared';
 import type { PrismaService } from '../../common/prisma/prisma.service';
 import { clientRoutineTemplateIds } from '../plans/infra/prisma/client-routine.prisma';
+import {
+  BLOCK_LOG_INCLUDE,
+  blockLoggedBySet,
+  loggedBlocks,
+  matchBlockLogs,
+  type LoggedBlock,
+} from './client-routine-block-logs';
 import { readPrescription } from './client-routine-prescription';
 import { warmupItemView } from './client-routine-warmup-view';
 
@@ -46,8 +53,8 @@ type TimedSource = { sets?: Array<Record<string, unknown> & { id: string; setInd
 const text = (value: unknown) => (typeof value === 'string' ? value : null);
 const whole = (value: unknown) => (value == null ? null : Number(value));
 
-function timedSets(block: object): RoutineEditorTimedSet[] {
-  return ((block as TimedSource).sets ?? []).map((set) => ({
+function timedSets(block: object, logged: Array<RoutineEditorLogged | null> = []): RoutineEditorTimedSet[] {
+  return ((block as TimedSource).sets ?? []).map((set, position) => ({
     advancedTechnique: text(set.advancedTechnique),
     distanceMeters: whole(set.distanceMeters),
     durationSeconds: whole(set.durationSeconds),
@@ -58,6 +65,7 @@ function timedSets(block: object): RoutineEditorTimedSet[] {
     heartRate: whole(set.heartRate),
     heartRateMax: whole(set.heartRateMax),
     id: set.id,
+    logged: logged[position] ?? null,
     note: text(set.note),
     reps: whole(set.reps),
     restSeconds: whole(set.restSeconds),
@@ -158,7 +166,10 @@ async function loadWeekData(prisma: PrismaService, routine: ClientRoutine, week:
       },
     }),
     prisma.sessionInstance.findMany({
-      include: { items: { include: { logs: true }, where: { archivedAt: null }, orderBy: { sortOrder: 'asc' } } },
+      include: {
+        ...BLOCK_LOG_INCLUDE,
+        items: { include: { logs: true }, where: { archivedAt: null }, orderBy: { sortOrder: 'asc' } },
+      },
       orderBy: { createdAt: 'asc' },
       where: {
         archivedAt: null,
@@ -177,6 +188,7 @@ function editorDay(
   context: {
     dates: string[];
     editable: boolean;
+    blockLogs: LoggedBlock[];
     extra: boolean;
     logged: LoggedItem[];
     outcome: SessionOutcome | null;
@@ -188,9 +200,11 @@ function editorDay(
     const logged = context.outcome === 'skipped' ? null : (matches[position] ?? null);
     return exerciseView(exercise, logged);
   });
-  const blocks = BLOCK_KINDS.flatMap(([key, kind]) => day[key].map((block) => blockView(block, kind))).sort(
-    (a, b) => a.sortOrder - b.sortOrder,
-  );
+  const blocks = BLOCK_KINDS.flatMap(([key, kind]) => {
+    const rows = day[key] as unknown as BlockRow[];
+    const matches = matchBlockLogs(kind, rows, context.outcome === 'skipped' ? [] : context.blockLogs);
+    return rows.map((block, position) => blockView(block, kind, matches[position] ?? null));
+  }).sort((a, b) => a.sortOrder - b.sortOrder);
   return {
     blocks,
     dayIndex: day.dayIndex,
@@ -250,7 +264,7 @@ function strengthSet(
 
 type BlockRow = LoadedDay['cardioBlocks' | 'isometricBlocks' | 'mobilityBlocks' | 'plioBlocks' | 'sportBlocks'][number];
 
-function blockView(block: BlockRow, kind: RoutineEditorBlock['kind']): RoutineEditorBlock {
+function blockView(block: BlockRow, kind: RoutineEditorBlock['kind'], logged: LoggedBlock | null): RoutineEditorBlock {
   const prescribed = readPrescription(kind, block);
   return {
     displayName: block.displayName,
@@ -261,7 +275,7 @@ function blockView(block: BlockRow, kind: RoutineEditorBlock['kind']): RoutineEd
     lockedFields: shownLocks(kind, block.lockedFieldsJson),
     notes: prescribed.notes,
     repsRange: prescribed.repsRange,
-    sets: timedSets(block),
+    sets: timedSets(block, blockLoggedBySet((block as TimedSource).sets ?? [], logged)),
     sortOrder: block.sortOrder,
   };
 }
@@ -296,10 +310,12 @@ export async function buildWeek(
   }
   const outcomes = new Map<number, SessionOutcome>();
   const itemsByDay = new Map<number, LoggedItem[]>();
+  const blocksByDay = new Map<number, LoggedBlock[]>();
   for (const session of sessions) {
     if (session.planDayIndex == null) continue;
     outcomes.set(session.planDayIndex, sessionOutcome(session));
     itemsByDay.set(session.planDayIndex, [...(itemsByDay.get(session.planDayIndex) ?? []), ...session.items]);
+    blocksByDay.set(session.planDayIndex, [...(blocksByDay.get(session.planDayIndex) ?? []), ...loggedBlocks(session)]);
   }
   const planned = days.filter((day) => scheduled.has(day.dayIndex)).map((day) => day.dayIndex);
   const lock = weekLock({
@@ -316,6 +332,7 @@ export async function buildWeek(
       editorDay(day, {
         dates: scheduled.get(day.dayIndex) ?? [],
         editable: isDayEditable(lock, day.dayIndex),
+        blockLogs: blocksByDay.get(day.dayIndex) ?? [],
         extra: !libraryIndexes.has(day.dayIndex),
         logged: itemsByDay.get(day.dayIndex) ?? [],
         outcome: outcomes.get(day.dayIndex) ?? null,

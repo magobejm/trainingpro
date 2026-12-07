@@ -5,9 +5,18 @@ import type { WeekPhase } from './client-routine-lock';
 export const CLIENT_ROUTINE_VISIBLE_WEEKS = 16;
 
 export type RoutineEditorLogged = {
+  distanceMeters?: number | null;
+  durationSeconds?: number | null;
+  fcMaxPct?: number | null;
+  fcMaxPctMax?: number | null;
+  fcReservePct?: number | null;
+  fcReservePctMax?: number | null;
+  heartRate?: number | null;
+  heartRateMax?: number | null;
   reps: number | null;
   restSeconds: number | null;
   rir: number | null;
+  rom?: string | null;
   rpe: number | null;
   weightKg: number | null;
 };
@@ -54,6 +63,8 @@ export type RoutineEditorBlockSet = {
   heartRate: number | null;
   heartRateMax: number | null;
   id: string;
+  /** What the client did in this set. Null until it is logged, and for skipped days. */
+  logged?: RoutineEditorLogged | null;
   note: string | null;
   reps: number | null;
   restSeconds: number | null;

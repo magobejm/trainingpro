@@ -1,7 +1,12 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { colors, fontSize, space } from '@trainerpro/ui';
-import { setVariablesForType, type RoutineEditorItemKind, type SetVariableKey } from '@trainerpro/shared';
+import {
+  setVariablesForType,
+  type RoutineEditorItemKind,
+  type RoutineEditorLogged,
+  type SetVariableKey,
+} from '@trainerpro/shared';
 import { VariableHint } from '../components/VariableHint';
 import { columnWidth, ValueCell } from './ClientSeriesValue';
 
@@ -14,7 +19,7 @@ export type GridSet = {
   fcReservePctMax?: null | number;
   heartRateMax?: null | number;
   id: string;
-  logged?: Partial<Record<SetVariableKey, null | number>> | null;
+  logged?: RoutineEditorLogged | null;
   note: null | string;
   setIndex: number;
 } & Partial<Record<SetVariableKey, null | number | string>>;
@@ -160,7 +165,7 @@ export function ClientSeriesTable(props: ClientSeriesTableProps): React.JSX.Elem
                   key={key}
                   label={label(key)}
                   locked={props.lockedFields.includes(key)}
-                  logged={set.logged?.[key]}
+                  logged={set.logged}
                   onPatch={(patch) => props.onPatch(set.id, patch)}
                   placeholder={dash}
                   set={set}

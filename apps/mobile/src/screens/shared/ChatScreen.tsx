@@ -13,7 +13,7 @@ import {
   View,
 } from 'react-native';
 import { Banner } from '@trainerpro/ui';
-import { isHttpUrl } from '@trainerpro/shared';
+import { formatChatMessageTime, isHttpUrl } from '@trainerpro/shared';
 import '../../i18n';
 import {
   useChatMessagesQuery,
@@ -252,18 +252,21 @@ function ChatComposer(props: ViewModel & { embedded?: boolean }) {
 }
 
 const MessageBubble = React.memo(function MessageBubble(props: { message: ChatMessage }) {
+  const { i18n } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const role = useAuthStore((state) => state.activeRole);
   if (props.message.callProposal && !props.message.text) {
-    return <CallProposalCard proposal={props.message.callProposal} />;
+    return <CallProposalCard createdAt={props.message.createdAt} proposal={props.message.callProposal} />;
   }
   const isClient = isOwnChatMessage(role, props.message.senderRole);
+  const timeLabel = formatChatMessageTime(props.message.createdAt, i18n.language);
   return (
     <View style={[styles.bubble, isClient ? styles.bubbleClient : styles.bubbleCoach]}>
       {props.message.text ? <Text style={styles.bubbleText}>{props.message.text}</Text> : null}
       {props.message.attachments.map((attachment) => (
         <AttachmentItem attachment={attachment} key={attachment.storagePath} messageText={props.message.text} />
       ))}
+      {timeLabel ? <Text style={styles.bubbleTime}>{timeLabel}</Text> : null}
     </View>
   );
 });
@@ -272,8 +275,11 @@ function renderMessage(message: ChatMessage): React.ReactElement {
   return <MessageBubble message={message} />;
 }
 
-function CallProposalCard(props: { proposal: NonNullable<ChatMessage['callProposal']> }): React.JSX.Element {
-  const { t } = useTranslation();
+function CallProposalCard(props: {
+  createdAt?: string;
+  proposal: NonNullable<ChatMessage['callProposal']>;
+}): React.JSX.Element {
+  const { t, i18n } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const proposal = props.proposal;
   const tone = proposal.initiatedBy === 'CLIENT' ? CALL_REQUEST_COLOR : CALL_COLOR;
@@ -285,6 +291,7 @@ function CallProposalCard(props: { proposal: NonNullable<ChatMessage['callPropos
   const [time, setTime] = useState(proposal.proposedTime);
   const accept = useAcceptCallProposalMutation();
   const counter = useCounterCallProposalMutation();
+  const timeLabel = props.createdAt ? formatChatMessageTime(props.createdAt, i18n.language) : '';
   return (
     <View style={[styles.callCard, { backgroundColor: tone }]}>
       <Text style={styles.callTitle}>
@@ -329,6 +336,7 @@ function CallProposalCard(props: { proposal: NonNullable<ChatMessage['callPropos
           />
         </View>
       ) : null}
+      {timeLabel ? <Text style={styles.callTime}>{timeLabel}</Text> : null}
     </View>
   );
 }
@@ -392,6 +400,7 @@ function createChatLayoutStyles(t: MobileTheme) {
     callButtonText: { color: t.textOnNavy, fontSize: 12, fontWeight: '700' as const, textAlign: 'center' as const },
     callCard: { alignSelf: 'stretch' as const, borderRadius: 14, marginVertical: 4, padding: 12 },
     callText: { color: t.textOnNavy, fontSize: 12, marginTop: 2 },
+    callTime: { alignSelf: 'flex-end' as const, color: t.textOnNavyMuted, fontSize: 11, marginTop: 6 },
     callTitle: { color: t.textOnNavy, fontSize: 13, fontWeight: '700' as const },
     page: {
       backgroundColor: t.bgSoft,
@@ -458,6 +467,7 @@ function createChatBubbleAndComposerStyles(t: MobileTheme) {
       borderWidth: 1,
     },
     bubbleText: { color: t.textStrong, fontSize: 15 },
+    bubbleTime: { alignSelf: 'flex-end' as const, color: t.textMuted, fontSize: 11, marginTop: 4 },
     error: { color: t.error, fontSize: 12, fontWeight: '700' as const },
     inputPanel: {
       backgroundColor: t.bg,

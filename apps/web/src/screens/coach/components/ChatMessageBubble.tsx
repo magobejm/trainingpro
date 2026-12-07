@@ -1,23 +1,27 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { ChatMessage } from '../../../data/hooks/useChat';
 import { CallProposalCard } from './CallProposalCard';
 import { ChatTechniqueAnalysis } from './ChatTechniqueAnalysis';
 import { extractExerciseName } from './chat-exercise-name';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
-import { isHttpUrl } from '@trainerpro/shared';
+import { formatChatMessageTime, isHttpUrl } from '@trainerpro/shared';
 
 export function ChatMessageBubble(props: { message: ChatMessage }): React.JSX.Element {
+  const { i18n } = useTranslation();
   if (props.message.callProposal && !props.message.text) {
-    return <CallProposalCard proposal={props.message.callProposal} />;
+    return <CallProposalCard createdAt={props.message.createdAt} proposal={props.message.callProposal} />;
   }
   const isCoach = props.message.senderRole === 'COACH';
+  const timeLabel = formatChatMessageTime(props.message.createdAt, i18n.language);
   return (
     <View style={[styles.bubble, isCoach ? styles.bubbleCoach : styles.bubbleClient]}>
       {props.message.text ? <Text style={styles.bubbleText}>{props.message.text}</Text> : null}
       {props.message.attachments.map((attachment) => (
         <AttachmentItem attachment={attachment} key={attachment.storagePath} messageText={props.message.text} />
       ))}
+      {timeLabel ? <Text style={styles.bubbleTime}>{timeLabel}</Text> : null}
     </View>
   );
 }
@@ -95,5 +99,11 @@ const styles = StyleSheet.create({
   bubbleText: {
     color: colors.text,
     fontSize: fontSize.sm,
+  },
+  bubbleTime: {
+    alignSelf: 'flex-end',
+    color: colors.textMuted,
+    fontSize: 11,
+    marginTop: space.xs,
   },
 });

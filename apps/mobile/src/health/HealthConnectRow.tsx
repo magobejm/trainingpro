@@ -30,7 +30,7 @@ export function HealthConnectRow(): React.JSX.Element {
       >
         <View style={s.moreItemLeft}>
           <View style={s.moreItemIcon}>
-            <Text style={{ fontSize: 22 }}>{'♡'}</Text>
+            <Text style={styles.heartIcon}>{'♡'}</Text>
           </View>
           <View style={{ flex: 1 }}>
             <Text style={s.moreItemLabel}>
@@ -65,6 +65,7 @@ export function HealthConnectRow(): React.JSX.Element {
 
 function createStyles(t: MobileTheme) {
   return StyleSheet.create({
+    heartIcon: { color: t.accentText, fontSize: 22 },
     hint: { color: t.textMuted, marginTop: 4 },
   });
 }

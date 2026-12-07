@@ -2,6 +2,7 @@ import type { ClientRoutine, ClientRoutineWeek as WeekRow, Prisma } from '@prism
 import {
   isDayEditable,
   isoDate,
+  pairPlannedSets,
   resolveLockedFields,
   sessionOutcome,
   weekLock,
@@ -76,19 +77,16 @@ function lockedList(value: unknown): string[] {
 function shownLocks(type: ExerciseBlockType, value: unknown): string[] {
   return resolveLockedFields(type, lockedList(value));
 }
-function loggedFor(
-  logs: Array<{ setIndex: number } & Record<string, unknown>>,
-  setIndex: number,
-): RoutineEditorLogged | null {
-  const log = logs.find((item) => item.setIndex === setIndex) as
-    | {
-        effortRir: number | null;
-        effortRpe: Prisma.Decimal | null;
-        repsDone: number | null;
-        restSecondsDone: number | null;
-        weightDoneKg: Prisma.Decimal | null;
-      }
-    | undefined;
+type StrengthLog = { setIndex: number } & Record<string, unknown>;
+
+function toLogged(raw: StrengthLog | null): RoutineEditorLogged | null {
+  const log = raw as {
+    effortRir: number | null;
+    effortRpe: Prisma.Decimal | null;
+    repsDone: number | null;
+    restSecondsDone: number | null;
+    weightDoneKg: Prisma.Decimal | null;
+  } | null;
   if (!log) return null;
   return {
     reps: log.repsDone,
@@ -99,6 +97,11 @@ function loggedFor(
   };
 }
 
+/** What the client logged for each prescribed set, in the same order. The plan starts at 0 and the app logs from 1. */
+export function loggedBySet(sets: Array<{ setIndex: number }>, logs: StrengthLog[]): Array<RoutineEditorLogged | null> {
+  const pairs = pairPlannedSets(sets, logs, (log) => log.setIndex);
+  return sets.map((set) => toLogged(pairs.find((pair) => pair.planned === set)?.logged ?? null));
+}
 type LoggedItem = {
   displayName: string;
   logs: Array<{ setIndex: number } & Record<string, unknown>>;
@@ -211,6 +214,7 @@ function editorDay(
 
 function exerciseView(exercise: LoadedDay['exercises'][number], item: LoggedItem | null): RoutineEditorExercise {
   const prescribed = readPrescription('exercise', exercise);
+  const logged = item ? loggedBySet(exercise.sets, item.logs) : [];
   return {
     displayName: exercise.displayName,
     durationMinutes: prescribed.durationMinutes,
@@ -221,16 +225,19 @@ function exerciseView(exercise: LoadedDay['exercises'][number], item: LoggedItem
     notes: prescribed.notes,
     repsRange: prescribed.repsRange,
     restSeconds: exercise.restSeconds,
-    sets: exercise.sets.map((set) => strengthSet(set, item)),
+    sets: exercise.sets.map((set, position) => strengthSet(set, logged[position] ?? null)),
     sortOrder: exercise.sortOrder,
   };
 }
 
-function strengthSet(set: LoadedDay['exercises'][number]['sets'][number], item: LoggedItem | null): RoutineEditorSet {
+function strengthSet(
+  set: LoadedDay['exercises'][number]['sets'][number],
+  logged: RoutineEditorLogged | null,
+): RoutineEditorSet {
   return {
     advancedTechnique: set.advancedTechnique,
     id: set.id,
-    logged: item ? loggedFor(item.logs, set.setIndex) : null,
+    logged,
     note: set.note,
     reps: set.reps,
     restSeconds: set.restSeconds,

@@ -219,6 +219,7 @@ export {
   type ClockPart,
   type ClockUnit,
 } from './set-variable-units';
+export { pairPlannedSets, plannedSetForNumber, type PairedSet } from './set-pairing';
 export { jacksonPollock3, jacksonPollock7, type SkinfoldSites } from './anthropometry/body-fat';
 export {
   fatigueFromSleep,

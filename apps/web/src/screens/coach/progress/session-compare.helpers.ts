@@ -1,5 +1,6 @@
 import {
   formatClock,
+  pairPlannedSets,
   formatHeartRateBand,
   toSetDisplayValue,
   setVariablesForType,
@@ -65,7 +66,7 @@ export type ComparedCell = {
 
 export type ComparedRow = {
   cells: ComparedCell[];
-  setIndex: number;
+  number: number;
 };
 
 const PLANNED_KEY: Record<SetVariableKey, keyof PlannedSetLike> = {
@@ -98,41 +99,25 @@ const DONE_KEY: Record<SetVariableKey, keyof LoggedSetLike> = {
 
 export function comparePlannedAndLogged(item: SessionCompareItem): ComparedRow[] {
   const columns = setVariablesForType(item.type);
-  const logs = readLogs(item);
-  const setIndexes = collectSetIndexes(item.plannedSets, logs);
-  return setIndexes.map((setIndex) => {
-    const planned = item.plannedSets.find((entry) => entry.setIndex === setIndex);
-    const done = logs.find((entry) => (entry.setIndex ?? entry.intervalIndex) === setIndex);
-    return {
-      setIndex,
-      cells: columns.map((key) => {
-        const plannedValue = formatPlanned(item.type, key, planned);
-        const doneValue = formatDone(key, done, item.type);
-        return {
-          differs: plannedValue !== '-' && doneValue !== '-' && plannedValue !== doneValue,
-          done: doneValue,
-          key,
-          planned: plannedValue,
-        };
-      }),
-    };
-  });
+  const pairs = pairPlannedSets(item.plannedSets, readLogs(item), (entry) => entry.setIndex ?? entry.intervalIndex);
+  return pairs.map(({ logged, number, planned }) => ({
+    number,
+    cells: columns.map((key) => {
+      const plannedValue = formatPlanned(item.type, key, planned ?? undefined);
+      const doneValue = formatDone(key, logged ?? undefined, item.type);
+      return {
+        differs: plannedValue !== '-' && doneValue !== '-' && plannedValue !== doneValue,
+        done: doneValue,
+        key,
+        planned: plannedValue,
+      };
+    }),
+  }));
 }
-
 function readLogs(item: SessionCompareItem): LoggedSetLike[] {
   if (item.type === 'cardio') return item.intervalLogs ?? [];
   if (item.type === 'sport') return item.setLogs ?? [];
   return item.logs ?? [];
-}
-
-function collectSetIndexes(planned: PlannedSetLike[], logs: LoggedSetLike[]): number[] {
-  const indexes = new Set<number>();
-  for (const set of planned) indexes.add(set.setIndex);
-  for (const log of logs) {
-    const index = log.setIndex ?? log.intervalIndex;
-    if (index != null) indexes.add(index);
-  }
-  return [...indexes].sort((a, b) => a - b);
 }
 
 function formatPlanned(type: SessionCompareItem['type'], key: SetVariableKey, planned: PlannedSetLike | undefined): string {

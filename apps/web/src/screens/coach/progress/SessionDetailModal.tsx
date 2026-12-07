@@ -87,8 +87,8 @@ export function SessionDetailModal(props: Props): React.JSX.Element {
                 ))}
               </View>
               {rows.map((row) => (
-                <View key={row.setIndex} style={styles.tableRow}>
-                  <Text style={[styles.indexTrack, styles.cell]}>{row.setIndex}</Text>
+                <View key={row.number} style={styles.tableRow}>
+                  <Text style={[styles.indexTrack, styles.cell]}>{row.number}</Text>
                   {row.cells.map((cell) => (
                     <ComparedValueCell cell={cell} incomplete={query.data?.isIncomplete === true} key={cell.key} />
                   ))}

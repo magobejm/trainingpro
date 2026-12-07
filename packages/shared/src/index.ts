@@ -144,6 +144,7 @@ export {
   type ChatHistory,
   type FetchChatPage,
 } from './chat-history';
+export { chatMessageDayKey, formatChatDayLabel, formatChatMessageTime, type ChatDayLabels } from './chat-timestamps';
 
 export * from './coach-routine-contract';
 export * from './coach-warmup-contract';

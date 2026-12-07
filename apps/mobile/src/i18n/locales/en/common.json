@@ -1213,6 +1213,7 @@
   "chat.history.refreshError": "Messages could not be refreshed.",
   "chat.history.empty": "No messages yet.",
   "chat.history.today": "Today",
+  "chat.history.yesterday": "Yesterday",
   "client.calendar.workout.changed": "The workout has changed or already started. The calendar has been refreshed.",
   "client.calendar.workout.saveError": "Could not save the change. Check your connection and try again.",
   "mobile.client.warmup.title": "Warm-up",

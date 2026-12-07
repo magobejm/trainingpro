@@ -5,8 +5,11 @@ import type { ChatCallProposal } from '../../../data/hooks/useChat';
 import { useAcceptCallProposalMutation, useCounterCallProposalMutation } from '../../../data/hooks/useChat';
 import { CALL_CARD_TONES, callCardActions, callCardTone, callTimeOptions } from '../call-proposal-card.logic';
 import { Badge, Button, Card, colors, fontSize, Select, space } from '@trainerpro/ui';
-export function CallProposalCard({ proposal }: { proposal: ChatCallProposal }): React.JSX.Element {
-  const { t } = useTranslation();
+import { formatChatMessageTime } from '@trainerpro/shared';
+export function CallProposalCard(props: { createdAt?: string; proposal: ChatCallProposal }): React.JSX.Element {
+  const { proposal } = props;
+  const { i18n, t } = useTranslation();
+  const timeLabel = props.createdAt ? formatChatMessageTime(props.createdAt, i18n.language) : '';
   const tone = CALL_CARD_TONES[callCardTone(proposal)];
   const actions = callCardActions(proposal, 'COACH');
   const accepted = proposal.status === 'accepted';
@@ -66,6 +69,7 @@ export function CallProposalCard({ proposal }: { proposal: ChatCallProposal }): 
           time={time}
         />
       ) : null}
+      {timeLabel ? <Text style={styles.time}>{timeLabel}</Text> : null}
     </Card>
   );
 }
@@ -98,5 +102,6 @@ const styles = StyleSheet.create({
   heading: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: space.sm },
   title: { color: colors.text, fontSize: fontSize.sm, fontWeight: '700' },
   text: { color: colors.textMuted, fontSize: fontSize.xs },
+  time: { alignSelf: 'flex-end', color: colors.textMuted, fontSize: 11 },
   counter: { gap: space.sm },
 });

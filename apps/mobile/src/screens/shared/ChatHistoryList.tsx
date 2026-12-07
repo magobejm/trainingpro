@@ -1,11 +1,17 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
+import { ActivityIndicator, Animated, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import type { NativeScrollEvent, NativeSyntheticEvent, ViewToken } from 'react-native';
 import type { ChatMessage, useChatMessagesQuery } from '../../data/hooks/useChat';
 import { useChatListAnchor } from './useChatListAnchor';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
-import { appendedMessageCount, messageDateLabel, messageDay, shouldLoadHistory } from './chat-history-list-state';
+import {
+  appendedMessageCount,
+  floatingDateForTopMessage,
+  messageDateLabel,
+  messageDay,
+  shouldLoadHistory,
+} from './chat-history-list-state';
 
 type Props = {
   query: ReturnType<typeof useChatMessagesQuery>;
@@ -13,11 +19,37 @@ type Props = {
   sentVersion: number;
 };
 
+type FloatingDateState = {
+  dayKey: string;
+  createdAt: string;
+  hiddenByInline: boolean;
+};
+
 export function ChatHistoryList({ query, renderMessage, sentVersion }: Props): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const styles = useThemedStyles(createStyles);
-  const { list, anchor, data, unread, jumpToEnd, onScroll, onContentSizeChange, onLayout, loadOlder, beginReading } =
-    useListReading(query, sentVersion);
+  const list = useRef<FlatList<ChatMessage>>(null);
+  const data = query.data ?? [];
+  const floating = useFloatingDatePill(list, data);
+  const reading = useListReading({
+    data,
+    list,
+    onBeginReading: floating.reveal,
+    onScrollActivity: floating.onScrollActivity,
+    query,
+    sentVersion,
+  });
+  const floatingHandlerRef = useRef(floating.onViewableItemsChanged);
+  floatingHandlerRef.current = floating.onViewableItemsChanged;
+  const onViewableItemsChanged = useRef((info: { viewableItems: ViewToken<ChatMessage>[] }) => {
+    reading.anchor.onViewableItemsChanged(info);
+    floatingHandlerRef.current(info.viewableItems);
+  }).current;
+  const dayLabels = { today: t('chat.history.today'), yesterday: t('chat.history.yesterday') };
+  const floatingLabel =
+    floating.state && !floating.state.hiddenByInline
+      ? messageDateLabel(floating.state.createdAt, i18n.language, dayLabels)
+      : '';
   return (
     <View style={styles.area}>
       <FlatList
@@ -28,51 +60,204 @@ export function ChatHistoryList({ query, renderMessage, sentVersion }: Props): R
         keyExtractor={(message) => message.id}
         windowSize={9}
         ListEmptyComponent={<Text style={styles.status}>{t('chat.history.empty')}</Text>}
-        ListHeaderComponent={<HistoryStatus query={query} retry={() => void loadOlder()} />}
+        ListHeaderComponent={<HistoryStatus query={query} retry={() => void reading.loadOlder()} />}
         maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
-        onContentSizeChange={onContentSizeChange}
-        onLayout={onLayout}
-        onScroll={onScroll}
-        onScrollBeginDrag={beginReading}
-        onTouchStart={beginReading}
-        onViewableItemsChanged={anchor.onViewableItemsChanged}
+        onContentSizeChange={reading.onContentSizeChange}
+        onLayout={reading.onLayout}
+        onScroll={reading.onScroll}
+        onScrollBeginDrag={reading.beginReading}
+        onTouchStart={reading.beginReading}
+        onViewableItemsChanged={onViewableItemsChanged}
         viewabilityConfig={{ itemVisiblePercentThreshold: 1 }}
         ref={list}
-        renderItem={({ item, index }) => (
-          <View style={styles.item}>
-            {index === 0 || messageDay(data[index - 1]?.createdAt ?? '') !== messageDay(item.createdAt) ? (
-              <View style={styles.datePill}>
-                <Text style={styles.dateText}>
-                  {messageDateLabel(item.createdAt, i18n.language, t('chat.history.today'))}
-                </Text>
+        renderItem={({ item, index }) => {
+          const dayKey = messageDay(item.createdAt);
+          const prevKey = index > 0 ? messageDay(data[index - 1]?.createdAt ?? '') : '';
+          return (
+            <View style={styles.item}>
+              {index === 0 || prevKey !== dayKey ? (
+                <View nativeID={'chat-day-' + dayKey} style={styles.datePill}>
+                  <Text style={styles.dateText}>{messageDateLabel(item.createdAt, i18n.language, dayLabels)}</Text>
+                </View>
+              ) : null}
+              <View
+                nativeID={'chat-message-' + item.id}
+                ref={(row) => {
+                  if (row) reading.anchor.rows.current.set(item.id, row);
+                  else reading.anchor.rows.current.delete(item.id);
+                }}
+                onLayout={() => reading.anchor.restore(data[0]?.id)}
+              >
+                {renderMessage(item)}
               </View>
-            ) : null}
-            <View
-              nativeID={'chat-message-' + item.id}
-              ref={(row) => {
-                if (row) anchor.rows.current.set(item.id, row);
-                else anchor.rows.current.delete(item.id);
-              }}
-              onLayout={() => anchor.restore(data[0]?.id)}
-            >
-              {renderMessage(item)}
             </View>
-          </View>
-        )}
+          );
+        }}
         scrollEventThrottle={16}
         style={styles.area}
       />
-      {unread > 0 ? (
-        <Pressable accessibilityRole={'button'} onPress={jumpToEnd} style={styles.newMessages}>
-          <Text style={styles.newMessagesText}>{t('chat.history.newMessages', { count: unread })}</Text>
+      {floatingLabel ? (
+        <Animated.View pointerEvents={'none'} style={[styles.floatingDateWrap, { opacity: floating.opacity }]}>
+          <View style={[styles.datePill, styles.floatingDatePill]}>
+            <Text style={styles.dateText}>{floatingLabel}</Text>
+          </View>
+        </Animated.View>
+      ) : null}
+      {reading.unread > 0 ? (
+        <Pressable accessibilityRole={'button'} onPress={reading.jumpToEnd} style={styles.newMessages}>
+          <Text style={styles.newMessagesText}>{t('chat.history.newMessages', { count: reading.unread })}</Text>
         </Pressable>
       ) : null}
     </View>
   );
 }
 
-function useListReading(query: Props['query'], sentVersion: number) {
-  const list = useRef<FlatList<ChatMessage>>(null);
+function readWebFloatingState(node: HTMLElement, messages: ChatMessage[]): FloatingDateState | null {
+  const viewport = node.getBoundingClientRect();
+  const rows = [...node.querySelectorAll<HTMLElement>('[id^="chat-message-"]')];
+  const topRow = rows.find((element) => {
+    const rect = element.getBoundingClientRect();
+    return rect.bottom > viewport.top && rect.top < viewport.bottom;
+  });
+  if (!topRow) return null;
+  const topId = topRow.id.slice('chat-message-'.length);
+  const resolved = floatingDateForTopMessage(topId, messages);
+  if (!resolved) return null;
+  const dayPill = node.querySelector<HTMLElement>(`[id^="chat-day-${resolved.dayKey}"]`);
+  const pillRect = dayPill?.getBoundingClientRect();
+  const hiddenByInline = Boolean(pillRect && pillRect.bottom > viewport.top && pillRect.top <= viewport.top + 44);
+  return { dayKey: resolved.dayKey, createdAt: resolved.createdAt, hiddenByInline };
+}
+
+function useFloatingDatePill(list: React.RefObject<FlatList<ChatMessage> | null>, data: ChatMessage[]) {
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const opacity = useRef(new Animated.Value(0)).current;
+  const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const animRef = useRef<Animated.CompositeAnimation | null>(null);
+  const isVisibleRef = useRef(false);
+  const [state, setState] = useState<FloatingDateState | null>(null);
+
+  const applyState = (next: FloatingDateState | null) => {
+    setState((prev) => {
+      if (
+        prev?.dayKey === next?.dayKey &&
+        prev?.createdAt === next?.createdAt &&
+        prev?.hiddenByInline === next?.hiddenByInline
+      ) {
+        return prev;
+      }
+      return next;
+    });
+  };
+
+  const syncWeb = () => {
+    if (Platform.OS !== 'web') return;
+    const node = list.current?.getScrollableNode() as HTMLElement | undefined;
+    if (node) applyState(readWebFloatingState(node, dataRef.current));
+  };
+
+  const reveal = () => {
+    if (hideTimerRef.current) {
+      clearTimeout(hideTimerRef.current);
+      hideTimerRef.current = null;
+    }
+    if (!isVisibleRef.current) {
+      isVisibleRef.current = true;
+      animRef.current?.stop();
+      const showAnim = Animated.timing(opacity, {
+        toValue: 1,
+        duration: 150,
+        useNativeDriver: Platform.OS !== 'web',
+      });
+      animRef.current = showAnim;
+      showAnim.start();
+    }
+    hideTimerRef.current = setTimeout(() => {
+      isVisibleRef.current = false;
+      animRef.current?.stop();
+      const hideAnim = Animated.timing(opacity, {
+        toValue: 0,
+        duration: 250,
+        useNativeDriver: Platform.OS !== 'web',
+      });
+      animRef.current = hideAnim;
+      hideAnim.start();
+    }, 1200);
+  };
+
+  const onViewableItemsChanged = (viewableItems: ViewToken<ChatMessage>[]) => {
+    if (Platform.OS === 'web') {
+      syncWeb();
+      return;
+    }
+    const topId = viewableItems.find((token) => token.isViewable)?.item.id;
+    const resolved = floatingDateForTopMessage(topId, dataRef.current);
+    applyState(
+      resolved ? { dayKey: resolved.dayKey, createdAt: resolved.createdAt, hiddenByInline: resolved.isDayStart } : null,
+    );
+  };
+
+  useEffect(() => {
+    if (data.length === 0) applyState(null);
+  }, [data.length]);
+
+  useEffect(
+    () => () => {
+      if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
+      animRef.current?.stop();
+    },
+    [],
+  );
+
+  return {
+    state,
+    opacity,
+    reveal,
+    onScrollActivity: () => {
+      syncWeb();
+      reveal();
+    },
+    onViewableItemsChanged,
+  };
+}
+
+function useWebReadingEvents(list: React.RefObject<FlatList<ChatMessage> | null>, onBeginReading: () => void) {
+  const callbackRef = useRef(onBeginReading);
+  callbackRef.current = onBeginReading;
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const node = list.current?.getScrollableNode() as EventTarget | undefined;
+    const events = ['wheel', 'pointerdown', 'keydown'];
+    const handle = () => callbackRef.current();
+    events.forEach((event) => node?.addEventListener(event, handle));
+    return () => events.forEach((event) => node?.removeEventListener(event, handle));
+  }, [list]);
+}
+
+function useOlderLoader(anchor: ReturnType<typeof useChatListAnchor>, data: ChatMessage[], query: Props['query']) {
+  const loading = useRef(false);
+  return async () => {
+    if (loading.current || query.isLoadingOlder) return;
+    loading.current = true;
+    try {
+      await anchor.capture(data[0]?.id);
+      await query.loadOlder();
+    } finally {
+      loading.current = false;
+    }
+  };
+}
+
+function useListReading(params: {
+  data: ChatMessage[];
+  list: React.RefObject<FlatList<ChatMessage> | null>;
+  onBeginReading: () => void;
+  onScrollActivity: () => void;
+  query: Props['query'];
+  sentVersion: number;
+}) {
+  const { data, list, onBeginReading, onScrollActivity, query, sentVersion } = params;
   const anchor = useChatListAnchor(list);
   const initialized = useRef(false);
   const positioning = useRef(true);
@@ -81,22 +266,16 @@ function useListReading(query: Props['query'], sentVersion: number) {
     anchor.cancel();
     interacted.current = true;
     positioning.current = false;
+    onBeginReading();
   };
-  useEffect(() => {
-    if (Platform.OS !== 'web') return;
-    const node = list.current?.getScrollableNode() as EventTarget | undefined;
-    const events = ['wheel', 'pointerdown', 'keydown'];
-    events.forEach((event) => node?.addEventListener(event, beginReading));
-    return () => events.forEach((event) => node?.removeEventListener(event, beginReading));
-  }, []);
+  useWebReadingEvents(list, beginReading);
   const viewportHeight = useRef(0);
   const contentHeight = useRef(0);
   const previous = useRef<ChatMessage[]>([]);
   const nearBottom = useRef(true);
   const follow = useRef(true);
-  const loading = useRef(false);
   const [unread, setUnread] = useState(0);
-  const data = query.data ?? [];
+  const loadOlder = useOlderLoader(anchor, data, query);
   const positionAtEnd = () => {
     if (!viewportHeight.current || !contentHeight.current) return;
     list.current?.scrollToOffset({
@@ -128,19 +307,10 @@ function useListReading(query: Props['query'], sentVersion: number) {
     jumpToEnd();
     follow.current = true;
   }, [sentVersion]);
-  const loadOlder = async () => {
-    if (loading.current || query.isLoadingOlder) return;
-    loading.current = true;
-    try {
-      await anchor.capture(data[0]?.id);
-      await query.loadOlder();
-    } finally {
-      loading.current = false;
-    }
-  };
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const { contentOffset, contentSize, layoutMeasurement } = event.nativeEvent;
     anchor.offset.current = contentOffset.y;
+    onScrollActivity();
     const isNearBottom = contentSize.height - layoutMeasurement.height - contentOffset.y < 96;
     if (!isNearBottom && (positioning.current || !interacted.current)) return;
     nearBottom.current = isNearBottom;
@@ -166,7 +336,7 @@ function useListReading(query: Props['query'], sentVersion: number) {
     viewportHeight.current = event.nativeEvent.layout.height;
     if (follow.current && data.length) requestAnimationFrame(positionAtEnd);
   };
-  return { list, anchor, data, unread, jumpToEnd, onScroll, onContentSizeChange, onLayout, loadOlder, beginReading };
+  return { anchor, unread, jumpToEnd, onScroll, onContentSizeChange, onLayout, loadOlder, beginReading };
 }
 
 function HistoryStatus({ query, retry }: { query: Props['query']; retry: () => void }) {
@@ -216,12 +386,28 @@ function createStyles(t: MobileTheme) {
     datePill: {
       alignSelf: 'center',
       backgroundColor: t.accentSoft,
+      borderColor: t.border,
       borderRadius: t.radiusSm,
+      borderWidth: 1,
       marginVertical: 8,
       paddingHorizontal: 12,
       paddingVertical: 4,
     },
-    dateText: { color: t.accentText, fontSize: 11, fontWeight: '600', textTransform: 'uppercase' },
+    floatingDateWrap: {
+      alignSelf: 'center',
+      position: 'absolute',
+      top: 8,
+      zIndex: 10,
+    },
+    floatingDatePill: {
+      elevation: 3,
+      marginVertical: 0,
+      shadowColor: t.shadow,
+      shadowOffset: { width: 0, height: 2 },
+      shadowOpacity: 1,
+      shadowRadius: 6,
+    },
+    dateText: { color: t.accentText, fontSize: 11, fontWeight: '600' },
     newMessages: {
       alignSelf: 'center',
       backgroundColor: t.accent,

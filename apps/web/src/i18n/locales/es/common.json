@@ -2095,6 +2095,7 @@
   "chat.history.refreshError": "No se han podido actualizar los mensajes.",
   "chat.history.empty": "No hay mensajes todavía.",
   "chat.history.today": "Hoy",
+  "chat.history.yesterday": "Ayer",
   "routineVersions.before": "Antes",
   "routineVersions.after": "Después",
   "routineVersions.days": "Días",

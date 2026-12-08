@@ -1,4 +1,9 @@
-import { routineDayBody } from './CalendarScreen.sidebar.layout-styles';
+import {
+  clientRowRaised,
+  getColorPickerPopoverStyle,
+  routineDayBody,
+  routineListRaised,
+} from './CalendarScreen.sidebar.layout-styles';
 import { getColorForHex } from './calendar-screen.utils';
 import {
   getLayoutStyle1,
@@ -28,7 +33,6 @@ import {
   getLayoutStyle25,
   getLayoutStyle26,
   getLayoutStyle27,
-  getLayoutStyle28,
   getLayoutStyle29,
   getLayoutStyle30,
 } from './CalendarScreen.sidebar.layout-styles';
@@ -166,8 +170,9 @@ function SidebarClientRow({
   const layoutStyle16 = getLayoutStyle16;
   const layoutStyle17 = getLayoutStyle17;
   const statusDot = clientStatusDot(client, t);
+  const hasOpenColorPicker = isSelected && Boolean(activeColorPicker && routineDays.some((d) => d.id === activeColorPicker));
   return (
-    <View style={layoutStyle8}>
+    <View style={[layoutStyle8, hasOpenColorPicker && clientRowRaised]}>
       <Pressable onPress={() => onSelectClient(isSelected ? null : client)} style={layoutStyle9}>
         <View style={layoutStyle10}>
           {client.avatarUrl ? (
@@ -194,14 +199,15 @@ function SidebarClientRow({
         </View>
       </Pressable>
       {isSelected && routineDays.length > 0 && (
-        <View style={layoutStyle16}>
+        <View style={[layoutStyle16, hasOpenColorPicker && routineListRaised]}>
           <Text style={layoutStyle17}>{t('coach.calendar.sidebar.assignedRoutine')}</Text>
-          {routineDays.map((day) => (
+          {routineDays.map((day, idx) => (
             <RoutineDayItem
               key={day.id}
               day={day}
               clientId={client.id}
               isColorPickerOpen={activeColorPicker === day.id}
+              openUpward={idx === routineDays.length - 1}
               onToggleColorPicker={() => onSetActiveColorPicker(activeColorPicker === day.id ? null : day.id)}
               onColorChange={(color) => {
                 onRoutineDayColorChange(day.id, color);
@@ -313,6 +319,7 @@ type RoutineDayItemProps = {
   day: RoutineDayCard;
   clientId: string;
   isColorPickerOpen: boolean;
+  openUpward: boolean;
   onToggleColorPicker: () => void;
   onColorChange: (color: string) => void;
   t: TFunc;
@@ -321,19 +328,20 @@ function RoutineDayItem({
   day,
   clientId,
   isColorPickerOpen,
+  openUpward,
   onToggleColorPicker,
   onColorChange,
   t,
 }: RoutineDayItemProps): React.JSX.Element {
   const colorObj = getColorForHex(day.color);
-  const layoutStyle24 = getLayoutStyle24(`1px solid ${colorObj.border}`, colorObj.bg);
+  const layoutStyle24 = getLayoutStyle24(`1px solid ${colorObj.border}`, colorObj.bg, isColorPickerOpen);
   const layoutStyle25 = getLayoutStyle25;
   const layoutStyle26 = getLayoutStyle26(colorObj.text);
   const layoutStyle27 = getLayoutStyle27(colorObj.text);
-  const layoutStyle29 = getLayoutStyle28;
+  const popoverStyle = getColorPickerPopoverStyle(openUpward);
   return (
     <WebBox
-      draggable
+      draggable={!isColorPickerOpen}
       onDragStart={(e: React.DragEvent<HTMLDivElement>) => {
         e.dataTransfer.setData('planDayId', day.id);
         e.dataTransfer.setData('planDayTitle', day.title);
@@ -360,7 +368,11 @@ function RoutineDayItem({
         />
       </WebBox>
       {isColorPickerOpen && (
-        <WebBox style={layoutStyle29} onClick={(e: React.MouseEvent) => e.stopPropagation()}>
+        <WebBox
+          data-testid={'routine-day-color-picker'}
+          style={popoverStyle}
+          onClick={(e: React.MouseEvent) => e.stopPropagation()}
+        >
           {CALENDAR_COLORS.map((c) => {
             const layoutStyle30 = getLayoutStyle30(c.bg, 2, colorObj.bg === c.bg ? tk.primary : tk.textMuted);
             return (

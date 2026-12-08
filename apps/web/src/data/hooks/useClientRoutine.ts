@@ -1,3 +1,4 @@
+import { useCallback, useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   RoutineEditorItemKind,
@@ -9,6 +10,7 @@ import type {
 import { createApiClient } from '../api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { decodeUserKey } from '../../theme/appearance.logic';
+import type { WeekDraftApi } from '../../screens/coach/client-routine/week-draft.apply';
 
 function useRoutineAuth() {
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -46,6 +48,69 @@ export function useClientRoutineWeekQuery(clientId: string, weekId: null | strin
 }
 
 type NewExercise = { displayName: string; exerciseLibraryId: string; sets: Array<{ reps?: number | null }> };
+
+/** Raw routine editor requests without automatic query invalidation (used by mutations and batch draft saves). */
+function buildWeekDraftApi(auth: Auth, clientId: string, weekId: string): WeekDraftApi {
+  const client = api(auth);
+  const base = `/clients/${clientId}/routine/weeks/${weekId}`;
+  const days = `/clients/${clientId}/routine/days`;
+  const at = (ref: ItemRef) => `${base}/items/${ref.kind}/${ref.id}`;
+  const warmupAt = (ref: WarmupItemRef) => `${base}/days/${ref.dayId}/warmups/${ref.warmupId}/items/${ref.itemId}`;
+  return {
+    addBlock: (input) => client.post<RoutineEditorWeek>(`${base}/days/${input.dayId}/blocks`, input.block),
+    addDay: (title) => client.post<RoutineEditorResponse>(days, { title }),
+    addExercise: (input) => client.post<RoutineEditorWeek>(`${base}/days/${input.dayId}/exercises`, input.exercise),
+    addSet: (ref) => client.post<RoutineEditorWeek>(`${at(ref)}/sets`, {}),
+    addWarmupItem: (input) =>
+      client.post<RoutineEditorWeek>(`${base}/days/${input.ref.dayId}/warmups/${input.ref.warmupId}/items`, input.item),
+    addWarmupSet: (ref) => client.post<RoutineEditorWeek>(`${warmupAt(ref)}/sets`, {}),
+    duplicateItem: (ref) => client.post<RoutineEditorWeek>(`${at(ref)}/duplicate`, {}),
+    moveItem: (input) => client.post<RoutineEditorWeek>(`${at(input.ref)}/move`, { toIndex: input.toIndex }),
+    pasteItems: (input) => client.post<RoutineEditorWeek>(`${base}/days/${input.dayId}/paste`, { items: input.items }),
+    patchItemSet: (input) => client.patch<RoutineEditorWeek>(`${at(input.ref)}/sets/${input.setId}`, input.patch),
+    patchWarmupSet: (input) => client.patch<RoutineEditorWeek>(`${warmupAt(input.ref)}/sets/${input.setId}`, input.patch),
+    removeDay: (dayId) => client.delete<RoutineEditorResponse>(`${days}/${dayId}`),
+    removeExercise: (exerciseId) => client.delete<RoutineEditorWeek>(`${base}/exercises/${exerciseId}`),
+    removeItem: (ref) => client.delete<RoutineEditorWeek>(at(ref)),
+    removeSet: (input) => client.delete<RoutineEditorWeek>(`${at(input.ref)}/sets/${input.setId}`),
+    removeWarmupItem: (ref) => client.delete<RoutineEditorWeek>(warmupAt(ref)),
+    removeWarmupSet: (input) => client.delete<RoutineEditorWeek>(`${warmupAt(input.ref)}/sets/${input.setId}`),
+    renameDay: (input) => client.patch<RoutineEditorResponse>(`${days}/${input.dayId}`, { title: input.title }),
+    replaceItem: (input) =>
+      client.post<RoutineEditorWeek>(`${at(input.ref)}/replace`, {
+        displayName: input.displayName,
+        libraryId: input.libraryId,
+      }),
+    replaceWarmupItem: (input) =>
+      client.post<RoutineEditorWeek>(`${warmupAt(input.ref)}/replace`, {
+        displayName: input.displayName,
+        libraryId: input.libraryId,
+      }),
+    saveNeats: (neats) => client.put<RoutineEditorWeek>(`${base}/neats`, { neats }),
+    setGroup: (input) =>
+      client.put<RoutineEditorWeek>(`${base}/days/${input.dayId}/groups`, {
+        groupType: input.groupType,
+        items: input.items,
+      }),
+    setWarmups: (input) =>
+      client.put<RoutineEditorWeek>(`${base}/days/${input.dayId}/warmups`, {
+        warmupTemplateIds: input.warmupTemplateIds,
+      }),
+    updateMeta: (input) => client.patch<RoutineEditorWeek>(at(input.ref), input.meta),
+    updateWarmupItem: (input) => client.patch<RoutineEditorWeek>(warmupAt(input.ref), input.meta),
+  };
+}
+
+export function useClientRoutineBatchApi(clientId: string) {
+  const auth = useRoutineAuth();
+  const queryClient = useQueryClient();
+  const refresh = useCallback(
+    () => queryClient.invalidateQueries({ queryKey: key(auth, clientId) }),
+    [auth, clientId, queryClient],
+  );
+  const forWeek = useCallback((weekId: string) => buildWeekDraftApi(auth, clientId, weekId), [auth, clientId]);
+  return useMemo(() => ({ forWeek, refresh }), [forWeek, refresh]);
+}
 
 /** Every edit answers with the updated week; later weeks may have changed too, so everything is refreshed. */
 export function useClientRoutineActions(clientId: string, weekId: string) {

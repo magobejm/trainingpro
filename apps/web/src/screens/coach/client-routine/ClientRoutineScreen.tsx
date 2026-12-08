@@ -1,24 +1,18 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
-import { Banner, Button, EmptyState, FilterChips, Modal, colors, fontSize, space, useToast } from '@trainerpro/ui';
+import { Banner, EmptyState, colors, fontSize, space, useToast } from '@trainerpro/ui';
 import type { RoutineEditorItemKind, RoutineEditorResponse, RoutineEditorWeek } from '@trainerpro/shared';
 import '../../../i18n';
 import { LoadingState } from '../../../components/AsyncStatus';
-import { FolderTabs } from '../../../components/FolderTabs';
-import {
-  useClientRoutineActions,
-  useClientRoutineQuery,
-  useClientRoutineWeekQuery,
-} from '../../../data/hooks/useClientRoutine';
-import { useFormatDate } from '../../../i18n/useFormatDate';
+import { useClientRoutineQuery, useClientRoutineWeekQuery } from '../../../data/hooks/useClientRoutine';
 import { ExercisePickerModal } from '../components/RoutinePlanner/ExercisePickerModal';
-import { ProgressionCommandModal } from './command/ProgressionCommandModal';
-import { ClientFeedbackModal } from './feedback/ClientFeedbackModal';
-import { RoutineDayCard } from './RoutineDayCard';
+import { PhaseBanner, ScreenModals, WeekBar, WeekDayTabs } from './ClientRoutineScreen.bars';
+import { RoutineDayCard, type RoutineDayActions } from './RoutineDayCard';
 import { RoutineDayModal, type DayModalState } from './RoutineDayModal';
 import { RoutineWeekNeats } from './RoutineWeekNeats';
-import { isWeekPeriod } from './routine-period';
+import { useClientRoutineDrafts } from './useClientRoutineDrafts';
+import type { BlockKind, DraftOp } from './week-draft.types';
 
 type Picker = { dayId: string; mode: 'add' } | { id: string; kind: RoutineEditorItemKind; mode: 'replace' } | null;
 type Translate = ReturnType<typeof useTranslation>['t'];
@@ -47,55 +41,6 @@ function defaultWeekId(data: RoutineEditorResponse): string {
   return (current ?? next ?? data.weeks.at(-1))?.id ?? '';
 }
 
-function PhaseBanner(props: { cycleDays: number; t: Translate; week: RoutineEditorWeek }): React.JSX.Element {
-  const phase = props.week.phase;
-  const weekPeriod = isWeekPeriod(props.cycleDays);
-  const hint =
-    weekPeriod || phase !== 'future'
-      ? `coach.clientRoutine.phase.${phase}.hint`
-      : 'coach.clientRoutine.phase.future.cycleHint';
-  return (
-    <Banner
-      subtitle={props.t(hint)}
-      title={props.t(`coach.clientRoutine.phase.${phase}.${weekPeriod ? 'title' : 'cycleTitle'}`)}
-    />
-  );
-}
-
-function OlderWeeksDrawer(props: {
-  cycleDays: number;
-  onClose: () => void;
-  onPick: (weekId: string) => void;
-  response: RoutineEditorResponse;
-  t: Translate;
-}): React.JSX.Element {
-  const format = useFormatDate();
-  const weekPeriod = isWeekPeriod(props.cycleDays);
-  const name = weekPeriod ? 'coach.clientRoutine.week' : 'coach.clientRoutine.cycle';
-  return (
-    <Modal
-      closeLabel={props.t('common.close')}
-      onClose={props.onClose}
-      title={props.t(weekPeriod ? 'coach.clientRoutine.older.title' : 'coach.clientRoutine.older.cycleTitle')}
-      visible
-    >
-      <View style={styles.drawer}>
-        {weekPeriod ? null : (
-          <Text style={styles.size}>{props.t('coach.clientRoutine.cycleSize', { count: props.cycleDays })}</Text>
-        )}
-        {props.response.olderWeeks.map((week) => (
-          <Button
-            key={week.id}
-            label={`${props.t(name, { n: week.weekIndex })} · ${format(week.startsOn)}`}
-            onPress={() => props.onPick(week.id)}
-            variant="secondary"
-          />
-        ))}
-      </View>
-    </Modal>
-  );
-}
-
 function useRoutineWeek(clientId: string, response: RoutineEditorResponse | undefined, selected: string) {
   const known = response?.weeks.find((week) => week.id === selected) ?? null;
   const older = useClientRoutineWeekQuery(clientId, known || !selected ? null : selected);
@@ -104,14 +49,15 @@ function useRoutineWeek(clientId: string, response: RoutineEditorResponse | unde
 
 export function ClientRoutineScreen(props: { clientId: string }): React.JSX.Element {
   const { t } = useTranslation();
+  const toast = useToast();
   const query = useClientRoutineQuery(props.clientId);
+  const drafts = useClientRoutineDrafts(props.clientId, t as never);
   const [picked, setPicked] = useState('');
   const [drawer, setDrawer] = useState(false);
   const [command, setCommand] = useState(false);
   const [feedback, setFeedback] = useState(false);
-  const [clientView, setClientView] = useState(false);
   const selected = picked || (query.data ? defaultWeekId(query.data) : '');
-  const week = useRoutineWeek(props.clientId, query.data, selected);
+  const serverWeek = useRoutineWeek(props.clientId, query.data, selected);
   if (query.isLoading) return <LoadingState label={t('coach.clientRoutine.loading')} />;
   if (query.isError || !query.data) return <Text style={styles.empty}>{t('coach.clientRoutine.error')}</Text>;
   if (!query.data.routine) {
@@ -121,211 +67,93 @@ export function ClientRoutineScreen(props: { clientId: string }): React.JSX.Elem
     return <Banner subtitle={t('coach.clientRoutine.noWeeks.hint')} title={t('coach.clientRoutine.noWeeks.title')} />;
   }
   const cycleDays = query.data.routine.cycleDays;
+  const activeDraft = serverWeek ? drafts.drafts[serverWeek.id] : undefined;
+  const isEditing = Boolean(activeDraft);
+  const displayedWeek = activeDraft?.current ?? serverWeek;
   return (
     <View style={styles.page}>
       <WeekBar
-        clientId={props.clientId}
+        canEdit={Boolean(serverWeek && !serverWeek.readOnly && serverWeek.phase !== 'completed')}
         cycleDays={cycleDays}
-        clientView={clientView}
-        onToggleView={() => setClientView((value) => !value)}
+        draft={activeDraft}
+        drafts={drafts.drafts}
+        isEditing={isEditing}
+        onDiscardEdit={() => serverWeek && drafts.discardEdit(serverWeek.id)}
         onOpenCommand={() => setCommand(true)}
         onOpenFeedback={() => setFeedback(true)}
         onOpenOlder={() => setDrawer(true)}
+        onRequestSave={() => serverWeek && drafts.openConfirm(serverWeek.id)}
         onSelect={setPicked}
+        onStartEdit={() => serverWeek && drafts.startEdit(serverWeek)}
         response={query.data}
         selected={selected}
         t={t}
       />
-      {week ? (
-        <WeekPanel clientId={props.clientId} cycleDays={cycleDays} readOnlyView={clientView} t={t} week={week} />
+      {displayedWeek && serverWeek ? (
+        <WeekPanel
+          activeDayId={drafts.activeDayByWeek[displayedWeek.id]}
+          activeItemByDay={drafts.activeItemByDay}
+          cycleDays={cycleDays}
+          onDispatch={(op) => drafts.dispatch(serverWeek, op)}
+          onSelectDay={(dayId) => drafts.setActiveDay(displayedWeek.id, dayId)}
+          onSelectItem={(dayId, key) => drafts.setActiveItem(dayId, key)}
+          readOnlyView={!isEditing}
+          t={t}
+          week={displayedWeek}
+        />
       ) : (
         <LoadingState label={t('coach.clientRoutine.loading')} />
       )}
-      {feedback ? (
-        <ClientFeedbackModal
-          clientId={props.clientId}
-          cycleDays={cycleDays}
-          onClose={() => setFeedback(false)}
-          weeks={query.data.weeks}
-        />
-      ) : null}
-      {command ? (
-        <ProgressionCommandModal clientId={props.clientId} onClose={() => setCommand(false)} response={query.data} />
-      ) : null}
-      {drawer ? (
-        <OlderWeeksDrawer
-          cycleDays={cycleDays}
-          onClose={() => setDrawer(false)}
-          onPick={(id) => {
-            setPicked(id);
-            setDrawer(false);
-          }}
-          response={query.data}
-          t={t}
-        />
-      ) : null}
+      <ScreenModals
+        clientId={props.clientId}
+        command={command}
+        cycleDays={cycleDays}
+        drafts={drafts}
+        drawer={drawer}
+        feedback={feedback}
+        onCloseCommand={() => setCommand(false)}
+        onCloseDrawer={() => setDrawer(false)}
+        onCloseFeedback={() => setFeedback(false)}
+        onPickOlder={(id) => {
+          setPicked(id);
+          setDrawer(false);
+        }}
+        onSaved={() => toast.success(t('coach.clientRoutine.edit.saved'))}
+        response={query.data}
+        t={t}
+      />
     </View>
   );
 }
 
-function WeekBar(props: {
-  clientId: string;
-  clientView: boolean;
-  cycleDays: number;
-  onToggleView: () => void;
-  onOpenCommand: () => void;
-  onOpenFeedback: () => void;
-  onOpenOlder: () => void;
-  onSelect: (id: string) => void;
-  response: RoutineEditorResponse;
-  selected: string;
-  t: Translate;
-}): React.JSX.Element {
-  const items = useMemo(
-    () =>
-      props.response.weeks.map((week) => ({
-        id: week.id,
-        label: props.t(isWeekPeriod(props.cycleDays) ? 'coach.clientRoutine.week' : 'coach.clientRoutine.cycle', {
-          n: week.weekIndex,
-        }),
-      })),
-    [props.cycleDays, props.response.weeks, props.t],
-  );
-  return (
-    <View style={styles.bar}>
-      <View style={styles.chips}>
-        <FilterChips activeId={props.selected} items={items} onSelect={props.onSelect} />
-        {isWeekPeriod(props.cycleDays) ? null : (
-          <Text style={styles.size}>{props.t('coach.clientRoutine.cycleSize', { count: props.cycleDays })}</Text>
-        )}
-      </View>
-      <View style={styles.actions}>
-        {props.clientView ? null : (
-          <Button label={props.t('coach.clientRoutine.command.open')} onPress={props.onOpenCommand} size="sm" />
-        )}
-        <Button
-          label={props.t(props.clientView ? 'coach.clientRoutine.view.coach' : 'coach.clientRoutine.view.client')}
-          onPress={props.onToggleView}
-          size="sm"
-          variant="secondary"
-        />
-        <Button label={props.t('coach.clientFeedback.open')} onPress={props.onOpenFeedback} size="sm" variant="secondary" />
-        {props.response.olderWeeks.length > 0 ? (
-          <Button
-            label={props.t(
-              isWeekPeriod(props.cycleDays) ? 'coach.clientRoutine.older.open' : 'coach.clientRoutine.older.cycleOpen',
-              { count: props.response.olderWeeks.length },
-            )}
-            onPress={props.onOpenOlder}
-            size="sm"
-            variant="secondary"
-          />
-        ) : null}
-      </View>
-    </View>
-  );
-}
-
-/** What sits under the days of a week: the button and dialog for own days, and the week's NEAT. */
-function WeekExtras(props: {
-  actions: ReturnType<typeof useClientRoutineActions>;
-  dayModal: DayModalState;
-  fail: () => void;
-  onDayModal: (state: DayModalState) => void;
-  readOnlyView: boolean;
-  t: Translate;
-  week: RoutineEditorWeek;
-}): React.JSX.Element {
-  const { actions, t, week } = props;
-  const toast = useToast();
-  const closed = week.phase === 'completed';
-  return (
-    <>
-      <RoutineDayModal
-        onAdd={(title) => actions.addDay.mutate(title, { onError: props.fail })}
-        onClose={() => props.onDayModal(null)}
-        onDelete={(dayId) =>
-          actions.removeDay.mutate(dayId, { onError: () => toast.error(t('coach.clientRoutine.day.delete.blocked')) })
-        }
-        onRename={(dayId, title) => actions.renameDay.mutate({ dayId, title }, { onError: props.fail })}
-        state={props.dayModal}
-        t={t as never}
-      />
-      <RoutineWeekNeats
-        closed={closed}
-        neats={week.neats}
-        onSave={(neats) => actions.saveNeats.mutate(neats, { onError: props.fail })}
-        readOnly={props.readOnlyView || closed}
-        t={t as never}
-      />
-    </>
-  );
-}
-
-function WeekDayTabs(props: {
-  activeId: string;
-  onAdd?: () => void;
-  onSelect: (id: string) => void;
-  t: Translate;
-  week: RoutineEditorWeek;
-}): React.JSX.Element {
-  const { t } = props;
-  const withOptions = t as unknown as (key: string, options: object) => string;
-  return (
-    <FolderTabs
-      activeId={props.activeId}
-      addLabel={t('coach.clientRoutine.day.add.open')}
-      ariaLabel={t('coach.routine.dayTabs.aria')}
-      onAdd={props.onAdd}
-      onSelect={(id) => props.onSelect(id)}
-      tabs={props.week.days.map((day, index) => ({
-        id: day.id,
-        label: day.title,
-        number: String(index + 1).padStart(2, '0'),
-        sub: withOptions('coach.routine.dayTabs.count', { count: day.exercises.length + day.blocks.length }),
-      }))}
-      testID="day-tabs"
-    />
-  );
-}
-type RoutineActions = ReturnType<typeof useClientRoutineActions>;
-
-function useWeekDayTabs(props: { actions: RoutineActions; fail: () => void; t: Translate; week: RoutineEditorWeek }) {
-  const { actions, fail, t, week } = props;
-  const toast = useToast();
-  const [activeDayId, setActiveDayId] = useState(week.days[0]?.id ?? '');
-  const seenDays = useRef(week.days.map((day) => day.id));
-  useEffect(() => {
-    const added = week.days.find((day) => !seenDays.current.includes(day.id));
-    seenDays.current = week.days.map((day) => day.id);
-    if (added) setActiveDayId(added.id);
-  }, [week.days]);
+function useCopyControls(
+  onDispatch: (op: DraftOp) => void,
+  activeDay: RoutineEditorWeek['days'][number] | undefined,
+  t: Translate,
+  toast: ReturnType<typeof useToast>,
+  resetKey: string,
+) {
   const [copyMode, setCopyMode] = useState(false);
   const [picks, setPicks] = useState<Array<{ id: string; kind: RoutineEditorItemKind }>>([]);
-  const activeDay = week.days.find((day) => day.id === activeDayId) ?? week.days[0];
   const stopCopy = () => {
     setCopyMode(false);
     setPicks([]);
   };
-  const copy = {
+  useEffect(() => {
+    stopCopy();
+  }, [resetKey]);
+  return {
     count: picks.length,
     mode: copyMode,
     onCancel: stopCopy,
     onPaste: () => {
       if (!activeDay || picks.length === 0) return;
-      const count = picks.length;
-      actions.pasteItems.mutate(
-        { dayId: activeDay.id, items: picks },
-        {
-          onError: fail,
-          onSuccess: () =>
-            toast.success(
-              (t as unknown as (key: string, options: object) => string)('coach.routine.copy.pasted', {
-                count,
-                day: activeDay.title,
-              }),
-            ),
-        },
+      onDispatch({ dayId: activeDay.id, items: picks, type: 'pasteItems' });
+      toast.success(
+        (t as unknown as (key: string, options: object) => string)('coach.routine.copy.pasted', {
+          count: picks.length,
+          day: activeDay.title,
+        }),
       );
       stopCopy();
     },
@@ -338,125 +166,134 @@ function useWeekDayTabs(props: { actions: RoutineActions; fail: () => void; t: T
       ),
     picks,
   };
-  const place = async (ref: { id: string; kind: RoutineEditorItemKind }, toIndex: number) => {
-    try {
-      await actions.moveItem.mutateAsync({ ref, toIndex });
-    } catch (error) {
-      fail();
-      throw error;
-    }
+}
+
+function buildDayActions(
+  dayId: string,
+  onDispatch: (op: DraftOp) => void,
+  setPicker: (picker: Picker) => void,
+  setDayModal: (modal: DayModalState) => void,
+): RoutineDayActions {
+  return {
+    onAddExercise: (id) => setPicker({ dayId: id, mode: 'add' }),
+    onAddSet: (ref) => onDispatch({ ref, type: 'addSet' }),
+    onDeleteDay: (target) => setDayModal({ dayId: target.id, mode: 'delete', title: target.title }),
+    onDuplicate: (ref) => onDispatch({ ref, type: 'duplicateItem' }),
+    onGroup: (id, items, groupType) => onDispatch({ dayId: id, groupType, items, type: 'setGroup' }),
+    onMeta: (ref, meta) => onDispatch({ meta, ref, type: 'updateMeta' }),
+    onPatchSet: (ref, setId, patch) => onDispatch({ patch, ref, setId, type: 'patchSet' }),
+    onPlace: (ref, toIndex) => onDispatch({ dayId, ref, toIndex, type: 'moveItem' }),
+    onRemoveItem: (ref) => onDispatch({ ref, type: 'removeItem' }),
+    onRemoveSet: (ref, setId) => onDispatch({ ref, setId, type: 'removeSet' }),
+    onRenameDay: (target) => setDayModal({ dayId: target.id, mode: 'rename', title: target.title }),
+    onReplace: (ref) => setPicker({ id: ref.id, kind: ref.kind, mode: 'replace' }),
+    onWarmups: (id, warmups) => onDispatch({ dayId: id, type: 'setWarmups', warmups }),
+    warmup: {
+      onAddItem: (ref, item) => onDispatch({ item, ref, type: 'addWarmupItem' }),
+      onAddSet: (ref) => onDispatch({ ref, type: 'addWarmupSet' }),
+      onMeta: (ref, meta) => onDispatch({ meta, ref, type: 'updateWarmupItem' }),
+      onPatchSet: (ref, setId, patch) => onDispatch({ patch, ref, setId, type: 'patchWarmupSet' }),
+      onRemoveItem: (ref) => onDispatch({ ref, type: 'removeWarmupItem' }),
+      onRemoveSet: (ref, setId) => onDispatch({ ref, setId, type: 'removeWarmupSet' }),
+      onReplaceItem: (ref, next) => onDispatch({ ...next, ref, type: 'replaceWarmupItem' }),
+    },
   };
-  return { activeDay, copy, place, setActiveDayId };
 }
 
 function WeekPanel(props: {
-  clientId: string;
+  activeDayId?: string;
+  activeItemByDay: Record<string, string>;
   cycleDays: number;
+  onDispatch: (op: DraftOp) => void;
+  onSelectDay: (dayId: string) => void;
+  onSelectItem: (dayId: string, itemKey: string) => void;
   readOnlyView: boolean;
   t: Translate;
   week: RoutineEditorWeek;
 }): React.JSX.Element {
-  const { t, week } = props;
+  const { onDispatch, t, week } = props;
   const toast = useToast();
-  const actions = useClientRoutineActions(props.clientId, week.id);
   const [picker, setPicker] = useState<Picker>(null);
   const [dayModal, setDayModal] = useState<DayModalState>(null);
-  const fail = () => toast.error(t('coach.clientRoutine.saveError'));
-  const { activeDay, copy, place, setActiveDayId } = useWeekDayTabs({ actions, fail, t, week });
+  const activeDay = week.days.find((day) => day.id === props.activeDayId) ?? week.days[0];
+  const copy = useCopyControls(onDispatch, activeDay, t, toast, `${week.id}:${String(props.readOnlyView)}`);
+  const dayActions = activeDay ? buildDayActions(activeDay.id, onDispatch, setPicker, setDayModal) : null;
+  const closed = week.phase === 'completed';
   return (
     <View style={styles.page}>
       <PhaseBanner cycleDays={props.cycleDays} t={t} week={week} />
       <WeekDayTabs
         activeId={activeDay?.id ?? ''}
         onAdd={props.readOnlyView ? undefined : () => setDayModal({ mode: 'add' })}
-        onSelect={setActiveDayId}
+        onSelect={props.onSelectDay}
         t={t}
         week={week}
       />
-      {(activeDay ? [activeDay] : []).map((source) => {
-        const day = props.readOnlyView ? { ...source, editable: false } : source;
-        return (
-          <RoutineDayCard
-            copy={props.readOnlyView ? undefined : copy}
-            cycleDays={props.cycleDays}
-            actions={{
-              onAddExercise: (dayId) => setPicker({ dayId, mode: 'add' }),
-              onDeleteDay: (target) => setDayModal({ dayId: target.id, mode: 'delete', title: target.title }),
-              onRenameDay: (target) => setDayModal({ dayId: target.id, mode: 'rename', title: target.title }),
-              warmup: {
-                onAddItem: (ref, item) => actions.addWarmupItem.mutate({ item, ref }, { onError: fail }),
-                onAddSet: (ref) => actions.addWarmupSet.mutate(ref, { onError: fail }),
-                onMeta: (ref, meta) => actions.updateWarmupItem.mutate({ meta, ref }, { onError: fail }),
-                onPatchSet: (ref, setId, patch) => actions.patchWarmupSet.mutate({ patch, ref, setId }, { onError: fail }),
-                onRemoveItem: (ref) => actions.removeWarmupItem.mutate(ref, { onError: fail }),
-                onRemoveSet: (ref, setId) => actions.removeWarmupSet.mutate({ ref, setId }, { onError: fail }),
-                onReplaceItem: (ref, next) => actions.replaceWarmupItem.mutate({ ...next, ref }, { onError: fail }),
-              },
-              onWarmups: (dayId, warmupTemplateIds) =>
-                actions.setWarmups.mutate({ dayId, warmupTemplateIds }, { onError: fail }),
-              onGroup: (dayId, items, groupType) => actions.setGroup.mutate({ dayId, groupType, items }, { onError: fail }),
-              onAddSet: (ref) => actions.addSet.mutate(ref, { onError: fail }),
-              onDuplicate: (ref) => actions.duplicateItem.mutate(ref, { onError: fail }),
-              onMeta: (ref, meta) => actions.updateMeta.mutate({ meta, ref }, { onError: fail }),
-              onMove: (ref, direction) => actions.moveItem.mutate({ direction, ref }, { onError: fail }),
-              onPlace: (ref, toIndex) => place(ref, toIndex),
-
-              onPatchSet: (ref, setId, patch) => actions.patchItemSet.mutate({ patch, ref, setId }, { onError: fail }),
-              onRemoveItem: (ref) =>
-                ref.kind === 'exercise'
-                  ? actions.removeExercise.mutate(ref.id, { onError: fail })
-                  : actions.removeItem.mutate(ref, { onError: fail }),
-              onRemoveSet: (ref, setId) => actions.removeSet.mutate({ ref, setId }, { onError: fail }),
-              onReplace: (ref) => setPicker({ id: ref.id, kind: ref.kind, mode: 'replace' }),
-            }}
-            day={day}
-            key={day.id}
-            t={t}
-          />
-        );
-      })}
-      <WeekExtras
-        actions={actions}
-        dayModal={dayModal}
-        fail={fail}
-        onDayModal={setDayModal}
-        readOnlyView={props.readOnlyView}
-        t={t}
-        week={week}
+      {activeDay && dayActions ? (
+        <RoutineDayCard
+          actions={dayActions}
+          activeItemKey={props.activeItemByDay[activeDay.id]}
+          copy={props.readOnlyView ? undefined : copy}
+          cycleDays={props.cycleDays}
+          day={props.readOnlyView ? { ...activeDay, editable: false } : activeDay}
+          key={activeDay.id}
+          onSelectItemKey={(key) => props.onSelectItem(activeDay.id, key)}
+          readOnlyPreview={props.readOnlyView && activeDay.editable}
+          t={t}
+        />
+      ) : null}
+      <RoutineDayModal
+        onAdd={(title) => onDispatch({ title, type: 'addDay' })}
+        onClose={() => setDayModal(null)}
+        onDelete={(dayId) => onDispatch({ dayId, type: 'removeDay' })}
+        onRename={(dayId, title) => onDispatch({ dayId, title, type: 'renameDay' })}
+        state={dayModal}
+        t={t as never}
+      />
+      <RoutineWeekNeats
+        closed={closed}
+        neats={week.neats}
+        onSave={(neats) => onDispatch({ neats, type: 'saveNeats' })}
+        readOnly={props.readOnlyView || closed}
+        t={t as never}
       />
       <ExercisePickerModal
         allowedTypes={picker?.mode === 'replace' ? REPLACE_TYPES[picker.kind] : ADD_TYPES}
-        title={picker?.mode === 'replace' ? t('coach.clientRoutine.replace') : undefined}
         blockType={picker ? (picker.mode === 'replace' && picker.kind !== 'exercise' ? picker.kind : 'strength') : null}
         onCancel={() => setPicker(null)}
         onSelect={(exerciseLibraryId, displayName, kind) => {
           if (picker?.mode === 'add' && kind && kind !== 'strength') {
-            const block = { displayName, kind, libraryId: exerciseLibraryId };
-            actions.addBlock.mutate({ block, dayId: picker.dayId }, { onError: fail });
+            onDispatch({
+              block: { displayName, kind: kind as BlockKind, libraryId: exerciseLibraryId },
+              dayId: picker.dayId,
+              type: 'addBlock',
+            });
           } else if (picker?.mode === 'add') {
-            const sets = Array.from({ length: DEFAULT_SETS }, () => ({}));
-            const exercise = { displayName, exerciseLibraryId, sets };
-            actions.addExercise.mutate({ dayId: picker.dayId, exercise }, { onError: fail });
-          }
-          if (picker?.mode === 'replace') {
-            const ref = { id: picker.id, kind: picker.kind };
-            actions.replaceItem.mutate({ displayName, libraryId: exerciseLibraryId, ref }, { onError: fail });
+            onDispatch({
+              dayId: picker.dayId,
+              displayName,
+              exerciseLibraryId,
+              setsCount: DEFAULT_SETS,
+              type: 'addExercise',
+            });
+          } else if (picker?.mode === 'replace') {
+            onDispatch({
+              displayName,
+              libraryId: exerciseLibraryId,
+              ref: { id: picker.id, kind: picker.kind },
+              type: 'replaceItem',
+            });
             setPicker(null);
           }
         }}
         t={t as never}
+        title={picker?.mode === 'replace' ? t('coach.clientRoutine.replace') : undefined}
       />
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  addDay: { alignItems: 'flex-start' },
-  actions: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: space.sm },
-  bar: { gap: space.md },
-  chips: { maxWidth: '100%', width: '100%' },
-  drawer: { gap: space.sm },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },
-  size: { color: colors.textMuted, fontSize: fontSize.xs },
   page: { gap: space.lg, padding: space.md },
 });

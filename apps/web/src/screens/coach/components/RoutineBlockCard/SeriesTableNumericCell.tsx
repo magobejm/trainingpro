@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { TextInput } from 'react-native';
 import { colors, sanitizeRirInput, sanitizeRpeInput } from '@trainerpro/ui';
 import { st } from './SeriesTable.styles';
@@ -33,19 +33,71 @@ export function SeriesTableNumericCell({
 }: SeriesTableNumericCellProps) {
   const mode = numericMode ?? numericModeForField(fieldKey);
   const [rawText, setRawText] = useState(() => formatDisplayValue(value, mode));
+  const focused = useRef(false);
+  const latestRef = useRef(rawText);
+  const lastEmittedRef = useRef<number | undefined>(value);
+  const modeRef = useRef(mode);
+  const onChangeRef = useRef(onChange);
+  modeRef.current = mode;
+  onChangeRef.current = onChange;
 
   useEffect(() => {
-    setRawText(formatDisplayValue(value, mode));
+    lastEmittedRef.current = value;
+    if (focused.current) return;
+    const formatted = formatDisplayValue(value, mode);
+    latestRef.current = formatted;
+    setRawText(formatted);
   }, [value, mode]);
 
+  const emitIfValid = (text: string, activeMode: SeriesNumericMode) => {
+    const parsed = parseAndValidateNumericInput(text, activeMode);
+    if ((parsed !== undefined || text.trim() === '') && parsed !== lastEmittedRef.current) {
+      lastEmittedRef.current = parsed;
+      onChangeRef.current(parsed);
+    }
+    return parsed;
+  };
+
+  useEffect(
+    () => () => {
+      if (!focused.current) return;
+      focused.current = false;
+      emitIfValid(latestRef.current, modeRef.current);
+    },
+    [],
+  );
+
   const commit = () => {
-    const parsed = parseAndValidateNumericInput(rawText, mode);
-    if (parsed === undefined && rawText.trim() !== '') {
-      setRawText(formatDisplayValue(value, mode));
+    focused.current = false;
+    const parsed = parseAndValidateNumericInput(latestRef.current, mode);
+    if (parsed === undefined && latestRef.current.trim() !== '') {
+      const reverted = formatDisplayValue(lastEmittedRef.current, mode);
+      latestRef.current = reverted;
+      setRawText(reverted);
       return;
     }
-    onChange(parsed);
-    setRawText(formatDisplayValue(parsed, mode));
+    if (parsed !== lastEmittedRef.current) {
+      lastEmittedRef.current = parsed;
+      onChangeRef.current(parsed);
+    }
+    const formatted = formatDisplayValue(parsed, mode);
+    latestRef.current = formatted;
+    setRawText(formatted);
+  };
+
+  const handleText = (text: string) => {
+    const next =
+      mode === 'rpeHalf'
+        ? sanitizeRpeInput(text)
+        : mode === 'rir'
+          ? sanitizeRirInput(text)
+          : isAllowedNumericInput(text, mode)
+            ? text
+            : null;
+    if (next === null) return;
+    latestRef.current = next;
+    setRawText(next);
+    emitIfValid(next, mode);
   };
 
   return (
@@ -53,17 +105,9 @@ export function SeriesTableNumericCell({
       editable={!readOnly}
       keyboardType={KB_NUMERIC}
       onBlur={commit}
-      onChangeText={(text) => {
-        if (mode === 'rpeHalf') {
-          setRawText(sanitizeRpeInput(text));
-          return;
-        }
-        if (mode === 'rir') {
-          setRawText(sanitizeRirInput(text));
-          return;
-        }
-        if (!isAllowedNumericInput(text, mode)) return;
-        setRawText(text);
+      onChangeText={handleText}
+      onFocus={() => {
+        focused.current = true;
       }}
       onSubmitEditing={commit}
       placeholder={placeholder}

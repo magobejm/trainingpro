@@ -3,15 +3,16 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Button, Modal, colors, fontSize, space } from '@trainerpro/ui';
 import type { RoutineEditorDay } from '@trainerpro/shared';
 import { useWarmupTemplatesQuery } from '../../../data/hooks/useWarmupTemplates';
+import type { WarmupPick } from './week-draft.types';
 import { WarmupExercisesModal, type WarmupEditActions } from './WarmupExercisesModal';
 
 type Translate = (key: string) => string;
-export type OnWarmups = (dayId: string, warmupTemplateIds: string[]) => void;
+export type OnWarmups = (dayId: string, warmups: WarmupPick[]) => void;
 
 function WarmupPicker(props: {
   current: string[];
   onClose: () => void;
-  onPick: (id: string) => void;
+  onPick: (pick: WarmupPick) => void;
   t: Translate;
 }): React.JSX.Element {
   const query = useWarmupTemplatesQuery({ summary: true });
@@ -26,7 +27,12 @@ function WarmupPicker(props: {
       <View style={styles.list}>
         {options.length === 0 ? <Text style={styles.empty}>{props.t('coach.clientRoutine.warmup.none')}</Text> : null}
         {options.map((item) => (
-          <Button key={item.id} label={item.name} onPress={() => props.onPick(item.id)} variant="secondary" />
+          <Button
+            key={item.id}
+            label={item.name}
+            onPress={() => props.onPick({ name: item.name, warmupTemplateId: item.id })}
+            variant="secondary"
+          />
         ))}
       </View>
     </Modal>
@@ -44,7 +50,11 @@ export function DayWarmups(props: {
   const { actions, day, editable, onChange, t } = props;
   const [picking, setPicking] = useState(false);
   const [viewing, setViewing] = useState(false);
-  const ids = day.warmups.map((item) => item.warmupTemplateId);
+  const picks: WarmupPick[] = day.warmups.map((item) => ({
+    name: item.name,
+    warmupTemplateId: item.warmupTemplateId,
+  }));
+  const ids = picks.map((item) => item.warmupTemplateId);
   const count = day.warmups.reduce((total, warmup) => total + warmup.items.length, 0);
   return (
     <View style={styles.row}>
@@ -62,7 +72,7 @@ export function DayWarmups(props: {
               onPress={() =>
                 onChange(
                   day.id,
-                  ids.filter((id) => id !== warmup.warmupTemplateId),
+                  picks.filter((pick) => pick.warmupTemplateId !== warmup.warmupTemplateId),
                 )
               }
               size="sm"
@@ -80,8 +90,8 @@ export function DayWarmups(props: {
         <WarmupPicker
           current={ids}
           onClose={() => setPicking(false)}
-          onPick={(id) => {
-            onChange(day.id, [...ids, id]);
+          onPick={(pick) => {
+            onChange(day.id, [...picks, pick]);
             setPicking(false);
           }}
           t={t}

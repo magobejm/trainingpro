@@ -18,12 +18,24 @@ export function useRoutinePlannerDraft(t: (k: string) => string, options?: Optio
   const blockMgmt = useBlockManagement(setDraft);
   const blockMove = useBlockMovement(setDraft, setActiveDayIdx);
 
+  const addDay = () => {
+    setActiveDayIdx(draft.days.length);
+    dayMgmt.addDay();
+  };
+  const moveDay = (fromIdx: number, dir: -1 | 1) => {
+    dayMgmt.moveDay(fromIdx, dir);
+    const toIdx = fromIdx + dir;
+    if (toIdx >= 0 && toIdx < draft.days.length) setActiveDayIdx(toIdx);
+  };
+
   return {
     draft,
     setDraft,
-    activeDayIdx,
+    activeDayIdx: Math.min(activeDayIdx, Math.max(0, draft.days.length - 1)),
     setActiveDayIdx,
     ...dayMgmt,
+    addDay,
+    moveDay,
     ...blockMgmt,
     ...blockMove,
   };

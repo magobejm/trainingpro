@@ -92,6 +92,11 @@ export function useClientRoutineActions(clientId: string, weekId: string) {
       api(auth).post<RoutineEditorWeek>(base + '/days/' + input.dayId + '/blocks', input.block),
     onSuccess: refresh,
   });
+  const pasteItems = useMutation({
+    mutationFn: (input: { dayId: string; items: Array<{ id: string; kind: RoutineEditorItemKind }> }) =>
+      api(auth).post<RoutineEditorWeek>(`/days//paste`, { items: input.items }),
+    onSuccess: refresh,
+  });
   const setWarmups = useMutation({
     mutationFn: (input: { dayId: string; warmupTemplateIds: string[] }) =>
       api(auth).put<RoutineEditorWeek>(base + '/days/' + input.dayId + '/warmups', {
@@ -123,6 +128,7 @@ export function useClientRoutineActions(clientId: string, weekId: string) {
     addDay,
     addExercise,
     removeDay,
+    pasteItems,
     removeExercise,
     renameDay,
     saveNeats,

@@ -67,6 +67,27 @@ export function copyPreviousSet(sets: DraftSet[], index: number): DraftSet {
   };
 }
 
+export type BlockPick = { blockId: string; dayId: string };
+
+/** Deep-clones the picked blocks (new ids, no group) at the end of the target day. */
+export function pasteBlocks(days: DraftDay[], picks: BlockPick[], targetDayId: string): DraftDay[] {
+  if (!days.some((day) => day.id === targetDayId)) return days;
+  const clones: DraftBlock[] = [];
+  for (const pick of picks) {
+    const source = days.find((day) => day.id === pick.dayId)?.blocks.find((block) => block.id === pick.blockId);
+    if (!source) continue;
+    clones.push({
+      ...source,
+      groupId: undefined,
+      id: nextBlockId(),
+      sets: source.sets?.map((set) => ({ ...set })),
+      sortOrder: undefined,
+    });
+  }
+  if (clones.length === 0) return days;
+  return days.map((day) => (day.id === targetDayId ? { ...day, blocks: [...day.blocks, ...clones] } : day));
+}
+
 export { buildRoutinePayload } from './RoutinePlanner.payload';
 
 export function mapWarmupTemplateItemsToBlocks(

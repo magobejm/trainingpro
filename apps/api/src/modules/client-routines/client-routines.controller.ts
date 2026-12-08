@@ -143,6 +143,14 @@ const moveBody = z.union([
   z.object({ direction: z.enum(['down', 'up']) }).strict(),
   z.object({ toIndex: z.number().int().min(0).max(200) }).strict(),
 ]);
+const pasteBody = z
+  .object({
+    items: z
+      .array(z.object({ id: uuid, kind: itemKind }).strict())
+      .min(1)
+      .max(50),
+  })
+  .strict();
 type ItemParams = { clientId: string; itemId: string; kind: string; weekId: string };
 
 function itemArgs(params: ItemParams, request: HttpAuthRequest) {
@@ -261,6 +269,21 @@ export class ClientRoutinesController {
       check(uuid, params.weekId),
       check(uuid, params.dayId),
       check(blockBody, body),
+    );
+  }
+
+  @Post('weeks/:weekId/days/:dayId/paste')
+  paste(
+    @Param() params: { clientId: string; dayId: string; weekId: string },
+    @Body() body: unknown,
+    @Req() request: HttpAuthRequest,
+  ) {
+    return this.service.paste(
+      readAuthContext(request),
+      check(uuid, params.clientId),
+      check(uuid, params.weekId),
+      check(uuid, params.dayId),
+      check(pasteBody, body).items,
     );
   }
 

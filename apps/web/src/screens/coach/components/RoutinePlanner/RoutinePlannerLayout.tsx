@@ -6,7 +6,9 @@ import { RoutinePdfButton } from '../../../../features/pdf/PlanPdfButton';
 import React, { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { s } from '../../RoutinePlanner.styles';
-import { DayList } from './DayList';
+import { DayTabs } from './DayTabs';
+import { RoutineDayCard } from '../RoutineDayCard';
+import { pasteBlocks, type BlockPick } from '../../RoutinePlanner.helpers';
 import { SaveRoutineModal } from './SaveRoutineModal';
 import type { DraftDay, DraftState, BlockType, DraftBlock } from '../../RoutinePlanner.types';
 import type { RoutineTemplateView } from '../../../../data/hooks/useRoutineTemplates';
@@ -17,7 +19,7 @@ import { createWarmupTemplateSelector, removeWarmupTemplateFromDay } from './Rou
 import { RoutinePlannerTopSection } from './RoutinePlannerTopSection';
 import { NeatSection } from './NeatSection';
 import { WarmupTemplateDetailModal } from './WarmupTemplateDetailModal';
-import { Button } from '@trainerpro/ui';
+import { Button, useToast } from '@trainerpro/ui';
 import { useClientsQuery } from '../../../../data/hooks/useClientsQuery';
 import { Breadcrumbs } from '../../../../layout/Breadcrumbs';
 import { buildClientCrumbs, buildLibraryPlannerCrumbs } from '../../../../layout/crumbs';
@@ -44,6 +46,10 @@ interface LayoutProps {
     setShowWarmupTemplatePicker: (value: boolean) => void;
     showSaveModal: boolean;
     setShowSaveModal: (v: boolean) => void;
+    copyMode: boolean;
+    setCopyMode: (v: boolean) => void;
+    copiedBlocks: BlockPick[];
+    setCopiedBlocks: React.Dispatch<React.SetStateAction<BlockPick[]>>;
   };
   draftState: {
     draft: DraftState;
@@ -61,6 +67,7 @@ interface LayoutProps {
     moveDay: (fromIdx: number, dir: -1 | 1) => void;
     updateDay: (dayIdx: number, updated: DraftDay) => void;
     lastAddedBlockId: string | null;
+    onPasteBlocks: (picks: BlockPick[], targetDayId: string) => void;
   };
   onSave: (name: string) => Promise<void>;
   onPrepareAssignment?: (name: string) => Promise<string>;
@@ -120,6 +127,8 @@ function RoutineMainSection(
     <>
       <RoutineDayList
         draftState={draftState}
+        t={t}
+        uiState={props.uiState}
         isReadOnly={isReadOnly}
         labels={labels}
         onOpenPicker={props.onOpenPicker}
@@ -127,20 +136,52 @@ function RoutineMainSection(
         onRemoveWarmupTemplate={props.onRemoveWarmupTemplate}
         onViewWarmupTemplate={props.onViewWarmupTemplate}
       />
-      {!isReadOnly && (
-        <Button
-          label={`+ ${t(labels.addContainerKey)}`}
-          onPress={draftState.addDay}
-          style={s.addDayBtn}
-          variant="secondary"
-        />
-      )}
     </>
   );
 }
 
+function useCopyPaste(props: {
+  draftState: LayoutProps['draftState'];
+  uiState: LayoutProps['uiState'];
+  t: LayoutProps['t'];
+}) {
+  const toast = useToast();
+  const { draftState, uiState, t } = props;
+  const day = draftState.draft.days[draftState.activeDayIdx];
+  const togglePick = (dayId: string, blockId: string) =>
+    uiState.setCopiedBlocks((current) =>
+      current.some((pick) => pick.blockId === blockId)
+        ? current.filter((pick) => pick.blockId !== blockId)
+        : [...current, { blockId, dayId }],
+    );
+  const cancel = () => {
+    uiState.setCopyMode(false);
+    uiState.setCopiedBlocks([]);
+  };
+  const paste = () => {
+    if (!day) return;
+    const pasted = pasteBlocks(draftState.draft.days, uiState.copiedBlocks, day.id).find((item) => item.id === day.id)
+      ?.blocks.length;
+    draftState.onPasteBlocks(uiState.copiedBlocks, day.id);
+    const count = (pasted ?? day.blocks.length) - day.blocks.length;
+    toast.success(t('coach.routine.copy.pasted', { count, day: day.title }));
+    cancel();
+  };
+  return {
+    count: uiState.copiedBlocks.length,
+    mode: uiState.copyMode,
+    onCancel: cancel,
+    onPaste: paste,
+    onToggleMode: () => (uiState.copyMode ? cancel() : uiState.setCopyMode(true)),
+    onTogglePick: togglePick,
+    picks: uiState.copiedBlocks,
+  };
+}
+
 function RoutineDayList(props: {
   draftState: LayoutProps['draftState'];
+  uiState: LayoutProps['uiState'];
+  t: LayoutProps['t'];
   isReadOnly: boolean;
   labels: PlannerLabels;
   onOpenPicker: OpenPickerFn;
@@ -148,20 +189,59 @@ function RoutineDayList(props: {
   onRemoveWarmupTemplate: (dayIdx: number, templateId: string) => void;
   onViewWarmupTemplate: (dayIdx: number, templateId: string) => void;
 }) {
+  const { draftState, isReadOnly, t } = props;
+  const copy = useCopyPaste(props);
+  const handlers = buildDraftHandlers(
+    draftState,
+    props.onOpenPicker,
+    props.onOpenWarmupTemplatePicker,
+    props.onRemoveWarmupTemplate,
+    props.onViewWarmupTemplate,
+  );
+  const days = draftState.draft.days;
+  const idx = draftState.activeDayIdx;
+  const day = days[idx];
+  const dayLabels = days.map((item) => item.title);
   return (
-    <DayList
-      days={props.draftState.draft.days}
-      draftState={buildDraftHandlers(
-        props.draftState,
-        props.onOpenPicker,
-        props.onOpenWarmupTemplatePicker,
-        props.onRemoveWarmupTemplate,
-        props.onViewWarmupTemplate,
-      )}
-      isReadOnly={props.isReadOnly}
-      labels={props.labels}
-      lastAddedBlockId={props.draftState.lastAddedBlockId}
-    />
+    <>
+      <DayTabs
+        activeIdx={idx}
+        addLabelKey={props.labels.addContainerKey}
+        days={days.map((item) => ({ blockCount: item.blocks.length, id: item.id, title: item.title }))}
+        onAdd={draftState.addDay}
+        onMoveBlockToDay={draftState.onMoveBlockToDay}
+        onSelect={draftState.setActiveDayIdx}
+        readOnly={isReadOnly}
+        t={t}
+      />
+      {day ? (
+        <RoutineDayCard
+          copy={isReadOnly ? undefined : copy}
+          day={day}
+          dayIdx={idx}
+          dayLabels={dayLabels}
+          daysCount={days.length}
+          isFirst={idx === 0}
+          isLast={idx === days.length - 1}
+          key={day.id}
+          labels={props.labels}
+          lastAddedBlockId={draftState.lastAddedBlockId}
+          onAddBlock={() => handlers.onOpenPicker(idx, 'strength')}
+          onAddWarmupTemplate={() => handlers.onOpenWarmupTemplatePicker(idx)}
+          onMoveBlock={(bIdx, dir) => handlers.onMoveBlock(idx, bIdx, dir)}
+          onMoveBlockToDay={(bIdx, target) => handlers.onMoveBlockToDay(idx, bIdx, target)}
+          onMoveDay={(dir) => handlers.moveDay(idx, dir)}
+          onRemove={() => handlers.removeDay(idx)}
+          onRemoveBlock={(blockId) => handlers.onRemoveBlock(idx, blockId)}
+          onRemoveWarmupTemplate={(templateId) => handlers.onRemoveWarmupTemplate(idx, templateId)}
+          onRename={(title) => handlers.renameDay(idx, title)}
+          onUpdateBlockField={(bid, f, v) => handlers.onUpdateBlockField(idx, bid, f, v)}
+          onUpdateDay={(updated) => handlers.updateDay(idx, updated)}
+          onViewWarmupTemplate={(templateId) => handlers.onViewWarmupTemplate(idx, templateId)}
+          readOnly={isReadOnly}
+        />
+      ) : null}
+    </>
   );
 }
 

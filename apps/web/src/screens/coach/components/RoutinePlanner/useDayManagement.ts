@@ -47,7 +47,7 @@ function useRemoveDay(
   return useCallback(
     (dayIdx: number) => {
       setDraft((d) => removeDayByIndex(d, dayIdx, t, prefixKey));
-      setActiveDayIdx((cur) => Math.max(0, cur - 1));
+      setActiveDayIdx((cur) => (cur >= dayIdx ? Math.max(0, dayIdx - 1) : cur));
     },
     [prefixKey, t, setDraft, setActiveDayIdx],
   );
@@ -55,6 +55,7 @@ function useRemoveDay(
 
 function removeDayByIndex(draft: DraftState, dayIdx: number, t: (k: string) => string, prefixKey: string): DraftState {
   const days = draft.days.filter((_, i) => i !== dayIdx);
+  if (draft.days.length <= 1) return draft;
   const nextDays: DraftDay[] = days.length === 0 ? [createEmptyDay(1, t, prefixKey)] : days;
   return { ...draft, days: nextDays };
 }

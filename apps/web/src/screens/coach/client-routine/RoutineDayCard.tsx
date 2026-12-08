@@ -29,9 +29,8 @@ export type RoutineDayActions = {
   onGroup: OnGroup;
   onMeta: (ref: Ref, meta: RoutineEditorItemMeta) => void;
   onDeleteDay: (day: { id: string; title: string }) => void;
-  onMove: (ref: Ref, direction: 'down' | 'up') => void;
   onRenameDay: (day: { id: string; title: string }) => void;
-  onPlace: (ref: Ref, toIndex: number) => Promise<void>;
+  onPlace: (ref: Ref, toIndex: number) => Promise<void> | void;
   onPatchSet: (ref: Ref, setId: string, patch: SetPatch) => void;
   onRemoveItem: (ref: Ref) => void;
   onRemoveSet: (ref: Ref, setId: string) => void;
@@ -46,13 +45,16 @@ function dayItems(day: RoutineEditorDay): Array<CardItem & { sortOrder: number }
   return [...exercises, ...day.blocks].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-function bind(actions: RoutineDayActions, item: CardItem): ItemActions {
+function bind(actions: RoutineDayActions, item: CardItem, index: number, onKeepActive?: () => void): ItemActions {
   const ref = { id: item.id, kind: item.kind };
   return {
     onAddSet: () => actions.onAddSet(ref),
     onDuplicate: () => actions.onDuplicate(ref),
     onMeta: (meta) => actions.onMeta(ref, meta),
-    onMove: (direction) => actions.onMove(ref, direction),
+    onMove: (direction) => {
+      onKeepActive?.();
+      void actions.onPlace(ref, direction === 'left' ? index - 1 : index + 1);
+    },
     onPatchSet: (setId, patch) => actions.onPatchSet(ref, setId, patch),
     onRemove: () => actions.onRemoveItem(ref),
     onRemoveSet: (setId) => actions.onRemoveSet(ref, setId),
@@ -68,6 +70,7 @@ function DayHeader(props: {
   onRename: () => void;
   onToggle: () => void;
   open: boolean;
+  readOnlyPreview?: boolean;
   t: Translate;
 }) {
   const { day, t } = props;
@@ -97,7 +100,11 @@ function DayHeader(props: {
           label={t(`coach.clientRoutine.outcome.${day.outcome ?? 'pending'}`)}
           tone={OUTCOME_TONE[day.outcome ?? 'pending']}
         />
-        {day.editable ? null : <Badge label={t(lockKey)} tone="warning" />}
+        {day.editable ? null : props.readOnlyPreview ? (
+          <Badge label={t('coach.clientRoutine.readOnly')} tone="neutral" />
+        ) : (
+          <Badge label={t(lockKey)} tone="warning" />
+        )}
       </View>
     </View>
   );
@@ -125,30 +132,38 @@ function groupMarker(day: RoutineEditorDay, item: ListedItem): string | undefine
   return `${day.groups[index]?.groupType === 'SUPERSET' ? 'S' : 'C'}${index + 1}`;
 }
 
+function tabChecked(item: ListedItem, copying: boolean, copy?: DayCopyControls, picking?: PickState | null): boolean | null {
+  if (copying) return Boolean(copy?.picks.some((pick) => sameRef(pick, item)));
+  if (picking) return picking.members.some((member) => sameRef(member, item));
+  return null;
+}
+
 function ItemTabsPanel(props: {
   actions: RoutineDayActions;
+  activeItemKey?: string;
   copy?: DayCopyControls;
   day: RoutineEditorDay;
   items: ListedItem[];
+  onSelectItemKey?: (key: string) => void;
   onUngroup: (items: GroupMember[]) => void;
   picking: PickState | null;
   t: Translate;
 }): React.JSX.Element | null {
   const { actions, copy, day, items, picking, t } = props;
-  const [activeKey, setActiveKey] = useState('');
+  const [localActiveKey, setLocalActiveKey] = useState('');
+  const resolvedActiveKey = props.activeItemKey ?? localActiveKey;
+  const setActiveKey = (key: string) => {
+    setLocalActiveKey(key);
+    props.onSelectItemKey?.(key);
+  };
   const keyOf = (item: ListedItem) => `${item.kind}:${item.id}`;
   const index = Math.max(
     0,
-    items.findIndex((item) => keyOf(item) === activeKey),
+    items.findIndex((item) => keyOf(item) === resolvedActiveKey),
   );
   const active = items[index];
   if (!active) return null;
   const copying = Boolean(copy?.mode);
-  const checked = (item: ListedItem): boolean | null => {
-    if (copying) return Boolean(copy?.picks.some((pick) => sameRef(pick, item)));
-    if (picking) return picking.members.some((member) => sameRef(member, item));
-    return null;
-  };
   const onSelect = (key: string) => {
     setActiveKey(key);
     const item = items.find((candidate) => keyOf(candidate) === key);
@@ -158,7 +173,7 @@ function ItemTabsPanel(props: {
   };
   const card = (
     <RoutineItemCard
-      actions={bind(actions, active)}
+      actions={bind(actions, active, index, () => setActiveKey(keyOf(active)))}
       drag={null}
       editable={day.editable && !copying && !picking}
       first={index === 0}
@@ -173,23 +188,22 @@ function ItemTabsPanel(props: {
   const members = active.groupId
     ? items.filter((item) => item.groupId === active.groupId).map((item) => ({ id: item.id, kind: item.kind }))
     : [];
+  const handleReorder = (from: number, to: number) => {
+    const moved = items[from];
+    if (!moved) return;
+    if (from === index) setActiveKey(keyOf(moved));
+    void Promise.resolve(actions.onPlace({ id: moved.id, kind: moved.kind }, to)).catch(() => undefined);
+  };
   return (
     <View style={styles.body}>
       <FolderTabs
         activeId={keyOf(active)}
         ariaLabel={t('coach.routine.blockTabs.aria')}
         compact
-        onReorder={
-          day.editable && !copying && !picking
-            ? (from, to) => {
-                const moved = items[from];
-                if (moved) void actions.onPlace({ id: moved.id, kind: moved.kind }, to).catch(() => undefined);
-              }
-            : undefined
-        }
+        onReorder={day.editable && !copying && !picking ? handleReorder : undefined}
         onSelect={onSelect}
         tabs={items.map((item, tabIndex) => ({
-          checked: checked(item),
+          checked: tabChecked(item, copying, copy, picking),
           id: keyOf(item),
           label: item.displayName,
           marker: groupMarker(day, item),
@@ -244,8 +258,11 @@ function CopyBar(props: { copy: DayCopyControls; t: Translate }): React.JSX.Elem
 }
 export function RoutineDayCard(props: {
   actions: RoutineDayActions;
+  activeItemKey?: string;
   cycleDays: number;
   day: RoutineEditorDay;
+  onSelectItemKey?: (key: string) => void;
+  readOnlyPreview?: boolean;
   t: Translate;
   copy?: DayCopyControls;
 }): React.JSX.Element {
@@ -275,6 +292,7 @@ export function RoutineDayCard(props: {
           onRename={() => actions.onRenameDay({ id: day.id, title: day.title })}
           onToggle={() => setOpen(!open)}
           open={open}
+          readOnlyPreview={props.readOnlyPreview}
           t={t}
         />
         {open ? (
@@ -301,9 +319,11 @@ export function RoutineDayCard(props: {
             {props.copy && day.editable ? <CopyBar copy={props.copy} t={t} /> : null}
             <ItemTabsPanel
               actions={actions}
+              activeItemKey={props.activeItemKey}
               copy={props.copy}
               day={day}
               items={items}
+              onSelectItemKey={props.onSelectItemKey}
               onUngroup={(items) => actions.onGroup(day.id, items, null)}
               picking={mode ? { members: picked, toggle: togglePick } : null}
               t={t}

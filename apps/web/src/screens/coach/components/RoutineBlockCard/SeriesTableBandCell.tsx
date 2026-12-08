@@ -32,6 +32,10 @@ export function SeriesTableBandCell({ kind, max, min, onChange, placeholder, rea
   const focused = useRef(false);
   const started = useRef<HeartRateBand>(bandFromProps(min, max));
   const latest = useRef(rawText);
+  const kindRef = useRef(kind);
+  const onChangeRef = useRef(onChange);
+  kindRef.current = kind;
+  onChangeRef.current = onChange;
 
   useEffect(() => {
     if (focused.current) return;
@@ -41,15 +45,25 @@ export function SeriesTableBandCell({ kind, max, min, onChange, placeholder, rea
     setRawText(latest.current);
   }, [kind, max, min]);
 
-  const publish = (band: HeartRateBand) => onChange({ max: band.max, min: band.min });
+  const publish = (band: HeartRateBand) => onChangeRef.current({ max: band.max, min: band.min });
 
   const commit = () => {
     focused.current = false;
-    const next = commitSeriesBand(latest.current, kind, started.current);
+    const next = commitSeriesBand(latest.current, kindRef.current, started.current);
     latest.current = next.text;
     setRawText(next.text);
     publish(next);
   };
+
+  useEffect(
+    () => () => {
+      if (!focused.current) return;
+      focused.current = false;
+      const next = commitSeriesBand(latest.current, kindRef.current, started.current);
+      publish(next);
+    },
+    [],
+  );
 
   return (
     <TextInput

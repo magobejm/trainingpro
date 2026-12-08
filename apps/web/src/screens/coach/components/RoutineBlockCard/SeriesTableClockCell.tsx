@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
 import { clockDraftFrom, commitClockDraft, visibleClockUnits } from '@trainerpro/shared';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
@@ -15,22 +15,60 @@ const KB_NUMERIC = 'numeric' as const;
 export function SeriesTableClockCell(props: Props): React.JSX.Element {
   const visible = visibleClockUnits(props.value);
   const [draft, setDraft] = useState(() => clockDraftFrom(props.value));
+  const focused = useRef(false);
+  const latestDraftRef = useRef(draft);
+  const lastEmittedRef = useRef<number | undefined>(props.value);
+  const valueRef = useRef(props.value);
+  const onChangeRef = useRef(props.onChange);
+  valueRef.current = props.value;
+  onChangeRef.current = props.onChange;
 
   useEffect(() => {
-    setDraft(clockDraftFrom(props.value));
+    lastEmittedRef.current = props.value;
+    if (focused.current) return;
+    const synced = clockDraftFrom(props.value);
+    latestDraftRef.current = synced;
+    setDraft(synced);
   }, [props.value]);
 
-  const commit = () => {
-    const result = commitClockDraft(props.value, draft);
+  const emitDraft = (nextDraft: typeof draft, revertInvalid: boolean) => {
+    const result = commitClockDraft(lastEmittedRef.current, nextDraft);
     if (result.kind === 'empty') {
-      props.onChange(undefined);
+      if (lastEmittedRef.current !== undefined) {
+        lastEmittedRef.current = undefined;
+        onChangeRef.current(undefined);
+      }
       return;
     }
     if (result.kind === 'invalid') {
-      setDraft(clockDraftFrom(props.value));
+      if (revertInvalid) {
+        const reverted = clockDraftFrom(lastEmittedRef.current);
+        latestDraftRef.current = reverted;
+        setDraft(reverted);
+      }
       return;
     }
-    props.onChange(result.seconds);
+    if (result.seconds !== lastEmittedRef.current) {
+      lastEmittedRef.current = result.seconds;
+      onChangeRef.current(result.seconds);
+    }
+  };
+
+  useEffect(
+    () => () => {
+      if (!focused.current) return;
+      focused.current = false;
+      emitDraft(latestDraftRef.current, false);
+    },
+    [],
+  );
+
+  const commit = () => {
+    focused.current = false;
+    emitDraft(latestDraftRef.current, true);
+    const synced = clockDraftFrom(lastEmittedRef.current);
+    latestDraftRef.current = synced;
+    setDraft(synced);
   };
 
   return (
@@ -43,7 +81,13 @@ export function SeriesTableClockCell(props: Props): React.JSX.Element {
             onBlur={commit}
             onChangeText={(text) => {
               if (!/^\d*$/.test(text)) return;
-              setDraft((current) => ({ ...current, [unit]: text }));
+              const nextDraft = { ...latestDraftRef.current, [unit]: text };
+              latestDraftRef.current = nextDraft;
+              setDraft(nextDraft);
+              emitDraft(nextDraft, false);
+            }}
+            onFocus={() => {
+              focused.current = true;
             }}
             onSubmitEditing={commit}
             placeholder={props.placeholder}

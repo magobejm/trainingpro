@@ -39,14 +39,14 @@ export type ItemActions = {
   onAddSet: () => void;
   onDuplicate?: () => void;
   onMeta: (meta: RoutineEditorItemMeta) => void;
-  onMove?: (direction: 'down' | 'up') => void;
+  onMove?: (direction: 'left' | 'right') => void;
   onPatchSet: (setId: string, patch: SetPatch) => void;
   onRemove: () => void;
   onRemoveSet: (setId: string) => void;
   onReplace?: () => void;
 };
 
-const ICON = { down: '↓', duplicate: '⧉', minus: '−', note: '📝', plus: '+', remove: '🗑', replace: '⇄', up: '↑' };
+const ICON = { duplicate: '⧉', left: '←', minus: '−', note: '📝', plus: '+', remove: '🗑', replace: '⇄', right: '→' };
 const FOLD = { closed: '▸', open: '▾' };
 const CHECK = '✓';
 
@@ -92,15 +92,15 @@ function EditTools(props: {
         <>
           <IconButton
             disabled={props.first}
-            icon={ICON.up}
-            label={t('coach.clientRoutine.moveUp')}
-            onPress={() => actions.onMove?.('up')}
+            icon={ICON.left}
+            label={t('coach.clientRoutine.moveLeft')}
+            onPress={() => actions.onMove?.('left')}
           />
           <IconButton
             disabled={props.last}
-            icon={ICON.down}
-            label={t('coach.clientRoutine.moveDown')}
-            onPress={() => actions.onMove?.('down')}
+            icon={ICON.right}
+            label={t('coach.clientRoutine.moveRight')}
+            onPress={() => actions.onMove?.('right')}
           />
         </>
       ) : null}

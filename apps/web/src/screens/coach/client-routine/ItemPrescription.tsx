@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
 import type { RoutineEditorItemKind, RoutineEditorItemMeta } from '@trainerpro/shared';
@@ -39,16 +39,56 @@ function RangeField(props: {
   value: string | null;
 }) {
   const [draft, setDraft] = useState(props.value ?? '');
-  useEffect(() => setDraft(props.value ?? ''), [props.value]);
+  const focused = useRef(false);
+  const latestRef = useRef(draft);
+  const lastEmittedRef = useRef<string | null>(props.value ?? null);
+  const onCommitRef = useRef(props.onCommit);
+  onCommitRef.current = props.onCommit;
+
+  useEffect(() => {
+    lastEmittedRef.current = props.value ?? null;
+    if (focused.current) return;
+    const synced = props.value ?? '';
+    latestRef.current = synced;
+    setDraft(synced);
+  }, [props.value]);
+
+  const emitValid = (raw: string) => {
+    const next = raw.trim();
+    const resolved = next === '' ? null : RANGE.test(next) ? next : undefined;
+    if (resolved !== undefined && resolved !== lastEmittedRef.current) {
+      lastEmittedRef.current = resolved;
+      onCommitRef.current(resolved);
+    }
+  };
+
+  useEffect(
+    () => () => {
+      if (!focused.current) return;
+      focused.current = false;
+      emitValid(latestRef.current);
+    },
+    [],
+  );
+
   const commit = () => {
-    const next = draft.trim();
-    if (next === (props.value ?? '')) return;
+    focused.current = false;
+    const next = latestRef.current.trim();
     if (next && !RANGE.test(next)) {
-      setDraft(props.value ?? '');
+      const reverted = lastEmittedRef.current ?? '';
+      latestRef.current = reverted;
+      setDraft(reverted);
       return;
     }
-    props.onCommit(next || null);
+    const resolved = next || null;
+    if (resolved !== lastEmittedRef.current) {
+      lastEmittedRef.current = resolved;
+      onCommitRef.current(resolved);
+    }
+    latestRef.current = next;
+    setDraft(next);
   };
+
   return (
     <View style={styles.field}>
       <Text style={styles.label}>{props.label}</Text>
@@ -56,7 +96,16 @@ function RangeField(props: {
         accessibilityLabel={props.label}
         editable={props.editable}
         onBlur={commit}
-        onChangeText={(value) => (RANGE_DRAFT.test(value.trim()) || value.trim() === '' ? setDraft(value) : undefined)}
+        onChangeText={(value) => {
+          if (!RANGE_DRAFT.test(value.trim()) && value.trim() !== '') return;
+          latestRef.current = value;
+          setDraft(value);
+          emitValid(value);
+        }}
+        onFocus={() => {
+          focused.current = true;
+        }}
+        onSubmitEditing={commit}
         style={styles.value}
         value={draft}
       />

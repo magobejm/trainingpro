@@ -11,14 +11,16 @@ export const ROUTINE_TEMPLATES_V1 = [
         dayIndex: 1,
         exercises: [
           {
-            displayName: 'Push Ups',
+            displayName: 'Flexiones de brazos',
+            exerciseLibraryId: 'ca93ff6d-927b-496b-9097-bfacccdc2b6a',
             sortOrder: 0,
             fieldModes: [{ fieldKey: 'reps', mode: 'COACH_INPUT' }],
           },
         ],
         cardioBlocks: [
           {
-            displayName: 'Treadmill Run',
+            cardioMethodLibraryId: '27204d4f-5264-4b6c-bc2e-b8a790376667',
+            displayName: 'Cinta de correr',
             sortOrder: 1,
             methodType: 'constant',
             roundsPlanned: 1,
@@ -28,7 +30,8 @@ export const ROUTINE_TEMPLATES_V1 = [
         ],
         plioBlocks: [
           {
-            displayName: 'Box Jumps',
+            displayName: 'Approach Box Jump',
+            plioExerciseLibraryId: 'c30b1f8d-b91d-4fbd-9ba5-e01b104771bc',
             sortOrder: 2,
             roundsPlanned: 3,
             workSeconds: 30,
@@ -37,33 +40,44 @@ export const ROUTINE_TEMPLATES_V1 = [
         ],
         mobilityBlocks: [
           {
-            displayName: 'Dynamic Stretching',
+            displayName: "World's greatest stretch",
+            mobilityExerciseLibraryId: 'b2c3d4e5-0002-4000-8000-000000000009',
             sortOrder: 0,
             roundsPlanned: 1,
             workSeconds: 300,
             restSeconds: 0,
           },
         ],
-        sportBlocks: [{ displayName: 'Basketball', sortOrder: 3, durationMinutes: 20 }],
+        sportBlocks: [
+          {
+            displayName: 'Baloncesto',
+            durationMinutes: 20,
+            sortOrder: 3,
+            sportLibraryId: 'c3d4e5f6-0003-4000-8000-000000000002',
+          },
+        ],
       },
       {
         title: 'Day 2: Lower Focus',
         dayIndex: 2,
         exercises: [
           {
-            displayName: 'Goblet squat',
+            displayName: 'Sentadilla Goblet',
+            exerciseLibraryId: 'f466f9fe-0bb6-4e85-b88a-f6b23d32ed90',
             sortOrder: 0,
             fieldModes: [{ fieldKey: 'reps', mode: 'COACH_INPUT' }],
           },
           {
-            displayName: 'Romanian deadlift',
+            displayName: 'Peso muerto rumano',
+            exerciseLibraryId: '8376c8ce-1c0f-46fd-ac26-889766a17f39',
             sortOrder: 1,
             fieldModes: [{ fieldKey: 'reps', mode: 'COACH_INPUT' }],
           },
         ],
         cardioBlocks: [
           {
-            displayName: 'Bike intervals',
+            cardioMethodLibraryId: '2f450bdd-6271-464f-8ceb-cb8f0d04fcc6',
+            displayName: 'Bicicleta estática',
             sortOrder: 2,
             methodType: 'constant',
             roundsPlanned: 4,
@@ -74,7 +88,8 @@ export const ROUTINE_TEMPLATES_V1 = [
         plioBlocks: [],
         mobilityBlocks: [
           {
-            displayName: 'Hip opener flow',
+            displayName: 'Rotaciones de cadera',
+            mobilityExerciseLibraryId: 'b2c3d4e5-0002-4000-8000-000000000004',
             sortOrder: 0,
             roundsPlanned: 1,
             workSeconds: 420,
@@ -98,14 +113,22 @@ export const ROUTINE_TEMPLATES_V1 = [
         plioBlocks: [],
         mobilityBlocks: [
           {
-            displayName: 'Yoga Flow',
+            displayName: 'Foam roller (columna / cadera)',
+            mobilityExerciseLibraryId: 'b2c3d4e5-0002-4000-8000-000000000014',
             sortOrder: 0,
             roundsPlanned: 1,
             workSeconds: 1200,
             restSeconds: 0,
           },
         ],
-        sportBlocks: [{ displayName: 'Swimming', sortOrder: 1, durationMinutes: 30 }],
+        sportBlocks: [
+          {
+            displayName: 'Natación',
+            durationMinutes: 30,
+            sortOrder: 1,
+            sportLibraryId: 'c3d4e5f6-0003-4000-8000-000000000004',
+          },
+        ],
       },
     ],
   },

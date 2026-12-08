@@ -41,7 +41,7 @@ function HeroMedia({
   playingYT: boolean;
   setPlayingYT: (v: boolean) => void;
 }) {
-  const kind = item.kind === 'exercise' ? 'strength' : item.kind;
+  const kind = item.kind === 'exercise' ? 'strength' : item.kind === 'warmup' ? 'mobility' : item.kind;
   const url = item.mediaUrl || resolvePlaceholder(kind);
 
   if (playingYT && youtubeId) {
@@ -244,6 +244,9 @@ function useDetailLabels(item: ItemWithExtras, t: (k: string) => string) {
   } else if (kind === 'warmup') {
     catLabel = t('coach.library.detail.mobilityLabel');
     catValue = item.mobilityTypeRef?.label || '';
+  } else if (kind === 'isometric') {
+    catLabel = t('coach.library.detail.isometricLabel');
+    catValue = item.isometricTypeRef?.label || '';
   } else if (kind === 'sport') {
     catLabel = t('coach.library.detail.sportLabel');
     catValue = item.sportTypeRef?.label || '';

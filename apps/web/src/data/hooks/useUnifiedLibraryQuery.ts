@@ -26,7 +26,7 @@ export type AllCatalogs = {
 
 export type UnifiedExerciseItem = {
   id: string;
-  kind: 'exercise' | 'cardio' | 'plio' | 'warmup' | 'sport';
+  kind: 'exercise' | 'cardio' | 'plio' | 'warmup' | 'isometric' | 'sport';
   name: string;
   mediaUrl: string | null;
   youtubeUrl?: string | null;
@@ -44,6 +44,7 @@ export type UnifiedExerciseItem = {
   methodTypeId?: string | null;
   plioTypeId?: string | null;
   mobilityTypeId?: string | null;
+  isometricTypeId?: string | null;
   sportTypeId?: string | null;
 
   // Relation objects
@@ -53,6 +54,7 @@ export type UnifiedExerciseItem = {
   methodTypeRef?: { label: string };
   plioTypeRef?: { label: string };
   mobilityTypeRef?: { label: string };
+  isometricTypeRef?: { label: string };
   sportTypeRef?: { label: string };
 };
 
@@ -81,13 +83,17 @@ export type UnifiedExercisesFilter = {
   mobilityTypeIds?: string[];
   sportTypeIds?: string[];
   equipmentIds?: string[];
+  id?: string;
   search?: string;
 };
 
-export function useUnifiedExercisesQuery(filter: UnifiedExercisesFilter): UseQueryResult<UnifiedExerciseItem[], Error> {
+export function useUnifiedExercisesQuery(
+  filter: UnifiedExercisesFilter,
+  options?: { enabled?: boolean },
+): UseQueryResult<UnifiedExerciseItem[], Error> {
   const auth = useAuth();
   return useQuery({
-    enabled: Boolean(auth),
+    enabled: Boolean(auth) && (options?.enabled ?? true),
     queryFn: async () => {
       if (!auth) throw new Error('Missing auth');
       const params = new URLSearchParams();
@@ -99,6 +105,7 @@ export function useUnifiedExercisesQuery(filter: UnifiedExercisesFilter): UseQue
       if (filter.mobilityTypeIds?.length) params.append('mobilityTypeIds', filter.mobilityTypeIds.join(','));
       if (filter.sportTypeIds?.length) params.append('sportTypeIds', filter.sportTypeIds.join(','));
       if (filter.equipmentIds?.length) params.append('equipmentIds', filter.equipmentIds.join(','));
+      if (filter.id?.trim()) params.append('id', filter.id.trim());
       if (filter.search?.trim()) params.append('search', filter.search.trim());
       const qs = params.toString();
       const path = qs ? `/library/exercises/all?${qs}` : '/library/exercises/all';

@@ -21,6 +21,7 @@ export function mapExercisesForSeed(exercises: any[]) {
   return {
     create: (exercises ?? []).map((e) => ({
       displayName: e.displayName,
+      ...(e.exerciseLibraryId ? { exerciseLibraryId: e.exerciseLibraryId } : {}),
       sortOrder: e.sortOrder,
       fieldModes: {
         create: e.fieldModes.map((fm: any) => ({
@@ -36,6 +37,7 @@ export function mapCardioBlocksForSeed(cardioBlocks: any[]) {
   return {
     create: (cardioBlocks ?? []).map((c: any) => ({
       displayName: c.displayName,
+      ...(c.cardioMethodLibraryId ? { cardioMethodLibraryId: c.cardioMethodLibraryId } : {}),
       sortOrder: c.sortOrder,
       workSeconds: c.workSeconds,
       restSeconds: c.restSeconds,
@@ -53,6 +55,9 @@ export function mapTimedBlocksForSeed(blocks: any[]) {
   return {
     create: (blocks ?? []).map((b: any) => ({
       displayName: b.displayName,
+      ...(b.plioExerciseLibraryId ? { plioExerciseLibraryId: b.plioExerciseLibraryId } : {}),
+      ...(b.mobilityExerciseLibraryId ? { mobilityExerciseLibraryId: b.mobilityExerciseLibraryId } : {}),
+      ...(b.isometricExerciseLibraryId ? { isometricExerciseLibraryId: b.isometricExerciseLibraryId } : {}),
       sortOrder: b.sortOrder,
       workSeconds: b.workSeconds,
       restSeconds: b.restSeconds,
@@ -71,6 +76,7 @@ export function mapDayForSeed(day: any) {
     sportBlocks: {
       create: (day.sportBlocks ?? []).map((s: any) => ({
         displayName: s.displayName,
+        ...(s.sportLibraryId ? { sportLibraryId: s.sportLibraryId } : {}),
         sortOrder: s.sortOrder,
         durationMinutes: s.durationMinutes,
       })),

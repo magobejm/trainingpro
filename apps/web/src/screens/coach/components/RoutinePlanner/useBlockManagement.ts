@@ -1,14 +1,18 @@
 import { useCallback, useState } from 'react';
 import type { BlockType, DraftBlock, DraftState } from '../../RoutinePlanner.types';
-import { createBlock, nextBlockId } from '../../RoutinePlanner.helpers';
+import { createBlock, nextBlockId, pasteBlocks, type BlockPick } from '../../RoutinePlanner.helpers';
 
 export function useBlockManagement(setDraft: React.Dispatch<React.SetStateAction<DraftState>>) {
   const [lastAddedBlockId, setLastAddedBlockId] = useState<string | null>(null);
   const onAddBlock = useAddBlock(setDraft, setLastAddedBlockId);
   const onUpdateBlockField = useUpdateBlock(setDraft);
   const onRemoveBlock = useRemoveBlock(setDraft);
+  const onPasteBlocks = useCallback(
+    (picks: BlockPick[], targetDayId: string) => setDraft((d) => ({ ...d, days: pasteBlocks(d.days, picks, targetDayId) })),
+    [setDraft],
+  );
 
-  return { onAddBlock, onUpdateBlockField, onRemoveBlock, lastAddedBlockId };
+  return { onAddBlock, onUpdateBlockField, onRemoveBlock, onPasteBlocks, lastAddedBlockId };
 }
 
 function useAddBlock(setDraft: React.Dispatch<React.SetStateAction<DraftState>>, setLastAddedBlockId: (id: string) => void) {

@@ -267,25 +267,33 @@ const dropMeta = (row: Record<string, unknown>, extra: string[]) =>
     Object.entries(row).filter(([key, value]) => value != null && !SET_META.includes(key) && !extra.includes(key)),
   );
 
-/** Copies the item with all its sets at the end of the day, in every editable later week. */
+/**
+ * Copies the item with all its sets at the end of a day (its own day unless `targetDayIndex` is given),
+ * in every editable later week. Group membership is never copied.
+ */
 export async function duplicateItem(
   prisma: PrismaService,
   routine: Routine,
   week: WeekRow,
   kind: RoutineEditorItemKind,
   id: string,
+  targetDayIndex?: number,
 ) {
   const today = todayKey();
   const source = await itemTable(prisma, kind).findUniqueOrThrow({
     include: { day: { select: { dayIndex: true } }, sets: { orderBy: { setIndex: 'asc' } } },
     where: { id },
   });
-  const dayIndex = (source.day as { dayIndex: number }).dayIndex;
+  const sourceIndex = (source.day as { dayIndex: number }).dayIndex;
+  const destination = targetDayIndex ?? sourceIndex;
   const twins = new Set(await twinIds(prisma, routine, week, kind, id));
   for (const row of routine.weeks.filter((item) => item.weekIndex >= week.weekIndex)) {
     const view = await buildWeek(prisma, routine, row, today);
-    const day = view.days.find((item) => item.dayIndex === dayIndex);
-    if (!day?.editable || !itemsOf(day, kind).some((item) => twins.has(item.id))) continue;
+    const origin = view.days.find((item) => item.dayIndex === sourceIndex);
+    // A duplicate repeats only where the item has a copy; a paste behaves like adding an exercise to the target day.
+    if (targetDayIndex === undefined && (!origin || !itemsOf(origin, kind).some((item) => twins.has(item.id)))) continue;
+    const day = view.days.find((item) => item.dayIndex === destination);
+    if (!day?.editable) continue;
     const last = [...day.exercises, ...day.blocks].reduce((max, item) => Math.max(max, item.sortOrder), -1);
     const sets = (source.sets as Row[]).map((set) => dropMeta(set, []));
     await itemTable(prisma, kind).create({
@@ -296,6 +304,28 @@ export async function duplicateItem(
         sortOrder: last + 1,
       },
     });
+  }
+}
+
+/** The item must belong to this week's template; it may live in a day that is already closed. */
+export async function assertItemInWeek(prisma: PrismaService, week: WeekRow, kind: RoutineEditorItemKind, id: string) {
+  const row = await itemTable(prisma, kind).findFirst({
+    select: { id: true },
+    where: { archivedAt: null, day: { templateId: week.templateId }, id },
+  });
+  if (!row) throw new NotFoundException('Item not found in this week');
+}
+
+/** Pastes copies of the items (from any day of the week) at the end of the target day, in the given order. */
+export async function pasteItems(
+  prisma: PrismaService,
+  routine: Routine,
+  week: WeekRow,
+  targetDayIndex: number,
+  items: Array<{ id: string; kind: RoutineEditorItemKind }>,
+) {
+  for (const item of items) {
+    await duplicateItem(prisma, routine, week, item.kind, item.id, targetDayIndex);
   }
 }
 

@@ -30,10 +30,12 @@ import { addBlock, type NewBlock } from './client-routine-blocks';
 import {
   addItemSet,
   assertItem,
+  assertItemInWeek,
   assertSetOf,
   duplicateItem,
   moveItem,
   type ItemMove,
+  pasteItems,
   patchItemSet,
   removeBlock,
   removeItemSet,
@@ -405,6 +407,20 @@ export class ClientRoutinesService {
     return this.editItem(context, clientId, weekId, kind, id, (routine, week) =>
       duplicateItem(this.prisma, routine, week, kind, id),
     );
+  }
+
+  async paste(
+    context: AuthContext,
+    clientId: string,
+    weekId: string,
+    dayId: string,
+    items: Array<{ id: string; kind: RoutineEditorItemKind }>,
+  ) {
+    const { routine, week } = await this.week(context, clientId, weekId);
+    const day = await assertEditable(this.prisma, routine, week, dayId);
+    for (const item of items) await assertItemInWeek(this.prisma, week, item.kind, item.id);
+    await pasteItems(this.prisma, routine, week, day.dayIndex, items);
+    return this.getWeek(context, clientId, weekId);
   }
 
   move(context: AuthContext, clientId: string, weekId: string, kind: RoutineEditorItemKind, id: string, target: ItemMove) {

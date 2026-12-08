@@ -1,10 +1,11 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { Banner, Button, EmptyState, FilterChips, Modal, colors, fontSize, space, useToast } from '@trainerpro/ui';
 import type { RoutineEditorItemKind, RoutineEditorResponse, RoutineEditorWeek } from '@trainerpro/shared';
 import '../../../i18n';
 import { LoadingState } from '../../../components/AsyncStatus';
+import { FolderTabs } from '../../../components/FolderTabs';
 import {
   useClientRoutineActions,
   useClientRoutineQuery,
@@ -240,16 +241,6 @@ function WeekExtras(props: {
   const closed = week.phase === 'completed';
   return (
     <>
-      {props.readOnlyView ? null : (
-        <View style={styles.addDay}>
-          <Button
-            label={`+ ${t('coach.clientRoutine.day.add.open')}`}
-            onPress={() => props.onDayModal({ mode: 'add' })}
-            size="sm"
-            variant="secondary"
-          />
-        </View>
-      )}
       <RoutineDayModal
         onAdd={(title) => actions.addDay.mutate(title, { onError: props.fail })}
         onClose={() => props.onDayModal(null)}
@@ -271,6 +262,93 @@ function WeekExtras(props: {
   );
 }
 
+function WeekDayTabs(props: {
+  activeId: string;
+  onAdd?: () => void;
+  onSelect: (id: string) => void;
+  t: Translate;
+  week: RoutineEditorWeek;
+}): React.JSX.Element {
+  const { t } = props;
+  const withOptions = t as unknown as (key: string, options: object) => string;
+  return (
+    <FolderTabs
+      activeId={props.activeId}
+      addLabel={t('coach.clientRoutine.day.add.open')}
+      ariaLabel={t('coach.routine.dayTabs.aria')}
+      onAdd={props.onAdd}
+      onSelect={(id) => props.onSelect(id)}
+      tabs={props.week.days.map((day, index) => ({
+        id: day.id,
+        label: day.title,
+        number: String(index + 1).padStart(2, '0'),
+        sub: withOptions('coach.routine.dayTabs.count', { count: day.exercises.length + day.blocks.length }),
+      }))}
+      testID="day-tabs"
+    />
+  );
+}
+type RoutineActions = ReturnType<typeof useClientRoutineActions>;
+
+function useWeekDayTabs(props: { actions: RoutineActions; fail: () => void; t: Translate; week: RoutineEditorWeek }) {
+  const { actions, fail, t, week } = props;
+  const toast = useToast();
+  const [activeDayId, setActiveDayId] = useState(week.days[0]?.id ?? '');
+  const seenDays = useRef(week.days.map((day) => day.id));
+  useEffect(() => {
+    const added = week.days.find((day) => !seenDays.current.includes(day.id));
+    seenDays.current = week.days.map((day) => day.id);
+    if (added) setActiveDayId(added.id);
+  }, [week.days]);
+  const [copyMode, setCopyMode] = useState(false);
+  const [picks, setPicks] = useState<Array<{ id: string; kind: RoutineEditorItemKind }>>([]);
+  const activeDay = week.days.find((day) => day.id === activeDayId) ?? week.days[0];
+  const stopCopy = () => {
+    setCopyMode(false);
+    setPicks([]);
+  };
+  const copy = {
+    count: picks.length,
+    mode: copyMode,
+    onCancel: stopCopy,
+    onPaste: () => {
+      if (!activeDay || picks.length === 0) return;
+      const count = picks.length;
+      actions.pasteItems.mutate(
+        { dayId: activeDay.id, items: picks },
+        {
+          onError: fail,
+          onSuccess: () =>
+            toast.success(
+              (t as unknown as (key: string, options: object) => string)('coach.routine.copy.pasted', {
+                count,
+                day: activeDay.title,
+              }),
+            ),
+        },
+      );
+      stopCopy();
+    },
+    onToggleMode: () => (copyMode ? stopCopy() : setCopyMode(true)),
+    onTogglePick: (ref: { id: string; kind: RoutineEditorItemKind }) =>
+      setPicks((current) =>
+        current.some((pick) => pick.id === ref.id && pick.kind === ref.kind)
+          ? current.filter((pick) => pick.id !== ref.id || pick.kind !== ref.kind)
+          : [...current, ref],
+      ),
+    picks,
+  };
+  const place = async (ref: { id: string; kind: RoutineEditorItemKind }, toIndex: number) => {
+    try {
+      await actions.moveItem.mutateAsync({ ref, toIndex });
+    } catch (error) {
+      fail();
+      throw error;
+    }
+  };
+  return { activeDay, copy, place, setActiveDayId };
+}
+
 function WeekPanel(props: {
   clientId: string;
   cycleDays: number;
@@ -284,13 +362,22 @@ function WeekPanel(props: {
   const [picker, setPicker] = useState<Picker>(null);
   const [dayModal, setDayModal] = useState<DayModalState>(null);
   const fail = () => toast.error(t('coach.clientRoutine.saveError'));
+  const { activeDay, copy, place, setActiveDayId } = useWeekDayTabs({ actions, fail, t, week });
   return (
     <View style={styles.page}>
       <PhaseBanner cycleDays={props.cycleDays} t={t} week={week} />
-      {week.days.map((source) => {
+      <WeekDayTabs
+        activeId={activeDay?.id ?? ''}
+        onAdd={props.readOnlyView ? undefined : () => setDayModal({ mode: 'add' })}
+        onSelect={setActiveDayId}
+        t={t}
+        week={week}
+      />
+      {(activeDay ? [activeDay] : []).map((source) => {
         const day = props.readOnlyView ? { ...source, editable: false } : source;
         return (
           <RoutineDayCard
+            copy={props.readOnlyView ? undefined : copy}
             cycleDays={props.cycleDays}
             actions={{
               onAddExercise: (dayId) => setPicker({ dayId, mode: 'add' }),
@@ -312,14 +399,8 @@ function WeekPanel(props: {
               onDuplicate: (ref) => actions.duplicateItem.mutate(ref, { onError: fail }),
               onMeta: (ref, meta) => actions.updateMeta.mutate({ meta, ref }, { onError: fail }),
               onMove: (ref, direction) => actions.moveItem.mutate({ direction, ref }, { onError: fail }),
-              onPlace: async (ref, toIndex) => {
-                try {
-                  await actions.moveItem.mutateAsync({ ref, toIndex });
-                } catch (error) {
-                  fail();
-                  throw error;
-                }
-              },
+              onPlace: (ref, toIndex) => place(ref, toIndex),
+
               onPatchSet: (ref, setId, patch) => actions.patchItemSet.mutate({ patch, ref, setId }, { onError: fail }),
               onRemoveItem: (ref) =>
                 ref.kind === 'exercise'

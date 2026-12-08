@@ -1,16 +1,16 @@
 import { EmptyIllustration } from '../../../components/EmptyIllustrations';
-import React, { useState } from 'react';
-import { Text, TouchableOpacity, View } from 'react-native';
+import React, { useEffect, useState } from 'react';
+import { Text, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
 import { s } from '../RoutinePlanner.styles';
 import type { DraftBlock, DraftDay } from '../RoutinePlanner.types';
 import { DayHeader } from './RoutineDayCard/DayHeader';
-import { GroupContainer } from './RoutineDayCard/GroupContainer';
+import { BlockTabs, CopyBar, type CopyControls } from './RoutinePlanner/BlockTabs';
 import { RoutineBlockCard } from './RoutineBlockCard';
 import type { PlannerLabels } from './RoutinePlanner/planner-labels';
 import { useGroupManagement } from '../hooks/useGroupManagement';
-import { Button, EmptyState, colors, fontSize, radius, space } from '@trainerpro/ui';
+import { Button, EmptyState, colors, fontSize, space } from '@trainerpro/ui';
 
 interface RoutineDayCardProps {
   day: DraftDay;
@@ -34,6 +34,7 @@ interface RoutineDayCardProps {
   onUpdateDay: (updated: DraftDay) => void;
   labels?: PlannerLabels;
   lastAddedBlockId?: string | null;
+  copy?: CopyControls;
 }
 
 export function RoutineDayCard(props: RoutineDayCardProps) {
@@ -75,9 +76,11 @@ export function RoutineDayCard(props: RoutineDayCardProps) {
           onConfirm={vm.handleConfirmGroup}
         />
       )}
+      {!readOnly && !isCollapsed && props.copy && <CopyBar copy={props.copy} />}
       {!isCollapsed && (
         <View style={s.dayCardBody}>
           <DayBlocksContent
+            copy={props.copy}
             day={day}
             dayIdx={dayIdx}
             daysCount={daysCount}
@@ -187,6 +190,7 @@ const gbs = {
 };
 
 interface DayBlocksContentProps {
+  copy?: CopyControls;
   day: DraftDay;
   dayIdx: number;
   daysCount: number;
@@ -205,148 +209,87 @@ interface DayBlocksContentProps {
   onRemoveGroup: (groupId: string) => void;
 }
 
+function useActiveBlockId(day: DraftDay, lastAddedBlockId?: string | null) {
+  const [activeId, setActiveId] = useState<string>(day.blocks[0]?.id ?? '');
+  useEffect(() => {
+    if (lastAddedBlockId && day.blocks.some((block) => block.id === lastAddedBlockId)) setActiveId(lastAddedBlockId);
+  }, [lastAddedBlockId, day.blocks]);
+  const resolved = day.blocks.some((block) => block.id === activeId) ? activeId : (day.blocks[0]?.id ?? '');
+  return [resolved, setActiveId] as const;
+}
+
 function DayBlocksContent(props: DayBlocksContentProps) {
   const { day, readOnly, t } = props;
+  const [activeId, setActiveId] = useActiveBlockId(day, props.lastAddedBlockId);
   if (day.blocks.length === 0) {
     return <EmptyState icon={<EmptyIllustration kind={'library'} />} title={t('coach.routine.day.noExercises')} />;
   }
-
-  const groups = day.groups ?? [];
-  const groupedBlockIds = new Set(day.blocks.filter((b) => b.groupId).map((b) => b.groupId!));
-
-  const renderElements: React.ReactNode[] = [];
-  const renderedGroupIds = new Set<string>();
-
-  day.blocks.forEach((block, idx) => {
-    if (block.groupId && !renderedGroupIds.has(block.groupId)) {
-      const group = groups.find((g) => g.id === block.groupId);
-      if (group) {
-        renderedGroupIds.add(group.id);
-        const groupBlocks = day.blocks.filter((b) => b.groupId === group.id);
-        renderElements.push(
-          <GroupContainer
-            key={`group-${group.id}`}
-            group={group}
-            blocks={groupBlocks}
-            dayIdx={props.dayIdx}
-            daysCount={props.daysCount}
-            dayLabels={props.dayLabels}
-            readOnly={readOnly}
-            lastAddedBlockId={props.lastAddedBlockId}
-            allBlocks={day.blocks}
-            onMoveBlock={props.onMoveBlock}
-            onMoveBlockToDay={props.onMoveBlockToDay}
-            onRemoveBlock={props.onRemoveBlock}
-            onUpdateBlockField={props.onUpdateBlockField}
-            onUpdateGroupNote={props.onUpdateGroupNote}
-            onRemoveGroup={props.onRemoveGroup}
-          />,
-        );
-        return;
-      }
-    }
-
-    if (block.groupId) return; // already rendered inside group container
-
-    const isInGroupMode = !!props.groupMode;
-    const isSelected = props.selectedBlockIds.includes(block.id);
-    const isGrouped = groupedBlockIds.has(block.id);
-
-    renderElements.push(
-      <div
-        key={block.id}
-        draggable={!readOnly && !isInGroupMode}
-        onDragStart={createDragStart(props.dayIdx, idx)}
-        onDragOver={onDragOver}
-        onDrop={createDropHandler(props, idx)}
-        style={{
-          position: 'relative',
-          display: 'flex',
-          flexDirection: 'column',
-          width: '100%',
-          borderRadius: radius.md,
-        }}
-      >
-        {isInGroupMode && !isGrouped && (
-          <SelectionOverlay selected={isSelected} onPress={() => props.onToggleBlockSelection(block.id)} />
-        )}
-        <RoutineBlockCard
-          block={block}
-          dayIdx={props.dayIdx}
-          daysCount={props.daysCount}
-          dayLabels={props.dayLabels}
-          isFirst={idx === 0}
-          isLast={idx === day.blocks.length - 1}
-          isNew={block.id === props.lastAddedBlockId}
-          onMove={(dir) => props.onMoveBlock(idx, dir)}
-          onMoveToDay={(target) => props.onMoveBlockToDay(idx, target)}
-          onRemove={() => props.onRemoveBlock(block.id)}
-          onUpdateField={(f, v) => props.onUpdateBlockField(block.id, f, v)}
-          readOnly={readOnly || isInGroupMode}
-        />
-      </div>,
-    );
-  });
-
-  return <>{renderElements}</>;
-}
-
-function SelectionOverlay({ selected, onPress }: { selected: boolean; onPress: () => void }) {
+  const idx = Math.max(
+    0,
+    day.blocks.findIndex((block) => block.id === activeId),
+  );
+  const block = day.blocks[idx]!;
+  const copyMode = Boolean(props.copy?.mode);
+  const inGroupMode = !!props.groupMode;
+  const checkedIds = copyMode
+    ? (props.copy?.picks.map((pick) => pick.blockId) ?? [])
+    : inGroupMode
+      ? props.selectedBlockIds
+      : null;
+  const onSelect = (blockId: string) => {
+    setActiveId(blockId);
+    if (copyMode) props.copy?.onTogglePick(day.id, blockId);
+    else if (inGroupMode && !day.blocks.find((item) => item.id === blockId)?.groupId) props.onToggleBlockSelection(blockId);
+  };
+  const group = block.groupId ? (day.groups ?? []).find((item) => item.id === block.groupId) : undefined;
   return (
-    <TouchableOpacity
-      {...{ dataSet: { 'group-pick': selected ? 'on' : 'off' } }}
-      accessibilityRole="checkbox"
-      accessibilityState={{ checked: selected }}
-      activeOpacity={1}
-      onPress={onPress}
-      style={{
-        position: 'absolute',
-        top: 0,
-        left: 0,
-        right: 0,
-        bottom: 0,
-        zIndex: 10,
-        borderRadius: radius.md,
-        borderWidth: selected ? 2 : 1,
-        borderColor: selected ? colors.primary : colors.primaryBorder,
-        borderStyle: selected ? 'solid' : 'dashed',
-      }}
-    />
+    <div style={{ display: 'flex', flexDirection: 'column', width: '100%' }}>
+      <BlockTabs
+        activeId={block.id}
+        checkedIds={checkedIds}
+        day={day}
+        dayIdx={props.dayIdx}
+        onReorder={readOnly || copyMode || inGroupMode ? undefined : (from, to) => moveWithinDay(props, from, to)}
+        onSelect={onSelect}
+      />
+      {group ? <GroupBar group={group} onRemove={() => props.onRemoveGroup(group.id)} readOnly={readOnly} t={t} /> : null}
+      <RoutineBlockCard
+        block={block}
+        dayIdx={props.dayIdx}
+        daysCount={props.daysCount}
+        dayLabels={props.dayLabels}
+        isFirst={idx === 0}
+        isGrouped={Boolean(group)}
+        isLast={idx === day.blocks.length - 1}
+        isNew
+        key={block.id}
+        onMove={(dir) => props.onMoveBlock(idx, dir)}
+        onMoveToDay={(target) => props.onMoveBlockToDay(idx, target)}
+        onRemove={() => props.onRemoveBlock(block.id)}
+        onUpdateField={(f, v) => props.onUpdateBlockField(block.id, f, v)}
+        readOnly={readOnly || inGroupMode || copyMode}
+      />
+    </div>
   );
 }
 
-function createDragStart(dayIdx: number, blockIdx: number) {
-  return (event: React.DragEvent<HTMLDivElement>) => {
-    event.stopPropagation();
-    event.dataTransfer.setData('application/json', JSON.stringify({ blockIdx, dayIdx }));
-    event.dataTransfer.effectAllowed = 'move';
-  };
-}
-
-function onDragOver(event: React.DragEvent<HTMLDivElement>) {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = 'move';
-}
-
-function createDropHandler(props: DayBlocksContentProps, targetIdx: number) {
-  return (event: React.DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    if (props.readOnly) return;
-    const source = parseDragSource(event.dataTransfer.getData('application/json'));
-    if (!source || source.dayIdx !== props.dayIdx || source.blockIdx === targetIdx) return;
-    event.stopPropagation();
-    moveWithinDay(props, source.blockIdx, targetIdx);
-  };
-}
-
-function parseDragSource(raw: string): null | { blockIdx: number; dayIdx: number } {
-  try {
-    const value = JSON.parse(raw) as { blockIdx?: unknown; dayIdx?: unknown };
-    if (typeof value.blockIdx !== 'number' || typeof value.dayIdx !== 'number') return null;
-    return { blockIdx: value.blockIdx, dayIdx: value.dayIdx };
-  } catch {
-    return null;
-  }
+function GroupBar(props: {
+  group: NonNullable<DraftDay['groups']>[number];
+  onRemove: () => void;
+  readOnly: boolean;
+  t: TFunction;
+}) {
+  const { group, t } = props;
+  const label = t(group.groupType === 'SUPERSET' ? 'coach.routine.group.superset' : 'coach.routine.group.circuit');
+  return (
+    <View style={[gbs.bar, gbs.activeBar]}>
+      <Text style={gbs.hint}>{group.note ? `${label} · ${group.note}` : label}</Text>
+      <View style={gbs.spacer} />
+      {props.readOnly ? null : (
+        <Button label={t('coach.routine.group.a11y.remove')} onPress={props.onRemove} size="sm" variant="secondary" />
+      )}
+    </View>
+  );
 }
 
 function moveWithinDay(props: DayBlocksContentProps, from: number, to: number) {

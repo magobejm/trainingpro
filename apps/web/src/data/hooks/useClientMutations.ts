@@ -69,12 +69,14 @@ export function useUpdateClientMutation(clientId: string) {
     mutationFn: (input: UpdateClientInput) => updateClient(auth, clientId, input),
     onSuccess: (_, input) => {
       const forCache =
-        input.trainingPlanId !== undefined && input.trainingPlanId !== null
-          ? {
-              ...input,
-              trainingPlanId: normalizePlanTemplateId(String(input.trainingPlanId)) ?? input.trainingPlanId,
-            }
-          : input;
+        input.trainingPlanId === null
+          ? { ...input, trainingPlan: undefined }
+          : input.trainingPlanId !== undefined
+            ? {
+                ...input,
+                trainingPlanId: normalizePlanTemplateId(String(input.trainingPlanId)) ?? input.trainingPlanId,
+              }
+            : input;
       syncClientInCache(queryClient, clientId, forCache);
       if (typeof input.avatarUrl === 'string') {
         syncAvatarInCache(queryClient, clientId, input.avatarUrl);
@@ -113,6 +115,23 @@ export function useAssignRoutineMutation() {
       void queryClient.invalidateQueries({ queryKey: ['calendar'] });
       void queryClient.invalidateQueries({ queryKey: ['routine-templates'] });
       void queryClient.invalidateQueries({ queryKey: ['clients', 'detail', clientId] });
+    },
+  });
+}
+
+export function useUnassignRoutineMutation() {
+  const auth = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (clientId: string) => updateClient(auth, clientId, { trainingPlanId: null }),
+    onSuccess: (_data, clientId) => {
+      syncClientInCache(queryClient, clientId, { trainingPlanId: null, trainingPlan: undefined });
+      void queryClient.invalidateQueries({ queryKey: ['clients'] });
+      void queryClient.invalidateQueries({ queryKey: ['clients', 'detail', clientId] });
+      void queryClient.invalidateQueries({ queryKey: ['routine-assignments'] });
+      void queryClient.invalidateQueries({ queryKey: ['routine-template-days'] });
+      void queryClient.invalidateQueries({ queryKey: ['calendar'] });
+      void queryClient.invalidateQueries({ queryKey: ['routine-templates'] });
     },
   });
 }

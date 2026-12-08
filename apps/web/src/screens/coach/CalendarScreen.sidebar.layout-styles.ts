@@ -70,6 +70,20 @@ export const getLayoutStyle8: NativeStyle = StyleSheet.create({
   },
 }).value;
 
+export const clientRowRaised: NativeStyle = StyleSheet.create({
+  value: {
+    position: 'relative',
+    zIndex: 60,
+  },
+}).value;
+
+export const routineListRaised: NativeStyle = StyleSheet.create({
+  value: {
+    position: 'relative',
+    zIndex: 60,
+  },
+}).value;
+
 export function getLayoutStyle9(value1: NativeStyle['borderColor'], value2: NativeStyle['backgroundColor']): NativeStyle {
   return StyleSheet.create({
     value: {
@@ -233,9 +247,11 @@ export const getLayoutStyle23: NativeStyle = StyleSheet.create({
 export function getLayoutStyle24(
   value1: React.CSSProperties['border'],
   value2: React.CSSProperties['backgroundColor'],
+  isRaised?: boolean,
 ): React.CSSProperties {
   return {
     position: 'relative',
+    zIndex: isRaised ? 60 : undefined,
     padding: '10px 12px',
     borderRadius: radius.md,
     border: value1,
@@ -270,20 +286,22 @@ export function getLayoutStyle27(value1: React.CSSProperties['color']): React.CS
   };
 }
 
-export const getLayoutStyle28: React.CSSProperties = {
-  position: 'absolute',
-  right: 0,
-  top: 32,
-  backgroundColor: tk.surface,
-  borderRadius: radius.md,
-  padding: space.sm,
-  boxShadow: webShadow.md,
-  border: `1px solid ${tk.border}`,
-  display: 'grid',
-  gridTemplateColumns: 'repeat(4, 1fr)',
-  gap: space.sm,
-  zIndex: 50,
-};
+export function getColorPickerPopoverStyle(openUpward: boolean): React.CSSProperties {
+  const base: React.CSSProperties = {
+    position: 'absolute',
+    right: 0,
+    backgroundColor: tk.surface,
+    borderRadius: radius.md,
+    padding: space.sm,
+    boxShadow: webShadow.md,
+    border: `1px solid ${tk.border}`,
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, 1fr)',
+    gap: space.sm,
+    zIndex: 70,
+  };
+  return openUpward ? { ...base, bottom: '100%', marginBottom: space.xs } : { ...base, top: 32 };
+}
 
 export function getLayoutStyle29(value1: NativeStyle['backgroundColor']): NativeStyle {
   return StyleSheet.create({

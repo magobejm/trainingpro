@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { pageFieldsSchema } from '../../../../common/pagination/page-query';
+import { postgresUuidString } from '../../../../common/zod/postgres-uuid.schema';
 
 const text = z.string().trim().max(500).optional();
 
@@ -9,6 +10,7 @@ export class ListUnifiedExercisesQueryDto {
     cardioTypeIds: text,
     cursor: pageFieldsSchema.cursor,
     equipmentIds: text,
+    id: postgresUuidString.optional(),
     isometricTypeIds: text,
     limit: pageFieldsSchema.limit,
     mobilityTypeIds: text,
@@ -22,6 +24,7 @@ export class ListUnifiedExercisesQueryDto {
   cardioTypeIds?: string;
   cursor?: string;
   equipmentIds?: string;
+  id?: string;
   isometricTypeIds?: string;
   limit?: number;
   mobilityTypeIds?: string;

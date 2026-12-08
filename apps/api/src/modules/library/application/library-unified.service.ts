@@ -103,14 +103,15 @@ export class LibraryUnifiedService {
     }
     const results: Row[] = [];
     const cat = filters.baseCategory;
-    if (!cat || cat === 'muscleGroups') await this.fetchExercises(results, mg, eq, coachMembershipId);
-    if (!cat || cat === 'cardioMethodTypes') await this.fetchCardio(results, ct, eq, coachMembershipId);
-    if (!cat || cat === 'plioTypes') await this.fetchPlio(results, pt, eq, coachMembershipId);
-    if (!cat || cat === 'mobilityTypes') await this.fetchMobility(results, mt, coachMembershipId);
+    const ids = filters.id ? [filters.id] : undefined;
+    if (!cat || cat === 'muscleGroups') await this.fetchExercises(results, mg, eq, coachMembershipId, ids);
+    if (!cat || cat === 'cardioMethodTypes') await this.fetchCardio(results, ct, eq, coachMembershipId, ids);
+    if (!cat || cat === 'plioTypes') await this.fetchPlio(results, pt, eq, coachMembershipId, ids);
+    if (!cat || cat === 'mobilityTypes') await this.fetchMobility(results, mt, coachMembershipId, ids);
     if (!cat || cat === 'isometricTypes')
-      await this.fetchIsometric(results, toArr(filters.isometricTypeIds), coachMembershipId);
-    if (!cat || cat === 'sportTypes') await this.fetchSports(results, st, coachMembershipId);
-    const filtered = results.filter((row) => matchesSearch(row.name, filters.search));
+      await this.fetchIsometric(results, toArr(filters.isometricTypeIds), coachMembershipId, ids);
+    if (!cat || cat === 'sportTypes') await this.fetchSports(results, st, coachMembershipId, ids);
+    const filtered = ids ? results : results.filter((row) => matchesSearch(row.name, filters.search));
     return withNextCursor({ items: filtered }, undefined);
   }
 

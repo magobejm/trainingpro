@@ -114,7 +114,52 @@ export function mapSports(items: SportLibraryItem[]): LibraryItem[] {
   }));
 }
 
+export function tokenizeNormalized(value: string): string[] {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+}
+
+export function scoreExerciseMatch(name: string, queryWords: string[], queryPhrase: string, compactQuery: string): number {
+  const nameWords = tokenizeNormalized(name);
+  const namePhrase = nameWords.join(' ');
+  const compactName = normalizeSearch(name);
+
+  if (namePhrase === queryPhrase) return 0;
+  if (namePhrase.startsWith(`${queryPhrase} `)) return 1;
+  if (namePhrase.startsWith(queryPhrase) || compactName.startsWith(compactQuery)) return 2;
+  if (` ${namePhrase} `.includes(` ${queryPhrase} `)) return 3;
+  if (queryWords.every((qw) => nameWords.includes(qw))) return 4;
+  if (queryWords.every((qw) => nameWords.some((nw) => nw.startsWith(qw)))) return 5;
+  return 6;
+}
+
+export function rankByQuery(items: LibraryItem[], query: string): LibraryItem[] {
+  const queryWords = tokenizeNormalized(query);
+  if (queryWords.length === 0) return items;
+
+  const queryPhrase = queryWords.join(' ');
+  const compactQuery = normalizeSearch(query);
+
+  return items
+    .filter((item) => {
+      const compactName = normalizeSearch(item.name);
+      return queryWords.every((word) => compactName.includes(word));
+    })
+    .map((item) => ({
+      item,
+      score: scoreExerciseMatch(item.name, queryWords, queryPhrase, compactQuery),
+      namePhrase: tokenizeNormalized(item.name).join(' '),
+    }))
+    .sort((a, b) => a.score - b.score || a.namePhrase.localeCompare(b.namePhrase))
+    .map((entry) => entry.item);
+}
+
 export function filterByQuery(items: LibraryItem[], query: string): LibraryItem[] {
-  const words = query.trim().split(/\s+/).map(normalizeSearch).filter(Boolean);
-  return items.filter((item) => words.every((word) => normalizeSearch(item.name).includes(word)));
+  return rankByQuery(items, query);
 }

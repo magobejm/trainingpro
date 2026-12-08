@@ -94,7 +94,7 @@ export function useClientRoutineActions(clientId: string, weekId: string) {
   });
   const pasteItems = useMutation({
     mutationFn: (input: { dayId: string; items: Array<{ id: string; kind: RoutineEditorItemKind }> }) =>
-      api(auth).post<RoutineEditorWeek>(`/days//paste`, { items: input.items }),
+      api(auth).post<RoutineEditorWeek>(`${base}/days/${input.dayId}/paste`, { items: input.items }),
     onSuccess: refresh,
   });
   const setWarmups = useMutation({

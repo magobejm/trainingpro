@@ -290,7 +290,8 @@ export async function duplicateItem(
   for (const row of routine.weeks.filter((item) => item.weekIndex >= week.weekIndex)) {
     const view = await buildWeek(prisma, routine, row, today);
     const origin = view.days.find((item) => item.dayIndex === sourceIndex);
-    if (!origin || !itemsOf(origin, kind).some((item) => twins.has(item.id))) continue;
+    // A duplicate repeats only where the item has a copy; a paste behaves like adding an exercise to the target day.
+    if (targetDayIndex === undefined && (!origin || !itemsOf(origin, kind).some((item) => twins.has(item.id)))) continue;
     const day = view.days.find((item) => item.dayIndex === destination);
     if (!day?.editable) continue;
     const last = [...day.exercises, ...day.blocks].reduce((max, item) => Math.max(max, item.sortOrder), -1);

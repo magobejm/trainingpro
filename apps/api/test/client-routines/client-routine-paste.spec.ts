@@ -87,6 +87,20 @@ describe('pasting items into a day', () => {
     expect(dayIds).toEqual(['d2-w1', 'd2-w2']);
   });
 
+  it('pastes on later weeks even when the source has no matching copy there', async () => {
+    view({ w1: true, w2: true }, true);
+    const prisma = prismaMock();
+    const original = buildWeek.getMockImplementation()!;
+    buildWeek.mockImplementation(async (p: unknown, r: unknown, row: ClientRoutineWeek) => {
+      const result = await original(p, r, row);
+      if (row.id === 'w2') result.days[0].exercises = [{ displayName: 'Other', id: 'other-w2', sortOrder: 9 }];
+      return result;
+    });
+    await pasteItems(prisma as never, routine, week(1), 2, [{ id: 'squat-w1', kind: 'exercise' }]);
+    const dayIds = prisma.planStrengthExercise!.create.mock.calls.map(([arg]) => arg.data.dayId);
+    expect(dayIds).toEqual(['d2-w1', 'd2-w2']);
+  });
+
   it('rejects items that are not part of the week', async () => {
     const prisma = { planStrengthExercise: { findFirst: jest.fn(async () => null) } } as never;
     await expect(assertItemInWeek(prisma, week(1), 'exercise', 'other')).rejects.toBeInstanceOf(NotFoundException);

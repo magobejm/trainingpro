@@ -43,7 +43,8 @@ export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): Reac
   const calendarQuery = useClientCalendarEventsQuery(moveWindow.from, moveWindow.to);
   const routineQuery = useClientRoutineQuery();
   const sessionsQuery = useClientCalendarSessionsQuery(todayStr, todayStr);
-  const planDayQuery = useClientPlanDayQuery(props.day.id, props.view?.on);
+  // Sin fecha concreta el día ya viene completo en la rutina; solo se pide para revisar otra fecha.
+  const planDayQuery = useClientPlanDayQuery(props.view ? props.day.id : null, props.view?.on);
   const resolvedDay = planDayQuery.data ?? props.day;
   const [dayChangeOpen, setDayChangeOpen] = useState(false);
 

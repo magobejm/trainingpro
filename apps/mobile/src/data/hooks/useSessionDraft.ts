@@ -152,7 +152,13 @@ async function flushStored(context: FlushContext): Promise<void> {
     context.draftRef.current = stored;
     context.setDraft(stored);
   }
-  if (removedOps(current, stored).length > 0) refreshSessionAfterSave(context.queryClient, context.sessionId);
+  const removed = removedOps(current, stored);
+  // La sesión ya se publicó arriba con las series guardadas; solo al terminar se vuelve a pedir al servidor.
+  if (removed.some((op) => op.kind === 'finish')) {
+    refreshSessionAfterSave(context.queryClient, context.sessionId);
+    void context.queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'routine'] });
+    void context.queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'plan-days'] });
+  }
 }
 
 async function postDraft(context: FlushContext, current: SessionDraft): Promise<SessionDraft> {

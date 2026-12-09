@@ -52,7 +52,7 @@ export function useClientMeQuery(): UseQueryResult<ClientMe, Error> {
   return useQuery({
     enabled: Boolean(accessToken),
     queryFn: () => createApiClient({ accessToken: accessToken ?? '', activeRole: 'client' }).get<ClientMe>('/clients/me'),
-    queryKey: ['clients', 'me', accessToken],
+    queryKey: ['clients', 'me', 'profile'],
     refetchInterval: PRIVATE_MEDIA_REFRESH_MS,
     refetchIntervalInBackground: false,
   });

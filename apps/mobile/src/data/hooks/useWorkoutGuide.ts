@@ -17,7 +17,9 @@ import { updateStoredGuide } from '../first-workout-guide.storage';
 
 const path = '/clients/me/first-workout-guide';
 
-/** Consulta la guía cada 20 s solo con la app activa y mientras la guía no esté terminada. */
+const GUIDE_POLL_MS = 120_000;
+
+/** Consulta la guía cada 2 min solo con la app activa y mientras la guía no esté terminada. */
 function useGuidePolling(enabled: boolean, guideDone: boolean, refresh: () => Promise<void>): void {
   useEffect(() => {
     if (!enabled) return undefined;
@@ -27,7 +29,7 @@ function useGuidePolling(enabled: boolean, guideDone: boolean, refresh: () => Pr
       timer = null;
     };
     const start = () => {
-      if (!timer && !guideDone) timer = setInterval(() => void refresh(), 20_000);
+      if (!timer && !guideDone) timer = setInterval(() => void refresh(), GUIDE_POLL_MS);
     };
     if (AppState.currentState === 'active') start();
     const subscription = AppState.addEventListener('change', (state) => {

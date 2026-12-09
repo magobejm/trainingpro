@@ -167,6 +167,8 @@ export function useFinishSessionMutation(sessionId: string) {
         queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'sessions'] }),
         queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'calendar'] }),
         queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'wellness'] }),
+        queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'routine'] }),
+        queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'plan-days'] }),
       ]);
     },
   });

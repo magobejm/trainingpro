@@ -16,6 +16,9 @@ export type MeQueryData = {
   roles: ActiveRole[];
 };
 
+/** El perfil y los roles cambian muy poco: no se repiten en cada renovación del token. */
+const ME_STALE_MS = 10 * 60_000;
+
 const ALL_ROLES: ActiveRole[] = ['admin', 'coach', 'client'];
 
 export function useMeQuery(): UseQueryResult<MeQueryData, Error> {
@@ -25,7 +28,8 @@ export function useMeQuery(): UseQueryResult<MeQueryData, Error> {
   const query = useQuery({
     enabled: Boolean(accessToken),
     queryFn: () => fetchMeWithFallback(accessToken ?? '', activeRole),
-    queryKey: ['users', 'me', activeRole, accessToken],
+    queryKey: ['users', 'me', activeRole],
+    staleTime: ME_STALE_MS,
   });
   useHandleUnauthorized(query.error);
   useSyncAuthState(query.data, setAvailableRoles);

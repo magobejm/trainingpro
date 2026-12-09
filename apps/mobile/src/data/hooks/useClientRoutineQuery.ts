@@ -12,6 +12,9 @@ export type {
   ClientRoutineNeat,
 } from '@trainerpro/shared';
 
+/** Rutina y días: se refrescan al volver a la app, al terminar una sesión y con los avisos del coach. */
+export const ROUTINE_STALE_MS = 5 * 60_000;
+
 export function useClientRoutineQuery(): UseQueryResult<ClientRoutine, Error> {
   const accessToken = useAuthStore((state) => state.accessToken);
   return useQuery({
@@ -21,8 +24,7 @@ export function useClientRoutineQuery(): UseQueryResult<ClientRoutine, Error> {
     gcTime: QUERY_CACHE_MS,
     networkMode: 'offlineFirst',
     queryKey: ['clients', 'me', 'routine'],
-    refetchOnMount: 'always',
-    staleTime: 0,
+    staleTime: ROUTINE_STALE_MS,
   });
 }
 
@@ -42,8 +44,7 @@ export function useClientPlanDayQuery(
     gcTime: QUERY_CACHE_MS,
     networkMode: 'offlineFirst',
     queryKey: ['clients', 'me', 'plan-days', planDayId, on ?? 'today'],
-    refetchOnMount: 'always',
-    staleTime: 0,
+    staleTime: ROUTINE_STALE_MS,
   });
 }
 
@@ -92,8 +93,7 @@ function usePlanDayBatch(requests: PlanDayRequest[]): Map<string, ClientRoutineD
     networkMode: 'offlineFirst',
     queryFn: () => fetchPlanDayBatch(accessToken ?? '', unique),
     queryKey: ['clients', 'me', 'plan-days', 'batch', unique.map((request) => `${request.id}@${request.on}`).join(',')],
-    refetchOnMount: 'always',
-    staleTime: 0,
+    staleTime: ROUTINE_STALE_MS,
   });
   return planDayMapFromCache(query.data);
 }

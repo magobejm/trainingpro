@@ -61,7 +61,12 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
   const selectedKey = toDateStr(selectedDate);
   const selectedDay = dayData.get(selectedKey);
   const planDays = routineQuery.data?.planDays ?? [];
-  const datedDays = usePlanDaysForDates(calendarPlanDayRequests(dayData));
+  // Solo se piden los días de la semana a la vista o del día abierto en el mes, no los de todo el mes.
+  const requestedDates = useMemo(() => {
+    if (showMonth) return new Set(popupDate ? [popupDate] : []);
+    return new Set(buildWeekDates(selectedDate, weekStart).map((date) => toDateStr(date)));
+  }, [popupDate, selectedDate, showMonth, weekStart]);
+  const datedDays = usePlanDaysForDates(calendarPlanDayRequests(dayData, requestedDates));
   const countFor = (planDayId: string | null, dateStr?: string): number | null =>
     exerciseCountFor(planDays, planDayId, datedDays, dateStr);
 
@@ -179,9 +184,10 @@ function findPlanDay(days: ClientRoutineDay[], planDayId: string | null | undefi
   return days.find((day) => day.id === planDayId) ?? null;
 }
 
-function calendarPlanDayRequests(dayData: Map<string, DayData>): Array<{ id: string; on: string }> {
+function calendarPlanDayRequests(dayData: Map<string, DayData>, dates: Set<string>): Array<{ id: string; on: string }> {
   const requests: Array<{ id: string; on: string }> = [];
   for (const [date, data] of dayData) {
+    if (!dates.has(date)) continue;
     for (const workout of data.workouts) {
       if (workout.planDayId) requests.push({ id: workout.planDayId, on: date });
     }

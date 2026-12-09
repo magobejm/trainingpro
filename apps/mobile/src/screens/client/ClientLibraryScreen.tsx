@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
@@ -11,7 +11,7 @@ import {
   useClientLibrarySportsQuery,
 } from '../../data/hooks/useClientLibrary';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
-import type { LibraryDisplayItem, LibraryTabId } from './client-library.helpers';
+import { filterLibraryItems, type LibraryDisplayItem, type LibraryTabId } from './client-library.helpers';
 import { QueryErrorNotice } from './QueryErrorNotice';
 import { LibraryItemCard } from './ClientLibraryItemCard';
 import { LibraryItemDetail } from './ClientLibraryItemDetail';
@@ -24,13 +24,13 @@ type Props = { onClose: () => void };
 
 const SPINNER_SIZE = 'large' as const;
 
-function useLibraryTabData(activeTab: LibraryTabId, q: string) {
-  const exercises = useClientLibraryExercisesQuery(q, activeTab === 'strength');
-  const cardio = useClientLibraryCardioQuery(q, activeTab === 'cardio');
-  const plio = useClientLibraryPlioQuery(q, activeTab === 'plio');
-  const mobility = useClientLibraryMobilityQuery(q, activeTab === 'mobility');
-  const isometric = useClientLibraryIsometricQuery(q, activeTab === 'isometric');
-  const sports = useClientLibrarySportsQuery(q, activeTab === 'sport');
+function useLibraryTabData(activeTab: LibraryTabId) {
+  const exercises = useClientLibraryExercisesQuery(activeTab === 'strength');
+  const cardio = useClientLibraryCardioQuery(activeTab === 'cardio');
+  const plio = useClientLibraryPlioQuery(activeTab === 'plio');
+  const mobility = useClientLibraryMobilityQuery(activeTab === 'mobility');
+  const isometric = useClientLibraryIsometricQuery(activeTab === 'isometric');
+  const sports = useClientLibrarySportsQuery(activeTab === 'sport');
   type TabData = { data?: unknown[]; isError: boolean; isLoading: boolean; isRefetching: boolean; refetch: () => unknown };
   const map: Record<LibraryTabId, TabData> = {
     cardio,
@@ -52,8 +52,9 @@ export function ClientLibraryScreen({ onClose }: Props): React.JSX.Element {
   const [search, setSearch] = useState('');
   const [selectedItem, setSelectedItem] = useState<LibraryDisplayItem | null>(null);
 
-  const { data, isError, isLoading, isRefetching, refetch } = useLibraryTabData(activeTab, search);
-  const items = (data ?? []) as LibraryDisplayItem[];
+  const { data, isError, isLoading, isRefetching, refetch } = useLibraryTabData(activeTab);
+  // Se descarga el catálogo de la pestaña una vez y la búsqueda filtra en el móvil, sin pedir al servidor por tecla.
+  const items = useMemo(() => filterLibraryItems((data ?? []) as LibraryDisplayItem[], search), [data, search]);
 
   return (
     <View style={screenStyles.root}>
@@ -89,7 +90,11 @@ export function ClientLibraryScreen({ onClose }: Props): React.JSX.Element {
           renderItem={({ item }) => (
             <LibraryItemCard activeTab={activeTab} item={item} onPress={() => setSelectedItem(item)} />
           )}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          removeClippedSubviews
           showsVerticalScrollIndicator={false}
+          windowSize={7}
         />
       )}
 

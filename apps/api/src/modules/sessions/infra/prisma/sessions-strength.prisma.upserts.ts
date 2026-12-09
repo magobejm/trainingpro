@@ -254,7 +254,8 @@ export async function readWorkoutTemplate(
     },
     include: {
       days: {
-        where: { archivedAt: null },
+        // Con un día concreto solo se leen sus bloques, no los de toda la plantilla.
+        where: { archivedAt: null, ...(planDayId ? { id: planDayId } : {}) },
         orderBy: { dayIndex: 'asc' },
         include: {
           cardioBlocks: {

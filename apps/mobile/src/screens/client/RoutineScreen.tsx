@@ -71,7 +71,7 @@ export function RoutineScreen({ onClose, onOpenSession, onOpenTest, onSelectDay 
     return ids;
   }, [sessionsQuery.data]);
 
-  if (isLoading || calendarQuery.isLoading) {
+  if (isLoading) {
     return (
       <View style={s.sidePanel}>
         <OverlayBackHeader onClose={onClose} title={t('mobile.client.routine.title')} />

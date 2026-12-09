@@ -46,5 +46,6 @@ function invalidateDiscardedSession(queryClient: QueryClient, sessionId: string)
     queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'sessions'] }),
     queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'calendar'] }),
     queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'calendar-summary'] }),
+    queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'routine'] }),
   ]).then(() => undefined);
 }

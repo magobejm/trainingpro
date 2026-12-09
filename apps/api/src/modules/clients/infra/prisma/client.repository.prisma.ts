@@ -767,18 +767,24 @@ async function overlayCurrentMicrocycle(
   email: string,
   routine: ClientRoutine,
 ): Promise<ClientRoutine> {
-  const cycle = await prisma.clientRoutine.findFirst({
-    select: { cycleDays: true, cycleStartsOn: true },
-    where: { archivedAt: null, client: { email: email.toLowerCase() } },
-  });
-  const libraryDays = await Promise.all(routine.planDays.map((day) => overlayMicrocycleDay(prisma, email, day, new Date())));
-  const ownDays = await readOwnExtraDays(prisma, email);
+  // Cliente y rutina se resuelven una sola vez y se reutilizan en cada día, en vez de repetir la consulta por día.
+  const [cycle, owner] = await Promise.all([
+    prisma.clientRoutine.findFirst({
+      select: { baseTemplateId: true, cycleDays: true, cycleStartsOn: true, sourceTemplateId: true },
+      where: { archivedAt: null, client: { archivedAt: null, email: email.toLowerCase() } },
+    }),
+    prisma.client.findFirst({
+      select: { id: true, trainingPlanId: true },
+      where: { archivedAt: null, email: email.toLowerCase() },
+    }),
+  ]);
+  const now = new Date();
+  const [libraryDays, ownDays, todayNeats] = await Promise.all([
+    Promise.all(routine.planDays.map((day) => overlayMicrocycleDay(prisma, email, day, now, owner))),
+    readOwnExtraDays(prisma, email, cycle, owner),
+    owner ? neatsForDate(prisma, owner.id, now.toISOString().slice(0, 10)) : Promise.resolve(null),
+  ]);
   const planDays = [...libraryDays, ...ownDays].sort((a, b) => a.dayIndex - b.dayIndex);
-  const owner = await prisma.client.findFirst({
-    select: { id: true },
-    where: { archivedAt: null, email: email.toLowerCase() },
-  });
-  const todayNeats = owner ? await neatsForDate(prisma, owner.id, new Date().toISOString().slice(0, 10)) : null;
   return {
     ...routine,
     neats: todayNeats ? mapClientRoutineNeats(todayNeats) : routine.neats,
@@ -789,11 +795,18 @@ async function overlayCurrentMicrocycle(
 }
 
 /** Days the coach added only for this client, as the current microcycle has them. The id is the base copy day. */
-async function readOwnExtraDays(prisma: PrismaService, email: string): Promise<ClientRoutineDay[]> {
-  const routine = await prisma.clientRoutine.findFirst({
-    select: { baseTemplateId: true, sourceTemplateId: true },
-    where: { archivedAt: null, client: { archivedAt: null, email: email.toLowerCase() } },
-  });
+async function readOwnExtraDays(
+  prisma: PrismaService,
+  email: string,
+  knownRoutine?: null | { baseTemplateId: string; sourceTemplateId: string },
+  client?: null | OverlayClient,
+): Promise<ClientRoutineDay[]> {
+  const routine =
+    knownRoutine ??
+    (await prisma.clientRoutine.findFirst({
+      select: { baseTemplateId: true, sourceTemplateId: true },
+      where: { archivedAt: null, client: { archivedAt: null, email: email.toLowerCase() } },
+    }));
   if (!routine) return [];
   const library = await prisma.planDay.findMany({
     distinct: ['dayIndex'],
@@ -810,21 +823,26 @@ async function readOwnExtraDays(prisma: PrismaService, email: string): Promise<C
   return Promise.all(
     days
       .filter((day): day is ClientRoutineDay => day != null)
-      .map((day) => overlayMicrocycleDay(prisma, email, day, new Date())),
+      .map((day) => overlayMicrocycleDay(prisma, email, day, new Date(), client)),
   );
 }
 
 /** The athlete's routine day is the microcycle copy. The id stays the library day the calendar uses. */
+type OverlayClient = { id: string; trainingPlanId: null | string };
+
 async function overlayMicrocycleDay(
   prisma: PrismaService,
   email: string,
   day: ClientRoutineDay,
   on: Date,
+  known?: null | OverlayClient,
 ): Promise<ClientRoutineDay> {
-  const client = await prisma.client.findFirst({
-    select: { id: true, trainingPlanId: true },
-    where: { archivedAt: null, email: email.toLowerCase() },
-  });
+  const client =
+    known ??
+    (await prisma.client.findFirst({
+      select: { id: true, trainingPlanId: true },
+      where: { archivedAt: null, email: email.toLowerCase() },
+    }));
   if (!client?.trainingPlanId) return day;
   const copy = await resolveClientDay(
     prisma as unknown as Prisma.TransactionClient,

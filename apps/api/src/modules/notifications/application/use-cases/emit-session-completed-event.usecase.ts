@@ -13,6 +13,8 @@ export class EmitSessionCompletedEventUseCase {
 
   async execute(sessionId: string): Promise<void> {
     await this.repository.emitSessionCompletedEvent(sessionId);
-    await dispatchNotificationsQuietly(this.dispatch);
+    // El evento ya está guardado; el envío push no debe retrasar la respuesta de terminar la sesión.
+    // Si la instancia se pausa antes de enviarlo, el job de mantenimiento lo reenvía.
+    void dispatchNotificationsQuietly(this.dispatch);
   }
 }

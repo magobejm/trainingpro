@@ -1,4 +1,4 @@
-import { ListMobilityExercisesUseCase } from './list-mobility-exercises.usecase';
+import { ListMobilityExercisesUseCase } from '../../src/modules/library/application/use-cases/list-mobility-exercises.usecase';
 
 const mockRepository = {
   listMobilityExercises: jest.fn(),

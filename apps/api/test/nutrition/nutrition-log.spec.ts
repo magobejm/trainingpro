@@ -176,4 +176,52 @@ describe('NutritionLogService magic-bytes upload validation', () => {
     });
     expect(ai.readLabel).toHaveBeenCalledTimes(1);
   });
+
+  it('maps and signs each meal log once outside the per-day adherence loop', async () => {
+    const signSpy = jest.spyOn(signer, 'sign');
+    const plans = {
+      listPlansByClient: jest.fn().mockResolvedValue([
+        {
+          content: {
+            meals: [
+              { key: 'breakfast', name: 'Breakfast' },
+              { key: 'lunch', name: 'Lunch' },
+            ],
+          },
+          createdAt: new Date('2026-12-01T00:00:00.000Z'),
+          id: 'plan-1',
+          type: 'LIBRE',
+        },
+      ]),
+    };
+    const logs = {
+      listForCoach: jest.fn().mockResolvedValue([
+        {
+          aiEstimate: null,
+          clientId: 'client-1',
+          comment: null,
+          date: new Date('2026-12-02T00:00:00.000Z'),
+          eatenItems: null,
+          id: 'log-1',
+          mealKey: 'breakfast',
+          mealName: 'Breakfast',
+          photoPath: 'clients/nutrition/client-1/a.jpg',
+          planId: 'plan-1',
+          status: 'DONE',
+        },
+      ]),
+    };
+    const service = new NutritionLogService(logs as never, plans as never, signer, {} as never, {} as never);
+
+    const res = await service.adherence(
+      { activeRole: 'coach', email: 'c@x.com', roles: ['coach'], subject: 'c1' },
+      'client-1',
+      '2026-12-01',
+      '2026-12-07',
+    );
+
+    expect(res.days).toHaveLength(7);
+    expect(res.summary.done).toBe(1);
+    expect(signSpy).toHaveBeenCalledTimes(1);
+  });
 });

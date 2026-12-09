@@ -35,6 +35,7 @@ describe('UploadChatFileUseCase', () => {
       expect(uploaded.storagePath.startsWith(`chat/${THREAD}/`)).toBe(true);
       expect(storage.objects.get(uploaded.storagePath)?.length).toBe(uploaded.sizeBytes);
     }
+    expect(storage.downloadCalls).toBe(0);
   });
 
   it('rejects a file larger than 1MB before writing storage', async () => {
@@ -80,21 +81,23 @@ describe('UploadChatFileUseCase', () => {
     expect(storage.objects.size).toBe(0);
   });
 
-  it('does not return a path when the stored bytes cannot be read back', async () => {
+  it('does not return a path when stored metadata cannot be read back', async () => {
     const storage = new MemoryStorage();
-    storage.dropOnDownload = true;
+    storage.dropOnHead = true;
     const useCase = createUseCase(storage);
 
     await expect(useCase.execute(coach, fileInput('photo.jpg', 'image/jpeg', JPEG_MAGIC))).rejects.toThrow(
       'Uploaded file could not be verified',
     );
     expect(storage.objects.size).toBe(0);
+    expect(storage.downloadCalls).toBe(0);
   });
 });
 
 class MemoryStorage implements PrivateFileStoragePort {
   objects = new Map<string, Buffer>();
-  dropOnDownload = false;
+  dropOnHead = false;
+  downloadCalls = 0;
 
   async upload(input: { data: Buffer; path: string }): Promise<{ path: string }> {
     this.objects.set(input.path, Buffer.from(input.data));
@@ -102,11 +105,20 @@ class MemoryStorage implements PrivateFileStoragePort {
   }
 
   async download(path: string) {
-    if (this.dropOnDownload) {
+    this.downloadCalls += 1;
+    if (this.dropOnHead) {
       return null;
     }
     const data = this.objects.get(path);
     return data ? { contentType: 'application/octet-stream', data } : null;
+  }
+
+  async head(path: string) {
+    if (this.dropOnHead) {
+      return null;
+    }
+    const data = this.objects.get(path);
+    return data ? { contentType: 'application/octet-stream', sizeBytes: data.length } : null;
   }
 
   async delete(path: string): Promise<void> {

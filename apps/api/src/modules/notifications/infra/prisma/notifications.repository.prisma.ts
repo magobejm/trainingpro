@@ -11,7 +11,6 @@ import type {
   RegisterDeviceTokenInput,
 } from '../../domain/notifications.repository.port';
 import {
-  groupSessionsByClient,
   isUniqueError,
   mapPreferenceRow,
   toDateKey,
@@ -132,50 +131,69 @@ export class NotificationsRepositoryPrisma implements NotificationsRepositoryPor
   private async createInactiveClientEvents(now: Date): Promise<number> {
     const threshold = new Date(now);
     threshold.setDate(threshold.getDate() - 3);
-    const clients = await this.prisma.client.findMany({
-      where: { archivedAt: null },
-      select: { coachMembershipId: true, id: true, organizationId: true },
-    });
-    let created = 0;
-    for (const client of clients) {
-      const last = await this.readLastCompletedSessionDate(client.id);
-      if (!last || last < threshold) {
-        created += await this.createEventIfMissing({
-          clientId: client.id,
-          coachMembershipId: client.coachMembershipId,
-          dedupeKey: `inactive-3d:${client.id}:${toDateKey(now)}`,
-          organizationId: client.organizationId,
-          payloadJson: { lastCompletedAt: last?.toISOString() ?? null },
-          topic: PrismaNotificationTopic.CLIENT_INACTIVE_3D,
-        });
-      }
-    }
-    return created;
+    const rows = await this.prisma.$queryRaw<
+      Array<{ clientId: string; coachMembershipId: string; lastCompletedAt: Date | null; organizationId: string }>
+    >`
+      SELECT
+        c.id AS "clientId",
+        c.coach_membership_id AS "coachMembershipId",
+        c.organization_id AS "organizationId",
+        MAX(s.session_date) AS "lastCompletedAt"
+      FROM client c
+      LEFT JOIN session_instance s
+        ON s.client_id = c.id
+       AND s.archived_at IS NULL
+       AND s.is_completed = true
+      WHERE c.archived_at IS NULL
+      GROUP BY c.id, c.coach_membership_id, c.organization_id
+      HAVING MAX(s.session_date) IS NULL
+          OR (MAX(s.session_date)::timestamp AT TIME ZONE 'UTC') < ${threshold}
+    `;
+    const dateKey = toDateKey(now);
+    return this.createEventsSkipDuplicates(
+      rows.map((row) => ({
+        clientId: row.clientId,
+        coachMembershipId: row.coachMembershipId,
+        dedupeKey: `inactive-3d:${row.clientId}:${dateKey}`,
+        organizationId: row.organizationId,
+        payloadJson: { lastCompletedAt: row.lastCompletedAt?.toISOString() ?? null },
+        topic: PrismaNotificationTopic.CLIENT_INACTIVE_3D,
+      })),
+    );
   }
 
   private async createLowAdherenceEvents(now: Date): Promise<number> {
     const from = new Date(now);
     from.setDate(from.getDate() - 7);
-    const sessions = await this.prisma.sessionInstance.findMany({
-      where: { archivedAt: null, sessionDate: { gte: from }, status: { in: ['COMPLETED', 'PENDING'] } },
-      select: { clientId: true, coachMembershipId: true, isCompleted: true, organizationId: true },
-    });
-    const buckets = groupSessionsByClient(sessions);
-    let created = 0;
-    for (const item of buckets) {
-      if (item.total < 2 || item.completed / item.total >= 0.5) {
-        continue;
-      }
-      created += await this.createEventIfMissing({
+    const fromKey = toDateKey(from);
+    const rows = await this.prisma.$queryRaw<
+      Array<{ clientId: string; coachMembershipId: string; completed: number; organizationId: string; total: number }>
+    >`
+      SELECT
+        client_id AS "clientId",
+        coach_membership_id AS "coachMembershipId",
+        organization_id AS "organizationId",
+        (COUNT(*) FILTER (WHERE is_completed = true))::int AS "completed",
+        COUNT(*)::int AS "total"
+      FROM session_instance
+      WHERE archived_at IS NULL
+        AND session_date >= ${fromKey}::date
+        AND status IN ('COMPLETED', 'PENDING')
+      GROUP BY client_id, coach_membership_id, organization_id
+      HAVING COUNT(*) >= 2
+         AND (COUNT(*) FILTER (WHERE is_completed = true))::float / COUNT(*)::float < 0.5
+    `;
+    const dateKey = toDateKey(now);
+    return this.createEventsSkipDuplicates(
+      rows.map((item) => ({
         clientId: item.clientId,
         coachMembershipId: item.coachMembershipId,
-        dedupeKey: `adherence-low:${item.clientId}:${toDateKey(now)}`,
+        dedupeKey: `adherence-low:${item.clientId}:${dateKey}`,
         organizationId: item.organizationId,
         payloadJson: { completed: item.completed, total: item.total },
         topic: PrismaNotificationTopic.ADHERENCE_LOW_WEEKLY,
-      });
-    }
-    return created;
+      })),
+    );
   }
 
   private async createReminderEvents(now: Date): Promise<number> {
@@ -184,18 +202,44 @@ export class NotificationsRepositoryPrisma implements NotificationsRepositoryPor
       where: { archivedAt: null, sessionDate: today, status: 'PENDING' },
       select: { clientId: true, coachMembershipId: true, id: true, organizationId: true },
     });
-    let created = 0;
-    for (const row of rows) {
-      created += await this.createEventIfMissing({
+    const dateKey = toDateKey(now);
+    return this.createEventsSkipDuplicates(
+      rows.map((row) => ({
         clientId: row.clientId,
         coachMembershipId: row.coachMembershipId,
-        dedupeKey: `client-reminder:${row.id}:${toDateKey(now)}`,
+        dedupeKey: `client-reminder:${row.id}:${dateKey}`,
         organizationId: row.organizationId,
         payloadJson: { sessionId: row.id },
         topic: PrismaNotificationTopic.CLIENT_REMINDER,
-      });
+      })),
+    );
+  }
+
+  private async createEventsSkipDuplicates(
+    inputs: Array<{
+      clientId?: string;
+      coachMembershipId?: string;
+      dedupeKey: string;
+      organizationId: string;
+      payloadJson?: Record<string, unknown>;
+      topic: PrismaNotificationTopic;
+    }>,
+  ): Promise<number> {
+    if (inputs.length === 0) {
+      return 0;
     }
-    return created;
+    const result = await this.prisma.notificationEventLog.createMany({
+      data: inputs.map((input) => ({
+        clientId: input.clientId ?? null,
+        coachMembershipId: input.coachMembershipId ?? null,
+        dedupeKey: input.dedupeKey,
+        organizationId: input.organizationId,
+        payloadJson: toJsonValue(input.payloadJson),
+        topic: input.topic,
+      })),
+      skipDuplicates: true,
+    });
+    return result.count;
   }
 
   private async createEventIfMissing(input: {
@@ -227,13 +271,10 @@ export class NotificationsRepositoryPrisma implements NotificationsRepositoryPor
   }
 
   private async ensureDefaultPreferences(coachMembershipId: string): Promise<void> {
-    for (const topic of DEFAULT_PREFERENCE_TOPICS) {
-      await this.prisma.notificationPreference.upsert({
-        where: { coachMembershipId_topic: { coachMembershipId, topic } },
-        create: { coachMembershipId, enabled: true, topic },
-        update: {},
-      });
-    }
+    await this.prisma.notificationPreference.createMany({
+      data: DEFAULT_PREFERENCE_TOPICS.map((topic) => ({ coachMembershipId, enabled: true, topic })),
+      skipDuplicates: true,
+    });
   }
 
   private async readCoachMembershipId(context: AuthContext): Promise<string> {
@@ -305,15 +346,6 @@ export class NotificationsRepositoryPrisma implements NotificationsRepositoryPor
       organizationId: client.organizationId,
       role: Role.CLIENT,
     };
-  }
-
-  private async readLastCompletedSessionDate(clientId: string): Promise<Date | null> {
-    const row = await this.prisma.sessionInstance.findFirst({
-      where: { archivedAt: null, clientId, isCompleted: true },
-      orderBy: { sessionDate: 'desc' },
-      select: { sessionDate: true },
-    });
-    return row?.sessionDate ?? null;
   }
 }
 

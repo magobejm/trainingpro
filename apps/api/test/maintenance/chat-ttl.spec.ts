@@ -60,6 +60,7 @@ function createStorage() {
     },
     download: async () => null,
     getPublicUrl: () => '',
+    head: async () => null,
     upload: async () => ({ path: '' }),
   };
 }

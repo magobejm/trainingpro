@@ -7,8 +7,14 @@ export type PrivateFileDownload = {
   data: Buffer;
 };
 
+export type PrivateFileMetadata = {
+  contentType: string;
+  sizeBytes: number;
+};
+
 export type PrivateFileStoragePort = {
   delete(path: string): Promise<void>;
   download(path: string): Promise<PrivateFileDownload | null>;
+  head(path: string): Promise<PrivateFileMetadata | null>;
   upload(input: StorageUploadInput): Promise<StorageUploadResult>;
 };

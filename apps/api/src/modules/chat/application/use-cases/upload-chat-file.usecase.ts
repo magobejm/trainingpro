@@ -80,8 +80,8 @@ export class UploadChatFileUseCase {
   }
 
   private async confirmStored(path: string, sizeBytes: number): Promise<void> {
-    const stored = await this.storage.download(path);
-    if (stored && stored.data.length === sizeBytes) {
+    const stored = await this.storage.head(path);
+    if (stored && stored.sizeBytes === sizeBytes) {
       return;
     }
     await this.storage.delete(path).catch(() => undefined);

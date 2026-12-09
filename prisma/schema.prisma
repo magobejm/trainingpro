@@ -199,6 +199,8 @@ model OrganizationMember {
   coachHomeCollapsed       String[]                  @default([]) @map("coach_home_collapsed")
   brandAccent              String?                   @map("brand_accent") @db.VarChar(20)
   brandLogoPath            String?                   @map("brand_logo_path") @db.VarChar(500)
+  lastActiveAt             DateTime?                 @map("last_active_at") @db.Timestamptz(6)
+  showOnlineStatus         Boolean                   @default(true) @map("show_online_status")
   id                       String                    @id @default(uuid()) @db.Uuid
   organizationId           String                    @map("organization_id") @db.Uuid
   userId                   String                    @map("user_id") @db.Uuid
@@ -368,6 +370,8 @@ model Client {
   objectiveId               String                       @map("objective_id") @db.Uuid
   trainingPlanId            String?                      @map("training_plan_id") @db.Uuid
   activeRoutineAssignmentId String?                      @unique @map("active_routine_assignment_id") @db.Uuid
+  lastActiveAt              DateTime?                    @map("last_active_at") @db.Timestamptz(6)
+  showOnlineStatus          Boolean                      @default(true) @map("show_online_status")
   notes                     String?
   considerations            String?
   phone                     String?                      @db.VarChar(30)

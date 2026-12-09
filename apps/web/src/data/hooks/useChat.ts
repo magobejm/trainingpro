@@ -2,7 +2,7 @@ import { useFeedbackMutation } from './useFeedbackMutation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@trainerpro/ui';
-import type { ChatCallProposal, ChatMessage } from '@trainerpro/shared';
+import { CHAT_PRESENCE_POLL_MS, type ChatCallProposal, type ChatMessage, type ChatPeerPresence } from '@trainerpro/shared';
 import { createApiClient } from '../api-client';
 import { useAuth } from './use-api-auth';
 
@@ -16,10 +16,14 @@ type UploadPolicy = {
 
 export function useCoachThreadQuery(clientId: string) {
   const auth = useAuth();
+  const enabled = Boolean(auth) && clientId.length > 0;
   return useQuery({
-    enabled: Boolean(auth) && clientId.length > 0,
-    queryFn: () => createApiClient(auth!).get<{ id: string }>(`/chat/thread?clientId=${clientId}`),
+    enabled,
+    queryFn: () =>
+      createApiClient(auth!).get<{ id: string; peerPresence?: ChatPeerPresence }>(`/chat/thread?clientId=${clientId}`),
     queryKey: ['chat-thread', auth?.activeRole, clientId],
+    refetchInterval: enabled ? CHAT_PRESENCE_POLL_MS : false,
+    refetchIntervalInBackground: false,
   });
 }
 

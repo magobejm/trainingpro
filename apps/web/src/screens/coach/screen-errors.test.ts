@@ -26,6 +26,10 @@ vi.mock('../../data/hooks/useNotificationPreferences', () => ({
   useNotificationPreferencesQuery: () => failingQuery(),
   useSetNotificationPreferenceMutation: () => ({ isPending: false }),
 }));
+vi.mock('../../data/hooks/useChatPresence', () => ({
+  useChatPresencePreferenceQuery: () => ({ data: { showOnlineStatus: true }, isLoading: false }),
+  useSetChatPresencePreferenceMutation: () => ({ isPending: false, mutate: vi.fn() }),
+}));
 import i18n from '../../i18n';
 import { IncidentsScreen } from './IncidentsScreen';
 import { NotificationSettingsScreen } from './NotificationSettingsScreen';

@@ -7,6 +7,7 @@ import {
   useSetNotificationPreferenceMutation,
   type NotificationPreference,
 } from '../../data/hooks/useNotificationPreferences';
+import { useChatPresencePreferenceQuery, useSetChatPresencePreferenceMutation } from '../../data/hooks/useChatPresence';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 const TOPIC_KEYS: Array<NotificationPreference['topic']> = [
@@ -26,8 +27,11 @@ function useNotificationSettingsModel() {
   const { t } = useTranslation();
   const query = useNotificationPreferencesQuery();
   const mutation = useSetNotificationPreferenceMutation();
+  const presenceQuery = useChatPresencePreferenceQuery();
+  const presenceMutation = useSetChatPresencePreferenceMutation();
   const update = (topic: NotificationPreference['topic'], enabled: boolean) => mutation.mutate({ enabled, topic });
-  return { query, t, update };
+  const togglePresence = (next: boolean) => presenceMutation.mutate(next);
+  return { presenceMutation, presenceQuery, query, t, togglePresence, update };
 }
 
 type ViewModel = ReturnType<typeof useNotificationSettingsModel>;
@@ -46,6 +50,30 @@ function NotificationSettingsView(props: ViewModel) {
       <Text style={styles.subtitle}>{props.t('coach.notifications.subtitle')}</Text>
       {denied ? <PermissionNotice styles={styles} t={props.t} /> : null}
       <View style={styles.list}>{renderRows(TOPIC_KEYS, preferences, props, styles)}</View>
+      <PresencePrivacySection props={props} styles={styles} />
+    </View>
+  );
+}
+
+function PresencePrivacySection({ props, styles }: { props: ViewModel; styles: ReturnType<typeof createStyles> }) {
+  const enabled = props.presenceQuery.data?.showOnlineStatus ?? true;
+  return (
+    <View style={styles.list}>
+      <Text style={styles.sectionTitle}>{props.t('chat.presence.privacyTitle')}</Text>
+      <View style={styles.row}>
+        <Text style={styles.rowLabel}>{props.t('chat.presence.privacyToggleLabel')}</Text>
+        <Pressable
+          accessibilityRole={'switch'}
+          accessibilityState={{ checked: enabled }}
+          disabled={props.presenceQuery.isLoading || props.presenceMutation.isPending}
+          onPress={() => props.togglePresence(!enabled)}
+          style={[styles.toggle, enabled ? styles.toggleOn : null]}
+        >
+          <Text style={[styles.toggleLabel, enabled ? styles.toggleLabelOn : null]}>
+            {readToggleLabel(enabled, props.t)}
+          </Text>
+        </Pressable>
+      </View>
     </View>
   );
 }
@@ -159,6 +187,12 @@ function createStyles(t: MobileTheme) {
       fontSize: 13,
       fontWeight: '700',
       paddingRight: 12,
+    },
+    sectionTitle: {
+      color: t.textMuted,
+      fontSize: 12,
+      fontWeight: '700',
+      textTransform: 'uppercase',
     },
     subtitle: {
       color: t.textMuted,

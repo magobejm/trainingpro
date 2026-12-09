@@ -35,6 +35,7 @@ import { MoreScreen } from './MoreScreen';
 import { ClientIntakeGate } from '../../screens/client/ClientIntakeGate';
 import { MorningCheckinGate } from '../../screens/client/MorningCheckinGate';
 import { usePendingDraftFlush } from '../../data/hooks/usePendingDraftFlush';
+import { usePresenceHeartbeat } from '../../data/hooks/useChatPresence';
 import { useHardwareBack } from './use-hardware-back';
 import { useNotificationTargetStore } from '../../store/notification-target.store';
 type ListOverlay = Extract<OverlayId, 'calendar' | 'planning' | 'routine'>;
@@ -304,6 +305,7 @@ function ClientShellBody(): React.JSX.Element {
   useHardwareBack(st);
   useClientNotification(st.openSession);
   usePendingDraftFlush();
+  usePresenceHeartbeat();
   useGlobalRestWatcher(st.overlay === 'session');
   const showBottomNav = st.overlay === null;
 

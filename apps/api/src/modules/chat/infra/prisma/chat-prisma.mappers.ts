@@ -1,4 +1,5 @@
 import type { CallProposal, ChatAttachment, ChatMessage, ChatThread } from '@prisma/client';
+import type { ChatPeerPresence } from '@trainerpro/shared';
 import type {
   ChatAttachmentView,
   ChatCallProposalView,
@@ -6,12 +7,18 @@ import type {
   ChatThreadView,
 } from '../../domain/chat.repository.port';
 
-export function mapChatThread(row: ChatThread): ChatThreadView {
+export function mapChatThread(
+  row: ChatThread,
+  peerPresence: ChatPeerPresence,
+  coachPresence?: ChatPeerPresence,
+): ChatThreadView {
   return {
     clientId: row.clientId,
     coachMembershipId: row.coachMembershipId,
+    ...(coachPresence ? { coachPresence } : {}),
     id: row.id,
     organizationId: row.organizationId,
+    peerPresence,
     updatedAt: row.updatedAt,
   };
 }

@@ -1,5 +1,6 @@
 import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
+import { resolvePeerPresence, type ChatPeerPresence, type ChatPresencePreference } from '@trainerpro/shared';
 import type { AuthContext } from '../../../../common/auth-context/auth-context';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import { CHAT_PAGE_SIZE } from '../../domain/chat.constants';
@@ -60,7 +61,61 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
         archivedAt: null,
       },
     });
-    return mapChatThread(row);
+    return mapChatThread(row, participant.peerPresence, participant.coachPresence);
+  }
+
+  async recordPresenceHeartbeat(context: AuthContext, now: Date): Promise<{ ok: true }> {
+    if (context.activeRole === 'coach') {
+      const membership = await this.readCoachMembershipByEmail(context.email);
+      await this.prisma.organizationMember.update({
+        data: { lastActiveAt: now },
+        where: { id: membership.id },
+      });
+      return { ok: true };
+    }
+    if (context.activeRole === 'client') {
+      const client = await this.readClientByEmail(context.email);
+      await this.prisma.client.update({
+        data: { lastActiveAt: now },
+        where: { id: client.id },
+      });
+      return { ok: true };
+    }
+    throw new ForbiddenException('Only coach or client can report chat presence');
+  }
+
+  async getPresencePreference(context: AuthContext): Promise<ChatPresencePreference> {
+    if (context.activeRole === 'coach') {
+      const membership = await this.readCoachMembershipByEmail(context.email);
+      return { showOnlineStatus: membership.showOnlineStatus };
+    }
+    if (context.activeRole === 'client') {
+      const client = await this.readClientByEmail(context.email);
+      return { showOnlineStatus: client.showOnlineStatus };
+    }
+    throw new ForbiddenException('Only coach or client can read chat presence preference');
+  }
+
+  async setPresencePreference(context: AuthContext, showOnlineStatus: boolean): Promise<ChatPresencePreference> {
+    if (context.activeRole === 'coach') {
+      const membership = await this.readCoachMembershipByEmail(context.email);
+      const updated = await this.prisma.organizationMember.update({
+        data: { showOnlineStatus },
+        select: { showOnlineStatus: true },
+        where: { id: membership.id },
+      });
+      return { showOnlineStatus: updated.showOnlineStatus };
+    }
+    if (context.activeRole === 'client') {
+      const client = await this.readClientByEmail(context.email);
+      const updated = await this.prisma.client.update({
+        data: { showOnlineStatus },
+        select: { showOnlineStatus: true },
+        where: { id: client.id },
+      });
+      return { showOnlineStatus: updated.showOnlineStatus };
+    }
+    throw new ForbiddenException('Only coach or client can update chat presence preference');
   }
 
   async sendMessage(context: AuthContext, input: SendChatMessageInput) {
@@ -106,10 +161,16 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
 
   private async resolveClientParticipant(email: string | undefined) {
     const client = await this.readClientByEmail(email);
+    const coachPresence: ChatPeerPresence = resolvePeerPresence({
+      lastActiveAt: client.coachMembership?.lastActiveAt ?? null,
+      showOnlineStatus: client.coachMembership?.showOnlineStatus ?? true,
+    });
     return {
       clientId: client.id,
       coachMembershipId: client.coachMembershipId,
+      coachPresence,
       organizationId: client.organizationId,
+      peerPresence: coachPresence,
     };
   }
 
@@ -129,7 +190,13 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
   private async readCoachClientParticipant(coachMembershipId: string, clientId: string) {
     const client = await this.prisma.client.findFirst({
       where: { archivedAt: null, coachMembershipId, id: clientId },
-      select: { coachMembershipId: true, id: true, organizationId: true },
+      select: {
+        coachMembershipId: true,
+        id: true,
+        lastActiveAt: true,
+        organizationId: true,
+        showOnlineStatus: true,
+      },
     });
     if (!client) {
       throw new ForbiddenException('Coach cannot access requested client chat');
@@ -137,7 +204,12 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     return {
       clientId: client.id,
       coachMembershipId: client.coachMembershipId,
+      coachPresence: undefined as ChatPeerPresence | undefined,
       organizationId: client.organizationId,
+      peerPresence: resolvePeerPresence({
+        lastActiveAt: client.lastActiveAt ?? null,
+        showOnlineStatus: client.showOnlineStatus ?? true,
+      }),
     };
   }
 
@@ -145,9 +217,16 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     const client = await this.prisma.client.findFirst({
       where: { archivedAt: null, email: email ?? '' },
       select: {
+        coachMembership: {
+          select: {
+            lastActiveAt: true,
+            showOnlineStatus: true,
+          },
+        },
         coachMembershipId: true,
         id: true,
         organizationId: true,
+        showOnlineStatus: true,
       },
     });
     if (!client) {
@@ -164,7 +243,7 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
         role: Role.COACH,
         user: { email: email ?? '' },
       },
-      select: { id: true },
+      select: { id: true, showOnlineStatus: true },
     });
     if (!membership) {
       throw new NotFoundException('Coach membership not found for chat');

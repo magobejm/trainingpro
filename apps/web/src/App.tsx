@@ -14,6 +14,7 @@ import { TopBar } from './layout/ShellChrome';
 import { UNAUTHORIZED_EVENT } from './data/api-client';
 import { markSessionExpired } from './data/session-end';
 import { useSessionSync } from './data/hooks/useSessionSync';
+import { usePresenceHeartbeat } from './data/hooks/useChatPresence';
 import { useMeQuery } from './data/hooks/useMeQuery';
 import { logoutSession } from './data/auth-service';
 import { styles } from './App.styles';
@@ -89,6 +90,7 @@ const ClientsScreen = React.lazy(() =>
 
 export function App(): React.JSX.Element {
   useSessionSync();
+  usePresenceHeartbeat();
   const queryClient = useQueryClient();
   const accessToken = useAuthStore((state) => state.accessToken);
   const activeRole = useAuthStore((state) => state.activeRole);

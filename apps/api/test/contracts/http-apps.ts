@@ -5,9 +5,12 @@ import type { NextFunction, Request, Response } from 'express';
 import { ZodValidationPipe } from '../../src/common/zod-validation.pipe';
 import { AuthGuard } from '../../src/modules/auth/presentation/guards/auth.guard';
 import { RolesGuard } from '../../src/modules/auth/presentation/guards/roles.guard';
+import { GetChatPresencePreferenceUseCase } from '../../src/modules/chat/application/use-cases/get-chat-presence-preference.usecase';
 import { ListChatMessagesUseCase } from '../../src/modules/chat/application/use-cases/list-chat-messages.usecase';
+import { RecordChatPresenceUseCase } from '../../src/modules/chat/application/use-cases/record-chat-presence.usecase';
 import { ResolveChatThreadUseCase } from '../../src/modules/chat/application/use-cases/resolve-chat-thread.usecase';
 import { SendChatMessageUseCase } from '../../src/modules/chat/application/use-cases/send-chat-message.usecase';
+import { SetChatPresencePreferenceUseCase } from '../../src/modules/chat/application/use-cases/set-chat-presence-preference.usecase';
 import { ChatController } from '../../src/modules/chat/presentation/controllers/chat.controller';
 import { ArchiveClientUseCase } from '../../src/modules/clients/application/use-cases/archive-client.usecase';
 import { CreateClientProgressPhotoUseCase } from '../../src/modules/clients/application/use-cases/create-client-progress-photo.usecase';
@@ -119,7 +122,13 @@ export async function createChatApp(
   execute: ListChatMessagesUseCase['execute'] = async () => [chatMessageFixture()],
 ): Promise<INestApplication> {
   return compile(ChatController, [
-    ...stub(ResolveChatThreadUseCase, SendChatMessageUseCase),
+    ...stub(
+      GetChatPresencePreferenceUseCase,
+      RecordChatPresenceUseCase,
+      ResolveChatThreadUseCase,
+      SendChatMessageUseCase,
+      SetChatPresencePreferenceUseCase,
+    ),
     { provide: ListChatMessagesUseCase, useValue: { execute } },
   ]);
 }

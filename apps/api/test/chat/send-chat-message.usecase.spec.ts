@@ -75,9 +75,12 @@ class MemoryStorage implements PrivateFileStoragePort {
 
 function createRepository(): ChatRepositoryPort {
   return {
+    getPresencePreference: jest.fn(),
     listMessagesByThread: jest.fn(),
+    recordPresenceHeartbeat: jest.fn(),
     resolveThread: jest.fn(),
     sendMessage: jest.fn().mockResolvedValue({ id: 'message-1' }),
+    setPresencePreference: jest.fn(),
   };
 }
 

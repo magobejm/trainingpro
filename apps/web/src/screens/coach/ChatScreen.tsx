@@ -6,6 +6,7 @@ import { Banner, Button, ClientCardRow, TextField, colors, fontSize, radius, spa
 import '../../i18n';
 import { useClientsQuery } from '../../data/hooks/useClientsQuery';
 import { useChatMessagesQuery, useCoachThreadQuery, useSendChatMessageMutation } from '../../data/hooks/useChat';
+import { formatPresenceLabel } from '../../data/hooks/useChatPresence';
 import { AttachmentsPicker, type AttachmentDraft } from '../../features/chat/AttachmentsPicker';
 import { clientCardItems } from './client-card-items';
 import { Breadcrumbs } from '../../layout/Breadcrumbs';
@@ -165,15 +166,27 @@ function ChatConversation(props: ViewModel): React.JSX.Element {
     .map((part) => part[0])
     .join('')
     .toUpperCase();
+  const presence = props.threadQuery.isError ? null : (props.threadQuery.data?.peerPresence ?? null);
+  const presenceDisplay = formatPresenceLabel(presence, props.t);
   return (
     <View style={styles.conversationFrame}>
       <View style={styles.conversationHeader}>
         <View style={styles.conversationAvatar}>
           <Text style={styles.conversationInitials}>{initials || '·'}</Text>
         </View>
-        <Text numberOfLines={1} style={styles.conversationName}>
-          {selectedClient?.title ?? props.t('coach.chat.title')}
-        </Text>
+        <View style={styles.conversationTitleWrap}>
+          <Text numberOfLines={1} style={styles.conversationName}>
+            {selectedClient?.title ?? props.t('coach.chat.title')}
+          </Text>
+          {presenceDisplay ? (
+            <View style={styles.presenceRow}>
+              {presenceDisplay.isOnline ? <View style={styles.presenceDot} /> : null}
+              <Text numberOfLines={1} style={styles.presenceLabel}>
+                {presenceDisplay.label}
+              </Text>
+            </View>
+          ) : null}
+        </View>
       </View>
       <ChatMessagesPanel {...props} />
       <ChatComposer {...props} />
@@ -300,9 +313,31 @@ const styles = StyleSheet.create({
   },
   conversationName: {
     color: colors.onPrimary,
-    flex: 1,
     fontSize: fontSize.md,
     fontWeight: '700',
+  },
+  conversationTitleWrap: {
+    flex: 1,
+    gap: 2,
+  },
+  presenceDot: {
+    backgroundColor: colors.success,
+    borderColor: colors.surface,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    height: 8,
+    width: 8,
+  },
+  presenceLabel: {
+    color: colors.onPrimary,
+    fontSize: fontSize.xs,
+    fontWeight: '600',
+    opacity: 0.9,
+  },
+  presenceRow: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: 6,
   },
   error: {
     color: colors.danger,

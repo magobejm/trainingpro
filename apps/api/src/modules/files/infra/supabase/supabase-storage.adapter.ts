@@ -1,6 +1,10 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import type { FileStoragePort, StorageUploadInput, StorageUploadResult } from '../../domain/file-storage.port';
-import type { PrivateFileDownload, PrivateFileStoragePort } from '../../domain/private-file-storage.port';
+import type {
+  PrivateFileDownload,
+  PrivateFileMetadata,
+  PrivateFileStoragePort,
+} from '../../domain/private-file-storage.port';
 import { assertPrivateStoragePath } from '../../domain/private-storage-path';
 import { safeDownloadContentType } from '../../domain/storage-content-type';
 import { readSupabaseStorageConfig } from './supabase-storage.config';
@@ -63,6 +67,27 @@ export class SupabaseStorageAdapter implements FileStoragePort, PrivateFileStora
     };
   }
 
+  async head(path: string): Promise<PrivateFileMetadata | null> {
+    const objectPath = assertPrivateStoragePath(path);
+    const { data, error } = await this.client.storage.from(this.bucket).info(objectPath);
+    if (error) {
+      if (isNotFoundStorageError(error)) {
+        return null;
+      }
+      throw new Error(`Supabase head failed: ${error.message}`);
+    }
+    const sizeBytes = readStoredSizeBytes(data);
+    if (sizeBytes === null) {
+      return null;
+    }
+    const rawContentType =
+      data.contentType ?? (typeof data.metadata?.mimetype === 'string' ? data.metadata.mimetype : undefined);
+    return {
+      contentType: safeDownloadContentType(rawContentType, objectPath),
+      sizeBytes,
+    };
+  }
+
   getPublicUrl(path: string): string {
     const { data } = this.client.storage.from(this.bucket).getPublicUrl(path);
     return data.publicUrl;
@@ -108,4 +133,16 @@ function isBucketAlreadyExists(message: string): boolean {
 function isNotFound(message: string): boolean {
   const normalized = message.trim().toLowerCase();
   return normalized.includes('not found') || normalized.includes('404');
+}
+
+function isNotFoundStorageError(error: { message: string; statusCode?: string }): boolean {
+  return isNotFound(error.message) || error.statusCode === '404';
+}
+
+function readStoredSizeBytes(data: { metadata?: Record<string, unknown>; size?: number } | null): number | null {
+  if (!data) {
+    return null;
+  }
+  const candidate = data.size ?? data.metadata?.size ?? data.metadata?.contentLength;
+  return typeof candidate === 'number' && Number.isFinite(candidate) ? candidate : null;
 }

@@ -8,16 +8,23 @@ const member = { id: 'coach-1', brandAccent: null, brandLogoPath: 'coaches/coach
 function setup() {
   const members = {
     findFirst: jest.fn().mockResolvedValue(member),
-    update: jest.fn().mockImplementation(({ data }: { data: Record<string, unknown> }) => Promise.resolve({ ...member, ...data })),
+    update: jest
+      .fn()
+      .mockImplementation(({ data }: { data: Record<string, unknown> }) => Promise.resolve({ ...member, ...data })),
   };
   const storage = {
     upload: jest.fn().mockImplementation(({ path }: { path: string }) => Promise.resolve({ path })),
-    delete: jest.fn().mockResolvedValue(undefined), download: jest.fn(),
+    delete: jest.fn().mockResolvedValue(undefined),
+    download: jest.fn(),
+    head: jest.fn(),
   };
   const prisma = { organizationMember: members } as unknown as PrismaService;
   return { members, storage, service: new CoachBrandingService(prisma, storage, PrivateMediaUrlSigner.fromEnv()) };
 }
-const png = () => sharp({ create: { width: 2, height: 3, channels: 4, background: '#ff000080' } }).png().toBuffer();
+const png = () =>
+  sharp({ create: { width: 2, height: 3, channels: 4, background: '#ff000080' } })
+    .png()
+    .toBuffer();
 
 describe('coach branding', () => {
   it('rejects a non-coach context before reading storage', async () => {
@@ -27,9 +34,11 @@ describe('coach branding', () => {
   it('resolves only the active authenticated membership and signs its logo', async () => {
     const { service, members } = setup();
     const result = await service.get(context);
-    expect(members.findFirst).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({ archivedAt: null, isActive: true, user: { supabaseUid: 'uid-1' } }),
-    }));
+    expect(members.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ archivedAt: null, isActive: true, user: { supabaseUid: 'uid-1' } }),
+      }),
+    );
     expect(result.brandLogoUrl).toContain('/files/private/coaches/coach-1/branding/old.png?');
   });
   it('rejects fake bytes, missing files and oversized images without uploading', async () => {
@@ -73,9 +82,13 @@ describe('coach branding', () => {
   });
   it('keeps two trainers branding isolated', async () => {
     const { service, members } = setup();
-    members.findFirst.mockImplementation(({ where }) => Promise.resolve({
-      ...member, id: where.user.supabaseUid, brandLogoPath: null,
-    }));
+    members.findFirst.mockImplementation(({ where }) =>
+      Promise.resolve({
+        ...member,
+        id: where.user.supabaseUid,
+        brandLogoPath: null,
+      }),
+    );
     await service.patch(context, { brandAccent: 'blue' });
     await service.patch({ ...context, subject: 'uid-2' }, { brandAccent: 'pink' });
     expect(members.update.mock.calls.map(([input]) => input.where.id)).toEqual(['uid-1', 'uid-2']);

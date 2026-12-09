@@ -65,6 +65,12 @@ function createStorage(): PrivateFileStoragePort {
       }
       return { contentType: 'image/jpeg', data: Buffer.from('photo') };
     },
+    head: async (path) => {
+      if (path.endsWith('missing.jpg')) {
+        return null;
+      }
+      return { contentType: 'image/jpeg', sizeBytes: 5 };
+    },
     upload: async (input) => ({ path: input.path }),
   };
 }

@@ -91,35 +91,54 @@ export class IntegrationsService {
 
   async exportPendingStrava() {
     const connections = await this.prisma.wearableConnection.findMany({
+      select: { clientId: true },
       where: { autoExport: true, provider: 'STRAVA', status: 'CONNECTED' },
     });
-    let exported = 0;
-    for (const connection of connections) {
-      const sessions = await this.prisma.sessionInstance.findMany({
-        orderBy: { finishedAt: 'desc' },
-        take: 5,
-        where: { clientId: connection.clientId, isCompleted: true },
-      });
-      for (const session of sessions) {
-        const externalId = `session:${session.id}`;
-        const existing = await this.prisma.wearableActivity.findUnique({
-          where: { clientId_source_externalId: { clientId: connection.clientId, externalId, source: 'STRAVA' } },
-        });
-        if (existing) continue;
-        await this.prisma.wearableActivity.create({
-          data: {
-            clientId: connection.clientId,
-            durationS: session.performedDurationSeconds ?? 0,
-            externalId,
-            source: 'STRAVA',
-            sportType: 'WeightTraining',
-            startAt: session.startedAt ?? session.finishedAt ?? new Date(),
-          },
-        });
-        exported += 1;
-      }
-    }
-    return exported;
+    if (connections.length === 0) return 0;
+    const clientIds = [...new Set(connections.map((c) => c.clientId))];
+    const sessions = await this.prisma.$queryRaw<
+      Array<{
+        clientId: string;
+        finishedAt: Date | null;
+        id: string;
+        performedDurationSeconds: number | null;
+        startedAt: Date | null;
+      }>
+    >`
+      SELECT
+        id,
+        client_id AS "clientId",
+        started_at AS "startedAt",
+        finished_at AS "finishedAt",
+        performed_duration_seconds AS "performedDurationSeconds"
+      FROM (
+        SELECT
+          id,
+          client_id,
+          started_at,
+          finished_at,
+          performed_duration_seconds,
+          ROW_NUMBER() OVER (PARTITION BY client_id ORDER BY finished_at DESC NULLS LAST) AS rn
+        FROM session_instance
+        WHERE client_id = ANY(${clientIds}::uuid[])
+          AND is_completed = true
+          AND archived_at IS NULL
+      ) ranked
+      WHERE rn <= 5
+    `;
+    if (sessions.length === 0) return 0;
+    const result = await this.prisma.wearableActivity.createMany({
+      data: sessions.map((session) => ({
+        clientId: session.clientId,
+        durationS: session.performedDurationSeconds ?? 0,
+        externalId: `session:${session.id}`,
+        source: 'STRAVA' as const,
+        sportType: 'WeightTraining',
+        startAt: session.startedAt ?? session.finishedAt ?? new Date(),
+      })),
+      skipDuplicates: true,
+    });
+    return result.count;
   }
 
   async saveDaily(context: AuthContext, source: WearableProviderKind, days: DailyWrite[]) {
@@ -248,14 +267,27 @@ export class IntegrationsService {
 
   private async recordWearableWeight(clientId: string, date: string, weightKg: number) {
     const start = new Date(`${date}T00:00:00.000Z`);
-    const existing = await this.prisma.clientMeasurement.findFirst({
+    const dayRange = { gte: start, lt: new Date(start.getTime() + 86_400_000) };
+    const manual = await this.prisma.clientMeasurement.findFirst({
       where: {
         clientId,
-        measuredAt: { gte: start, lt: new Date(start.getTime() + 86_400_000) },
-        notes: { not: 'wearable' },
+        measuredAt: dayRange,
+        OR: [{ notes: null }, { notes: { not: 'wearable' } }],
       },
+      select: { id: true },
     });
-    if (existing) return;
+    if (manual) return;
+    const existingWearable = await this.prisma.clientMeasurement.findFirst({
+      where: { clientId, measuredAt: dayRange, notes: 'wearable' },
+      select: { id: true },
+    });
+    if (existingWearable) {
+      await this.prisma.clientMeasurement.update({
+        data: { weightKg },
+        where: { id: existingWearable.id },
+      });
+      return;
+    }
     await this.prisma.clientMeasurement.create({
       data: { clientId, measuredAt: start, notes: 'wearable', recordedBy: 'client', weightKg },
     });

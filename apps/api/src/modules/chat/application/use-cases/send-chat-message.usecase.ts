@@ -22,8 +22,8 @@ export class SendChatMessageUseCase {
 
   private async ensureStoredAttachments(input: SendChatMessageInput): Promise<void> {
     for (const attachment of input.attachments ?? []) {
-      const stored = await this.storage.download(attachment.storagePath);
-      if (!stored || stored.data.length !== attachment.sizeBytes) {
+      const stored = await this.storage.head(attachment.storagePath);
+      if (!stored || stored.sizeBytes !== attachment.sizeBytes) {
         throw new BadRequestException('Attachment file is missing from storage');
       }
     }

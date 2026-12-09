@@ -157,14 +157,8 @@ export class NutritionLogService {
     summary: AdherenceDay;
   }> {
     const assigned = await this.plans.listPlansByClient(context, clientId);
-    const logs = await this.logs.listForCoach(clientId, from, to);
-    const days = eachPlanDate(from, to).map((date) =>
-      daySummary(
-        assigned,
-        logs.map((row) => this.toView(row)),
-        date,
-      ),
-    );
+    const logs = (await this.logs.listForCoach(clientId, from, to)).map((row) => this.toView(row));
+    const days = eachPlanDate(from, to).map((date) => daySummary(assigned, logs, date));
     return { days, summary: foldDays(days) };
   }
 

@@ -1,8 +1,12 @@
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import type { FileStoragePort, StorageUploadInput, StorageUploadResult } from '../../domain/file-storage.port';
-import type { PrivateFileDownload, PrivateFileStoragePort } from '../../domain/private-file-storage.port';
+import type {
+  PrivateFileDownload,
+  PrivateFileMetadata,
+  PrivateFileStoragePort,
+} from '../../domain/private-file-storage.port';
 import { assertPrivateStoragePath, normalizeStoragePath } from '../../domain/private-storage-path';
 import { contentTypeForPath } from '../../domain/storage-content-type';
 
@@ -38,6 +42,19 @@ export class LocalDiskStorageAdapter implements FileStoragePort, PrivateFileStor
     try {
       const data = await readFile(resolve(this.baseDir, relativePath));
       return { contentType: contentTypeForPath(relativePath), data };
+    } catch (error) {
+      if (isMissingFile(error)) {
+        return null;
+      }
+      throw error;
+    }
+  }
+
+  async head(path: string): Promise<PrivateFileMetadata | null> {
+    const relativePath = assertPrivateStoragePath(path);
+    try {
+      const info = await stat(resolve(this.baseDir, relativePath));
+      return { contentType: contentTypeForPath(relativePath), sizeBytes: info.size };
     } catch (error) {
       if (isMissingFile(error)) {
         return null;

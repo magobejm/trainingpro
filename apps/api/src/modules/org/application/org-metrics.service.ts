@@ -13,28 +13,55 @@ export class OrgMetricsService {
       select: { id: true, user: { select: { email: true } } },
       where: { archivedAt: null, isActive: true, organizationId, role: Role.COACH },
     });
-    const rows = [];
-    for (const coach of coaches) {
-      const [active, archived, reports, incidents] = await Promise.all([
-        this.prisma.client.count({ where: { archivedAt: null, coachMembershipId: coach.id } }),
-        this.prisma.client.count({ where: { archivedAt: { not: null }, coachMembershipId: coach.id } }),
-        this.prisma.weeklyReport.aggregate({ _avg: { adherencePercent: true }, where: { coachMembershipId: coach.id } }),
-        this.prisma.incident.findMany({
-          select: { createdAt: true, reviewedAt: true },
-          where: { coachMembershipId: coach.id, reviewedAt: { not: null } },
-        }),
-      ]);
-      const hidden = active + archived < MIN_CLIENTS_FOR_COACH_METRICS;
-      const responseHours = meanHours(incidents);
-      rows.push({
-        activeClients: hidden ? null : active,
-        adherencePercent: hidden ? null : reports._avg.adherencePercent,
-        archivedClients: hidden ? null : archived,
-        coachEmail: coach.user.email,
-        incidentResponseHours: hidden ? null : responseHours,
-      });
+    if (coaches.length === 0) {
+      return { coaches: [] };
     }
-    return { coaches: rows };
+    const coachIds = coaches.map((coach) => coach.id);
+    const [clientCounts, adherenceRows, incidentRows] = await Promise.all([
+      this.prisma.$queryRaw<Array<{ active: number; archived: number; coachMembershipId: string }>>`
+        SELECT
+          coach_membership_id AS "coachMembershipId",
+          (COUNT(*) FILTER (WHERE archived_at IS NULL))::int AS "active",
+          (COUNT(*) FILTER (WHERE archived_at IS NOT NULL))::int AS "archived"
+        FROM client
+        WHERE coach_membership_id = ANY(${coachIds}::uuid[])
+        GROUP BY coach_membership_id
+      `,
+      this.prisma.weeklyReport.groupBy({
+        _avg: { adherencePercent: true },
+        by: ['coachMembershipId'],
+        where: { coachMembershipId: { in: coachIds } },
+      }),
+      this.prisma.$queryRaw<Array<{ avgHours: number | null; coachMembershipId: string }>>`
+        SELECT
+          coach_membership_id AS "coachMembershipId",
+          AVG(EXTRACT(EPOCH FROM (reviewed_at - created_at)) / 3600.0)::float AS "avgHours"
+        FROM incident
+        WHERE coach_membership_id = ANY(${coachIds}::uuid[])
+          AND reviewed_at IS NOT NULL
+        GROUP BY coach_membership_id
+      `,
+    ]);
+    const countsByCoach = new Map(clientCounts.map((row) => [row.coachMembershipId, row]));
+    const adherenceByCoach = new Map(adherenceRows.map((row) => [row.coachMembershipId, row._avg.adherencePercent ?? null]));
+    const responseByCoach = new Map(incidentRows.map((row) => [row.coachMembershipId, row.avgHours]));
+    return {
+      coaches: coaches.map((coach) => {
+        const counts = countsByCoach.get(coach.id);
+        const active = counts?.active ?? 0;
+        const archived = counts?.archived ?? 0;
+        const hidden = active + archived < MIN_CLIENTS_FOR_COACH_METRICS;
+        const avgHours = responseByCoach.get(coach.id);
+        const responseHours = avgHours == null ? null : Math.round(avgHours * 10) / 10;
+        return {
+          activeClients: hidden ? null : active,
+          adherencePercent: hidden ? null : (adherenceByCoach.get(coach.id) ?? null),
+          archivedClients: hidden ? null : archived,
+          coachEmail: coach.user.email,
+          incidentResponseHours: hidden ? null : responseHours,
+        };
+      }),
+    };
   }
 
   async billingEstimate(adminUid: string) {
@@ -114,12 +141,4 @@ function utcMonthRange(day: Date): { end: Date; start: Date } {
     end: new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth() + 1, 1)),
     start: new Date(Date.UTC(day.getUTCFullYear(), day.getUTCMonth(), 1)),
   };
-}
-
-function meanHours(rows: Array<{ createdAt: Date; reviewedAt: Date | null }>): number | null {
-  const samples = rows.flatMap((row) =>
-    row.reviewedAt ? [(row.reviewedAt.getTime() - row.createdAt.getTime()) / 3_600_000] : [],
-  );
-  if (samples.length === 0) return null;
-  return Math.round((samples.reduce((sum, value) => sum + value, 0) / samples.length) * 10) / 10;
 }

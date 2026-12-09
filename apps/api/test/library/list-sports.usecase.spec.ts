@@ -1,5 +1,5 @@
-import type { AuthContext } from '../../../../common/auth-context/auth-context';
-import { ListSportsUseCase } from './list-sports.usecase';
+import type { AuthContext } from '../../src/common/auth-context/auth-context';
+import { ListSportsUseCase } from '../../src/modules/library/application/use-cases/list-sports.usecase';
 
 const auth: AuthContext = { subject: 'coach-1', roles: ['coach'], activeRole: 'coach' };
 

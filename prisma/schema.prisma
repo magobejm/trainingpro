@@ -1250,6 +1250,12 @@ model WarmupTemplateItem {
   libraryMobilityExercise    MobilityExercise?    @relation(fields: [mobilityExerciseLibraryId], references: [id], onDelete: SetNull)
 
   @@index([templateId, archivedAt], map: "idx_warmup_template_item_template_archived")
+  @@index([exerciseLibraryId], map: "idx_warmup_item_exercise_library")
+  @@index([cardioMethodLibraryId], map: "idx_warmup_item_cardio_library")
+  @@index([plioExerciseLibraryId], map: "idx_warmup_item_plio_library")
+  @@index([mobilityExerciseLibraryId], map: "idx_warmup_item_mobility_library")
+  @@index([isometricExerciseLibraryId], map: "idx_warmup_item_isometric_library")
+  @@index([sportLibraryId], map: "idx_warmup_item_sport_library")
   @@map("warmup_template_item")
 }
 
@@ -1291,6 +1297,7 @@ model PlanDayWarmup {
   warmupTemplate   WarmupTemplate @relation(fields: [warmupTemplateId], references: [id], onDelete: Cascade)
 
   @@index([planDayId], map: "idx_plan_day_warmup_day")
+  @@index([warmupTemplateId], map: "idx_plan_day_warmup_template")
   @@map("plan_day_warmup")
 }
 
@@ -1324,6 +1331,7 @@ model PlanStrengthExercise {
 
   @@index([dayId, archivedAt], map: "idx_plan_strength_day_archived")
   @@index([groupId], map: "idx_plan_strength_group")
+  @@index([exerciseLibraryId], map: "idx_plan_strength_exercise_library")
   @@map("plan_strength_exercise")
 }
 
@@ -1366,6 +1374,7 @@ model PlanCardioBlock {
 
   @@index([dayId, archivedAt], map: "idx_plan_cardio_day_archived")
   @@index([groupId], map: "idx_plan_cardio_group")
+  @@index([cardioMethodLibraryId], map: "idx_plan_cardio_block_library")
   @@map("plan_cardio_block")
 }
 
@@ -1407,6 +1416,7 @@ model PlanPlioBlock {
 
   @@index([dayId, archivedAt], map: "idx_plan_plio_day_archived")
   @@index([groupId], map: "idx_plan_plio_group")
+  @@index([plioExerciseLibraryId], map: "idx_plan_plio_block_library")
   @@map("plan_plio_block")
 }
 
@@ -1448,6 +1458,7 @@ model PlanMobilityBlock {
 
   @@index([dayId, archivedAt], map: "idx_plan_mobility_day_archived")
   @@index([groupId], map: "idx_plan_mobility_group")
+  @@index([mobilityExerciseLibraryId], map: "idx_plan_mobility_block_library")
   @@map("plan_mobility_block")
 }
 
@@ -1487,6 +1498,7 @@ model PlanSportBlock {
 
   @@index([dayId, archivedAt], map: "idx_plan_sport_day_archived")
   @@index([groupId], map: "idx_plan_sport_group")
+  @@index([sportLibraryId], map: "idx_plan_sport_block_library")
   @@map("plan_sport_block")
 }
 
@@ -1548,6 +1560,7 @@ model PlanIsometricBlock {
 
   @@index([dayId, archivedAt], map: "idx_plan_isometric_day_archived")
   @@index([groupId], map: "idx_plan_isometric_group")
+  @@index([isometricExerciseLibraryId], map: "idx_plan_isometric_block_library")
   @@map("plan_isometric_block")
 }
 
@@ -1757,6 +1770,9 @@ model SessionInstance {
   @@index([clientId, sessionDate], map: "idx_session_client_date")
   @@index([coachMembershipId, sessionDate], map: "idx_session_coach_date")
   @@index([organizationId, sessionDate], map: "idx_session_org_date")
+  @@index([sourceTemplateId], map: "idx_session_source_template")
+  @@index([planDayId], map: "idx_session_plan_day")
+  @@index([sessionDate, status], map: "idx_session_date_status")
   @@map("session_instance")
 }
 
@@ -1787,6 +1803,7 @@ model SessionStrengthItem {
   clientNotes       ClientNote[]
 
   @@index([sessionId, archivedAt], map: "idx_session_item_session_archived")
+  @@index([sourceExerciseId], map: "idx_session_strength_source_exercise")
   @@map("session_strength_item")
 }
 
@@ -1833,6 +1850,8 @@ model SessionCardioBlock {
   intervalLogs         IntervalLog[]
 
   @@index([sessionId, archivedAt], map: "idx_session_cardio_session_archived")
+  @@index([sourceCardioBlockId], map: "idx_session_cardio_source_block")
+  @@index([sourceCardioMethodId], map: "idx_session_cardio_source_method")
   @@map("session_cardio_block")
 }
 
@@ -1881,6 +1900,7 @@ model SessionPlioBlock {
   logs                 PlioSetLog[]
 
   @@index([sessionId, archivedAt], map: "idx_session_plio_session_archived")
+  @@index([sourcePlioExerciseId], map: "idx_session_plio_source_exercise")
   @@map("session_plio_block")
 }
 
@@ -1924,6 +1944,7 @@ model SessionMobilityBlock {
   logs                     MobilitySetLog[]
 
   @@index([sessionId, archivedAt], map: "idx_session_mobility_session_archived")
+  @@index([sourceMobilityExerciseId], map: "idx_session_mobility_source_exercise")
   @@map("session_mobility_block")
 }
 
@@ -1966,6 +1987,7 @@ model SessionIsometricBlock {
   logs                      IsometricSetLog[]
 
   @@index([sessionId, archivedAt], map: "idx_session_isometric_session_archived")
+  @@index([sourceIsometricExerciseId], map: "idx_session_isometric_source_exercise")
   @@map("session_isometric_block")
 }
 
@@ -2007,6 +2029,7 @@ model SessionSportBlock {
   setLogs           SportSetLog[]
 
   @@index([sessionId, archivedAt], map: "idx_session_sport_session_archived")
+  @@index([sourceSportId], map: "idx_session_sport_source_sport")
   @@map("session_sport_block")
 }
 
@@ -2174,6 +2197,7 @@ model WeeklyReport {
   @@unique([clientId, weekStartDate], map: "uq_weekly_report_client_week")
   @@index([coachMembershipId, weekStartDate], map: "idx_weekly_report_coach_week")
   @@index([clientId, reportDate], map: "idx_weekly_report_client_report_date")
+  @@index([coachMembershipId, reviewedAt], map: "idx_weekly_report_coach_reviewed")
   @@map("weekly_report")
 }
 
@@ -2291,6 +2315,7 @@ model NotificationEventLog {
   @@index([organizationId, topic, createdAt], map: "idx_notification_event_org_topic_created")
   @@index([coachMembershipId, topic, createdAt], map: "idx_notification_event_coach_topic_created")
   @@index([clientId, topic, createdAt], map: "idx_notification_event_client_topic_created")
+  @@index([processedAt], map: "idx_notification_event_processed_at")
   @@map("notification_event_log")
 }
 
@@ -2313,6 +2338,7 @@ model NotificationDelivery {
   @@unique([eventId, deviceTokenId], map: "uq_notification_delivery_event_token")
   @@index([status, nextAttemptAt], map: "idx_notification_delivery_status_next")
   @@index([status, sentAt], map: "idx_notification_delivery_status_sent")
+  @@index([status, updatedAt], map: "idx_notification_delivery_status_updated")
   @@map("notification_delivery")
 }
 
@@ -2338,6 +2364,7 @@ model CalendarEvent {
 
   @@index([coachMembershipId, date], map: "idx_calendar_event_coach_date")
   @@index([clientId, date], map: "idx_calendar_event_client_date")
+  @@index([planDayId], map: "idx_calendar_event_plan_day")
   @@map("calendar_event")
 }
 
@@ -2423,6 +2450,7 @@ model MealIngredient {
   food        Food    @relation(fields: [foodId], references: [id], onDelete: Restrict)
 
   @@index([mealId, sortOrder], map: "idx_meal_ingredient_meal_sort")
+  @@index([foodId], map: "idx_meal_ingredient_food")
   @@map("meal_ingredient")
 }
 
@@ -2554,6 +2582,7 @@ model ClientPhysicalTestResult {
   schedule               ClientPhysicalTestSchedule?
 
   @@index([clientId, physicalTestId, measuredAt], map: "idx_client_physical_test_result_lookup")
+  @@index([clientPhysicalTestId], map: "idx_client_physical_test_result_client_test")
   @@map("client_physical_test_result")
 }
 

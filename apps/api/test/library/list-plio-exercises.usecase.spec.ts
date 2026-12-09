@@ -1,4 +1,4 @@
-import { ListPlioExercisesUseCase } from './list-plio-exercises.usecase';
+import { ListPlioExercisesUseCase } from '../../src/modules/library/application/use-cases/list-plio-exercises.usecase';
 
 const mockRepository = {
   listPlioExercises: jest.fn(),

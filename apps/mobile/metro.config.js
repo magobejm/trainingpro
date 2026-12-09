@@ -50,4 +50,13 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
   return (baseResolveRequest ?? context.resolveRequest)(context, moduleName, platform);
 };
 
+// Cada pantalla y overlay pesado (calendario, progreso con gráficas, nutrición, chat...) solo se evalúa
+// la primera vez que se usa, en vez de todo al arrancar la app.
+config.transformer = {
+  ...config.transformer,
+  getTransformOptions: async () => ({
+    transform: { experimentalImportSupport: false, inlineRequires: true },
+  }),
+};
+
 module.exports = config;

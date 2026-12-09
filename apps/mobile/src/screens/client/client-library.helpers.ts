@@ -63,3 +63,18 @@ export type LibraryDisplayItem = {
 export function getItemTypeChip(item: LibraryDisplayItem): null | string {
   return item.methodType ?? item.plioType ?? item.mobilityType ?? item.isometricType ?? item.icon ?? null;
 }
+
+/** Misma normalización que la API: sin tildes, mayúsculas ni signos. */
+export function normalizeLibrarySearch(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+export function filterLibraryItems<T extends { name: string }>(items: T[], search: string): T[] {
+  const needle = normalizeLibrarySearch(search);
+  if (!needle) return items;
+  return items.filter((item) => normalizeLibrarySearch(item.name).includes(needle));
+}

@@ -11,7 +11,7 @@ type Props = {
   onPress: () => void;
 };
 
-export function LibraryItemCard({ item, activeTab, onPress }: Props): React.JSX.Element {
+function LibraryItemCardBase({ item, activeTab, onPress }: Props): React.JSX.Element {
   const { isDark } = useMobileTheme();
   const styles = useThemedStyles(createStyles);
   const badge = getLibraryTypeBadge(activeTab, isDark);
@@ -37,6 +37,8 @@ export function LibraryItemCard({ item, activeTab, onPress }: Props): React.JSX.
     </Pressable>
   );
 }
+
+export const LibraryItemCard = React.memo(LibraryItemCardBase);
 
 const createStyles = (t: MobileTheme) => ({
   card: {

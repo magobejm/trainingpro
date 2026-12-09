@@ -13,6 +13,7 @@ import { setUnauthorizedHandler } from './src/data/api-client';
 import { ErrorBoundary } from './src/shell/ErrorBoundary';
 import { startQueryPersistence } from './src/data/query-persistence';
 import { useRecoveryLinks } from './src/data/recovery-links';
+import { useRefreshOnForeground } from './src/data/use-refresh-on-foreground';
 import { LoginScreen } from './src/screens/auth/LoginScreen';
 import { ResetPasswordScreen } from './src/screens/auth/ResetPasswordScreen';
 import { RoleSelectScreen } from './src/screens/auth/RoleSelectScreen';
@@ -30,24 +31,38 @@ const queryClient = createQueryClient();
 
 export default function App(): React.JSX.Element {
   useSessionSync();
+  const [restoredUserId, setRestoredUserId] = React.useState<string | null | undefined>(undefined);
   return (
     <ErrorBoundary>
       <MobileThemeProvider>
         <QueryClientProvider client={queryClient}>
-          <PersistQueries />
-          <MobileRoot />
+          <PersistQueries onRestored={setRestoredUserId} />
+          <MobileRoot restoredUserId={restoredUserId} />
         </QueryClientProvider>
       </MobileThemeProvider>
     </ErrorBoundary>
   );
 }
 
-function PersistQueries(): null {
+/** Restaura la caché guardada del usuario y avisa cuando está lista, para pintar con datos desde el primer momento. */
+function PersistQueries(props: { onRestored: (userId: string | null) => void }): null {
   const userId = useAuthStore((state) => state.userId);
+  const { onRestored } = props;
   React.useEffect(() => {
-    if (!userId) return undefined;
-    return startQueryPersistence(queryClient, userId);
-  }, [userId]);
+    if (!userId) {
+      onRestored(null);
+      return undefined;
+    }
+    const persistence = startQueryPersistence(queryClient, userId);
+    let active = true;
+    void persistence.restored.then(() => {
+      if (active) onRestored(userId);
+    });
+    return () => {
+      active = false;
+      persistence.stop();
+    };
+  }, [onRestored, userId]);
   return null;
 }
 
@@ -55,7 +70,9 @@ function useSessionSync(): void {
   React.useEffect(() => {
     setUnauthorizedHandler((token) => {
       void handleUnauthorized(token)
-        .then((refreshed) => (refreshed ? queryClient.invalidateQueries() : undefined))
+        .then((refreshed) =>
+          refreshed ? queryClient.invalidateQueries({ predicate: (query) => query.state.status === 'error' }) : undefined,
+        )
         .catch(() => undefined);
     });
     setLogoutCleanup(() => clearUserData(queryClient));
@@ -81,17 +98,19 @@ function useSessionSync(): void {
   }, []);
 }
 
-function MobileRoot(): React.JSX.Element {
+function MobileRoot(props: { restoredUserId: string | null | undefined }): React.JSX.Element {
   const accessToken = useAuthStore((state) => state.accessToken);
   const activeRole = useAuthStore((state) => state.activeRole);
   const roles = useAuthStore((state) => state.availableRoles);
   const status = useAuthStore((state) => state.status);
+  const userId = useAuthStore((state) => state.userId);
   const recoveryPhase = usePasswordRecoveryStore((state) => state.phase);
   useRecoveryLinks();
+  useRefreshOnForeground();
   useMeQuery();
   usePushRegistration();
   useNotificationNavigation();
-  if (status === 'restoring') {
+  if (status === 'restoring' || (userId && props.restoredUserId !== userId)) {
     return <LoadingBody />;
   }
   if (recoveryPhase !== 'none') {

@@ -86,62 +86,61 @@ export type LibraryItem =
   | ClientLibraryPlio
   | ClientLibrarySport;
 
-export function useClientLibraryExercisesQuery(q: string, enabled = true) {
+export function useClientLibraryExercisesQuery(enabled = true) {
   const auth = useAuth();
   return useQuery({
     enabled: enabled && Boolean(auth),
-    queryFn: () => fetchLibraryItems<ClientLibraryExercise>(auth, 'exercises', q),
-    queryKey: ['clients', 'me', 'library', 'exercises', q],
+    queryFn: () => fetchLibraryItems<ClientLibraryExercise>(auth, 'exercises'),
+    queryKey: ['clients', 'me', 'library', 'exercises'],
   });
 }
 
-export function useClientLibraryCardioQuery(q: string, enabled = true) {
+export function useClientLibraryCardioQuery(enabled = true) {
   const auth = useAuth();
   return useQuery({
     enabled: enabled && Boolean(auth),
-    queryFn: () => fetchLibraryItems<ClientLibraryCardio>(auth, 'cardio-methods', q),
-    queryKey: ['clients', 'me', 'library', 'cardio', q],
+    queryFn: () => fetchLibraryItems<ClientLibraryCardio>(auth, 'cardio-methods'),
+    queryKey: ['clients', 'me', 'library', 'cardio'],
   });
 }
 
-export function useClientLibraryPlioQuery(q: string, enabled = true) {
+export function useClientLibraryPlioQuery(enabled = true) {
   const auth = useAuth();
   return useQuery({
     enabled: enabled && Boolean(auth),
-    queryFn: () => fetchLibraryItems<ClientLibraryPlio>(auth, 'plio-exercises', q),
-    queryKey: ['clients', 'me', 'library', 'plio', q],
+    queryFn: () => fetchLibraryItems<ClientLibraryPlio>(auth, 'plio-exercises'),
+    queryKey: ['clients', 'me', 'library', 'plio'],
   });
 }
 
-export function useClientLibraryMobilityQuery(q: string, enabled = true) {
+export function useClientLibraryMobilityQuery(enabled = true) {
   const auth = useAuth();
   return useQuery({
     enabled: enabled && Boolean(auth),
-    queryFn: () => fetchLibraryItems<ClientLibraryMobility>(auth, 'mobility-exercises', q),
-    queryKey: ['clients', 'me', 'library', 'mobility', q],
+    queryFn: () => fetchLibraryItems<ClientLibraryMobility>(auth, 'mobility-exercises'),
+    queryKey: ['clients', 'me', 'library', 'mobility'],
   });
 }
 
-export function useClientLibraryIsometricQuery(q: string, enabled = true) {
+export function useClientLibraryIsometricQuery(enabled = true) {
   const auth = useAuth();
   return useQuery({
     enabled: enabled && Boolean(auth),
-    queryFn: () => fetchLibraryItems<ClientLibraryIsometric>(auth, 'isometric-exercises', q),
-    queryKey: ['clients', 'me', 'library', 'isometric', q],
+    queryFn: () => fetchLibraryItems<ClientLibraryIsometric>(auth, 'isometric-exercises'),
+    queryKey: ['clients', 'me', 'library', 'isometric'],
   });
 }
 
-export function useClientLibrarySportsQuery(q: string, enabled = true) {
+export function useClientLibrarySportsQuery(enabled = true) {
   const auth = useAuth();
   return useQuery({
     enabled: enabled && Boolean(auth),
-    queryFn: () => fetchLibraryItems<ClientLibrarySport>(auth, 'sports', q),
-    queryKey: ['clients', 'me', 'library', 'sports', q],
+    queryFn: () => fetchLibraryItems<ClientLibrarySport>(auth, 'sports'),
+    queryKey: ['clients', 'me', 'library', 'sports'],
   });
 }
 
-async function fetchLibraryItems<T>(auth: ReturnType<typeof useAuth>, endpoint: string, q: string): Promise<T[]> {
+async function fetchLibraryItems<T>(auth: ReturnType<typeof useAuth>, endpoint: string): Promise<T[]> {
   if (!auth) throw new Error('Missing authenticated context');
-  const qs = q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
-  return createApiClient(auth).get<T[]>(`/clients/me/library/${endpoint}${qs}`);
+  return createApiClient(auth).get<T[]>(`/clients/me/library/${endpoint}`);
 }

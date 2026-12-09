@@ -8,7 +8,7 @@ type BlurredImageFrameProps = {
   style?: StyleProp<ViewStyle>;
 };
 
-export function BlurredImageFrame({ imageUri, style }: BlurredImageFrameProps): React.JSX.Element {
+function BlurredImageFrameBase({ imageUri, style }: BlurredImageFrameProps): React.JSX.Element {
   const source = { uri: imageUri };
 
   return (
@@ -19,6 +19,9 @@ export function BlurredImageFrame({ imageUri, style }: BlurredImageFrameProps): 
     </View>
   );
 }
+
+/** Memoizada: las listas de ejercicios se repintan al guardar series y las imágenes no cambian. */
+export const BlurredImageFrame = React.memo(BlurredImageFrameBase);
 
 const styles = StyleSheet.create({
   frame: {

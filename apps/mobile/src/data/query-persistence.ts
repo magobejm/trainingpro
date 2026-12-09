@@ -14,14 +14,18 @@ export function shouldPersistQuery(queryKey: readonly unknown[]): boolean {
   return kind === 'nutrition' && extra == null;
 }
 
-export function startQueryPersistence(queryClient: QueryClient, userId: string): () => void {
-  const [unsubscribe] = persistQueryClient({
+/** Devuelve la función para parar y una promesa que se cumple al terminar de restaurar la caché guardada. */
+export function startQueryPersistence(
+  queryClient: QueryClient,
+  userId: string,
+): { restored: Promise<void>; stop: () => void } {
+  const [unsubscribe, restored] = persistQueryClient({
     dehydrateOptions: { shouldDehydrateQuery: (query) => shouldPersistQuery(query.queryKey) },
     maxAge: QUERY_CACHE_MS,
     persister: createQueryPersister(userId),
     queryClient: queryClient as never,
   });
-  return unsubscribe;
+  return { restored: restored.then(() => undefined).catch(() => undefined), stop: unsubscribe };
 }
 
 export async function clearPersistedQueryCache(userId: string | null): Promise<void> {
@@ -33,14 +37,29 @@ export function persistedUserId(): string | null {
   return useAuthStore.getState().userId;
 }
 
+const PERSIST_THROTTLE_MS = 1500;
+
 function createQueryPersister(userId: string): Persister {
   const storage = createAppStateStorage();
   const key = cacheKey(userId);
+  let latest: PersistedClient | null = null;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  const flushLatest = async (): Promise<void> => {
+    timer = null;
+    const client = latest;
+    latest = null;
+    if (client) await storage.setItem(key, JSON.stringify(client));
+  };
   return {
+    // La caché entera se serializa en cada cambio; se agrupan las escrituras para no frenar el hilo de JS.
     persistClient: async (client: PersistedClient) => {
-      await storage.setItem(key, JSON.stringify(client));
+      latest = client;
+      if (!timer) timer = setTimeout(() => void flushLatest().catch(() => undefined), PERSIST_THROTTLE_MS);
     },
     removeClient: async () => {
+      if (timer) clearTimeout(timer);
+      timer = null;
+      latest = null;
       await storage.removeItem(key);
     },
     restoreClient: async () => {

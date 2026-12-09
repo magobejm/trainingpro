@@ -37,7 +37,7 @@ postgres('coach workflows with connection_limit=1', () => {
   beforeAll(async () => {
     const local = new URL(url!);
     if (!['localhost', '127.0.0.1', '[::1]'].includes(local.hostname)) throw new Error('Requires a local test database');
-    local.searchParams.set('connection_limit', '1');
+    local.searchParams.set('connection_limit', process.env.TEST_SESSION_CONNECTION_LIMIT ?? '1');
     local.searchParams.set('pool_timeout', '10');
     db = new PrismaClient({ datasources: { db: { url: local.toString() } } });
     fixture = await sessionFixture(db);

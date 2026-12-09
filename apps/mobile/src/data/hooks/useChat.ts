@@ -77,6 +77,8 @@ function refreshChat(queryClient: ReturnType<typeof useQueryClient>, auth: Retur
   void queryClient.invalidateQueries({ queryKey: ['chat-messages', auth?.activeRole] });
   void queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'calendar'] });
   void queryClient.invalidateQueries({ queryKey: ['coach'] });
+  void queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'routine'] });
+  void queryClient.invalidateQueries({ queryKey: ['clients', 'me', 'plan-days'] });
 }
 
 export function useAcceptCallProposalMutation() {

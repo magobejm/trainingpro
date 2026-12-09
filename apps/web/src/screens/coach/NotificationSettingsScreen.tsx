@@ -8,6 +8,7 @@ import {
   useSetNotificationPreferenceMutation,
   type NotificationPreference,
 } from '../../data/hooks/useNotificationPreferences';
+import { useChatPresencePreferenceQuery, useSetChatPresencePreferenceMutation } from '../../data/hooks/useChatPresence';
 import { Button, Card, colors, fontSize, radius, space } from '@trainerpro/ui';
 
 const VARIANT_SECONDARY = 'secondary' as const;
@@ -30,8 +31,11 @@ function useNotificationSettingsModel() {
   const { t } = useTranslation();
   const query = useNotificationPreferencesQuery();
   const mutation = useSetNotificationPreferenceMutation();
+  const presenceQuery = useChatPresencePreferenceQuery();
+  const presenceMutation = useSetChatPresencePreferenceMutation();
   const update = (topic: NotificationPreference['topic'], enabled: boolean) => mutation.mutate({ enabled, topic });
-  return { query, mutation, t, update };
+  const togglePresence = (next: boolean) => presenceMutation.mutate(next);
+  return { query, mutation, presenceMutation, presenceQuery, t, togglePresence, update };
 }
 
 type ViewModel = ReturnType<typeof useNotificationSettingsModel>;
@@ -55,7 +59,29 @@ function NotificationSettingsView(props: ViewModel) {
           <Card style={styles.list}>{renderRows(TOPIC_KEYS, preferences, props)}</Card>
         </View>
       </QueryResult>
+      <PresencePrivacySection props={props} />
     </View>
+  );
+}
+
+function PresencePrivacySection({ props }: { props: ViewModel }) {
+  const showOnlineStatus = props.presenceQuery.data?.showOnlineStatus ?? true;
+  return (
+    <Card style={styles.list}>
+      <Text style={styles.sectionTitle}>{props.t('chat.presence.privacyTitle')}</Text>
+      <View {...{ dataSet: { 'density-row': 'true' } }} style={styles.row}>
+        <Text style={styles.rowLabel}>{props.t('chat.presence.privacyToggleLabel')}</Text>
+        <Button
+          disabled={props.presenceQuery.isLoading || props.presenceMutation.isPending}
+          label={readToggleLabel(showOnlineStatus, props.t)}
+          loading={props.presenceMutation.isPending}
+          onPress={() => props.togglePresence(!showOnlineStatus)}
+          size={SIZE_SM}
+          style={styles.toggle}
+          variant={showOnlineStatus ? undefined : VARIANT_SECONDARY}
+        />
+      </View>
+    </Card>
   );
 }
 
@@ -117,6 +143,12 @@ const styles = StyleSheet.create({
     fontSize: fontSize.sm,
     fontWeight: '700',
     paddingRight: space.md,
+  },
+  sectionTitle: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    textTransform: 'uppercase',
   },
   subtitle: {
     color: colors.textMuted,

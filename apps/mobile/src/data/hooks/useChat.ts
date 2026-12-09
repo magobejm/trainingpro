@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ChatCallProposal, ChatMessage } from '@trainerpro/shared';
+import { CHAT_PRESENCE_POLL_MS, type ChatCallProposal, type ChatMessage, type ChatPeerPresence } from '@trainerpro/shared';
 import { useToast } from '@trainerpro/ui';
 import { useTranslation } from 'react-i18next';
 import { createApiClient } from '../api-client';
@@ -29,13 +29,22 @@ export function useClientThreadQuery() {
   return useThreadQuery();
 }
 
-export function useThreadQuery(clientId?: string) {
+export function useThreadQuery(clientId?: string, options: { polling?: boolean } = {}) {
+  const polling = options.polling ?? true;
   const auth = useAuth();
   const path = clientId ? `/chat/thread?clientId=${encodeURIComponent(clientId)}` : '/chat/thread';
+  const enabled = Boolean(auth) && (auth?.activeRole !== 'coach' || Boolean(clientId));
   return useQuery({
-    enabled: Boolean(auth) && (auth?.activeRole !== 'coach' || Boolean(clientId)),
-    queryFn: () => createApiClient(auth!).get<{ id: string }>(path),
+    enabled,
+    queryFn: () =>
+      createApiClient(auth!).get<{
+        coachPresence?: ChatPeerPresence;
+        id: string;
+        peerPresence?: ChatPeerPresence;
+      }>(path),
     queryKey: ['chat-thread', auth?.activeRole, auth?.userId, clientId ?? 'self'],
+    refetchInterval: enabled && polling ? CHAT_PRESENCE_POLL_MS : false,
+    refetchIntervalInBackground: false,
   });
 }
 

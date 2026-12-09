@@ -5,6 +5,7 @@ import { useClientShellStyles } from './client-shell.styles';
 import type { MoreMenuId } from './client-shell.constants';
 import { HealthConnectRow } from '../../health/HealthConnectRow';
 import { WearablesSection } from '../../health/WearablesSection';
+import { useChatPresencePreferenceQuery, useSetChatPresencePreferenceMutation } from '../../data/hooks/useChatPresence';
 
 type MoreScreenProps = {
   onNavigate: (id: MoreMenuId) => void;
@@ -27,6 +28,9 @@ const MORE_ITEMS: { emoji: string; id: MoreMenuId; labelKey: string }[] = [
 export function MoreScreen(props: MoreScreenProps): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
+  const presenceQuery = useChatPresencePreferenceQuery();
+  const presenceMutation = useSetChatPresencePreferenceMutation();
+  const showOnlineStatus = presenceQuery.data?.showOnlineStatus ?? true;
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 100 }}>
       <View style={s.moreHeader}>
@@ -55,6 +59,26 @@ export function MoreScreen(props: MoreScreenProps): React.JSX.Element {
         ))}
         <HealthConnectRow />
         <WearablesSection />
+        <Pressable
+          accessibilityLabel={t('chat.presence.privacyToggleLabel')}
+          accessibilityRole={'switch'}
+          accessibilityState={{ checked: showOnlineStatus }}
+          disabled={presenceQuery.isLoading || presenceMutation.isPending}
+          onPress={() => presenceMutation.mutate(!showOnlineStatus)}
+          style={({ pressed }) => [s.moreItem, pressed && { opacity: 0.9 }]}
+        >
+          <View style={[s.moreItemLeft, { flex: 1, paddingRight: 12 }]}>
+            <View accessible={false} style={s.moreItemIcon}>
+              <Text style={{ fontSize: 22 }}>{'🟢'}</Text>
+            </View>
+            <View style={{ flex: 1 }}>
+              <Text style={s.moreItemLabel}>{t('chat.presence.privacyToggleLabel')}</Text>
+            </View>
+          </View>
+          <Text style={[s.moreChevron, { fontSize: 13, fontWeight: '800' }]}>
+            {showOnlineStatus ? t('coach.notifications.on') : t('coach.notifications.off')}
+          </Text>
+        </Pressable>
       </View>
     </ScrollView>
   );

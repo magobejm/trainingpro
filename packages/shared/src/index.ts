@@ -309,3 +309,4 @@ export {
   type WellnessTrendSession,
 } from './wellness-trend';
 export * from './client-followup';
+export * from './chat-presence';

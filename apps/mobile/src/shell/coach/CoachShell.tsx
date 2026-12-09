@@ -13,6 +13,7 @@ import {
 } from 'react-native';
 import type { ClientView } from '@trainerpro/shared';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
+import { usePresenceHeartbeat } from '../../data/hooks/useChatPresence';
 import { useLogout } from '../../data/hooks/useAuthMutations';
 import { useNotificationTargetStore } from '../../store/notification-target.store';
 import { useAuthStore } from '../../store/auth.store';
@@ -49,6 +50,7 @@ export function CoachShell(): React.JSX.Element {
   );
 }
 function CoachWorkspace(): React.JSX.Element {
+  usePresenceHeartbeat();
   const c = useCoachCopy();
   const styles = useThemedStyles(createStyles);
   const [navigation, setNavigation] = React.useState(initialCoachNavigation);

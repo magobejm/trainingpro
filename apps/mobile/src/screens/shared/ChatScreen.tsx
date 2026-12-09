@@ -12,8 +12,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { Banner } from '@trainerpro/ui';
-import { formatChatMessageTime, isHttpUrl } from '@trainerpro/shared';
+import { type ChatPeerPresence, formatChatMessageTime, isHttpUrl } from '@trainerpro/shared';
 import '../../i18n';
 import {
   useChatMessagesQuery,
@@ -32,8 +31,10 @@ import { extractExerciseName } from '../client/exercise-comment.utils';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useAuthStore } from '../../store/auth.store';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
+import { formatPresenceLabel } from '../../data/hooks/useChatPresence';
 import { canRespondToCall, isOwnChatMessage } from '../coach/coach-client-model';
 import { useCoachCopy } from '../coach/coach-copy';
+import { ChatHeader, EmbeddedChatHeader } from './ChatHeaders';
 import { ChatHistoryList } from './ChatHistoryList';
 import { CoachRouteVisibleContext } from '../../shell/coach/route-visibility';
 
@@ -46,8 +47,9 @@ type ChatScreenProps = {
 
 export function ChatScreen(props: ChatScreenProps): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
-  const threadQuery = useThreadQuery(props.clientId);
   const role = useAuthStore((state) => state.activeRole);
+  const routeVisible = React.useContext(CoachRouteVisibleContext);
+  const threadQuery = useThreadQuery(props.clientId, { polling: role === 'coach' ? routeVisible : true });
   const c = useCoachCopy();
   if (role === 'coach' && !props.clientId)
     return (
@@ -57,12 +59,24 @@ export function ChatScreen(props: ChatScreenProps): React.JSX.Element {
     );
   const threadId = threadQuery.data?.id;
   if (!threadId) return <ThreadStatus embedded={props.embedded} query={threadQuery} />;
-  return <ConversationChat key={threadId} {...props} threadId={threadId} />;
+  const peerPresence = threadQuery.isError
+    ? null
+    : (threadQuery.data?.peerPresence ?? threadQuery.data?.coachPresence ?? null);
+  return <ConversationChat key={threadId} {...props} peerPresence={peerPresence} threadId={threadId} />;
 }
 
-function ConversationChat(props: ChatScreenProps & { threadId: string }): React.JSX.Element {
+function ConversationChat(
+  props: ChatScreenProps & { peerPresence: ChatPeerPresence | null; threadId: string },
+): React.JSX.Element {
   const vm = useChatViewModel(props.threadId, props.initialMessage);
-  return <ChatView embedded={props.embedded} interlocutorName={props.interlocutorName} {...vm} />;
+  return (
+    <ChatView
+      embedded={props.embedded}
+      interlocutorName={props.interlocutorName}
+      peerPresence={props.peerPresence}
+      {...vm}
+    />
+  );
 }
 
 function useChatViewModel(threadId: string, initialMessage?: string) {
@@ -160,7 +174,11 @@ function canSendMessage(text: string, attachments: AttachmentDraft[], threadId: 
   return (hasText || attachments.length > 0) && threadId.length > 0;
 }
 
-type ViewModel = ReturnType<typeof useChatViewModel> & { embedded?: boolean; interlocutorName?: string };
+type ViewModel = ReturnType<typeof useChatViewModel> & {
+  embedded?: boolean;
+  interlocutorName?: string;
+  peerPresence: ChatPeerPresence | null;
+};
 
 function ChatView(props: ViewModel) {
   const { theme } = useMobileTheme();
@@ -172,20 +190,17 @@ function ChatView(props: ViewModel) {
       </View>
     );
   }
+  const presenceDisplay = formatPresenceLabel(props.peerPresence, props.t);
   const content = (
     <>
       {props.embedded ? (
-        <View style={styles.embeddedHeader}>
-          <View style={styles.embeddedAvatar}>
-            <Text style={{ fontSize: 24 }}>{'👤'}</Text>
-          </View>
-          <View>
-            <Text style={styles.embeddedCoachName}>{props.interlocutorName ?? props.t('mobile.client.chat.coach')}</Text>
-            <Text style={styles.embeddedOnline}>{props.t('mobile.client.chat.online')}</Text>
-          </View>
-        </View>
+        <EmbeddedChatHeader
+          name={props.interlocutorName ?? props.t('mobile.client.chat.coach')}
+          presence={presenceDisplay}
+        />
       ) : (
         <ChatHeader
+          presence={presenceDisplay}
           retentionTitle={props.t('client.chat.retention.title')}
           subtitle={props.t('client.chat.retention.subtitle')}
           title={props.interlocutorName ?? props.t('client.chat.title')}
@@ -204,16 +219,6 @@ function ChatView(props: ViewModel) {
     );
   }
   return <View style={styles.page}>{content}</View>;
-}
-
-function ChatHeader(props: { retentionTitle: string; subtitle: string; title: string }) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <>
-      <Text style={styles.title}>{props.title}</Text>
-      <Banner subtitle={props.subtitle} title={props.retentionTitle} />
-    </>
-  );
 }
 
 function ChatComposer(props: ViewModel & { embedded?: boolean }) {
@@ -415,25 +420,6 @@ function createChatLayoutStyles(t: MobileTheme) {
       padding: 0,
       paddingBottom: 80,
     },
-    embeddedHeader: {
-      alignItems: 'center' as const,
-      backgroundColor: t.emeraldBg,
-      flexDirection: 'row' as const,
-      gap: 12,
-      paddingHorizontal: 16,
-      paddingVertical: 12,
-    },
-    embeddedAvatar: {
-      alignItems: 'center' as const,
-      backgroundColor: 'rgba(255, 255, 255, 0.2)',
-      borderRadius: t.radiusFull,
-      height: 40,
-      justifyContent: 'center' as const,
-      overflow: 'hidden' as const,
-      width: 40,
-    },
-    embeddedCoachName: { color: t.textOnNavy, fontSize: 16, fontWeight: '800' as const },
-    embeddedOnline: { color: t.textOnNavy, fontSize: 12, fontWeight: '500' as const },
   };
 }
 

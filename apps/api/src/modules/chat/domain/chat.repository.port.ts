@@ -1,3 +1,5 @@
+import type { ChatPeerPresence, ChatPresencePreference } from '@trainerpro/shared';
+
 export const CHAT_REPOSITORY = Symbol('CHAT_REPOSITORY');
 
 export type ChatAttachmentInput = {
@@ -53,18 +55,27 @@ export type ChatMessageView = {
 export type ChatThreadView = {
   clientId: string;
   coachMembershipId: string;
+  coachPresence?: ChatPeerPresence;
   id: string;
   organizationId: string;
+  peerPresence: ChatPeerPresence;
   updatedAt: Date;
 };
 
 export type ChatRepositoryPort = {
+  getPresencePreference(
+    context: import('../../../common/auth-context/auth-context').AuthContext,
+  ): Promise<ChatPresencePreference>;
   listMessagesByThread(
     context: import('../../../common/auth-context/auth-context').AuthContext,
     threadId: string,
     before?: Date,
     beforeId?: string,
   ): Promise<ChatMessageView[]>;
+  recordPresenceHeartbeat(
+    context: import('../../../common/auth-context/auth-context').AuthContext,
+    now: Date,
+  ): Promise<{ ok: true }>;
   resolveThread(
     context: import('../../../common/auth-context/auth-context').AuthContext,
     input: ResolveChatThreadInput,
@@ -73,4 +84,8 @@ export type ChatRepositoryPort = {
     context: import('../../../common/auth-context/auth-context').AuthContext,
     input: SendChatMessageInput,
   ): Promise<ChatMessageView>;
+  setPresencePreference(
+    context: import('../../../common/auth-context/auth-context').AuthContext,
+    showOnlineStatus: boolean,
+  ): Promise<ChatPresencePreference>;
 };

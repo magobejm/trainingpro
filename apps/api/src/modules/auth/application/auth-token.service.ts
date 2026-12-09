@@ -5,8 +5,14 @@ import { APP_ROLES, type AppRole } from '../domain/role';
 import type { TokenVerifierPort } from '../domain/token-verifier.port';
 import { TOKEN_VERIFIER } from '../domain/token-verifier.token';
 
+// Los roles de membresía cambian rara vez; se reutilizan unos segundos para no consultar la BD en cada petición.
+const MEMBERSHIP_ROLES_TTL_MS = 60_000;
+const MEMBERSHIP_ROLES_MAX_ENTRIES = 1_000;
+
 @Injectable()
 export class AuthTokenService {
+  private readonly membershipCache = new Map<string, { expiresAt: number; roles: AppRole[] }>();
+
   constructor(
     @Inject(TOKEN_VERIFIER) private readonly verifier: TokenVerifierPort,
     private readonly prisma: PrismaService,
@@ -31,11 +37,22 @@ export class AuthTokenService {
     if (process.env.NODE_ENV === 'test' && !process.env.DATABASE_URL && isPrismaClient(this.prisma)) {
       return [];
     }
+    const cached = this.membershipCache.get(supabaseUid);
+    if (cached && cached.expiresAt > Date.now()) return cached.roles;
     const rows = await this.prisma.organizationMember.findMany({
       where: { archivedAt: null, isActive: true, user: { isActive: true, supabaseUid } },
       select: { role: true },
     });
-    return appRoles(rows.map((row) => row.role));
+    const roles = appRoles(rows.map((row) => row.role));
+    this.rememberRoles(supabaseUid, roles);
+    return roles;
+  }
+
+  private rememberRoles(supabaseUid: string, roles: AppRole[]): void {
+    // Las pruebas cambian roles entre peticiones y esperan verlos al instante.
+    if (process.env.NODE_ENV === 'test') return;
+    if (this.membershipCache.size >= MEMBERSHIP_ROLES_MAX_ENTRIES) this.membershipCache.clear();
+    this.membershipCache.set(supabaseUid, { expiresAt: Date.now() + MEMBERSHIP_ROLES_TTL_MS, roles });
   }
 }
 

@@ -37,6 +37,11 @@ export class AuthTokenService {
     if (process.env.NODE_ENV === 'test' && !process.env.DATABASE_URL && isPrismaClient(this.prisma)) {
       return [];
     }
+    // La columna es uuid. Un subject de prueba como "coach-a" hace que Postgres rechace la consulta
+    // y una respuesta esperada de 403 pase a ser un 500.
+    if (!isUuid(supabaseUid) && isPrismaClient(this.prisma)) {
+      return [];
+    }
     const cached = this.membershipCache.get(supabaseUid);
     if (cached && cached.expiresAt > Date.now()) return cached.roles;
     const rows = await this.prisma.organizationMember.findMany({
@@ -63,4 +68,8 @@ function appRoles(roles: readonly string[]): AppRole[] {
 
 function isPrismaClient(prisma: PrismaService): boolean {
   return typeof (prisma as { $connect?: unknown }).$connect === 'function';
+}
+
+function isUuid(value: string): boolean {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value);
 }

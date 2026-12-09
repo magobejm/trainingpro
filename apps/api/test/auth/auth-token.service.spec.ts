@@ -32,4 +32,19 @@ describe('AuthTokenService', () => {
 
     await expect(service.authenticate('token')).resolves.toMatchObject({ roles: ['coach'] });
   });
+
+  it('does not query membership when the real client receives a non-uuid subject', async () => {
+    const findMany = jest.fn();
+    const verifier: TokenVerifierPort = {
+      verify: async () => ({ email: 'coach@example.com', roles: ['coach'], subject: 'coach-a' }),
+    };
+    const prisma = {
+      $connect: async () => undefined,
+      organizationMember: { findMany },
+    } as unknown as PrismaService;
+    const service = new AuthTokenService(verifier, prisma);
+
+    await expect(service.authenticate('token')).resolves.toMatchObject({ roles: ['coach'], subject: 'coach-a' });
+    expect(findMany).not.toHaveBeenCalled();
+  });
 });

@@ -67,6 +67,7 @@ interface LayoutProps {
     moveDay: (fromIdx: number, dir: -1 | 1) => void;
     updateDay: (dayIdx: number, updated: DraftDay) => void;
     lastAddedBlockId: string | null;
+    view?: import('./usePlannerViewState').PlannerViewState;
     onPasteBlocks: (picks: BlockPick[], targetDayId: string) => void;
   };
   onSave: (name: string) => Promise<void>;
@@ -226,6 +227,7 @@ function RoutineDayList(props: {
           key={day.id}
           labels={props.labels}
           lastAddedBlockId={draftState.lastAddedBlockId}
+          view={draftState.view}
           onAddBlock={() => handlers.onOpenPicker(idx, 'strength')}
           onAddWarmupTemplate={() => handlers.onOpenWarmupTemplatePicker(idx)}
           onMoveBlock={(bIdx, dir) => handlers.onMoveBlock(idx, bIdx, dir)}

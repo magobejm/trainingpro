@@ -7,7 +7,7 @@ import { useClientCalendarEventsQuery } from '../../data/hooks/useClientCalendar
 import { useClientCalendarSessionsQuery, useUndoSkipClientSessionMutation } from '../../data/hooks/useClientCalendar';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import { useClientPlanDayQuery, useClientRoutineQuery } from '../../data/hooks/useClientRoutineQuery';
-import { useEnsureClientSessionMutation } from '../../data/hooks/useTodaySession';
+import { useEnsureClientSessionMutation, usePrefetchSession } from '../../data/hooks/useTodaySession';
 import { RoutineDayScreen } from '../../screens/client/RoutineDayScreen';
 import {
   describePendingMove,
@@ -71,6 +71,7 @@ export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): Reac
 
   const todaySession = props.view ? null : (sessions.find((session) => session.planDayId === resolvedDay.id) ?? null);
   const viewedSessionId = reviewSessionId(props.view, todaySession);
+  usePrefetchSession(viewedSessionId);
   const isCompleted = Boolean(viewedSessionId);
   const skippedId = skipSessionId(props.view, todaySession);
   const isInProgress = todaySession?.status === 'IN_PROGRESS';

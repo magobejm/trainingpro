@@ -543,19 +543,25 @@ export async function mapSessionWithGroups(
   prisma: Prisma.TransactionClient,
   row: Prisma.SessionInstanceGetPayload<{ include: ReturnType<typeof sessionInclude> }>,
 ): Promise<SessionInstance> {
-  const library = await loadPlanDayLookups(prisma, row.planDayId, row.sourceTemplateVersion);
-  const copyPlanDayId = await clientCopyPlanDayId(prisma, row);
-  const copy = copyPlanDayId && copyPlanDayId !== row.planDayId ? await loadPlanDayLookups(prisma, copyPlanDayId) : null;
-  const diverged =
-    copyPlanDayId && row.planDayId ? await warmupTemplatesDiffer(prisma, row.planDayId, copyPlanDayId) : false;
+  // Estas lecturas no dependen entre sí; en serie cada una espera a la anterior.
+  const [library, copyPlanDayId, origins, youtubeLookup] = await Promise.all([
+    loadPlanDayLookups(prisma, row.planDayId, row.sourceTemplateVersion),
+    clientCopyPlanDayId(prisma, row),
+    readSessionOrigins(prisma, [row]),
+    loadSessionYoutubeLookup(prisma, row),
+  ]);
+  const hasCopy = Boolean(copyPlanDayId && copyPlanDayId !== row.planDayId);
+  const [copy, diverged] = await Promise.all([
+    hasCopy ? loadPlanDayLookups(prisma, copyPlanDayId) : Promise.resolve(null),
+    copyPlanDayId && row.planDayId ? warmupTemplatesDiffer(prisma, row.planDayId, copyPlanDayId) : false,
+  ]);
   const frozen = library.found ? library.warmups : ((await revisionWarmups(prisma, row)) ?? []);
   const lookups = copy ?? library;
   const session = mapSession(row, lookups.groupLookup, lookups.lockedFieldsLookup, lookups.plannedSetsLookup);
-  session.originDate = (await readSessionOrigins(prisma, [row])).get(row.id) ?? null;
+  session.originDate = origins.get(row.id) ?? null;
   session.warmups = diverged && copy ? copy.warmups : frozen;
   const dayTitle = lookups.dayTitle ?? row.planDayTitle;
   if (dayTitle) session.dayTitle = dayTitle;
-  const youtubeLookup = await loadSessionYoutubeLookup(prisma, row);
   return attachSessionYoutubeUrls(session, youtubeLookup);
 }
 

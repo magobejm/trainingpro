@@ -2,7 +2,7 @@ import { NotFoundException } from '@nestjs/common';
 import type { AuthContext } from '../../src/common/auth-context/auth-context';
 import type { PrismaService } from '../../src/common/prisma/prisma.service';
 import { SessionsRepositoryPrisma } from '../../src/modules/sessions/infra/prisma/sessions.repository.prisma';
-import { closeStaleSessions } from '../../src/modules/sessions/infra/prisma/session-stale';
+import { closeStaleSessions, isStaleCandidate } from '../../src/modules/sessions/infra/prisma/session-stale';
 import type { SessionsCardioRepositoryPrisma } from '../../src/modules/sessions/infra/prisma/sessions-cardio.repository.prisma';
 
 const HOUR = 60 * 60 * 1000;
@@ -61,6 +61,24 @@ describe('closeStaleSessions', () => {
     ]);
     await closeStaleSessions(prisma, { clientId: 'client' }, now);
     expect(updates[0]?.data.finishedAt).toEqual(lastSet);
+  });
+});
+
+describe('isStaleCandidate', () => {
+  const now = new Date('2026-10-15T12:00:00.000Z');
+  const hoursAgo = (hours: number) => new Date(now.getTime() - hours * HOUR);
+
+  it('is true only for an open session started more than six hours ago', () => {
+    expect(isStaleCandidate({ startedAt: hoursAgo(7), status: 'IN_PROGRESS' }, now)).toBe(true);
+    expect(isStaleCandidate({ startedAt: hoursAgo(6), status: 'IN_PROGRESS' }, now)).toBe(true);
+    expect(isStaleCandidate({ startedAt: hoursAgo(5), status: 'IN_PROGRESS' }, now)).toBe(false);
+  });
+
+  it('ignores sessions that are not open, never started or archived', () => {
+    expect(isStaleCandidate({ startedAt: hoursAgo(9), status: 'COMPLETED' }, now)).toBe(false);
+    expect(isStaleCandidate({ startedAt: hoursAgo(9), status: 'PENDING' }, now)).toBe(false);
+    expect(isStaleCandidate({ startedAt: null, status: 'IN_PROGRESS' }, now)).toBe(false);
+    expect(isStaleCandidate({ archivedAt: now, startedAt: hoursAgo(9), status: 'IN_PROGRESS' }, now)).toBe(false);
   });
 });
 

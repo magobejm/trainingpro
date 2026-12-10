@@ -3,6 +3,7 @@ import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { weekdayName } from '@trainerpro/shared';
 import '../../i18n';
+import { usePrefetchSession } from '../../data/hooks/useTodaySession';
 import type { DayData, DayWorkout, PlanDayView } from './client-calendar.helpers';
 import { WorkoutSkipActions } from './client-calendar-skip';
 import { formatLocalDate } from './routine-schedule.utils';
@@ -59,6 +60,7 @@ function WorkoutRow(props: {
 }): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
   const title = props.workout.title || props.t('client.calendar.chip.workout');
+  usePrefetchSession(props.onOpenSession && props.workout.done ? props.workout.sessionId : null);
   return (
     <View style={styles.row}>
       <Pressable

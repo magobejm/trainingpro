@@ -34,7 +34,7 @@ import type { SessionWriteOptions, SessionsRepositoryPort } from '../../domain/s
 import { discardOpenSession } from './session-discard';
 import { finishIfOpen } from './session-concurrency';
 import { assertWritableSession, takeStaleFinish } from './session-finish-replace';
-import { closeStaleSessions } from './session-stale';
+import { closeStaleSessions, isStaleCandidate } from './session-stale';
 import { writeExerciseOrder } from './finish-exercise.prisma';
 import { withLockedSession } from './session-lock';
 import { readWritableSession } from './session-write-scope';
@@ -229,11 +229,17 @@ export class SessionsRepositoryPrisma implements SessionsRepositoryPort {
     sessionId: string,
     options?: SessionWriteOptions,
   ): Promise<SessionInstance | null> {
-    if (options?.closeStale !== false) await closeStaleSessions(this.prisma, { sessionId });
-    const row = await this.prisma.sessionInstance.findFirst({
-      where: { archivedAt: null, id: sessionId },
-      include: sessionInclude(),
-    });
+    const read = () =>
+      this.prisma.sessionInstance.findFirst({
+        where: { archivedAt: null, id: sessionId },
+        include: sessionInclude(),
+      });
+    let row = await read();
+    // Solo una sesión abierta hace más de STALE_SESSION_MS puede cerrarse; el resto no necesita la consulta extra.
+    if (row && options?.closeStale !== false && isStaleCandidate(row)) {
+      await closeStaleSessions(this.prisma, { sessionId });
+      row = await read();
+    }
     void context;
     return row ? mapSessionWithGroups(this.prisma, row) : null;
   }

@@ -8,7 +8,9 @@ import {
   effectiveGuide,
   emptyGuideEntry,
   guideAfterSetSave,
+  guideNeedsSync,
   guideScope,
+  isGuideSettled,
   reconcileGuideEntry,
   replayGuideEntry,
   type GuideEntry,
@@ -70,9 +72,13 @@ export function useWorkoutGuideController() {
     running.value = true;
     try {
       const api = createApiClient({ activeRole: 'client', accessToken: accessToken ?? undefined });
-      const remote = workoutGuideResponseSchema.parse(await api.get<WorkoutGuideResponse>(path));
-      let entry = await updateStoredGuide(scope, (stored) => reconcileGuideEntry(stored, remote));
-      publish(entry);
+      let entry = await updateStoredGuide(scope, (stored) => stored);
+      // Con un avance pendiente basta el PATCH: su respuesta ya trae el estado del servidor.
+      if (!entry.pending) {
+        const remote = workoutGuideResponseSchema.parse(await api.get<WorkoutGuideResponse>(path));
+        entry = await updateStoredGuide(scope, (stored) => reconcileGuideEntry(stored, remote));
+        publish(entry);
+      }
       if (entry.pending) {
         const response = workoutGuideResponseSchema.parse(await api.patch(path, entry.pending));
         entry = await updateStoredGuide(scope, (stored) => reconcileGuideEntry(stored, response));
@@ -89,8 +95,14 @@ export function useWorkoutGuideController() {
     async (update: (entry: GuideEntry) => GuideEntry) => {
       if (!enabled) return false;
       try {
-        publish(await updateStoredGuide(scope, update));
-        void refresh();
+        let sync = false;
+        const next = await updateStoredGuide(scope, (stored) => {
+          const changed = update(stored);
+          sync = guideNeedsSync(stored, changed);
+          return changed;
+        });
+        publish(next);
+        if (sync) void refresh();
         return true;
       } catch {
         if (currentScope.current === scope) setError(true);
@@ -100,18 +112,16 @@ export function useWorkoutGuideController() {
     [enabled, publish, refresh, scope],
   );
   const storedEntry = local?.scope === scope ? local.entry : null;
-  const guideDone = Boolean(
-    storedEntry &&
-    !storedEntry.replayStep &&
-    !storedEntry.pending &&
-    ['completed', 'dismissed'].includes(effectiveGuide(storedEntry).status),
-  );
+  const guideDone = Boolean(storedEntry && isGuideSettled(storedEntry));
   useEffect(() => {
     if (!enabled) return;
     void updateStoredGuide(scope, (stored) => stored)
-      .then(publish)
+      .then((stored) => {
+        publish(stored);
+        // Una guía ya terminada no cambia: no se consulta al abrir la app.
+        if (!isGuideSettled(stored)) void refresh();
+      })
       .catch(() => setError(true));
-    void refresh();
   }, [enabled, publish, refresh, scope]);
   useGuidePolling(enabled, guideDone, refresh);
   const entry = local?.scope === scope ? local.entry : emptyGuideEntry();

@@ -1,4 +1,4 @@
-import { StyleSheet } from 'react-native';
+import { Platform, StatusBar, StyleSheet } from 'react-native';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 function createChromeAndDayStyles(t: MobileTheme) {
@@ -143,6 +143,8 @@ function createDetailAndExerciseStyles(t: MobileTheme) {
       backgroundColor: t.bgSoft,
       bottom: 0,
       left: 0,
+      // Absolute fill ignores the shell padding, so Android status-bar space lives here.
+      paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0,
       position: 'absolute' as const,
       right: 0,
       top: 0,

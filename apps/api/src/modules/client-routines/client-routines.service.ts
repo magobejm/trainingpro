@@ -55,7 +55,7 @@ import {
 } from './client-routine-warmups';
 import { addClientDay, removeClientDay, renameClientDay } from './client-routine-days';
 import { saveWeekNeats, type NeatInput } from './client-routine-neats';
-import { buildWeek, weekWindow } from './client-routine-view';
+import { buildWeek, buildWeeks, weekWindow } from './client-routine-view';
 
 @Injectable()
 export class ClientRoutinesService {
@@ -100,9 +100,7 @@ export class ClientRoutinesService {
     if (!routine) return { olderWeeks: [], routine: null, weeks: [] };
     const today = todayKey();
     const split = Math.max(0, routine.weeks.length - CLIENT_ROUTINE_VISIBLE_WEEKS);
-    const visible = await Promise.all(
-      routine.weeks.slice(split).map((week) => buildWeek(this.prisma, routine, week, today)),
-    );
+    const visible = await buildWeeks(this.prisma, routine, routine.weeks.slice(split), today);
     const older = routine.weeks.slice(0, split).map((week) => {
       const { from, to } = weekWindow(routine, week);
       return {

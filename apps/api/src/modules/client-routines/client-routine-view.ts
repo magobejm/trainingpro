@@ -45,7 +45,11 @@ const BLOCK_KINDS = [
   ['isometricBlocks', 'isometric'],
 ] as const;
 
-const blockInclude = { where: { archivedAt: null }, orderBy: { sortOrder: 'asc' as const } };
+// createdAt/id break ties between blocks sharing a sortOrder so a batched read keeps a stable order.
+const blockInclude = {
+  where: { archivedAt: null },
+  orderBy: [{ sortOrder: 'asc' as const }, { createdAt: 'asc' as const }, { id: 'asc' as const }],
+};
 const timedInclude = { ...blockInclude, include: { sets: { orderBy: { setIndex: 'asc' as const } } } };
 
 type TimedSource = { sets?: Array<Record<string, unknown> & { id: string; setIndex: number }> };
@@ -132,28 +136,36 @@ function matchLogged(exercises: Array<{ displayName: string; exerciseLibraryId: 
   });
 }
 
-async function loadWeekData(prisma: PrismaService, routine: ClientRoutine, week: WeekRow, from: string, to: string) {
-  return Promise.all([
-    prisma.planDay.findMany({
-      include: {
-        cardioBlocks: timedInclude,
-        exerciseGroups: { orderBy: { sortOrder: 'asc' } },
-        exercises: { ...blockInclude, include: { sets: { orderBy: { setIndex: 'asc' } } } },
-        isometricBlocks: timedInclude,
-        mobilityBlocks: timedInclude,
-        plioBlocks: timedInclude,
-        sportBlocks: timedInclude,
-        warmups: {
-          include: {
-            warmupTemplate: {
-              select: { items: { orderBy: { sortOrder: 'asc' }, where: { archivedAt: null } }, name: true },
-            },
-          },
-          orderBy: { sortOrder: 'asc' },
-        },
+const DAY_INCLUDE = {
+  cardioBlocks: timedInclude,
+  exerciseGroups: { orderBy: { sortOrder: 'asc' as const } },
+  exercises: { ...blockInclude, include: { sets: { orderBy: { setIndex: 'asc' as const } } } },
+  isometricBlocks: timedInclude,
+  mobilityBlocks: timedInclude,
+  plioBlocks: timedInclude,
+  sportBlocks: timedInclude,
+  warmups: {
+    include: {
+      warmupTemplate: {
+        select: { items: { orderBy: { sortOrder: 'asc' as const }, where: { archivedAt: null } }, name: true },
       },
+    },
+    orderBy: { sortOrder: 'asc' as const },
+  },
+};
+
+/** One round of reads for all the requested weeks; each week is then sliced out in memory. */
+async function loadRoutineData(prisma: PrismaService, routine: ClientRoutine, weeks: WeekRow[]) {
+  const windows = weeks.map((week) => weekWindow(routine, week));
+  const from = windows.reduce((min, window) => (window.from < min ? window.from : min), windows[0]!.from);
+  const to = windows.reduce((max, window) => (window.to > max ? window.to : max), windows[0]!.to);
+  const templateIds = [...new Set(weeks.map((week) => week.templateId))];
+  const routineTemplateIds = clientRoutineTemplateIds(routine);
+  const [days, events, sessions, neats, libraryDays] = await Promise.all([
+    prisma.planDay.findMany({
+      include: DAY_INCLUDE,
       orderBy: { dayIndex: 'asc' },
-      where: { archivedAt: null, revisionVersion: 1, templateId: week.templateId },
+      where: { archivedAt: null, revisionVersion: 1, templateId: { in: templateIds } },
     }),
     prisma.calendarEvent.findMany({
       select: { date: true, planDay: { select: { dayIndex: true } } },
@@ -161,7 +173,7 @@ async function loadWeekData(prisma: PrismaService, routine: ClientRoutine, week:
         archivedAt: null,
         clientId: routine.clientId,
         date: { gte: new Date(from), lte: new Date(to) },
-        planDay: { templateId: { in: clientRoutineTemplateIds(routine) } },
+        planDay: { templateId: { in: routineTemplateIds } },
         type: 'workout',
       },
     }),
@@ -175,13 +187,40 @@ async function loadWeekData(prisma: PrismaService, routine: ClientRoutine, week:
         archivedAt: null,
         clientId: routine.clientId,
         sessionDate: { gte: new Date(from), lte: new Date(to) },
-        sourceTemplateId: { in: [...clientRoutineTemplateIds(routine), week.templateId] },
+        sourceTemplateId: { in: [...new Set([...routineTemplateIds, ...templateIds])] },
       },
     }),
+    prisma.planTemplateNeat.findMany({
+      orderBy: { sortOrder: 'asc' },
+      where: { archivedAt: null, templateId: { in: templateIds } },
+    }),
+    prisma.planDay.findMany({
+      distinct: ['dayIndex'],
+      select: { dayIndex: true },
+      where: { templateId: routine.sourceTemplateId },
+    }),
   ]);
+  const libraryIndexes = new Set(libraryDays.map((row) => row.dayIndex));
+  return weeks.map((week, position) => {
+    const window = windows[position]!;
+    return {
+      days: days.filter((day) => day.templateId === week.templateId),
+      events: events.filter((event) => date(event.date) >= window.from && date(event.date) <= window.to),
+      libraryIndexes,
+      neats: neats.filter((row) => row.templateId === week.templateId),
+      sessions: sessions.filter(
+        (session) =>
+          date(session.sessionDate) >= window.from &&
+          date(session.sessionDate) <= window.to &&
+          (session.sourceTemplateId === week.templateId ||
+            (session.sourceTemplateId != null && routineTemplateIds.includes(session.sourceTemplateId))),
+      ),
+      week,
+      window,
+    };
+  });
 }
-
-type LoadedDay = Awaited<ReturnType<typeof loadWeekData>>[0][number];
+type LoadedDay = Awaited<ReturnType<typeof loadRoutineData>>[number]['days'][number];
 
 function editorDay(
   day: LoadedDay,
@@ -286,23 +325,29 @@ export async function buildWeek(
   week: WeekRow,
   today: string,
 ): Promise<RoutineEditorWeek> {
-  const { from, to } = weekWindow(routine, week);
-  const [days, events, sessions] = await loadWeekData(prisma, routine, week, from, to);
-  const libraryIndexes = new Set(
-    (
-      await prisma.planDay.findMany({
-        distinct: ['dayIndex'],
-        select: { dayIndex: true },
-        where: { templateId: routine.sourceTemplateId },
-      })
-    ).map((row) => row.dayIndex),
-  );
-  const neats = (
-    await prisma.planTemplateNeat.findMany({
-      orderBy: { sortOrder: 'asc' },
-      where: { archivedAt: null, templateId: week.templateId },
-    })
-  ).map((row) => ({ description: row.description ?? '', id: row.id, title: row.title }));
+  return (await buildWeeks(prisma, routine, [week], today))[0]!;
+}
+
+/** Builds several weeks reading the database once for all of them. */
+export async function buildWeeks(
+  prisma: PrismaService,
+  routine: ClientRoutine,
+  weeks: WeekRow[],
+  today: string,
+): Promise<RoutineEditorWeek[]> {
+  if (!weeks.length) return [];
+  const loaded = await loadRoutineData(prisma, routine, weeks);
+  return loaded.map((data) => assembleWeek(routine, data, today));
+}
+
+function assembleWeek(
+  routine: ClientRoutine,
+  data: Awaited<ReturnType<typeof loadRoutineData>>[number],
+  today: string,
+): RoutineEditorWeek {
+  const { days, events, libraryIndexes, sessions, week, window } = data;
+  const { from, to } = window;
+  const neats = data.neats.map((row) => ({ description: row.description ?? '', id: row.id, title: row.title }));
   const scheduled = new Map<number, string[]>();
   for (const event of events) {
     const index = event.planDay?.dayIndex;

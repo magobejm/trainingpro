@@ -6,7 +6,9 @@ import { getFullUrl, resolvePlaceholder } from '../RoutinePlanner/ExercisePicker
 import { RoutineBlockImage } from './RoutineBlockImage';
 
 const library = vi.hoisted(() => ({ data: [] as { id: string; mediaUrl: string | null }[] }));
-vi.mock('../../../../data/hooks/useUnifiedLibraryQuery', () => ({ useUnifiedExercisesQuery: () => library }));
+vi.mock('../../../../data/hooks/useExerciseThumbnail', () => ({
+  useExerciseThumbnail: (id: string) => ({ data: library.data.find((item) => item.id === id) }),
+}));
 vi.mock('react-native', async (importOriginal) => ({
   ...(await importOriginal<typeof import('react-native')>()),
   Image: ({ source }: { source: { uri: string } }) => React.createElement('img', { src: source.uri }),

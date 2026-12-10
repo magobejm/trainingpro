@@ -6,7 +6,7 @@ import type { CopyTarget } from '../../data/hooks/useCopyLibraryItem';
 import { isInUseError } from './library-delete';
 import { useDeleteRoutineTemplateMutation, type RoutineTemplateView } from '../../data/hooks/useRoutineTemplates';
 import { useDeleteWarmupTemplateMutation, type WarmupTemplateView } from '../../data/hooks/useWarmupTemplates';
-import { useUnifiedExercisesQuery } from '../../data/hooks/useUnifiedLibraryQuery';
+import { useExerciseMediaMap } from '../../data/hooks/useExerciseThumbnail';
 import { useRoutineTemplatesPagedQuery, useWarmupTemplatesPagedQuery } from '../../data/hooks/usePagedResources';
 import { loadNextPage } from '../../data/hooks/usePagedList';
 import { LIST_KEYS, readRouteClientId, writeRouteClientId } from '../../layout/list-context';
@@ -121,12 +121,32 @@ export function useViewModel(defaultTab: RoutineLibraryTab, onRouteChange: (rout
 function useLibraryCatalogs(query: string) {
   const routinesQuery = useRoutineTemplatesPagedQuery(query);
   const warmupsQuery = useWarmupTemplatesPagedQuery(query);
-  const exercisesQuery = useUnifiedExercisesQuery({});
-  const mediaMap = useMemo<MediaMap>(
-    () => Object.fromEntries((exercisesQuery.data ?? []).map((item) => [item.id, item.mediaUrl])),
-    [exercisesQuery.data],
+  const libraryIds = useMemo(
+    () => visibleLibraryIds(routinesQuery.items as RoutineTemplateView[], warmupsQuery.items as WarmupTemplateView[]),
+    [routinesQuery.items, warmupsQuery.items],
   );
+  const mediaQuery = useExerciseMediaMap(libraryIds);
+  const mediaMap = useMemo<MediaMap>(() => mediaQuery.data ?? {}, [mediaQuery.data]);
   return { mediaMap, routinesQuery, warmupsQuery };
+}
+
+const IDS_PER_TEMPLATE = 8;
+
+/** Exercises that can give a card its picture: the first ones of each listed template. */
+function visibleLibraryIds(routines: RoutineTemplateView[], warmups: WarmupTemplateView[]): string[] {
+  const ids: string[] = [];
+  for (const tpl of routines) {
+    const own = tpl.days.flatMap((day) => (day.exercises ?? []).map((ex) => ex.exerciseLibraryId));
+    ids.push(...own.filter((id): id is string => Boolean(id)).slice(0, IDS_PER_TEMPLATE));
+  }
+  for (const tpl of warmups) {
+    const own = tpl.items.map(
+      (item) =>
+        item.exerciseLibraryId ?? item.mobilityExerciseLibraryId ?? item.plioExerciseLibraryId ?? item.cardioMethodLibraryId,
+    );
+    ids.push(...own.filter((id): id is string => Boolean(id)).slice(0, IDS_PER_TEMPLATE));
+  }
+  return ids;
 }
 
 function useRoutineLibraryList(defaultTab: RoutineLibraryTab) {

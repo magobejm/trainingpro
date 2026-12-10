@@ -11,6 +11,14 @@ export class ListUnifiedExercisesQueryDto {
     cursor: pageFieldsSchema.cursor,
     equipmentIds: text,
     id: postgresUuidString.optional(),
+    ids: z
+      .string()
+      .trim()
+      .max(1500)
+      .refine((value) => value.split(',').every((part) => postgresUuidString.safeParse(part.trim()).success), {
+        message: 'ids must be a comma separated list of UUIDs',
+      })
+      .optional(),
     isometricTypeIds: text,
     limit: pageFieldsSchema.limit,
     mobilityTypeIds: text,
@@ -25,6 +33,7 @@ export class ListUnifiedExercisesQueryDto {
   cursor?: string;
   equipmentIds?: string;
   id?: string;
+  ids?: string;
   isometricTypeIds?: string;
   limit?: number;
   mobilityTypeIds?: string;

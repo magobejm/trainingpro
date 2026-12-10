@@ -16333,6 +16333,15 @@
             }
           },
           {
+            "description": "Lista de ids separados por coma",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "description": "Filtro",
             "in": "query",
             "name": "isometricTypeIds",

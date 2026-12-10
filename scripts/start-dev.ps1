@@ -37,6 +37,70 @@ function Read-EnvVar([string]$Name) {
   return $null
 }
 
+function Read-EnvFromFiles([string[]]$Files, [string]$Name) {
+  foreach ($file in $Files) {
+    if (-not (Test-Path $file)) {
+      continue
+    }
+    foreach ($line in Get-Content $file) {
+      $trimmed = $line.Trim()
+      if ($trimmed.StartsWith("#") -or -not $trimmed.Contains("=")) {
+        continue
+      }
+      $parts = $trimmed.Split("=", 2)
+      if ($parts[0].Trim() -ne $Name) {
+        continue
+      }
+      return $parts[1].Trim().Trim('"').Trim("'")
+    }
+  }
+  return $null
+}
+
+function Import-MobilePublicEnv {
+  # Expo incrusta EXPO_PUBLIC_* al empaquetar y no pisa variables que ya existan.
+  # El proceso se lanza desde la raiz, asi que hay que dejarlas en el entorno
+  # antes de abrir la ventana: si faltan, el login del movil sale en blanco.
+  $names = @(
+    "EXPO_PUBLIC_API_BASE_URL",
+    "EXPO_PUBLIC_SUPABASE_URL",
+    "EXPO_PUBLIC_SUPABASE_ANON_KEY"
+  )
+  $files = @(
+    (Join-Path $repo "apps/mobile/.env.development.local"),
+    (Join-Path $repo "apps/mobile/.env.local"),
+    (Join-Path $repo "apps/mobile/.env.development"),
+    (Join-Path $repo "apps/mobile/.env"),
+    (Join-Path $repo ".env.local"),
+    (Join-Path $repo ".env")
+  )
+  foreach ($name in $names) {
+    $current = [Environment]::GetEnvironmentVariable($name, "Process")
+    if (-not [string]::IsNullOrWhiteSpace($current)) {
+      continue
+    }
+    $value = Read-EnvFromFiles -Files $files -Name $name
+    if (-not [string]::IsNullOrWhiteSpace($value)) {
+      Set-Item -Path "Env:$name" -Value $value
+    }
+  }
+
+  $missing = @()
+  foreach ($required in @("EXPO_PUBLIC_SUPABASE_URL", "EXPO_PUBLIC_SUPABASE_ANON_KEY")) {
+    $current = [Environment]::GetEnvironmentVariable($required, "Process")
+    if ([string]::IsNullOrWhiteSpace($current)) {
+      $missing += $required
+    }
+  }
+  if ($missing.Count -gt 0) {
+    throw "Faltan $($missing -join ', '). Sin ellas el login del movil sale en blanco. Definelas en apps/mobile/.env.local o en el .env de la raiz."
+  }
+  if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable("EXPO_PUBLIC_API_BASE_URL", "Process"))) {
+    Set-Item -Path "Env:EXPO_PUBLIC_API_BASE_URL" -Value "http://localhost:8080"
+  }
+  Write-Output "Mobile public env ready for the child process."
+}
+
 function Parse-DatabaseTarget([string]$DatabaseUrl) {
   try {
     $uri = [System.Uri]::new($DatabaseUrl)
@@ -256,6 +320,7 @@ Write-Output "Ports cleaned. Launching services..."
 
 $api = Start-DevService -Name "API" -Command 'pnpm.cmd --filter @trainerpro/api build && pnpm.cmd --filter @trainerpro/api start' -ReadyUrl "http://localhost:8080/health"
 $web = Start-DevService -Name "WEB" -Command 'pnpm.cmd --filter @trainerpro/web dev' -ReadyPort 5173
+Import-MobilePublicEnv
 $mobile = Start-DevService -Name "MOBILE" -Command 'pnpm.cmd --filter @trainerpro/mobile dev' -ReadyPort 19006
 
 if (-not $api.Ok -or -not $web.Ok -or -not $mobile.Ok) {

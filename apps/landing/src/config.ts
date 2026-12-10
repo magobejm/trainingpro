@@ -5,7 +5,7 @@ export const config = {
   coachWebUrl: env.VITE_COACH_WEB_URL || 'https://trainerpro-prod.web.app',
   mobileWebUrl: env.VITE_MOBILE_WEB_URL || 'https://trainer-pro-mobile.expo.app',
   apkUrl: env.VITE_APK_URL || 'https://github.com/magobejm/trainerpro-releases/releases/latest/download/trainerpro.apk',
-  apkVersion: env.VITE_APK_VERSION || '1.3.3',
+  apkVersion: env.VITE_APK_VERSION || '1.3.4',
   apkSize: env.VITE_APK_SIZE || '95 MB',
   contactEmail: env.VITE_CONTACT_EMAIL || 'jose_manuel_gonzalez_benito@hotmail.com',
 };

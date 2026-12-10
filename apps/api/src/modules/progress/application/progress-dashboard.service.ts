@@ -95,7 +95,18 @@ export class ProgressDashboardService {
       .sort()[0]!;
   }
 
-  private async state(clientId: string): Promise<CatalogState> {
+  private readonly inFlightStates = new Map<string, Promise<CatalogState>>();
+
+  /** Concurrent calls for the same client (e.g. the web fetching several date chunks) share one read. */
+  private state(clientId: string): Promise<CatalogState> {
+    const running = this.inFlightStates.get(clientId);
+    if (running) return running;
+    const started = this.loadState(clientId).finally(() => this.inFlightStates.delete(clientId));
+    this.inFlightStates.set(clientId, started);
+    return started;
+  }
+
+  private async loadState(clientId: string): Promise<CatalogState> {
     const [assigned, client, history] = await Promise.all([
       this.prisma.routineAssignment.findMany({
         where: { clientId },
@@ -253,12 +264,14 @@ export class ProgressDashboardService {
 
   async catalog(context: AuthContext, requestedClientId?: string): Promise<ProgressRoutineCatalog> {
     const clientId = await this.repository.resolveProgressClient(context, requestedClientId);
-    const { routines } = await this.state(clientId);
-    const earliest = await this.prisma.sessionInstance.findFirst({
-      where: { clientId, archivedAt: null, ...closedSessionWhere },
-      select: { sessionDate: true },
-      orderBy: { sessionDate: 'asc' },
-    });
+    const [{ routines }, earliest] = await Promise.all([
+      this.state(clientId),
+      this.prisma.sessionInstance.findFirst({
+        where: { clientId, archivedAt: null, ...closedSessionWhere },
+        select: { sessionDate: true },
+        orderBy: { sessionDate: 'asc' },
+      }),
+    ]);
     const dates = [...routines.map((routine) => routine.from), ...(earliest ? [key(earliest.sessionDate)] : [])].sort();
     return { routines, historyFrom: dates[0] ?? null };
   }

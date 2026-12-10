@@ -16335,6 +16335,15 @@
           {
             "description": "Filtro",
             "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filtro",
+            "in": "query",
             "name": "isometricTypeIds",
             "required": false,
             "schema": {
@@ -16443,6 +16452,7 @@
           "cardioTypeIds",
           "equipmentIds",
           "id",
+          "ids",
           "isometricTypeIds",
           "mobilityTypeIds",
           "muscleGroupIds",

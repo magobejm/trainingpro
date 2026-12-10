@@ -84,4 +84,31 @@ describe('library unified lookup by id (#40)', () => {
       }),
     );
   });
+
+  it('resolves several items at once with ids and keeps the category order', async () => {
+    const models = makeModels();
+    const service = new LibraryUnifiedService(
+      {
+        ...models,
+        organizationMember: { findFirst: async () => ({ id: 'mem-1' }) },
+      } as never,
+      {} as never,
+    );
+    const a = 'c3d4e5f6-0003-4000-8000-000000000002';
+    const b = 'ca93ff6d-927b-496b-9097-bfacccdc2b6a';
+
+    await service.listAllExercises('coach-sub', { ids: `${a}, ${b}`, search: 'ignored' });
+
+    expect(models.sport.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ id: { in: [a, b] } }) }),
+    );
+  });
+
+  it('validates the ids query parameter', () => {
+    const schema = ListUnifiedExercisesQueryDto.schema;
+    expect(
+      schema.safeParse({ ids: 'c3d4e5f6-0003-4000-8000-000000000002,ca93ff6d-927b-496b-9097-bfacccdc2b6a' }).success,
+    ).toBe(true);
+    expect(schema.safeParse({ ids: 'not-a-uuid' }).success).toBe(false);
+  });
 });

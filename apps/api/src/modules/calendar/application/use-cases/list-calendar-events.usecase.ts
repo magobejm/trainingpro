@@ -28,10 +28,13 @@ export class ListCalendarEventsUseCase {
       throw new ForbiddenException('Only coach can list calendar events');
     }
     const membership = await this.readCoachMembership(context.subject);
-    const events = await this.calendarRepository.list(membership.id, query);
-    const marks = await this.loadWorkoutMarks(membership.id, query, events);
-    const pending = await this.loadPendingProposals(membership.id, query);
-    const tests = query.coachOnly ? [] : await this.loadPhysicalTests(membership.id, query);
+    const [{ events, marks }, pending, tests] = await Promise.all([
+      this.calendarRepository
+        .list(membership.id, query)
+        .then(async (listed) => ({ events: listed, marks: await this.loadWorkoutMarks(membership.id, query, listed) })),
+      this.loadPendingProposals(membership.id, query),
+      query.coachOnly ? Promise.resolve([] as CalendarEventEntity[]) : this.loadPhysicalTests(membership.id, query),
+    ]);
     return {
       data: [
         ...events.map((event) => {

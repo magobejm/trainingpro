@@ -102,7 +102,7 @@ export class LibraryUnifiedService {
       return this.listExercisePage(coachMembershipId, filters, { mg, ct, pt, mt, st, eq }, pageQuery);
     }
     const cat = filters.baseCategory;
-    const ids = filters.id ? [filters.id] : undefined;
+    const ids = filters.ids ? toArr(filters.ids) : filters.id ? [filters.id] : undefined;
     const fetchers: Array<(into: Row[]) => Promise<unknown>> = [];
     if (!cat || cat === 'muscleGroups') fetchers.push((r) => this.fetchExercises(r, mg, eq, coachMembershipId, ids));
     if (!cat || cat === 'cardioMethodTypes') fetchers.push((r) => this.fetchCardio(r, ct, eq, coachMembershipId, ids));

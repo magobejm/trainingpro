@@ -9,7 +9,8 @@ import {
 import { createApiClient } from '../api-client';
 import { useAuth } from './use-api-auth';
 
-const PRIVATE_MEDIA_REFRESH_MS = 30 * 60 * 1000;
+// Signed media URLs last 1 h: instead of polling, refetch when the data is stale and the tab regains focus.
+const CLIENT_STALE_MS = 5 * 60 * 1000;
 
 export type { ClientView };
 export type ClientObjectiveView = ClientObjective;
@@ -24,7 +25,8 @@ export function useClientsQuery(): UseQueryResult<ClientView[], Error> {
     enabled: Boolean(auth),
     queryFn: () => fetchClients(auth),
     queryKey: ['clients', 'list', auth?.activeRole, auth?.userId],
-    refetchInterval: PRIVATE_MEDIA_REFRESH_MS,
+    refetchOnWindowFocus: true,
+    staleTime: CLIENT_STALE_MS,
   });
 }
 
@@ -34,7 +36,8 @@ export function useClientByIdQuery(clientId: string): UseQueryResult<ClientView,
     enabled: Boolean(auth) && clientId.length > 0,
     queryFn: () => fetchClientById(auth, clientId),
     queryKey: ['clients', 'detail', clientId, auth?.activeRole, auth?.userId],
-    refetchInterval: PRIVATE_MEDIA_REFRESH_MS,
+    refetchOnWindowFocus: true,
+    staleTime: CLIENT_STALE_MS,
   });
 }
 

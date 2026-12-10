@@ -66,13 +66,13 @@ import {
 } from './client.repository.prisma.ops';
 
 const CLIENT_LIST_INCLUDE = {
-  activeRoutineAssignment: { include: { revision: true } },
+  activeRoutineAssignment: { include: { revision: { select: { name: true } } } },
   objectiveRef: true,
   trainingPlan: { select: { id: true, name: true } },
 } as const;
 
 const CLIENT_WITH_RELATIONS_INCLUDE = {
-  activeRoutineAssignment: { include: { revision: true } },
+  activeRoutineAssignment: { include: { revision: { select: { name: true } } } },
   objectiveRef: true,
   progressPhotos: {
     orderBy: { createdAt: 'asc' as const },

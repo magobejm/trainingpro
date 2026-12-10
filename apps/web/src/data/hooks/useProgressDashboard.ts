@@ -57,18 +57,19 @@ export function useProgressDaily(input: {
     queryKey: ['progress-dashboard', auth.userId, auth.activeRole, input],
     enabled: Boolean(input.clientId && input.exercise && auth.accessToken && auth.activeRole),
     queryFn: async () => {
-      const results: ProgressExerciseDaily[] = [];
-      for (const range of dateChunks(input.range)) {
-        const params: Record<string, string> = {
-          clientId: input.clientId,
-          exerciseId: input.exercise!.exerciseId,
-          exerciseType: input.exercise!.exerciseType,
-          ...range,
-        };
-        if (input.assignmentId) params.assignmentId = input.assignmentId;
-        if (input.cycles.length) params.cycles = input.cycles.join(',');
-        results.push(await dashboardApi(auth).get<ProgressExerciseDaily>('/progress/exercise/daily', params));
-      }
+      const results = await Promise.all(
+        dateChunks(input.range).map((range) => {
+          const params: Record<string, string> = {
+            clientId: input.clientId,
+            exerciseId: input.exercise!.exerciseId,
+            exerciseType: input.exercise!.exerciseType,
+            ...range,
+          };
+          if (input.assignmentId) params.assignmentId = input.assignmentId;
+          if (input.cycles.length) params.cycles = input.cycles.join(',');
+          return dashboardApi(auth).get<ProgressExerciseDaily>('/progress/exercise/daily', params);
+        }),
+      );
       return mergeDailyResults(results);
     },
   });
@@ -81,12 +82,13 @@ export function useProgressExercises(clientId: string, range: DateRange, enabled
     enabled: Boolean(enabled && clientId && auth.accessToken && auth.activeRole),
     queryFn: async () => {
       const found = new Map<string, ProgressExerciseRef>();
-      for (const part of dateChunks(range)) {
-        type Performed = { id: string; muscleGroup?: null | string; name: string };
-        const groups = await dashboardApi(auth).get<Record<string, Performed[]>>('/progress/performed-exercises', {
-          clientId,
-          ...part,
-        });
+      type Performed = { id: string; muscleGroup?: null | string; name: string };
+      const responses = await Promise.all(
+        dateChunks(range).map((part) =>
+          dashboardApi(auth).get<Record<string, Performed[]>>('/progress/performed-exercises', { clientId, ...part }),
+        ),
+      );
+      for (const groups of responses) {
         for (const [type, items] of Object.entries(groups))
           for (const item of items) {
             found.set(`${type}:${item.id}`, {

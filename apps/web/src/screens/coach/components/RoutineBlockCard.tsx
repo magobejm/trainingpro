@@ -23,18 +23,28 @@ interface RoutineBlockCardProps {
   daysCount: number;
   dayLabels?: string[];
   readOnly?: boolean;
+  /** Optional controlled edit mode (pencil) so it survives tab/day switches. */
+  editing?: boolean;
+  onEditingChange?: (value: boolean) => void;
   onUpdateField: (field: keyof DraftBlock, value: unknown) => void;
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
   onMoveToDay: (targetDayIdx: number) => void;
 }
 
-function useBlockCardState(isNew?: boolean) {
+function useBlockCardState(isNew?: boolean, editing?: boolean, onEditingChange?: (value: boolean) => void) {
   const [showMove, setShowMove] = useState(false);
   const [showDetailModal, setShowDetailModal] = useState(false);
   const [showNotesModal, setShowNotesModal] = useState(false);
   const [isCollapsed, setIsCollapsed] = useState(!isNew);
-  const [isEditing, setIsEditing] = useState(false);
+  const [localEditing, setLocalEditing] = useState(false);
+  const controlled = editing !== undefined && onEditingChange !== undefined;
+  const isEditing = controlled ? editing : localEditing;
+  const setIsEditing = (next: boolean | ((cur: boolean) => boolean)) => {
+    const value = typeof next === 'function' ? next(isEditing) : next;
+    if (controlled) onEditingChange(value);
+    else setLocalEditing(value);
+  };
   return {
     showMove,
     setShowMove,
@@ -51,14 +61,12 @@ function useBlockCardState(isNew?: boolean) {
 
 export function RoutineBlockCard(props: RoutineBlockCardProps) {
   const { t } = useTranslation();
-  const state = useBlockCardState(props.isNew);
+  const state = useBlockCardState(props.isNew, props.editing, props.onEditingChange);
   const fieldsReadOnly = !!props.readOnly || !state.isEditing;
 
   const handleToggleEdit = () => {
-    state.setIsEditing((editing) => {
-      if (!editing) state.setIsCollapsed(false);
-      return !editing;
-    });
+    if (!state.isEditing) state.setIsCollapsed(false);
+    state.setIsEditing(!state.isEditing);
   };
 
   return (

@@ -16333,7 +16333,7 @@
             }
           },
           {
-            "description": "Lista de ids separados por coma",
+            "description": "Filtro",
             "in": "query",
             "name": "ids",
             "required": false,
@@ -16452,6 +16452,7 @@
           "cardioTypeIds",
           "equipmentIds",
           "id",
+          "ids",
           "isometricTypeIds",
           "mobilityTypeIds",
           "muscleGroupIds",

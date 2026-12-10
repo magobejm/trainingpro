@@ -50,7 +50,7 @@ export class CoachTriageService {
       where: { archivedAt: null, coachMembershipId: membership.id },
     });
     const ids = clients.map((client) => client.id);
-    const [chat, adherence, checkins, incidents, reports, calls, routines, noNutrition, member, followups] =
+    const [chat, adherence, checkins, incidents, reports, calls, routines, noNutrition, member, followups, wearable] =
       await Promise.all([
         readUnreadChats(this.prisma, membership.id, ids),
         readAdherenceSignals(this.prisma, clients, now),
@@ -75,6 +75,7 @@ export class CoachTriageService {
           where: { id: membership.id },
         }),
         readDueClientFollowups(this.prisma, membership.id, followupToday),
+        this.integrations.signalsFor(ids),
       ]);
     const names = new Map(clients.map((client) => [client.id, `${client.firstName} ${client.lastName}`.trim()]));
     const nameOf = (id: string) => names.get(id) ?? '';
@@ -123,7 +124,7 @@ export class CoachTriageService {
         weekStart: report.weekStartDate.toISOString().slice(0, 10),
       })),
       routines: routines.map((row) => ({ ...row.alert, clientId: row.clientId, name: nameOf(row.clientId) })),
-      wearableSignals: (await this.integrations.signalsFor(ids)).map((signal) => ({
+      wearableSignals: wearable.map((signal) => ({
         ...signal,
         name: nameOf(signal.clientId),
       })),

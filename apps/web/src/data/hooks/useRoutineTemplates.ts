@@ -130,6 +130,17 @@ export function useRoutineTemplatesQuery(options?: { summary?: boolean }) {
   });
 }
 
+/** Full detail of one template (the planner only hydrates the template being opened). */
+export function useRoutineTemplateDetailQuery(templateId: null | string | undefined) {
+  const auth = useAuth();
+  const id = templateId?.trim() ?? '';
+  return useQuery({
+    enabled: Boolean(auth) && id.length > 0,
+    queryFn: () => createApiClient(auth!).get<RoutineTemplateView>(`/plans/templates/routines/${id}`),
+    queryKey: ['routine-templates', auth?.userId, auth?.activeRole, 'detail', id],
+  });
+}
+
 export function useCreateRoutineTemplateMutation() {
   const auth = useAuth();
   const qc = useQueryClient();

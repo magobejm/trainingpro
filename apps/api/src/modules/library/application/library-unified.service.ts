@@ -1,4 +1,4 @@
-﻿import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Injectable, BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 /* eslint-disable max-lines */
 import { LibraryItemScope, Prisma, Role } from '@prisma/client';
 import { z } from 'zod';
@@ -101,16 +101,20 @@ export class LibraryUnifiedService {
     if (pageQuery.limit) {
       return this.listExercisePage(coachMembershipId, filters, { mg, ct, pt, mt, st, eq }, pageQuery);
     }
-    const results: Row[] = [];
     const cat = filters.baseCategory;
     const ids = filters.id ? [filters.id] : undefined;
-    if (!cat || cat === 'muscleGroups') await this.fetchExercises(results, mg, eq, coachMembershipId, ids);
-    if (!cat || cat === 'cardioMethodTypes') await this.fetchCardio(results, ct, eq, coachMembershipId, ids);
-    if (!cat || cat === 'plioTypes') await this.fetchPlio(results, pt, eq, coachMembershipId, ids);
-    if (!cat || cat === 'mobilityTypes') await this.fetchMobility(results, mt, coachMembershipId, ids);
+    const fetchers: Array<(into: Row[]) => Promise<unknown>> = [];
+    if (!cat || cat === 'muscleGroups') fetchers.push((r) => this.fetchExercises(r, mg, eq, coachMembershipId, ids));
+    if (!cat || cat === 'cardioMethodTypes') fetchers.push((r) => this.fetchCardio(r, ct, eq, coachMembershipId, ids));
+    if (!cat || cat === 'plioTypes') fetchers.push((r) => this.fetchPlio(r, pt, eq, coachMembershipId, ids));
+    if (!cat || cat === 'mobilityTypes') fetchers.push((r) => this.fetchMobility(r, mt, coachMembershipId, ids));
     if (!cat || cat === 'isometricTypes')
-      await this.fetchIsometric(results, toArr(filters.isometricTypeIds), coachMembershipId, ids);
-    if (!cat || cat === 'sportTypes') await this.fetchSports(results, st, coachMembershipId, ids);
+      fetchers.push((r) => this.fetchIsometric(r, toArr(filters.isometricTypeIds), coachMembershipId, ids));
+    if (!cat || cat === 'sportTypes') fetchers.push((r) => this.fetchSports(r, st, coachMembershipId, ids));
+    // Each category fills its own buffer so they can run in parallel and still keep the original order.
+    const buffers = fetchers.map((): Row[] => []);
+    await Promise.all(fetchers.map((run, index) => run(buffers[index]!)));
+    const results = buffers.flat();
     const filtered = ids ? results : results.filter((row) => matchesSearch(row.name, filters.search));
     return withNextCursor({ items: filtered }, undefined);
   }

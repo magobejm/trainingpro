@@ -8,7 +8,7 @@ import { useAppliedRoutineQuery } from '../../data/hooks/useRoutineAssignments';
 
 import {
   useRoutineObjectivesQuery,
-  useRoutineTemplatesQuery,
+  useRoutineTemplateDetailQuery,
   type RoutineTemplateView,
 } from '../../data/hooks/useRoutineTemplates';
 import { readRouteClientId } from '../../layout/list-context';
@@ -69,9 +69,10 @@ function useRoutinePlannerScreenModel(onRouteChange?: (route: ShellRoute) => voi
 }
 
 function useRoutinePlannerModelData(onRouteChange: undefined | ((route: ShellRoute) => void), t: (key: string) => string) {
-  const catalogTemplates = useRoutineTemplatesQuery().data ?? [];
   const objectiveOptions = useRoutineObjectivesQuery().data ?? [];
   const plannerContext = usePlannerContextState();
+  const detail = useRoutineTemplateDetailQuery(plannerContext.initialTemplateId).data;
+  const catalogTemplates = React.useMemo(() => (detail ? [detail] : []), [detail]);
   const applied = useAppliedRoutineQuery(plannerContext.viewMode === 'view' ? plannerContext.clientId : null);
   const viewingClient = plannerContext.viewMode === 'view' && plannerContext.clientId;
   const wantedId = plannerContext.initialTemplateId?.trim().toLowerCase() ?? '';

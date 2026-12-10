@@ -20,7 +20,7 @@ import { RoutinePlannerTopSection } from './RoutinePlannerTopSection';
 import { NeatSection } from './NeatSection';
 import { WarmupTemplateDetailModal } from './WarmupTemplateDetailModal';
 import { Button, useToast } from '@trainerpro/ui';
-import { useClientsQuery } from '../../../../data/hooks/useClientsQuery';
+import { useClientByIdQuery } from '../../../../data/hooks/useClientsQuery';
 import { Breadcrumbs } from '../../../../layout/Breadcrumbs';
 import { buildClientCrumbs, buildLibraryPlannerCrumbs } from '../../../../layout/crumbs';
 import { styles as clientStyles } from '../../clients-screen.styles';
@@ -388,7 +388,7 @@ function RoutinePlannerOrigin(props: LayoutProps): React.JSX.Element | null {
 }
 
 function RoutinePlannerCrumbs(props: { clientId: string; clientName: string; t: LayoutProps['t'] }): React.JSX.Element {
-  const listed = useClientsQuery().data?.find((client) => client.id === props.clientId);
+  const listed = useClientByIdQuery(props.clientName.trim() ? '' : props.clientId).data;
   const listedName = listed ? `${listed.firstName} ${listed.lastName}`.trim() : '';
   const crumbs = buildClientCrumbs({
     clientId: props.clientId,

@@ -1,5 +1,5 @@
 import { EmptyIllustration } from '../../../components/EmptyIllustrations';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { DayHeader } from './RoutineDayCard/DayHeader';
 import { BlockTabs, CopyBar, type CopyControls } from './RoutinePlanner/BlockTabs';
 import { RoutineBlockCard } from './RoutineBlockCard';
 import type { PlannerLabels } from './RoutinePlanner/planner-labels';
+import type { PlannerViewState } from './RoutinePlanner/usePlannerViewState';
 import { useGroupManagement } from '../hooks/useGroupManagement';
 import { Button, EmptyState, colors, fontSize, space } from '@trainerpro/ui';
 
@@ -34,6 +35,7 @@ interface RoutineDayCardProps {
   onUpdateDay: (updated: DraftDay) => void;
   labels?: PlannerLabels;
   lastAddedBlockId?: string | null;
+  view?: PlannerViewState;
   copy?: CopyControls;
 }
 
@@ -86,6 +88,7 @@ export function RoutineDayCard(props: RoutineDayCardProps) {
             daysCount={daysCount}
             dayLabels={props.dayLabels}
             lastAddedBlockId={props.lastAddedBlockId}
+            view={props.view}
             readOnly={!!readOnly}
             groupMode={vm.groupMode}
             selectedBlockIds={vm.selectedBlockIds}
@@ -196,6 +199,7 @@ interface DayBlocksContentProps {
   daysCount: number;
   dayLabels?: string[];
   lastAddedBlockId?: string | null;
+  view?: PlannerViewState;
   readOnly: boolean;
   groupMode: 'CIRCUIT' | 'SUPERSET' | null;
   selectedBlockIds: string[];
@@ -209,10 +213,19 @@ interface DayBlocksContentProps {
   onRemoveGroup: (groupId: string) => void;
 }
 
-function useActiveBlockId(day: DraftDay, lastAddedBlockId?: string | null) {
-  const [activeId, setActiveId] = useState<string>(day.blocks[0]?.id ?? '');
+export function useActiveBlockId(day: DraftDay, lastAddedBlockId?: string | null, view?: PlannerViewState) {
+  const [localId, setLocalId] = useState<string>(day.blocks[0]?.id ?? '');
+  const activeId = view ? (view.activeBlockByDay[day.id] ?? day.blocks[0]?.id ?? '') : localId;
+  const setActiveId = (id: string) => (view ? view.setActiveBlock(day.id, id) : setLocalId(id));
+  const setActiveRef = useRef(setActiveId);
+  setActiveRef.current = setActiveId;
+  // Focus a newly added block exactly once; later edits (sets, fields) must never move the tab.
+  const handledRef = useRef<string | null>(lastAddedBlockId ?? null);
   useEffect(() => {
-    if (lastAddedBlockId && day.blocks.some((block) => block.id === lastAddedBlockId)) setActiveId(lastAddedBlockId);
+    if (!lastAddedBlockId || handledRef.current === lastAddedBlockId) return;
+    if (!day.blocks.some((block) => block.id === lastAddedBlockId)) return;
+    handledRef.current = lastAddedBlockId;
+    setActiveRef.current(lastAddedBlockId);
   }, [lastAddedBlockId, day.blocks]);
   const resolved = day.blocks.some((block) => block.id === activeId) ? activeId : (day.blocks[0]?.id ?? '');
   return [resolved, setActiveId] as const;
@@ -220,7 +233,7 @@ function useActiveBlockId(day: DraftDay, lastAddedBlockId?: string | null) {
 
 function DayBlocksContent(props: DayBlocksContentProps) {
   const { day, readOnly, t } = props;
-  const [activeId, setActiveId] = useActiveBlockId(day, props.lastAddedBlockId);
+  const [activeId, setActiveId] = useActiveBlockId(day, props.lastAddedBlockId, props.view);
   if (day.blocks.length === 0) {
     return <EmptyState icon={<EmptyIllustration kind={'library'} />} title={t('coach.routine.day.noExercises')} />;
   }
@@ -263,6 +276,8 @@ function DayBlocksContent(props: DayBlocksContentProps) {
         isLast={idx === day.blocks.length - 1}
         isNew
         key={block.id}
+        editing={props.view?.editMode}
+        onEditingChange={props.view?.setEditMode}
         onMove={(dir) => props.onMoveBlock(idx, dir)}
         onMoveToDay={(target) => props.onMoveBlockToDay(idx, target)}
         onRemove={() => props.onRemoveBlock(block.id)}

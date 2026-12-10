@@ -44,6 +44,17 @@ export function effectiveGuide(entry: GuideEntry): WorkoutGuideResponse {
   return { ...state, eligibleForAutoStart: eligible };
 }
 
+/** Guía terminada o descartada en el servidor, sin cambios por enviar ni repaso abierto: no hay nada que consultar. */
+export function isGuideSettled(entry: GuideEntry): boolean {
+  if (entry.replayStep || entry.pending || !entry.server) return false;
+  return effectiveGuide(entry).status === 'completed' || effectiveGuide(entry).status === 'dismissed';
+}
+
+/** Solo hay que hablar con el servidor cuando el cambio dejó un avance nuevo por enviar. */
+export function guideNeedsSync(previous: GuideEntry, next: GuideEntry): boolean {
+  return next.pending !== null && next.pending !== previous.pending;
+}
+
 export function advanceGuideEntry(entry: GuideEntry, update: WorkoutGuideState): GuideEntry {
   if (entry.replayStep) return { ...entry, paused: false, replayStep: update.status === 'in_progress' ? update.step : null };
   const current = entry.server ?? initialWorkoutGuide;

@@ -1,6 +1,7 @@
 import type { ExerciseHistoryEntry } from '@trainerpro/shared';
 import { QUERY_CACHE_MS } from '../query-persistence';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect } from 'react';
 import type {
   CardioSessionItem,
   IntervalLog,
@@ -128,6 +129,29 @@ export function useSessionQuery(sessionId: string) {
     networkMode: 'offlineFirst',
     queryKey: ['session', sessionId, auth?.activeRole],
   });
+}
+
+const PREFETCH_SESSION_STALE_MS = 60_000;
+
+/** Pide la sesión en segundo plano para que "Ver sesión" abra con los datos ya en caché. */
+export function usePrefetchSession(sessionId: null | string | undefined): void {
+  const auth = useAuth();
+  const queryClient = useQueryClient();
+  const role = auth?.activeRole;
+  const enabled = Boolean(auth) && Boolean(sessionId);
+  useEffect(() => {
+    if (!enabled || !sessionId) return;
+    void queryClient
+      .prefetchQuery({
+        gcTime: QUERY_CACHE_MS,
+        networkMode: 'offlineFirst',
+        queryFn: () => readSessionOrDraft(auth, sessionId),
+        queryKey: ['session', sessionId, role],
+        staleTime: PREFETCH_SESSION_STALE_MS,
+      })
+      .catch(() => undefined);
+    // `auth` cambia de identidad en cada render; el token y el rol bastan para decidir si hay que repetir.
+  }, [enabled, queryClient, role, sessionId, auth?.accessToken]);
 }
 
 export function useStartSessionMutation(sessionId: string) {

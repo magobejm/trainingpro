@@ -3,6 +3,16 @@ import type { PrismaService } from '../../../../common/prisma/prisma.service';
 import { withLockedSession } from './session-lock';
 
 export const STALE_SESSION_MS = 6 * 60 * 60 * 1000;
+
+/** Misma condición que usa `closeStaleSessions` para elegir candidatas: abierta y empezada hace más de 6 horas. */
+export function isStaleCandidate(
+  session: { archivedAt?: Date | null; startedAt: Date | null; status: string },
+  now = new Date(),
+): boolean {
+  if (session.archivedAt || session.status !== 'IN_PROGRESS' || !session.startedAt) return false;
+  return session.startedAt <= new Date(now.getTime() - STALE_SESSION_MS);
+}
+
 type StaleScope = { clientId?: string; clientIds?: string[]; coachMembershipId?: string; sessionId?: string };
 
 /** Candidate reads are advisory; state and activity are reloaded under the session lock. */

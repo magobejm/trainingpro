@@ -2282,6 +2282,7 @@
   "coach.bulk.clear": "Quitar selección",
   "coach.bulk.exit": "Salir de la selección",
   "coach.bulk.selected": "{{count}} seleccionados",
+  "coach.bulk.empty": "Marca clientes para asignar una rutina, asignar un plan nutricional, programar un test o enviar un mensaje.",
   "coach.bulk.hint": "Escribe {nombre} para personalizar el saludo con el nombre de cada cliente.",
   "coach.bulk.ok": "Correcto",
   "coach.bulk.error": "Con error",

@@ -16,6 +16,7 @@ export const bulkStyles = StyleSheet.create({
     padding: space.md,
   },
   barCount: { color: colors.text, fontSize: fontSize.sm, fontWeight: '700' },
+  emptyHint: { color: colors.textMuted, flexBasis: '100%', fontSize: fontSize.sm },
   body: { gap: space.md },
   hint: { color: colors.textMuted, fontSize: fontSize.xs },
   summary: { gap: space.sm },

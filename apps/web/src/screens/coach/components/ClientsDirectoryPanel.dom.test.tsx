@@ -100,4 +100,13 @@ describe('ClientsDirectoryPanel', () => {
     expect(screen.getAllByText('coach.clients.status.reason.adherence_low')).toHaveLength(2);
     expect(screen.getByRole('button', { name: /^Ana Tester\. coach\.clients\.status\.amber/ })).toBeTruthy();
   });
+
+  it('explains the available bulk actions before any client is selected', () => {
+    render(<ClientsDirectoryPanel {...baseProps({ clients: [makeClient('c1', 'Ana', 'plan-1')] })} />);
+    expect(screen.queryByText('coach.bulk.empty')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'coach.bulk.title' }));
+    expect(screen.getByText('coach.bulk.selected')).toBeTruthy();
+    expect(screen.getByText('coach.bulk.empty')).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'coach.bulk.kind.assignRoutine' })).toBeNull();
+  });
 });

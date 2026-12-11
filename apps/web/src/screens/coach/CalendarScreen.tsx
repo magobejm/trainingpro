@@ -47,7 +47,8 @@ import {
 } from './CalendarScreen.handlers';
 import { useCalendarListContext } from './useCalendarListContext';
 import { useOpenTodayFromQuickCreate } from './CalendarScreen.today';
-import { colors, space, useBreakpoint } from '@trainerpro/ui';
+import { Button, colors, space, useBreakpoint } from '@trainerpro/ui';
+import { CalendarAgenda } from './CalendarScreen.agenda';
 const COLOR_PRIMARY = colors.primary;
 const CALENDAR_STACKED_MIN_HEIGHT = 720;
 const rootStyle = (stacked: boolean) =>
@@ -67,6 +68,16 @@ const mainStyle = (stacked: boolean) =>
     overflow: 'hidden',
   }) as const;
 type TFunc = (k: string, opts?: Record<string, unknown>) => string;
+function useFilteredEvents(allEvents: CalendarEventData[] | undefined) {
+  const [clientFilterIds, setClientFilterIds] = useState<Set<string> | null>(null);
+  const events = useMemo(() => {
+    const list = allEvents ?? [];
+    return clientFilterIds ? list.filter((event) => event.clientId && clientFilterIds.has(event.clientId)) : list;
+  }, [allEvents, clientFilterIds]);
+  return { events, setClientFilterIds };
+}
+
+// eslint-disable-next-line max-lines-per-function
 function useCalendarLogic() {
   const [modal, setModal] = useState<ModalState>({ type: 'none' });
   const [clipboard, setClipboard] = useState<CalendarClipboard | null>(null);
@@ -90,7 +101,7 @@ function useCalendarLogic() {
   const deleteEvent = useDeleteCalendarEventMutation();
   const archiveSchedule = useArchivePhysicalTestScheduleMutation();
   useMutationFeedback(archiveSchedule);
-  const events = eventsQuery.data ?? [];
+  const { events, setClientFilterIds } = useFilteredEvents(eventsQuery.data);
   const dayEvents = useMemo(() => filterDayEvents(events, modal), [events, modal]);
   const handlePrevMonth = () => moveToPrevMonth(month, setMonth, setYear);
   const handleNextMonth = () => moveToNextMonth(month, setMonth, setYear);
@@ -161,6 +172,7 @@ function useCalendarLogic() {
     handleUpdateReminder,
     handleEditEvent,
     routineDaysQuery,
+    setClientFilterIds,
     onRoutineDayColorChange: (planDayId: string, color: string) => {
       if (!selectedClient || !planTemplateId) return;
       saveRoutineDayColor.mutate({ clientId: selectedClient.id, trainingPlanId: planTemplateId, planDayId, color });
@@ -293,7 +305,7 @@ function CalendarModalsRenderer({
 }
 // eslint-disable-next-line max-lines-per-function
 export function CalendarScreen(): React.JSX.Element {
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
   const {
     year,
     month,
@@ -333,7 +345,9 @@ export function CalendarScreen(): React.JSX.Element {
     handleEditEvent,
     onRoutineDayColorChange,
     routineDaysQuery,
+    setClientFilterIds,
   } = useCalendarLogic();
+  const [layout, setLayout] = useState<'agenda' | 'month'>('month');
   useOpenTodayFromQuickCreate(setModal);
   const stacked = useBreakpoint() === 'sm';
   const layoutStyle5 = getLayoutStyle5;
@@ -349,31 +363,37 @@ export function CalendarScreen(): React.JSX.Element {
         onAllView={setAllView}
         routineDays={routineDays}
         onRoutineDayColorChange={onRoutineDayColorChange}
+        onClientFilterChange={setClientFilterIds}
         t={t}
       />
       <View style={mainStyle(stacked)}>
         <CalendarTopBar selectedClient={selectedClient} t={t} />
+        <CalendarLayoutToggle layout={layout} onChange={setLayout} t={t} />
         <RoutineDaysQueryError visible={Boolean(selectedClient)} query={routineDaysQuery} />
         <View style={layoutStyle5}>
-          <CalendarGrid
-            year={year}
-            month={month}
-            events={events}
-            clipboard={clipboard}
-            onPrevMonth={handlePrevMonth}
-            onNextMonth={handleNextMonth}
-            onGoTo={handleGoTo}
-            onDayClick={handleDayClick}
-            onDrop={handleDrop}
-            onMoveEvent={handleMoveEvent}
-            onMoveWeek={handleMoveWeek}
-            onCopyWeek={handleCopyWeek}
-            onPasteWeek={handlePasteWeek}
-            onCopyDay={handleCopyDay}
-            onPasteDay={handlePasteDay}
-            onClearClipboard={handleClearClipboard}
-            t={t}
-          />
+          {layout === 'agenda' ? (
+            <CalendarAgenda events={events} language={i18n.language} onDayClick={handleDayClick} t={t} />
+          ) : (
+            <CalendarGrid
+              year={year}
+              month={month}
+              events={events}
+              clipboard={clipboard}
+              onPrevMonth={handlePrevMonth}
+              onNextMonth={handleNextMonth}
+              onGoTo={handleGoTo}
+              onDayClick={handleDayClick}
+              onDrop={handleDrop}
+              onMoveEvent={handleMoveEvent}
+              onMoveWeek={handleMoveWeek}
+              onCopyWeek={handleCopyWeek}
+              onPasteWeek={handlePasteWeek}
+              onCopyDay={handleCopyDay}
+              onPasteDay={handlePasteDay}
+              onClearClipboard={handleClearClipboard}
+              t={t}
+            />
+          )}
         </View>
       </View>
       <CalendarModalsRenderer
@@ -391,6 +411,26 @@ export function CalendarScreen(): React.JSX.Element {
         onUpdateReminder={handleUpdateReminder}
         t={t}
       />
+    </View>
+  );
+}
+
+function CalendarLayoutToggle(props: {
+  layout: 'agenda' | 'month';
+  onChange: (layout: 'agenda' | 'month') => void;
+  t: TFunc;
+}): React.JSX.Element {
+  return (
+    <View style={{ flexDirection: 'row', gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.sm }}>
+      {(['month', 'agenda'] as const).map((id) => (
+        <Button
+          key={id}
+          label={props.t(`coach.calendar.layout.${id}`)}
+          onPress={() => props.onChange(id)}
+          size="sm"
+          variant={props.layout === id ? 'primary' : 'secondary'}
+        />
+      ))}
     </View>
   );
 }

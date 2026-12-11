@@ -24,7 +24,12 @@ type Billing = {
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-export function CoachMetricsCard(props: { t: Translate }): React.JSX.Element {
+/** Los coaches por debajo del mínimo llegan con las cifras a null. Esas filas no se muestran. */
+export function visibleCoachMetrics(coaches: CoachMetric[]): CoachMetric[] {
+  return coaches.filter((coach) => coach.activeClients !== null);
+}
+
+export function CoachMetricsCard(props: { t: Translate }): React.JSX.Element | null {
   const accessToken = useAuthStore((state) => state.accessToken);
   const query = useQuery({
     enabled: Boolean(accessToken),
@@ -32,20 +37,42 @@ export function CoachMetricsCard(props: { t: Translate }): React.JSX.Element {
       createApiClient({ accessToken: accessToken ?? '', activeRole: 'admin' }).get<Metrics>('/org/coaches/metrics'),
     queryKey: ['org', 'coach-metrics', decodeUserKey(accessToken)],
   });
+  const coaches = visibleCoachMetrics(query.data?.coaches ?? []);
+  if (coaches.length === 0) return null;
+  return <CoachMetricsTable coaches={coaches} t={props.t} />;
+}
+
+export function CoachMetricsTable(props: { coaches: CoachMetric[]; t: Translate }): React.JSX.Element {
+  const { t } = props;
   return (
-    <View style={{ gap: space.xs, marginBottom: space.md }}>
-      <Text style={{ color: colors.text, fontSize: fontSize.md }}>{props.t('admin.metrics.title')}</Text>
-      {query.data?.coaches.map((coach) => (
-        <Text key={coach.coachEmail} style={{ color: colors.textMuted, fontSize: fontSize.sm }}>
-          {props.t('admin.metrics.row', {
-            active: coach.activeClients ?? props.t('admin.metrics.hidden'),
-            adherence: coach.adherencePercent ?? '—',
+    <View style={metricStyles.card}>
+      <Text style={metricStyles.title}>{t('admin.metrics.title')}</Text>
+      <View style={metricStyles.row}>
+        <Text style={[metricStyles.head, metricStyles.email]}>{t('admin.metrics.coach')}</Text>
+        <Text style={metricStyles.head}>{t('admin.metrics.active')}</Text>
+        <Text style={metricStyles.head}>{t('admin.metrics.adherence')}</Text>
+      </View>
+      {props.coaches.map((coach) => (
+        <View
+          accessibilityLabel={t('admin.metrics.summary', {
+            adherence: adherenceLabel(coach.adherencePercent, t),
+            clients: coach.activeClients,
             email: coach.coachEmail,
           })}
-        </Text>
+          key={coach.coachEmail}
+          style={metricStyles.row}
+        >
+          <Text style={[metricStyles.cell, metricStyles.email]}>{coach.coachEmail}</Text>
+          <Text style={metricStyles.cell}>{coach.activeClients}</Text>
+          <Text style={metricStyles.cell}>{adherenceLabel(coach.adherencePercent, t)}</Text>
+        </View>
       ))}
     </View>
   );
+}
+
+function adherenceLabel(percent: number | null, t: Translate): string {
+  return percent === null ? '—' : t('admin.metrics.adherenceValue', { percent: Math.round(percent) });
 }
 
 export function BillingEstimateCard(props: { t: Translate }): React.JSX.Element {
@@ -107,6 +134,35 @@ function PriceTile(props: {
     </View>
   );
 }
+
+const metricStyles = StyleSheet.create({
+  card: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    gap: space.sm,
+    padding: space.lg,
+    width: '100%',
+  },
+  cell: {
+    color: colors.text,
+    flex: 1,
+    fontSize: fontSize.sm,
+    fontVariant: ['tabular-nums'],
+  },
+  email: { flex: 2 },
+  head: {
+    color: colors.textMuted,
+    flex: 1,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+    letterSpacing: 0.4,
+    textTransform: 'uppercase',
+  },
+  row: { flexDirection: 'row', gap: space.md },
+  title: { color: colors.text, fontSize: fontSize.md, fontWeight: '800', marginBottom: space.xs },
+});
 
 const billingStyles = StyleSheet.create({
   amount: {

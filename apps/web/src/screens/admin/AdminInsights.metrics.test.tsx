@@ -47,6 +47,10 @@ describe('CoachMetricsTable', () => {
     expect(screen.getByText('admin.metrics.adherence')).toBeTruthy();
     expect(screen.getByText('18')).toBeTruthy();
     expect(screen.getByText('admin.metrics.adherenceValue:{"percent":80}')).toBeTruthy();
+    cleanup();
+    const missing = { ...visible, adherencePercent: null, coachEmail: 'sin-informes@example.com' };
+    render(<CoachMetricsTable coaches={[missing]} t={t} />);
+    expect(screen.getByText('admin.metrics.adherenceValue:{"percent":0}')).toBeTruthy();
     expect(screen.queryByText('admin.metrics.hidden')).toBeNull();
     expect(screen.queryByText(/·/)).toBeNull();
   });

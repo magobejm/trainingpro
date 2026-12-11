@@ -121,24 +121,28 @@ function ActiveDay(props: ActiveProps): React.JSX.Element {
     <View style={[s.sidePanel, styles.activeDay]}>
       <OverlayBackHeader onClose={props.onClose} />
       <ScrollView contentContainerStyle={[s.panelContent, resting ? styles.scrollBottomWithRest : styles.scrollBottom]}>
-        <View style={styles.activeHeader}>
-          <Text style={styles.activeTitle}>{props.dayTitle}</Text>
-          <View style={styles.headerRight}>
+        <View style={styles.activeHeaderStacked}>
+          <Text ellipsizeMode={'tail'} numberOfLines={1} style={styles.activeTitleFull}>
+            {props.dayTitle}
+          </Text>
+          <View style={styles.headerMeta}>
             {props.workoutElapsed ? (
               <View style={styles.timerBadge}>
                 <View style={styles.timerDot} />
                 <Text style={styles.timerText}>{props.workoutElapsed}</Text>
               </View>
             ) : null}
-            <View style={s.dayExPill}>
-              <Text style={s.dayExPillText}>
-                {warmupExerciseCount(props.warmups)
-                  ? t('mobile.client.warmup.summary', {
-                      routine: props.exercises.length,
-                      warmup: warmupExerciseCount(props.warmups),
-                    })
-                  : t('client.planning.exercisesCount', { count: props.exercises.length })}
-              </Text>
+            <View style={styles.summarySlot}>
+              <View style={s.dayExPill}>
+                <Text style={s.dayExPillText}>
+                  {warmupExerciseCount(props.warmups)
+                    ? t('mobile.client.warmup.summary', {
+                        routine: props.exercises.length,
+                        warmup: warmupExerciseCount(props.warmups),
+                      })
+                    : t('client.planning.exercisesCount', { count: props.exercises.length })}
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -257,8 +261,11 @@ function createHeaderStyles(t: MobileTheme) {
       justifyContent: 'space-between' as const,
       marginBottom: 16,
     },
+    activeHeaderStacked: { gap: 8, marginBottom: 16 },
     activeTitle: { color: t.textStrong, flex: 1, fontSize: 28, fontWeight: '800' as const },
-    headerRight: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+    activeTitleFull: { color: t.textStrong, fontSize: 28, fontWeight: '800' as const, width: '100%' as const },
+    headerMeta: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+    summarySlot: { flexShrink: 1, marginLeft: 'auto' as const },
     timerBadge: {
       alignItems: 'center' as const,
       backgroundColor: t.emeraldSoft,

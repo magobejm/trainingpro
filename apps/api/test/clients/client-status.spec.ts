@@ -30,12 +30,11 @@ describe('computeClientStatus', () => {
     expect(computeClientStatus(healthy)).toEqual({ level: 'green', reasons: [] });
   });
 
-  it('turns red for a severe incident, low adherence or a long gap', () => {
+  it('turns red for a severe incident or a long gap (low adherence stays amber)', () => {
     expect(computeClientStatus({ ...healthy, openIncidents: 1, severeOpenIncidents: 1 }).level).toBe('red');
-    expect(computeClientStatus({ ...healthy, completedSessions: 1, plannedSessions: 4 }).reasons).toContainEqual({
-      adherencePercent: 25,
-      code: 'adherence_low',
-    });
+    const lowAdherence = computeClientStatus({ ...healthy, completedSessions: 1, plannedSessions: 4 });
+    expect(lowAdherence.level).toBe('amber');
+    expect(lowAdherence.reasons).toContainEqual({ adherencePercent: 25, code: 'adherence_low' });
     expect(computeClientStatus({ ...healthy, daysSinceActivity: 20 }).level).toBe('red');
     expect(computeClientStatus({ ...healthy, daysSinceActivity: null }).reasons).toContainEqual({ code: 'inactive' });
   });

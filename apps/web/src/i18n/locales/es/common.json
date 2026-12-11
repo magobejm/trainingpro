@@ -1750,7 +1750,7 @@
   "coach.clients.status.amber": "Conviene mirarlo",
   "coach.clients.status.red": "Necesita atención",
   "coach.clients.status.none": "Sin datos todavía",
-  "coach.clients.status.reason.adherence_low": "Adherencia del {{percent}} % en 14 días",
+  "coach.clients.status.reason.adherence_low": "{{percent}} % de adherencia",
   "coach.clients.status.reason.mood_low": "Ánimo reciente {{mood}}/10",
   "coach.clients.status.reason.incident_open": "Incidencia abierta",
   "coach.clients.status.reason.incident_severe": "Incidencia grave abierta",

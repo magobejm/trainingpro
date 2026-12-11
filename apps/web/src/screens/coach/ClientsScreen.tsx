@@ -249,7 +249,7 @@ function renderMainContent(props: ViewProps): React.JSX.Element {
     <>
       <Header count={props.clientsTotal ?? props.clients.length} onToggleArchived={props.onToggleArchived} t={props.t} />
       <OnboardingCard />
-      <View style={styles.formCard}>{renderCta(props)}</View>
+      {renderCta(props)}
       {renderCreateResult(props)}
       <View style={styles.listCard}>
         <ClientsDirectoryPanel
@@ -349,8 +349,14 @@ function Header(props: { count: number; onToggleArchived: () => void; t: (key: s
   );
 }
 
-function renderCta(props: ViewProps): React.JSX.Element {
-  return <CtaCard {...props} />;
+function renderCta(props: ViewProps): React.JSX.Element | null {
+  const total = props.clientsTotal ?? props.clients.length;
+  if (props.clientsLoading || total > 0) return null;
+  return (
+    <View style={styles.formCard}>
+      <CtaCard {...props} />
+    </View>
+  );
 }
 
 function CtaCard(props: ViewProps): React.JSX.Element {

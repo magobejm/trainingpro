@@ -96,7 +96,8 @@ describe('ClientsDirectoryPanel', () => {
     expect(screen.getAllByText('75 kg')).toHaveLength(2);
     expect(screen.getByText('coach.clients.card.planAssigned')).toBeTruthy();
     expect(screen.getByText('coach.clients.card.planPending')).toBeTruthy();
-    expect(screen.getAllByLabelText(/^coach\.clients\.status\.amber/)).toHaveLength(2);
+    expect(screen.getAllByLabelText(/^coach\.clients\.status\.amber/)).toHaveLength(4);
+    expect(screen.getAllByText('coach.clients.status.reason.adherence_low')).toHaveLength(2);
     expect(screen.getByRole('button', { name: /^Ana Tester\. coach\.clients\.status\.amber/ })).toBeTruthy();
   });
 });

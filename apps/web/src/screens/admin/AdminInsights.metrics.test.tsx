@@ -25,6 +25,11 @@ describe('visibleCoachMetrics', () => {
   it('returns nothing when every coach is hidden', () => {
     expect(visibleCoachMetrics([hidden])).toEqual([]);
   });
+
+  it('keeps a coach with zero active clients', () => {
+    const empty = { ...visible, activeClients: 0, adherencePercent: 0, coachEmail: 'vacio@example.com' };
+    expect(visibleCoachMetrics([empty, hidden]).map((coach) => coach.coachEmail)).toEqual(['vacio@example.com']);
+  });
 });
 
 describe('CoachMetricsTable', () => {

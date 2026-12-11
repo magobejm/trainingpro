@@ -4,6 +4,7 @@ import {
   formatExerciseRepRange,
   isAdvancedRoutineSet,
   routineSetColumnsForType,
+  summarizeExerciseSets,
   type ClientRoutineExercise,
   type ClientRoutineSet,
   type RoutineSetColumn,
@@ -19,7 +20,22 @@ type ClientExerciseCardProps = {
   onInstructions?: () => void;
   onVideo?: () => void;
   t: (key: string) => string;
+  /** Formatea un peso en kg con la unidad que prefiere el cliente. */
+  formatWeightKg?: (kg: number) => string;
 };
+
+export function exerciseSummaryText(
+  exercise: ClientRoutineExercise,
+  t: (key: string) => string,
+  formatWeightKg: (kg: number) => string = (kg) => `${kg} kg`,
+): string {
+  const { repsLabel, setCount, weightKg } = summarizeExerciseSets(exercise);
+  const parts: string[] = [];
+  if (setCount > 0) parts.push(`${setCount} ${t(setCount === 1 ? 'client.today.set' : 'client.today.sets').toLowerCase()}`);
+  if (repsLabel) parts.push(`${repsLabel} ${t('mobile.client.exercise.repsShort')}`);
+  if (weightKg != null) parts.push(formatWeightKg(weightKg));
+  return parts.join(' · ');
+}
 
 /* eslint-disable max-lines-per-function -- preview card includes media, notes, and per-set table. */
 export function ClientExerciseCard({
@@ -32,11 +48,13 @@ export function ClientExerciseCard({
   onInstructions,
   onVideo,
   t,
+  formatWeightKg,
 }: ClientExerciseCardProps): React.JSX.Element {
   const planTheme = useClientPlanTheme();
   const styles = useClientPlanStyles(createStyles);
   const typeBadge = resolveTypeBadge(exercise.type, planTheme);
   const repRange = formatExerciseRepRange(exercise);
+  const summary = exerciseSummaryText(exercise, t, formatWeightKg);
   const hasGenericInstructions = Boolean(exercise.coachInstructions?.trim());
   const hasTrainerNote = Boolean(exercise.notes?.trim());
   const hasVideo = Boolean(exercise.youtubeUrl?.trim());
@@ -48,9 +66,7 @@ export function ClientExerciseCard({
         <View style={styles.exerciseHeader}>
           <View style={styles.headerLeft}>
             <Text style={styles.exerciseName}>{exercise.displayName}</Text>
-            {!expanded && exercise.setsPlanned ? (
-              <Text style={styles.setsHint}>{`${exercise.setsPlanned} ${t('client.today.sets').toLowerCase()}`}</Text>
-            ) : null}
+            {!expanded && summary ? <Text style={styles.setsHint}>{summary}</Text> : null}
           </View>
           <View style={styles.headerActions}>
             {hasTrainerNote ? (

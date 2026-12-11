@@ -125,7 +125,7 @@ export function WorkoutWarmups({ warmups = [], active = false }: { warmups?: Cli
         initialOpen={active}
         icon={WARMUP_ICON}
       >
-        <Text style={styles.subtitle}>{t('mobile.client.warmup.instructionsOnly')}</Text>
+        <Text style={styles.notice}>{t('mobile.client.warmup.instructionsOnly')}</Text>
         {warmups.map((warmup) => (
           <View key={warmup.id} style={styles.warmup}>
             {warmups.length > 1 ? <Text style={styles.title}>{warmup.name}</Text> : null}
@@ -176,7 +176,7 @@ export function WorkoutWarmups({ warmups = [], active = false }: { warmups?: Cli
             </>
           }
         >
-          <Text style={styles.subtitle}>{t('mobile.client.warmup.instructionsOnly')}</Text>
+          <Text style={styles.notice}>{t('mobile.client.warmup.instructionsOnly')}</Text>
           <ExerciseCard
             key={exercises[selected].id}
             exercise={exercises[selected]}
@@ -206,6 +206,15 @@ function createStyles(t: MobileTheme) {
     titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
     title: { color: t.textStrong, fontSize: 15, fontWeight: '700' },
     subtitle: { color: t.accentText, fontSize: 12, lineHeight: 18 },
+    notice: {
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusMd,
+      color: t.textStrong,
+      fontSize: 14,
+      fontWeight: '600' as const,
+      lineHeight: 20,
+      padding: 10,
+    },
     badge: {
       color: t.accentText,
       borderColor: t.border,

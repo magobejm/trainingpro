@@ -113,6 +113,11 @@ export function scaleFiveToTen(value: number): number {
   return value * 2;
 }
 
+/** Hours from health can be shown. Opening the check-in must not mark a face. */
+export function checkinDraftAfterHealth(hours: number | null): { sleep: null; sleepHours: number | null } {
+  return { sleep: null, sleepHours: hours };
+}
+
 function isFivePointScore(value: null | number): value is number {
   return value === 1 || value === 2 || value === 3 || value === 4 || value === 5;
 }

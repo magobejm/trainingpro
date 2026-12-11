@@ -75,7 +75,7 @@ export function buildWeeklyReportLines(
 
 function createHeaderLines(input: ReportPdfInput): string[] {
   return [
-    'Trainer Pro - Reporte PDF',
+    'TrainerPro - Reporte PDF',
     `Cliente: ${input.clientId}`,
     `Rango: ${toDateKey(input.from)} a ${toDateKey(input.to)}`,
     '--- Resumen semanal ---',

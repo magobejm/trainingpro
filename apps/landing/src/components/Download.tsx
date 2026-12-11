@@ -39,8 +39,8 @@ export function Download() {
           <svg aria-hidden="true" height="18" viewBox="0 0 24 24" width="18">
             <path d="M4 17a8 8 0 0 1 16 0z" fill="#fff" />
             <path d="M7.5 9.6 5.8 6.6M16.5 9.6l1.7-3" stroke="#fff" strokeLinecap="round" strokeWidth="1.4" />
-            <circle cx="9" cy="13.6" fill="#3355FF" r="1" />
-            <circle cx="15" cy="13.6" fill="#3355FF" r="1" />
+            <circle cx="9" cy="13.6" fill="#2563eb" r="1" />
+            <circle cx="15" cy="13.6" fill="#2563eb" r="1" />
           </svg>
           Descargar APK
         </a>

@@ -26,7 +26,7 @@ describe('client-preferences.store', () => {
   it('initializes with expected defaults', () => {
     const store = createClientPreferencesStore(makeMemoryStorage());
     expect(store.getState()).toMatchObject(DEFAULT_CLIENT_PREFERENCES);
-    expect(store.getState().themeMode).toBe('light');
+    expect(store.getState().themeMode).toBe('system');
   });
 
   it('clamps volume between 0 and 1 and updates setters including themeMode', () => {
@@ -64,7 +64,7 @@ describe('client-preferences.store', () => {
     store.getState().setThemeMode('system');
     expect(store.getState().themeMode).toBe('system');
     store.getState().setThemeMode('invalid' as ThemeMode);
-    expect(store.getState().themeMode).toBe('light');
+    expect(store.getState().themeMode).toBe('system');
   });
 
   it('validates theme modes via isThemeMode', () => {
@@ -87,7 +87,7 @@ describe('client-preferences.store', () => {
     const store = createClientPreferencesStore(storage);
     expect(store.getState().weightUnit).toBe('kg');
     expect(store.getState().distanceUnit).toBe('km');
-    expect(store.getState().themeMode).toBe('light');
+    expect(store.getState().themeMode).toBe('system');
     expect(store.getState().language).toBe('en');
 
     const merged = mergePersistedPreferences(
@@ -96,7 +96,24 @@ describe('client-preferences.store', () => {
     );
     expect(merged.weightUnit).toBe('kg');
     expect(merged.distanceUnit).toBe('km');
-    expect(merged.themeMode).toBe('light');
+    expect(merged.themeMode).toBe('system');
+  });
+
+  it('moves the old default light to the system theme but keeps a chosen light', () => {
+    const legacy = createClientPreferencesStore(
+      makeMemoryStorage({
+        [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({ state: { themeMode: 'light' }, version: 1 }),
+      }),
+    );
+    expect(legacy.getState().themeMode).toBe('system');
+
+    const chosen = createClientPreferencesStore(makeMemoryStorage());
+    chosen.getState().setThemeMode('light');
+    expect(chosen.getState().themeModeChosen).toBe(true);
+    const storage = makeMemoryStorage({
+      [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({ state: { themeMode: 'light', themeModeChosen: true }, version: 1 }),
+    });
+    expect(createClientPreferencesStore(storage).getState().themeMode).toBe('light');
   });
 
   it('persists and rehydrates imperial unit and themeMode selections', () => {

@@ -7,14 +7,14 @@ export const PRIVACY_SECTIONS: Array<{ title: string; paragraphs: string[] }> = 
   {
     title: 'Responsable',
     paragraphs: [
-      'José Manuel González Benito es el responsable del tratamiento de Trainer Pro.',
+      'José Manuel González Benito es el responsable del tratamiento de TrainerPro.',
       'Puedes escribirle a jose_manuel_gonzalez_benito@hotmail.com.',
     ],
   },
   {
-    title: 'Qué es Trainer Pro',
+    title: 'Qué es TrainerPro',
     paragraphs: [
-      'Trainer Pro es una aplicación para que un entrenador planifique el entrenamiento de sus deportistas y siga su evolución. El entrenador usa la web y el deportista usa la aplicación móvil.',
+      'TrainerPro es una aplicación para que un entrenador planifique el entrenamiento de sus deportistas y siga su evolución. El entrenador usa la web y el deportista usa la aplicación móvil.',
     ],
   },
   {
@@ -75,6 +75,6 @@ export const PRIVACY_SECTIONS: Array<{ title: string; paragraphs: string[] }> = 
   },
   {
     title: 'Menores',
-    paragraphs: ['Trainer Pro no está dirigido a menores de 14 años.'],
+    paragraphs: ['TrainerPro no está dirigido a menores de 14 años.'],
   },
 ];

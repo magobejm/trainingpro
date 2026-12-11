@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Trainer Pro Mobile",
+    "name": "TrainerPro",
     "slug": "trainer-pro-mobile",
     "scheme": "trainerpro",
     "version": "1.3.4",
@@ -54,9 +54,9 @@
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
-        "NSCameraUsageDescription": "Trainer Pro usa la cámara para tus fotos de progreso, comidas y vídeos de técnica.",
-        "NSMicrophoneUsageDescription": "Trainer Pro usa el micrófono al grabar vídeos o notas de audio en el chat.",
-        "NSPhotoLibraryUsageDescription": "Trainer Pro accede a tu galería para adjuntar fotos y vídeos."
+        "NSCameraUsageDescription": "TrainerPro usa la cámara para tus fotos de progreso, comidas y vídeos de técnica.",
+        "NSMicrophoneUsageDescription": "TrainerPro usa el micrófono al grabar vídeos o notas de audio en el chat.",
+        "NSPhotoLibraryUsageDescription": "TrainerPro accede a tu galería para adjuntar fotos y vídeos."
       }
     },
     "plugins": [
@@ -81,9 +81,9 @@
       [
         "expo-image-picker",
         {
-          "cameraPermission": "Trainer Pro usa la cámara para fotografiar tus comidas y grabar tus series.",
-          "microphonePermission": "Trainer Pro usa el micrófono al grabar vídeos de tus series.",
-          "photosPermission": "Trainer Pro accede a tus fotos para adjuntarlas."
+          "cameraPermission": "TrainerPro usa la cámara para fotografiar tus comidas y grabar tus series.",
+          "microphonePermission": "TrainerPro usa el micrófono al grabar vídeos de tus series.",
+          "photosPermission": "TrainerPro accede a tus fotos para adjuntarlas."
         }
       ],
       [
@@ -100,7 +100,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Trainer Pro usa la cámara para tus fotos de progreso.",
+          "cameraPermission": "TrainerPro usa la cámara para tus fotos de progreso.",
           "recordAudioAndroid": false
         }
       ]

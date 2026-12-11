@@ -5,6 +5,7 @@ import type { ClientRoutineExercise } from '../../data/hooks/useClientRoutineQue
 import { YouTubeVideoModal } from '../../components/YouTubeVideoModal';
 import { BlurredImageFrame } from '../../components/BlurredImageFrame';
 import { useUnitPreferences } from '../../store/client-preferences.store';
+import { formatWeight } from '../../utils/units';
 import { getFullMediaUrl } from '../../utils/library-media.helpers';
 import { ExerciseInstructionsModal } from './ExerciseInstructionsModal';
 import { routineSetColumnsForUnits } from './routine-exercise-set.utils';
@@ -23,6 +24,7 @@ export function ExerciseCard(props: ExerciseCardProps): React.JSX.Element {
       <ClientExerciseCard
         {...props}
         columns={columns}
+        formatWeightKg={(kg) => formatWeight(kg, units.weightUnit, { fallback: '-' })}
         t={t}
         media={<BlurredImageFrame imageUri={getFullMediaUrl(exercise.type, exercise.mediaUrl)} />}
         onInstructions={() => setInstructionsOpen(true)}

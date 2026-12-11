@@ -16,7 +16,16 @@ import { useArchivedCoachesQuery, useCoachesQuery, type CoachView } from '../../
 import { styles } from './CoachesScreen.styles';
 
 import { CoachMetricsCard } from './AdminInsights';
-import { CreateCoachModal, readInitials, readStatusLabel, readToggleLabel, ResultBanner } from './CoachesScreen.modal';
+import { coachDisplayName } from './coach-display-name';
+import {
+  ArchiveCoachModal,
+  CoachActions,
+  CreateCoachModal,
+  readInitials,
+  readStatusLabel,
+  ResultBanner,
+  type Translate,
+} from './CoachesScreen.modal';
 
 type Tab = 'active' | 'archived';
 
@@ -37,6 +46,7 @@ function useCoachesViewModel() {
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [createResult, setCreateResult] = useState<CreateCoachResult | null>(null);
   const [passwordCopied, setPasswordCopied] = useState(false);
+  const [pendingArchive, setPendingArchive] = useState<CoachView | null>(null);
   const toast = useToast();
 
   const refetchArchived = archivedQuery.refetch;
@@ -58,6 +68,13 @@ function useCoachesViewModel() {
     },
   };
   const onArchive = (coachMembershipId: string) => archiveMutation.mutate(coachMembershipId, feedback);
+  const onConfirmArchive = () => {
+    if (!pendingArchive) {
+      return;
+    }
+    onArchive(pendingArchive.coachMembershipId);
+    setPendingArchive(null);
+  };
   const onToggle = (coach: CoachView) =>
     toggleMutation.mutate({ coachMembershipId: coach.coachMembershipId, isActive: coach.isActive }, feedback);
   const onRestore = (coachMembershipId: string) => restoreMutation.mutate(coachMembershipId, feedback);
@@ -90,8 +107,12 @@ function useCoachesViewModel() {
     coachesQuery,
     createMutation,
     createResult,
+    archivePending: archiveMutation.isPending,
     onArchive,
+    onConfirmArchive,
     onCopyPassword,
+    pendingArchive,
+    setPendingArchive,
     onDismissResult,
     onRestore,
     onSubmitCreate,
@@ -125,7 +146,7 @@ function CoachesView(props: ViewProps): React.JSX.Element {
             isError={props.coachesQuery.isError}
             isLoading={props.coachesQuery.isLoading}
             items={props.activeItems}
-            onArchive={props.onArchive}
+            onArchive={props.setPendingArchive}
             onCreate={() => props.setShowCreateModal(true)}
             onRetry={() => void props.coachesQuery.refetch()}
             onToggle={props.onToggle}
@@ -150,6 +171,13 @@ function CoachesView(props: ViewProps): React.JSX.Element {
         t={props.t}
         visible={props.showCreateModal}
       />
+      <ArchiveCoachModal
+        coach={props.pendingArchive}
+        isLoading={props.archivePending}
+        onClose={() => props.setPendingArchive(null)}
+        onConfirm={props.onConfirmArchive}
+        t={props.t}
+      />
       {props.createResult && (
         <ResultBanner
           onClose={props.onDismissResult}
@@ -166,7 +194,7 @@ function CoachesView(props: ViewProps): React.JSX.Element {
 function Header(props: {
   activeCount?: number;
   onCreatePress: () => void;
-  t: (key: string) => string;
+  t: Translate;
   totalCount?: number;
 }): React.JSX.Element {
   const formatCount = (value: number | undefined) => (value === undefined ? '—' : String(value));
@@ -196,7 +224,7 @@ function Pill(props: { label: string; value: string }): React.JSX.Element {
   );
 }
 
-function TabBar(props: { activeTab: Tab; onSelect: (tab: Tab) => void; t: (key: string) => string }): React.JSX.Element {
+function TabBar(props: { activeTab: Tab; onSelect: (tab: Tab) => void; t: Translate }): React.JSX.Element {
   return (
     <View style={styles.tabBar}>
       <TabButton
@@ -226,11 +254,11 @@ function ActiveList(props: {
   isError: boolean;
   isLoading: boolean;
   items: CoachView[];
-  onArchive: (id: string) => void;
+  onArchive: (coach: CoachView) => void;
   onCreate: () => void;
   onRetry: () => void;
   onToggle: (coach: CoachView) => void;
-  t: (key: string) => string;
+  t: Translate;
 }): React.JSX.Element {
   return (
     <QueryResult
@@ -267,7 +295,7 @@ function ArchivedList(props: {
   items: CoachView[];
   onRestore: (id: string) => void;
   onRetry: () => void;
-  t: (key: string) => string;
+  t: Translate;
 }): React.JSX.Element {
   return (
     <QueryResult
@@ -291,33 +319,33 @@ function ArchivedList(props: {
 
 function CoachRow(props: {
   coach: CoachView;
-  onArchive: (coachMembershipId: string) => void;
+  onArchive: (coach: CoachView) => void;
   onToggle: (coach: CoachView) => void;
-  t: (key: string) => string;
+  t: Translate;
 }): React.JSX.Element {
+  const [menuOpen, setMenuOpen] = useState(false);
+  const name = coachDisplayName(props.coach.email);
   return (
-    <View style={styles.row}>
+    <View style={[styles.row, menuOpen && styles.rowRaised]}>
       <View style={styles.rowIdentity}>
-        <AvatarBadge label={props.coach.email} />
-        <View>
-          <Text style={styles.rowTitle}>{props.coach.email}</Text>
-          <Text style={styles.rowStatus}>{readStatusLabel(props.coach.isActive, props.t)}</Text>
+        <AvatarBadge label={name} />
+        <View style={styles.rowCopy}>
+          <Text style={styles.rowTitle}>{name}</Text>
+          <Text style={styles.rowStatus}>{props.coach.email}</Text>
+          <Text style={styles.rowStatus}>
+            {props.t('admin.coaches.activeClients', { count: props.coach.activeClientCount ?? 0 })}
+            {' · '}
+            {readStatusLabel(props.coach.isActive, props.t)}
+          </Text>
         </View>
       </View>
-      <View style={styles.rowActions}>
-        <Button
-          label={readToggleLabel(props.coach.isActive, props.t)}
-          onPress={() => props.onToggle(props.coach)}
-          size="sm"
-          variant="secondary"
-        />
-        <Button
-          label={props.t('admin.coaches.archive')}
-          onPress={() => props.onArchive(props.coach.coachMembershipId)}
-          size="sm"
-          variant="danger"
-        />
-      </View>
+      <CoachActions
+        coach={props.coach}
+        onArchive={props.onArchive}
+        onOpenChange={setMenuOpen}
+        onToggle={props.onToggle}
+        t={props.t}
+      />
     </View>
   );
 }
@@ -325,16 +353,18 @@ function CoachRow(props: {
 function ArchivedCoachRow(props: {
   coach: CoachView;
   onRestore: (coachMembershipId: string) => void;
-  t: (key: string) => string;
+  t: Translate;
 }): React.JSX.Element {
   const format = useFormatDate();
   const archivedDate = props.coach.archivedAt ? format(props.coach.archivedAt) : '';
+  const name = coachDisplayName(props.coach.email);
   return (
     <View style={[styles.row, styles.rowArchived]}>
       <View style={styles.rowIdentity}>
-        <AvatarBadge label={props.coach.email} muted />
-        <View>
-          <Text style={[styles.rowTitle, styles.rowTitleMuted]}>{props.coach.email}</Text>
+        <AvatarBadge label={name} muted />
+        <View style={styles.rowCopy}>
+          <Text style={[styles.rowTitle, styles.rowTitleMuted]}>{name}</Text>
+          <Text style={styles.rowStatus}>{props.coach.email}</Text>
           {archivedDate ? (
             <Text style={styles.rowStatus}>
               {props.t('admin.coaches.archivedAt')} {archivedDate}

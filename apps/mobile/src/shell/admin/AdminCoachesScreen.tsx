@@ -112,21 +112,28 @@ function CoachMetrics(): React.JSX.Element | null {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const query = useCoachMetricsQuery();
-  const coaches = query.data?.coaches ?? [];
+  const coaches = (query.data?.coaches ?? []).filter((coach) => coach.activeClients !== null);
   if (coaches.length === 0) {
     return null;
   }
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{t('mobile.admin.metrics.title')}</Text>
+      <View style={styles.metricRow}>
+        <Text style={[styles.metricHead, styles.metricEmail]}>{t('mobile.admin.metrics.coach')}</Text>
+        <Text style={styles.metricHead}>{t('mobile.admin.metrics.active')}</Text>
+        <Text style={styles.metricHead}>{t('mobile.admin.metrics.adherence')}</Text>
+      </View>
       {coaches.map((coach) => (
-        <Text key={coach.coachEmail} style={styles.muted}>
-          {t('mobile.admin.metrics.row', {
-            active: coach.activeClients ?? t('mobile.admin.metrics.hidden'),
-            adherence: coach.adherencePercent === null ? '—' : `${coach.adherencePercent}%`,
-            email: coach.coachEmail,
-          })}
-        </Text>
+        <View key={coach.coachEmail} style={styles.metricRow}>
+          <Text style={[styles.metricCell, styles.metricEmail]}>{coach.coachEmail}</Text>
+          <Text style={styles.metricCell}>{coach.activeClients}</Text>
+          <Text style={styles.metricCell}>
+            {coach.adherencePercent === null
+              ? '—'
+              : t('mobile.admin.metrics.adherenceValue', { percent: Math.round(coach.adherencePercent) })}
+          </Text>
+        </View>
       ))}
     </View>
   );
@@ -145,6 +152,10 @@ function createStyles(t: MobileTheme) {
     error: { color: t.error, fontSize: 14 },
     label: { color: t.text, fontSize: 14, fontWeight: '600' },
     muted: { color: t.textMuted, fontSize: 14 },
+    metricCell: { color: t.textMuted, flex: 1, fontSize: 14 },
+    metricEmail: { flex: 2 },
+    metricHead: { color: t.textMuted, flex: 1, fontSize: 11, fontWeight: '700' },
+    metricRow: { flexDirection: 'row', gap: 8 },
     password: {
       backgroundColor: t.bgSoft,
       borderColor: t.border,

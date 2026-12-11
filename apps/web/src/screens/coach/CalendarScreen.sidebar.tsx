@@ -38,7 +38,7 @@ import {
 } from './CalendarScreen.sidebar.layout-styles';
 
 import { WebBox, WebText } from '@trainerpro/ui';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { matchesSearch } from '../../utils/normalize-search';
 import { ChevronLeft, Dumbbell, Search, Users } from 'lucide-react';
@@ -65,6 +65,8 @@ type SidebarProps = {
   onAllView: () => void;
   routineDays: RoutineDayCard[];
   onRoutineDayColorChange: (dayId: string, color: string) => void;
+  /** Ids de los clientes que pasan el buscador y el filtro de objetivo; null si no hay filtro activo. */
+  onClientFilterChange?: (ids: Set<string> | null) => void;
   t: TFunc;
 };
 type SidebarHeaderProps = {
@@ -249,6 +251,7 @@ export function CalendarSidebar({
   onAllView,
   routineDays,
   onRoutineDayColorChange,
+  onClientFilterChange,
   t,
 }: SidebarProps): React.JSX.Element {
   const [search, setSearch] = useState('');
@@ -262,6 +265,10 @@ export function CalendarSidebar({
     const matchesObj = objectiveFilter ? c.objectiveId === objectiveFilter : true;
     return nameMatches && matchesObj;
   });
+  const filterKey = search.trim() || objectiveFilter ? filtered.map((c) => c.id).join(',') : null;
+  useEffect(() => {
+    onClientFilterChange?.(filterKey === null ? null : new Set(filterKey ? filterKey.split(',') : []));
+  }, [filterKey, onClientFilterChange]);
   const layoutStyle21 = getLayoutStyle21(
     stacked ? '100%' : 300,
     stacked ? SIDEBAR_STACKED_HEIGHT : undefined,

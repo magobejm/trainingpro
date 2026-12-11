@@ -72,7 +72,7 @@ export function CoachMetricsTable(props: { coaches: CoachMetric[]; t: Translate 
 }
 
 function adherenceLabel(percent: number | null, t: Translate): string {
-  return percent === null ? '—' : t('admin.metrics.adherenceValue', { percent: Math.round(percent) });
+  return t('admin.metrics.adherenceValue', { percent: Math.round(percent ?? 0) });
 }
 
 export function BillingEstimateCard(props: { t: Translate }): React.JSX.Element {

@@ -129,9 +129,7 @@ function CoachMetrics(): React.JSX.Element | null {
           <Text style={[styles.metricCell, styles.metricEmail]}>{coach.coachEmail}</Text>
           <Text style={styles.metricCell}>{coach.activeClients}</Text>
           <Text style={styles.metricCell}>
-            {coach.adherencePercent === null
-              ? '—'
-              : t('mobile.admin.metrics.adherenceValue', { percent: Math.round(coach.adherencePercent) })}
+            {t('mobile.admin.metrics.adherenceValue', { percent: Math.round(coach.adherencePercent ?? 0) })}
           </Text>
         </View>
       ))}

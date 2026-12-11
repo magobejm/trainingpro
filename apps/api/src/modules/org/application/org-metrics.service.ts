@@ -54,7 +54,7 @@ export class OrgMetricsService {
         const responseHours = avgHours == null ? null : Math.round(avgHours * 10) / 10;
         return {
           activeClients: active,
-          adherencePercent: active === 0 ? 0 : (adherenceByCoach.get(coach.id) ?? null),
+          adherencePercent: active === 0 ? 0 : (adherenceByCoach.get(coach.id) ?? 0),
           archivedClients: archived,
           coachEmail: coach.user.email,
           incidentResponseHours: responseHours,

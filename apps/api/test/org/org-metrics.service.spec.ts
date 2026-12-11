@@ -103,7 +103,7 @@ describe('OrgMetricsService.coachMetrics zero active clients', () => {
       },
       {
         activeClients: 1,
-        adherencePercent: null,
+        adherencePercent: 0,
         archivedClients: 0,
         coachEmail: 'small@trainerpro.local',
         incidentResponseHours: null,

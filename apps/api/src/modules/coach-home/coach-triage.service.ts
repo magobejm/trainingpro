@@ -52,7 +52,7 @@ export class CoachTriageService {
     const ids = clients.map((client) => client.id);
     const [chat, adherence, checkins, incidents, reports, calls, routines, noNutrition, member, followups, wearable] =
       await Promise.all([
-        readUnreadChats(this.prisma, membership.id, ids),
+        readUnreadChats(this.prisma, membership.id, ids, now),
         readAdherenceSignals(this.prisma, clients, now),
         this.prisma.dailyCheckin.findMany({ where: { coachMembershipId: membership.id, date: today } }),
         this.prisma.incident.findMany({

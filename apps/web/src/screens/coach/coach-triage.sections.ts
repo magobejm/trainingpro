@@ -16,7 +16,7 @@ export type Triage = {
   calls: Array<{ clientId: string; id: string; name: string; status: string; time: string }>;
   chat: Array<{ clientId: string; name: string; since: string }>;
   collapsed: string[];
-  incidents: Array<{ clientId: string; id: string; name: string; severity: string }>;
+  incidents: Array<{ clientId: string; createdAt?: string; id: string; name: string; severity: string }>;
   mood: Array<{
     clientId: string;
     fields: string[];

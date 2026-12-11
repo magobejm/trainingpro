@@ -99,23 +99,6 @@ describe('client-preferences.store', () => {
     expect(merged.themeMode).toBe('system');
   });
 
-  it('moves the old default light to the system theme but keeps a chosen light', () => {
-    const legacy = createClientPreferencesStore(
-      makeMemoryStorage({
-        [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({ state: { themeMode: 'light' }, version: 1 }),
-      }),
-    );
-    expect(legacy.getState().themeMode).toBe('system');
-
-    const chosen = createClientPreferencesStore(makeMemoryStorage());
-    chosen.getState().setThemeMode('light');
-    expect(chosen.getState().themeModeChosen).toBe(true);
-    const storage = makeMemoryStorage({
-      [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({ state: { themeMode: 'light', themeModeChosen: true }, version: 1 }),
-    });
-    expect(createClientPreferencesStore(storage).getState().themeMode).toBe('light');
-  });
-
   it('persists and rehydrates imperial unit and themeMode selections', () => {
     const storage = makeMemoryStorage();
     const first = createClientPreferencesStore(storage);
@@ -142,5 +125,24 @@ describe('client-preferences.store', () => {
     expect(migrated).toBe(true);
     expect(apply).toHaveBeenCalledWith(false);
     expect(storage.getItem('trainerpro.mobile.rest-preferences')).toBeNull();
+  });
+});
+
+describe('client-preferences.store theme default', () => {
+  it('moves the old default light to the system theme but keeps a chosen light', () => {
+    const legacy = createClientPreferencesStore(
+      makeMemoryStorage({
+        [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({ state: { themeMode: 'light' }, version: 1 }),
+      }),
+    );
+    expect(legacy.getState().themeMode).toBe('system');
+
+    const chosen = createClientPreferencesStore(makeMemoryStorage());
+    chosen.getState().setThemeMode('light');
+    expect(chosen.getState().themeModeChosen).toBe(true);
+    const storage = makeMemoryStorage({
+      [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({ state: { themeMode: 'light', themeModeChosen: true }, version: 1 }),
+    });
+    expect(createClientPreferencesStore(storage).getState().themeMode).toBe('light');
   });
 });

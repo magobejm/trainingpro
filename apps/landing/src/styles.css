@@ -1,8 +1,8 @@
 :root {
-  --p: #3355ff;
-  --p-text: #2540e0;
-  --ph: #2540e0;
-  --ps: #eef1ff;
+  --p: #2563eb;
+  --p-text: #1d4ed8;
+  --ph: #1d4ed8;
+  --ps: #eff6ff;
   --v: #7c5cff;
   --bg: #f5f6fa;
   --b: #e6e8f0;
@@ -11,7 +11,7 @@
   --ok: #0e9f6e;
   --ok-text: #046c4e;
   --oks: #e6f7f0;
-  --grad: linear-gradient(135deg, #2140d6 0%, #3b36d6 55%, #5538d6 100%);
+  --grad: linear-gradient(135deg, #1e40af 0%, #1d4ed8 55%, #2563eb 100%);
 }
 * {
   box-sizing: border-box;

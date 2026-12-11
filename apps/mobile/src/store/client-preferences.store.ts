@@ -42,6 +42,8 @@ export type ClientPreferencesValues = {
   weightUnit: WeightUnit;
   distanceUnit: DistanceUnit;
   themeMode: ThemeMode;
+  /** True cuando la persona eligio el tema en Herramientas; sin eso se sigue el del sistema. */
+  themeModeChosen: boolean;
 };
 
 export type ClientPreferencesState = ClientPreferencesValues & {
@@ -77,7 +79,8 @@ export const DEFAULT_CLIENT_PREFERENCES: ClientPreferencesValues = {
   restSound: 'bell',
   restSoundVolume: 0.85,
   restVibration: true,
-  themeMode: 'light',
+  themeMode: 'system',
+  themeModeChosen: false,
   weekStart: 'mon',
   weightUnit: METRIC_UNITS.weightUnit,
 };
@@ -105,7 +108,8 @@ export function createClientPreferencesStore(storage: StateStorage) {
         setRestSound: (value) => set({ restSound: value }),
         setRestSoundVolume: (value) => set({ restSoundVolume: clampVolume(value) }),
         setRestVibration: (value) => set({ restVibration: value }),
-        setThemeMode: (value) => set({ themeMode: isThemeMode(value) ? value : DEFAULT_CLIENT_PREFERENCES.themeMode }),
+        setThemeMode: (value) =>
+          set({ themeMode: isThemeMode(value) ? value : DEFAULT_CLIENT_PREFERENCES.themeMode, themeModeChosen: true }),
         setWeekStart: (value) => set({ weekStart: value }),
         setWeightUnit: (value) => set({ weightUnit: isWeightUnit(value) ? value : METRIC_UNITS.weightUnit }),
       }),
@@ -126,6 +130,7 @@ export function createClientPreferencesStore(storage: StateStorage) {
           restSoundVolume: state.restSoundVolume,
           restVibration: state.restVibration,
           themeMode: state.themeMode,
+          themeModeChosen: state.themeModeChosen,
           weekStart: state.weekStart,
           weightUnit: state.weightUnit,
         }),
@@ -170,9 +175,17 @@ export function mergePersistedPreferences(persisted: unknown, current: ClientPre
     ...current,
     ...saved,
     distanceUnit: isDistanceUnit(saved.distanceUnit) ? saved.distanceUnit : current.distanceUnit,
-    themeMode: isThemeMode(saved.themeMode) ? saved.themeMode : current.themeMode,
+    themeMode: mergeThemeMode(saved, current),
+    themeModeChosen: saved.themeModeChosen === true,
     weightUnit: isWeightUnit(saved.weightUnit) ? saved.weightUnit : current.weightUnit,
   };
+}
+
+/** Las instalaciones antiguas guardaron light por defecto, sin que nadie lo eligiera: pasan a seguir el sistema. */
+function mergeThemeMode(saved: Partial<ClientPreferencesValues>, current: ClientPreferencesState): ThemeMode {
+  if (!isThemeMode(saved.themeMode)) return current.themeMode;
+  if (saved.themeMode === 'light' && saved.themeModeChosen !== true) return DEFAULT_CLIENT_PREFERENCES.themeMode;
+  return saved.themeMode;
 }
 
 export function selectUnitPreferences(state: Pick<ClientPreferencesValues, 'distanceUnit' | 'weightUnit'>): UnitPreferences {

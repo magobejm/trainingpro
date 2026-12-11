@@ -39,7 +39,7 @@ export function buildPushMessage(input: {
 }): PushMessage {
   const copy = COPY[input.topic] ?? {
     body: 'Tienes un aviso nuevo.',
-    title: 'Trainer Pro',
+    title: 'TrainerPro',
   };
   return {
     body: copy.body,

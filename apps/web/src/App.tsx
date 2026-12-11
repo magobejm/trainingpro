@@ -195,7 +195,11 @@ function ShellView(props: ShellViewProps): React.JSX.Element {
 type NavigationPaneProps = Omit<ShellSidebarProps, 'badges'> & { role: 'admin' | 'coach' };
 
 function NavigationPane({ role, ...props }: NavigationPaneProps): React.JSX.Element {
-  return role === 'coach' ? <CoachNavigation {...props} /> : <ShellSidebar {...props} badges={NO_BADGES} />;
+  return role === 'coach' ? (
+    <CoachNavigation {...props} />
+  ) : (
+    <ShellSidebar {...props} badges={NO_BADGES} roleLabel={props.t('auth.role.admin')} />
+  );
 }
 
 function CoachNavigation(props: Omit<ShellSidebarProps, 'badges'>): React.JSX.Element {

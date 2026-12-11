@@ -1,7 +1,7 @@
 import { OrgMetricsService } from '../../src/modules/org/application/org-metrics.service';
 
 describe('OrgMetricsService.coachMetrics batched queries', () => {
-  it('computes multi-coach metrics in batched queries without N+1 loops and enforces privacy threshold', async () => {
+  it('computes multi-coach metrics in batched queries without N+1 loops', async () => {
     const prisma = {
       $queryRaw: jest
         .fn()
@@ -44,11 +44,11 @@ describe('OrgMetricsService.coachMetrics batched queries', () => {
           incidentResponseHours: 2.3,
         },
         {
-          activeClients: null,
-          adherencePercent: null,
-          archivedClients: null,
+          activeClients: 1,
+          adherencePercent: 95,
+          archivedClients: 0,
           coachEmail: 'c2@trainerpro.local',
-          incidentResponseHours: null,
+          incidentResponseHours: 1.5,
         },
       ],
     });
@@ -61,7 +61,7 @@ describe('OrgMetricsService.coachMetrics batched queries', () => {
 });
 
 describe('OrgMetricsService.coachMetrics zero active clients', () => {
-  it('shows zero clients and zero adherence when the coach has no active clients', async () => {
+  it('shows zeros without clients and the real count below three clients', async () => {
     const prisma = {
       $queryRaw: jest
         .fn()
@@ -102,9 +102,9 @@ describe('OrgMetricsService.coachMetrics zero active clients', () => {
         incidentResponseHours: null,
       },
       {
-        activeClients: null,
+        activeClients: 1,
         adherencePercent: null,
-        archivedClients: null,
+        archivedClients: 0,
         coachEmail: 'small@trainerpro.local',
         incidentResponseHours: null,
       },

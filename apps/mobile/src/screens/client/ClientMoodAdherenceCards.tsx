@@ -3,22 +3,27 @@ import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { formatAdherenceValue, type AdherenceStatus } from './client-mood.helpers';
 
 type Props = {
-  nutritionAssigned: boolean;
   nutritionPercent: null | number;
-  trainingAssigned: boolean;
+  nutritionStatus: AdherenceStatus;
   trainingPercent: null | number;
+  trainingStatus: AdherenceStatus;
 };
 
-function AdherenceCard(props: { assigned: boolean; label: string; percent: null | number }): React.JSX.Element {
+function AdherenceCard(props: { label: string; percent: null | number; status: AdherenceStatus }): React.JSX.Element {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
-  const value = !props.assigned ? t('client.mood.adherence.notAssigned') : formatPercent(props.percent);
+  const value = formatAdherenceValue(props.status, props.percent, {
+    calculating: t('client.mood.adherence.calculating'),
+    notAssigned: t('client.mood.adherence.notAssigned'),
+  });
+  const muted = props.status === 'calculating' || props.status === 'unassigned';
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{props.label}</Text>
-      <Text style={[styles.value, !props.assigned ? styles.valueMuted : null]}>{value}</Text>
+      <Text style={[styles.value, muted ? styles.valueMuted : null]}>{value}</Text>
       <Text style={styles.period}>{t('client.mood.adherence.period')}</Text>
     </View>
   );
@@ -30,21 +35,17 @@ export function MoodAdherenceCards(props: Props): React.JSX.Element {
   return (
     <View style={styles.row}>
       <AdherenceCard
-        assigned={props.trainingAssigned}
         label={t('client.mood.adherence.training')}
         percent={props.trainingPercent}
+        status={props.trainingStatus}
       />
       <AdherenceCard
-        assigned={props.nutritionAssigned}
         label={t('client.mood.adherence.nutrition')}
         percent={props.nutritionPercent}
+        status={props.nutritionStatus}
       />
     </View>
   );
-}
-
-function formatPercent(percent: null | number): string {
-  return percent === null ? '–' : `${Math.round(percent)}%`;
 }
 
 const createStyles = (t: MobileTheme) => ({

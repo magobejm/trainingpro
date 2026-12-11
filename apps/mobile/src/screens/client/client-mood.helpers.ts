@@ -41,3 +41,27 @@ export function hasWellnessData(session: {
     session.postPain !== null
   );
 }
+
+export type AdherenceStatus = 'assigned' | 'calculating' | 'error' | 'unassigned';
+
+/** Estado de una tarjeta de adherencia: no confundir "cargando" ni "error" con "no asignado". */
+export function resolveAdherenceStatus(query: {
+  data?: { assigned?: boolean } | null;
+  isError?: boolean;
+  isLoading?: boolean;
+}): AdherenceStatus {
+  if (query.data) return query.data.assigned === true ? 'assigned' : 'unassigned';
+  if (query.isError) return 'error';
+  return 'calculating';
+}
+
+export function formatAdherenceValue(
+  status: AdherenceStatus,
+  percent: null | number,
+  labels: { calculating: string; notAssigned: string },
+): string {
+  if (status === 'calculating') return labels.calculating;
+  if (status === 'unassigned') return labels.notAssigned;
+  if (status === 'error' || percent === null) return '–';
+  return `${Math.round(percent)}%`;
+}

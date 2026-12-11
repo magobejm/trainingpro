@@ -58,7 +58,61 @@ describe('OrgMetricsService.coachMetrics batched queries', () => {
     expect(prisma.incident.findMany).not.toHaveBeenCalled();
     expect(prisma.weeklyReport.aggregate).not.toHaveBeenCalled();
   });
+});
 
+describe('OrgMetricsService.coachMetrics zero active clients', () => {
+  it('shows zero clients and zero adherence when the coach has no active clients', async () => {
+    const prisma = {
+      $queryRaw: jest
+        .fn()
+        .mockResolvedValueOnce([
+          { active: 0, archived: 2, coachMembershipId: 'coach-empty' },
+          { active: 1, archived: 0, coachMembershipId: 'coach-small' },
+        ])
+        .mockResolvedValueOnce([]),
+      organizationMember: {
+        findFirst: jest.fn().mockResolvedValue({ organizationId: 'org-1' }),
+        findMany: jest.fn().mockResolvedValue([
+          { id: 'coach-empty', user: { email: 'empty@trainerpro.local' } },
+          { id: 'coach-none', user: { email: 'none@trainerpro.local' } },
+          { id: 'coach-small', user: { email: 'small@trainerpro.local' } },
+        ]),
+      },
+      weeklyReport: {
+        groupBy: jest.fn().mockResolvedValue([{ _avg: { adherencePercent: 40 }, coachMembershipId: 'coach-empty' }]),
+      },
+    };
+    const service = new OrgMetricsService(prisma as never);
+
+    const res = await service.coachMetrics('admin-1');
+
+    expect(res.coaches).toEqual([
+      {
+        activeClients: 0,
+        adherencePercent: 0,
+        archivedClients: 2,
+        coachEmail: 'empty@trainerpro.local',
+        incidentResponseHours: null,
+      },
+      {
+        activeClients: 0,
+        adherencePercent: 0,
+        archivedClients: 0,
+        coachEmail: 'none@trainerpro.local',
+        incidentResponseHours: null,
+      },
+      {
+        activeClients: null,
+        adherencePercent: null,
+        archivedClients: null,
+        coachEmail: 'small@trainerpro.local',
+        incidentResponseHours: null,
+      },
+    ]);
+  });
+});
+
+describe('OrgMetricsService.coachMetrics empty organization', () => {
   it('returns empty coaches list without running metric queries when org has no coaches', async () => {
     const prisma = {
       $queryRaw: jest.fn(),

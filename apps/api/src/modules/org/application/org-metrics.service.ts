@@ -50,12 +50,12 @@ export class OrgMetricsService {
         const counts = countsByCoach.get(coach.id);
         const active = counts?.active ?? 0;
         const archived = counts?.archived ?? 0;
-        const hidden = active + archived < MIN_CLIENTS_FOR_COACH_METRICS;
+        const hidden = active > 0 && active + archived < MIN_CLIENTS_FOR_COACH_METRICS;
         const avgHours = responseByCoach.get(coach.id);
         const responseHours = avgHours == null ? null : Math.round(avgHours * 10) / 10;
         return {
           activeClients: hidden ? null : active,
-          adherencePercent: hidden ? null : (adherenceByCoach.get(coach.id) ?? null),
+          adherencePercent: hidden ? null : active === 0 ? 0 : (adherenceByCoach.get(coach.id) ?? null),
           archivedClients: hidden ? null : archived,
           coachEmail: coach.user.email,
           incidentResponseHours: hidden ? null : responseHours,

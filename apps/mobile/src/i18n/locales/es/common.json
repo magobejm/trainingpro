@@ -1009,6 +1009,7 @@
   "client.mood.weeklyReport.empty": "Aún no hay reportes semanales",
   "client.mood.adherence.training": "Adherencia al entrenamiento",
   "client.mood.adherence.nutrition": "Adherencia a la nutrición",
+  "client.mood.adherence.calculating": "Calculando...",
   "client.mood.adherence.notAssigned": "No asignado",
   "client.mood.adherence.period": "Últimos 30 días",
   "client.mood.chart.title": "Tendencia",

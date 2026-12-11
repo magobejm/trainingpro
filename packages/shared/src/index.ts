@@ -241,7 +241,15 @@ export {
   type LowCheckinField,
   type RoutineAlert,
 } from './triage/coach-home-rules';
-export { BILLING_TIERS, estimateBilling, type BillingEstimate, type BillingTier } from './billing/pricing-tier';
+export {
+  activeBillingTier,
+  BILLING_TIERS,
+  estimateBilling,
+  estimateBillingBreakdown,
+  type BillingBreakdownLine,
+  type BillingEstimate,
+  type BillingTier,
+} from './billing/pricing-tier';
 export {
   heartRateTarget,
   mapCardioToGarminWorkout,

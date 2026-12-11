@@ -143,7 +143,7 @@ function buildSections(
     {
       id: 'chat',
       items: (data?.chat ?? []).map((row) => ({
-        detail: t('coach.triage.chatSince', { date: formatSince(row.since, language) }),
+        detail: `${t('coach.triage.chatSince', { date: formatSince(row.since, language) })} · ${ageLabel(row.since, t)}`,
         key: row.clientId,
         name: row.name,
         onPress: () => openTriageChat(row.clientId, go),
@@ -156,7 +156,7 @@ function buildSections(
     {
       id: 'incidents',
       items: (data?.incidents ?? []).map((row) => ({
-        detail: row.severity,
+        detail: incidentDetail(row, t),
         key: row.id,
         name: row.name,
         onPress: () => openTriageIncident(row.clientId, row.id, go),
@@ -293,6 +293,16 @@ function wearableDetail(row: { hrvMs: number | null; sleepMinutes: number | null
   if (row.sleepMinutes !== null) parts.push(t('coach.triage.sleep', { hours: (row.sleepMinutes / 60).toFixed(1) }));
   if (row.hrvMs !== null) parts.push(t('coach.triage.hrv', { value: Math.round(row.hrvMs) }));
   return parts.join(' · ');
+}
+
+export function ageLabel(iso: string, t: Translate, now = new Date()): string {
+  const days = Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000));
+  return days === 0 ? t('coach.triage.ageToday') : t('coach.triage.ageDays', { count: days });
+}
+
+function incidentDetail(row: Triage['incidents'][number], t: Translate): string {
+  const severity = t(`coach.clientFeedback.severity.${row.severity}`);
+  return row.createdAt ? `${severity} · ${ageLabel(row.createdAt, t)}` : severity;
 }
 
 function severityTone(severity: string): BadgeTone {

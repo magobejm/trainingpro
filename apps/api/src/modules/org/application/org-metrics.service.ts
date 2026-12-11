@@ -1,6 +1,6 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import { estimateBilling, MIN_CLIENTS_FOR_COACH_METRICS } from '@trainerpro/shared';
+import { estimateBilling } from '@trainerpro/shared';
 import { PrismaService } from '../../../common/prisma/prisma.service';
 
 @Injectable()
@@ -50,15 +50,14 @@ export class OrgMetricsService {
         const counts = countsByCoach.get(coach.id);
         const active = counts?.active ?? 0;
         const archived = counts?.archived ?? 0;
-        const hidden = active > 0 && active + archived < MIN_CLIENTS_FOR_COACH_METRICS;
         const avgHours = responseByCoach.get(coach.id);
         const responseHours = avgHours == null ? null : Math.round(avgHours * 10) / 10;
         return {
-          activeClients: hidden ? null : active,
-          adherencePercent: hidden ? null : active === 0 ? 0 : (adherenceByCoach.get(coach.id) ?? null),
-          archivedClients: hidden ? null : archived,
+          activeClients: active,
+          adherencePercent: active === 0 ? 0 : (adherenceByCoach.get(coach.id) ?? null),
+          archivedClients: archived,
           coachEmail: coach.user.email,
-          incidentResponseHours: hidden ? null : responseHours,
+          incidentResponseHours: responseHours,
         };
       }),
     };

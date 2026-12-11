@@ -24,7 +24,7 @@ type Billing = {
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-/** Los coaches por debajo del mínimo llegan con las cifras a null. Esas filas no se muestran. */
+/** Una fila sin recuento no se muestra. El API envía el recuento real, también por debajo de 3. */
 export function visibleCoachMetrics(coaches: CoachMetric[]): CoachMetric[] {
   return coaches.filter((coach) => coach.activeClients !== null);
 }

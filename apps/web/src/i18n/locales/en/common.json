@@ -2282,6 +2282,7 @@
   "coach.bulk.clear": "Clear selection",
   "coach.bulk.exit": "Exit selection",
   "coach.bulk.selected": "{{count}} selected",
+  "coach.bulk.empty": "Select clients to assign a routine, assign a nutrition plan, schedule a test, or send a message.",
   "coach.bulk.hint": "Write {nombre} to personalise the greeting with each client's name.",
   "coach.bulk.ok": "Done",
   "coach.bulk.error": "Failed",

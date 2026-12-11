@@ -351,7 +351,7 @@ function Header(props: { count: number; onToggleArchived: () => void; t: (key: s
 
 function renderCta(props: ViewProps): React.JSX.Element | null {
   const total = props.clientsTotal ?? props.clients.length;
-  if (props.clientsLoading || total > 0) return null;
+  if (props.clientsLoading || props.clientsError || total > 0) return null;
   return (
     <View style={styles.formCard}>
       <CtaCard {...props} />

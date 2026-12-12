@@ -4,6 +4,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 
 import {
   PASSWORD_ISSUE_I18N,
   emailFromAccessToken,
+  mapLoginError,
   passwordIssueField,
   validateNewPassword,
   type PasswordIssue,
@@ -91,7 +92,7 @@ function useNewPasswordForm() {
     isSaving: mutation.isPending,
     issue,
     issueText: issue ? t(PASSWORD_ISSUE_I18N[issue]) : null,
-    message: issue ? null : (mutation.error?.message ?? null),
+    message: issue ? null : mapLoginError(mutation.error, t),
     onSubmit,
     password,
     setConfirmation,

@@ -37,9 +37,10 @@ function useLoginViewModel() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [emailError, setEmailError] = useState<string | null>(null);
+  const [recoveryArmed, setRecoveryArmed] = useState(false);
   const loginMutation = useLoginMutation();
   const resetMutation = usePasswordResetMutation();
-  const captcha = useLoginCaptcha(email, loginMutation.failureCount);
+  const captcha = useLoginCaptcha(email, loginMutation.failureCount, recoveryArmed);
   const passwordUpdated = usePasswordRecoveryStore((state) => state.passwordUpdated);
   const onLogin = (): void => {
     if (captcha.required && !captcha.token) return;
@@ -51,7 +52,11 @@ function useLoginViewModel() {
       return;
     }
     setEmailError(null);
-    resetMutation.mutate(email.trim());
+    if (!captcha.token) {
+      setRecoveryArmed(true);
+      return;
+    }
+    resetMutation.mutate({ captchaToken: captcha.token, email: email.trim() });
   };
   const changeEmail = (value: string): void => {
     setEmail(value);

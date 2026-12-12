@@ -216,9 +216,10 @@ web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
 # Captcha stays disabled in GoTrue. Turning it on would demand a token on every sign-in,
-# including the first attempts. The apps show Cloudflare Turnstile only after 5 consecutive
-# failures and check the token on POST /auth/captcha. Production must keep GoTrue captcha off
-# and set the same sign-in rate limit documented in [auth.rate_limit].
+# including the first attempts. The apps show Cloudflare Turnstile after 5 consecutive
+# failures and before every password-reset email, and check the token on POST /auth/captcha.
+# Production must keep GoTrue captcha off and set the same sign-in rate limit documented
+# in [auth.rate_limit]. Reset emails stay capped by email_sent above.
 # [auth.captcha]
 # enabled = true
 # provider = "hcaptcha"
@@ -233,7 +234,9 @@ double_confirm_changes = true
 # If enabled, users need to confirm their email address before signing in.
 enable_confirmations = false
 # If enabled, users will need to reauthenticate or have logged in recently to change their password.
-secure_password_change = false
+# Production (Authentication → Providers → Email) must enable secure password change too.
+# The apps also revoke every other session after a successful password change.
+secure_password_change = true
 # Controls the minimum amount of time that must pass before sending another signup confirmation or password reset email.
 max_frequency = "1s"
 # Number of characters used in the email OTP.

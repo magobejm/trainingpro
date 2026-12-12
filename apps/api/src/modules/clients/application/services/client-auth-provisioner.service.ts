@@ -1,4 +1,5 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
+import { validateNewPassword } from '@trainerpro/shared';
 import { randomBytes } from 'node:crypto';
 
 type ProvisionResult = {
@@ -101,7 +102,11 @@ export class ClientAuthProvisionerService {
 
   private generateTemporaryPassword(): string {
     const token = randomBytes(9).toString('base64url');
-    return `Tp!${token}9`;
+    const password = `Tp!${token}9`;
+    if (validateNewPassword(password, password)) {
+      throw new InternalServerErrorException('Generated password does not meet policy');
+    }
+    return password;
   }
 
   private readServiceRoleKey(): string {

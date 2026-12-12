@@ -8,18 +8,24 @@ const auth = {
   signOut: vi.fn(),
   updateUser: vi.fn(),
 };
+const post = vi.hoisted(() => vi.fn());
 
 vi.mock('./supabase-client', () => ({ createSupabaseClient: () => ({ auth }) }));
+vi.mock('./api-client', () => ({ createApiClient: () => ({ post }) }));
+vi.mock('../store/auth.store', () => ({ useAuthStore: { getState: () => ({ activeRole: 'coach' }) } }));
 
 const { changeCurrentPassword, completePasswordRecovery, requestPasswordReset } = await import('./auth-service');
 
 const INPUT = { accessToken: 'access', password: 'new-password-1', refreshToken: 'refresh' };
+const SIGNED_IN = { data: { session: { access_token: 'session-token' } }, error: null };
 
 beforeEach(() => {
   auth.resetPasswordForEmail.mockResolvedValue({ error: null });
   auth.setSession.mockResolvedValue({ error: null });
+  auth.signInWithPassword.mockResolvedValue(SIGNED_IN);
   auth.updateUser.mockResolvedValue({ error: null });
   auth.signOut.mockResolvedValue({ error: null });
+  post.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -51,22 +57,23 @@ describe('completePasswordRecovery', () => {
   it('opens the link session, sets the password and then closes that session', async () => {
     await completePasswordRecovery(INPUT);
     expect(auth.setSession).toHaveBeenCalledWith({ access_token: 'access', refresh_token: 'refresh' });
-    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'new-password-1' });
+    expect(post).toHaveBeenCalledWith('/auth/password', { password: 'new-password-1' });
+    expect(auth.updateUser).not.toHaveBeenCalled();
     expect(auth.signOut).toHaveBeenCalledTimes(1);
-    expect(auth.setSession.mock.invocationCallOrder[0]).toBeLessThan(auth.updateUser.mock.invocationCallOrder[0] ?? 0);
-    expect(auth.updateUser.mock.invocationCallOrder[0]).toBeLessThan(auth.signOut.mock.invocationCallOrder[0] ?? 0);
+    expect(auth.setSession.mock.invocationCallOrder[0]).toBeLessThan(post.mock.invocationCallOrder[0] ?? 0);
+    expect(post.mock.invocationCallOrder[0]).toBeLessThan(auth.signOut.mock.invocationCallOrder[0] ?? 0);
   });
 
   it('stops when the link session cannot be opened', async () => {
     auth.setSession.mockResolvedValue({ error: { message: 'Invalid Refresh Token' } });
     await expect(completePasswordRecovery(INPUT)).rejects.toThrow('Invalid Refresh Token');
-    expect(auth.updateUser).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 
   it('keeps the session open when the password is rejected so the user can retry', async () => {
-    auth.updateUser.mockResolvedValue({ error: { message: 'Password is too weak' } });
-    await expect(completePasswordRecovery(INPUT)).rejects.toThrow('Password is too weak');
+    post.mockRejectedValue(new Error('tooCommon'));
+    await expect(completePasswordRecovery(INPUT)).rejects.toThrow('tooCommon');
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 });
@@ -76,13 +83,13 @@ describe('changeCurrentPassword', () => {
 
   beforeEach(() => {
     auth.getUser.mockResolvedValue({ data: { user: { email: 'coach@example.com' } }, error: null });
-    auth.signInWithPassword.mockResolvedValue({ error: null });
+    auth.signInWithPassword.mockResolvedValue(SIGNED_IN);
   });
 
   it('rejects the current password without changing it or signing out', async () => {
     auth.signInWithPassword.mockResolvedValue({ error: { message: 'Invalid login credentials' } });
     await expect(changeCurrentPassword(input)).rejects.toThrow('Invalid login credentials');
-    expect(auth.updateUser).not.toHaveBeenCalled();
+    expect(post).not.toHaveBeenCalled();
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 
@@ -92,7 +99,8 @@ describe('changeCurrentPassword', () => {
       email: 'coach@example.com',
       password: 'current-password',
     });
-    expect(auth.updateUser).toHaveBeenCalledWith({ password: 'new-password-1' });
+    expect(post).toHaveBeenCalledWith('/auth/password', { password: 'new-password-1' });
+    expect(auth.updateUser).not.toHaveBeenCalled();
     expect(auth.signOut).not.toHaveBeenCalled();
   });
 });

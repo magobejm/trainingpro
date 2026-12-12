@@ -1,16 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { useToast } from '@trainerpro/ui';
-import { validateNewPassword, type PasswordIssue } from '@trainerpro/shared';
-import { changeCurrentPassword } from '../../data/auth-service';
+import { PASSWORD_ISSUE_I18N, passwordIssueField, validateNewPassword, type PasswordIssue } from '@trainerpro/shared';
+import { changeCurrentPassword, readSignedInEmail } from '../../data/auth-service';
 import { CoachButton, CoachField } from '../../features/coach/CoachUi';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
-
-const ISSUE_KEYS: Record<PasswordIssue, string> = {
-  mismatch: 'auth.reset.mismatch',
-  tooShort: 'auth.reset.tooShort',
-};
 
 export function PasswordChangeForm(): React.JSX.Element {
   const { t } = useTranslation();
@@ -19,13 +14,17 @@ export function PasswordChangeForm(): React.JSX.Element {
   const [currentPassword, setCurrentPassword] = useState('');
   const [password, setPassword] = useState('');
   const [confirmation, setConfirmation] = useState('');
+  const [email, setEmail] = useState('');
   const [issue, setIssue] = useState<PasswordIssue | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [pending, setPending] = useState(false);
+  useEffect(() => {
+    void readSignedInEmail().then((value) => setEmail(value ?? ''));
+  }, []);
   const onSubmit = (): void => {
     if (pending) return;
-    const found = validateNewPassword(password, confirmation);
+    const found = validateNewPassword(password, confirmation, { email });
     setIssue(found);
     setError(null);
     setSaved(false);
@@ -44,15 +43,16 @@ export function PasswordChangeForm(): React.JSX.Element {
       })
       .finally(() => setPending(false));
   };
-  const issueText = issue ? t(ISSUE_KEYS[issue]) : null;
+  const issueText = issue ? t(PASSWORD_ISSUE_I18N[issue]) : null;
   return (
     <View style={styles.card}>
       <Text style={styles.label}>{t('auth.password.title')}</Text>
+      <Text style={styles.muted}>{t('auth.password.policy')}</Text>
       <CoachField label={t('auth.password.current')} onChange={setCurrentPassword} secure value={currentPassword} />
       <CoachField label={t('auth.reset.password.placeholder')} onChange={setPassword} secure value={password} />
-      {issue === 'tooShort' ? <Text style={styles.error}>{issueText}</Text> : null}
+      {fieldError(issue, 'password', issueText) ? <Text style={styles.error}>{issueText}</Text> : null}
       <CoachField label={t('auth.reset.confirm.placeholder')} onChange={setConfirmation} secure value={confirmation} />
-      {issue === 'mismatch' ? <Text style={styles.error}>{issueText}</Text> : null}
+      {fieldError(issue, 'confirmation', issueText) ? <Text style={styles.error}>{issueText}</Text> : null}
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {saved ? <Text style={styles.muted}>{t('auth.password.updated')}</Text> : null}
       <CoachButton
@@ -62,6 +62,11 @@ export function PasswordChangeForm(): React.JSX.Element {
       />
     </View>
   );
+}
+
+function fieldError(issue: PasswordIssue | null, field: 'confirmation' | 'password', text: string | null): string | null {
+  if (!issue || !text || passwordIssueField(issue) !== field) return null;
+  return text;
 }
 
 function createStyles(t: MobileTheme) {

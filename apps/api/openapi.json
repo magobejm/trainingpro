@@ -4648,6 +4648,49 @@
         "x-roles": ["coach"]
       }
     },
+    "/auth/password": {
+      "post": {
+        "operationId": "post_auth_password",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No autenticado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Rol o permiso no permitido"
+          }
+        },
+        "security": [
+          {
+            "activeRole": [],
+            "bearer": []
+          }
+        ],
+        "summary": "POST /auth/password",
+        "x-controller": "PasswordController",
+        "x-filters": [],
+        "x-guards": ["AuthGuard"],
+        "x-pagination": [],
+        "x-roles": []
+      }
+    },
     "/calendar": {
       "get": {
         "operationId": "get_calendar",

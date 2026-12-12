@@ -1,18 +1,19 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
-import { validateNewPassword, type PasswordIssue } from '@trainerpro/shared';
+import {
+  PASSWORD_ISSUE_I18N,
+  emailFromAccessToken,
+  passwordIssueField,
+  validateNewPassword,
+  type PasswordIssue,
+} from '@trainerpro/shared';
 import '../../i18n';
 import { useCompleteRecoveryMutation } from '../../data/hooks/useAuthMutations';
 import { usePasswordRecoveryStore } from '../../store/password-recovery.store';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 const ACCESSIBILITY_ROLE_BUTTON = 'button' as const;
-const ISSUE_KEYS: Record<PasswordIssue, string> = {
-  mismatch: 'auth.reset.mismatch',
-  tooShort: 'auth.reset.tooShort',
-};
-
 export function ResetPasswordScreen(): React.JSX.Element {
   const phase = usePasswordRecoveryStore((state) => state.phase);
   return phase === 'ready' ? <NewPasswordCard /> : <InvalidLinkCard />;
@@ -37,12 +38,13 @@ function NewPasswordCard(): React.JSX.Element {
   const { theme } = useMobileTheme();
   const styles = useThemedStyles(createStyles);
   const form = useNewPasswordForm();
-  const passwordError = form.issue === 'tooShort' ? form.issueText : null;
-  const confirmError = form.issue === 'mismatch' ? form.issueText : null;
+  const passwordError = fieldError(form.issue, 'password', form.issueText);
+  const confirmError = fieldError(form.issue, 'confirmation', form.issueText);
   return (
     <AuthCard>
       <Text style={styles.title}>{form.t('auth.reset.title')}</Text>
       <Text style={styles.subtitle}>{form.t('auth.reset.subtitle')}</Text>
+      <Text style={styles.subtitle}>{form.t('auth.password.policy')}</Text>
       <PasswordField
         error={passwordError}
         label={form.t('auth.reset.password.placeholder')}
@@ -78,7 +80,8 @@ function useNewPasswordForm() {
   const mutation = useCompleteRecoveryMutation();
   const onSubmit = (): void => {
     if (mutation.isPending || !accessToken || !refreshToken) return;
-    const found = validateNewPassword(password, confirmation);
+    const email = accessToken ? (emailFromAccessToken(accessToken) ?? undefined) : undefined;
+    const found = validateNewPassword(password, confirmation, { email });
     setIssue(found);
     if (found) return;
     mutation.mutate({ accessToken, password, refreshToken }, { onSuccess: finish });
@@ -87,7 +90,7 @@ function useNewPasswordForm() {
     confirmation,
     isSaving: mutation.isPending,
     issue,
-    issueText: issue ? t(ISSUE_KEYS[issue]) : null,
+    issueText: issue ? t(PASSWORD_ISSUE_I18N[issue]) : null,
     message: issue ? null : (mutation.error?.message ?? null),
     onSubmit,
     password,
@@ -95,6 +98,11 @@ function useNewPasswordForm() {
     setPassword,
     t,
   };
+}
+
+function fieldError(issue: PasswordIssue | null, field: 'confirmation' | 'password', text: string | null): string | null {
+  if (!issue || !text || passwordIssueField(issue) !== field) return null;
+  return text;
 }
 
 function PasswordField(props: {

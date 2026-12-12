@@ -1,6 +1,8 @@
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
+import { emailFromAccessToken, validateNewPassword } from '@trainerpro/shared';
 import { useAuthStore } from '../store/auth.store';
+import { createApiClient } from './api-client';
 import { resolvePasswordResetRedirect } from './password-reset-redirect';
 import { getSupabaseClient } from './supabase-client';
 
@@ -41,10 +43,9 @@ export async function completePasswordRecovery(input: PasswordRecoveryInput): Pr
   if (opened.error) {
     throw new Error(opened.error.message);
   }
-  const updated = await supabase.auth.updateUser({ password: input.password });
-  if (updated.error) {
-    throw new Error(updated.error.message);
-  }
+  const email = emailFromAccessToken(input.accessToken) ?? undefined;
+  assertAcceptablePassword(input.password, email);
+  await savePasswordOnServer(input.accessToken, input.password);
   await supabase.auth.signOut();
 }
 
@@ -61,14 +62,35 @@ export async function changeCurrentPassword(input: PasswordChangeInput): Promise
   if (current.error || !email) {
     throw new Error(current.error?.message ?? 'Missing authenticated user');
   }
+  assertAcceptablePassword(input.password, email);
   const signed = await supabase.auth.signInWithPassword({ email, password: input.currentPassword });
   if (signed.error) {
     throw new Error(signed.error.message);
   }
-  const updated = await supabase.auth.updateUser({ password: input.password });
-  if (updated.error) {
-    throw new Error(updated.error.message);
+  const accessToken = signed.data.session?.access_token;
+  if (!accessToken) {
+    throw new Error('Missing access token');
   }
+  await savePasswordOnServer(accessToken, input.password);
+}
+
+export async function readSignedInEmail(): Promise<string | null> {
+  const current = await getSupabaseClient().auth.getUser();
+  return current.data.user?.email ?? null;
+}
+
+function assertAcceptablePassword(password: string, email?: string): void {
+  const issue = validateNewPassword(password, password, { email });
+  if (issue) {
+    throw new Error(issue);
+  }
+}
+
+async function savePasswordOnServer(accessToken: string, password: string): Promise<void> {
+  const activeRole = useAuthStore.getState().activeRole ?? 'client';
+  await createApiClient({ accessToken, activeRole, skipUnauthorizedHandler: true }).post('/auth/password', {
+    password,
+  });
 }
 
 export async function logout(): Promise<void> {

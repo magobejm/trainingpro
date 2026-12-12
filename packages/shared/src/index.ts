@@ -64,6 +64,15 @@ export {
   type SetVariableKey,
 } from './exercise-set-variables';
 export {
+  LOGIN_FAILURES_BEFORE_CAPTCHA,
+  clearLoginFailures,
+  isAuthRateLimited,
+  loginCaptchaRequired,
+  mapLoginError,
+  readLoginFailures,
+  recordLoginFailure,
+} from './login-guard';
+export {
   MAX_PASSWORD_BYTES,
   MIN_PASSWORD_LENGTH,
   PASSWORD_ISSUE_I18N,

@@ -32,6 +32,10 @@ export function Download() {
     <div className={platform === 'android' || platform === 'other' ? 'card hl' : 'card'} key="android">
       <h3>Android</h3>
       <p>
+        Instalas la app de TrainerPro: un APK firmado de {config.apkSize}. No está en Google Play, así que Android pide
+        permiso para instalar desde este origen.
+      </p>
+      <p>
         Versión {config.apkVersion} · {config.apkSize}
       </p>
       <div className="dl-row">
@@ -47,16 +51,19 @@ export function Download() {
         {platform !== 'android' && <ApkQr />}
       </div>
       <ol className="install">
-        <li>Abre el archivo descargado.</li>
-        <li>Permite instalar apps de este origen.</li>
-        <li>Pulsa Instalar y entra con tu correo.</li>
+        <li>Descarga el APK firmado.</li>
+        <li>Cuando Android lo pida, permite instalar apps de este origen.</li>
+        <li>Pulsa Instalar y entra con el correo que te dio tu entrenador.</li>
       </ol>
     </div>
   );
   const web = (
     <div className={platform === 'ios' ? 'card hl' : 'card'} key="web">
       <h3>iPhone y ordenador</h3>
-      <p>Usa la app desde el navegador, sin instalar nada. En iPhone puedes añadirla a la pantalla de inicio.</p>
+      <p>
+        En el iPhone TrainerPro se usa en el navegador: no hay ficha en la App Store y no hace falta instalar nada. Entras
+        con tu correo y, si quieres, la añades a la pantalla de inicio. En el ordenador es el mismo acceso.
+      </p>
       <a className="btn btn-outline" href={config.mobileWebUrl}>
         Abrir en el navegador
       </a>

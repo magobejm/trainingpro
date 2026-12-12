@@ -1,3 +1,5 @@
+import { PASSWORD_ISSUE_I18N, type PasswordIssue } from './password-recovery';
+
 export const LOGIN_FAILURES_BEFORE_CAPTCHA = 5;
 
 const PREFIX = 'trainerpro.login.failures:';
@@ -19,7 +21,22 @@ export function mapLoginError(caught: unknown, translate: (key: string) => strin
   if (!message) return translate('auth.login.error');
   if (CAPTCHA_ERRORS.has(message)) return translate('auth.login.captchaRequired');
   if (isAuthRateLimited(message)) return translate('auth.login.tooManyAttempts');
-  return message;
+  if (isPasswordIssue(message)) return translate(PASSWORD_ISSUE_I18N[message]);
+  if (isInvalidCredentials(message)) return translate('auth.login.invalidCredentials');
+  if (isNetworkFailure(message)) return translate('auth.login.network');
+  return translate('auth.login.error');
+}
+
+function isPasswordIssue(message: string): message is PasswordIssue {
+  return Object.prototype.hasOwnProperty.call(PASSWORD_ISSUE_I18N, message);
+}
+
+function isInvalidCredentials(message: string): boolean {
+  return /invalid login credentials|invalid_credentials|invalid grant|email not confirmed|user not found/i.test(message);
+}
+
+function isNetworkFailure(message: string): boolean {
+  return /network request failed|failed to fetch|fetch failed|load failed|network error/i.test(message);
 }
 
 export function readLoginFailures(email: string): number {

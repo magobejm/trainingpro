@@ -18,14 +18,14 @@ export type LoginCaptchaState = {
   token?: string;
 };
 
-export function useLoginCaptcha(email: string, resetSignal = 0): LoginCaptchaState {
+export function useLoginCaptcha(email: string, resetSignal = 0, force = false): LoginCaptchaState {
   const normalized = email.trim().toLowerCase();
   const failures = readLoginFailures(normalized);
   const [solved, setSolved] = useState<SolvedCaptcha | null>(null);
   useEffect(() => {
     setSolved(null);
   }, [normalized, resetSignal]);
-  const required = loginCaptchaRequired(failures);
+  const required = force || loginCaptchaRequired(failures);
   const token = required && solved?.failures === failures ? solved.token : undefined;
   const setToken = (value: string): void => setSolved({ failures, token: value });
   return { failures, required, setToken, siteKey: readTurnstileSiteKey(), token };

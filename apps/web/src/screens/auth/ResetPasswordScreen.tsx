@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import '../../i18n';
+import { mapLoginError } from '@trainerpro/shared';
 import {
   PASSWORD_ISSUE_I18N,
   emailFromAccessToken,
@@ -59,7 +60,7 @@ function NewPasswordCard(): React.JSX.Element {
     mutation.mutate({ accessToken, password, refreshToken }, { onSuccess: finish });
   };
   const issueText = issue ? t(PASSWORD_ISSUE_I18N[issue]) : null;
-  const message = issue ? null : (mutation.error?.message ?? null);
+  const message = issue ? null : mapLoginError(mutation.error, t);
   return (
     <View style={styles.page}>
       <View style={styles.card}>

@@ -40,7 +40,9 @@ export type PasswordRecoveryInput = {
   refreshToken: string;
 };
 
-export async function requestPasswordReset(email: string): Promise<void> {
+export async function requestPasswordReset(email: string, captchaToken?: string): Promise<void> {
+  if (!captchaToken) throw new Error('captcha_required');
+  await verifyLoginCaptcha(captchaToken);
   const supabase = createSupabaseClient();
   const redirectTo = (globalThis as { location?: { origin?: string } }).location?.origin;
   const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);
@@ -59,7 +61,7 @@ export async function completePasswordRecovery(input: PasswordRecoveryInput): Pr
   const email = emailFromAccessToken(input.accessToken) ?? undefined;
   assertAcceptablePassword(input.password, email);
   await savePasswordOnServer(input.accessToken, input.password);
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: 'global' });
 }
 
 export type PasswordChangeInput = {
@@ -85,18 +87,26 @@ export async function changeCurrentPassword(input: PasswordChangeInput): Promise
     throw new Error('Missing access token');
   }
   await savePasswordOnServer(accessToken, input.password);
-  await adoptRefreshedSession(supabase);
+  if (await adoptRefreshedSession(supabase)) {
+    await revokeOtherSessions(supabase);
+  }
 }
 
-async function adoptRefreshedSession(supabase: ReturnType<typeof createSupabaseClient>): Promise<void> {
+async function adoptRefreshedSession(supabase: ReturnType<typeof createSupabaseClient>): Promise<boolean> {
   const refreshed = await supabase.auth.refreshSession();
   const next = refreshed.data.session?.access_token;
   if (next && !mustChangePassword(next)) {
     useAuthStore.getState().refreshToken(next);
-    return;
+    return true;
   }
   await supabase.auth.signOut();
   useAuthStore.getState().clearSession();
+  return false;
+}
+
+async function revokeOtherSessions(supabase: ReturnType<typeof createSupabaseClient>): Promise<void> {
+  const revoked = await supabase.auth.signOut({ scope: 'others' });
+  if (revoked.error) throw new Error('session_revoke_failed');
 }
 
 export async function readSignedInEmail(): Promise<string | null> {

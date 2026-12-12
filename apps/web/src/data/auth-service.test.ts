@@ -12,6 +12,7 @@ const auth = {
 const post = vi.hoisted(() => vi.fn());
 
 vi.mock('./supabase-client', () => ({ createSupabaseClient: () => ({ auth }) }));
+vi.mock('./login-captcha', () => ({ verifyLoginCaptcha: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('./api-client', () => ({ createApiClient: () => ({ post }) }));
 vi.mock('../store/auth.store', () => ({
   useAuthStore: { getState: () => ({ activeRole: 'coach', clearSession: vi.fn(), refreshToken: vi.fn() }) },
@@ -40,20 +41,20 @@ afterEach(() => {
 describe('requestPasswordReset', () => {
   it('asks Supabase to send the email and come back to this app', async () => {
     vi.stubGlobal('location', { origin: 'https://app.example.com' });
-    await requestPasswordReset('coach@example.com');
+    await requestPasswordReset('coach@example.com', 'captcha-token');
     expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('coach@example.com', {
       redirectTo: 'https://app.example.com',
     });
   });
 
   it('does not set a redirect when there is no browser location', async () => {
-    await requestPasswordReset('coach@example.com');
+    await requestPasswordReset('coach@example.com', 'captcha-token');
     expect(auth.resetPasswordForEmail).toHaveBeenCalledWith('coach@example.com', undefined);
   });
 
   it('surfaces the Supabase error', async () => {
     auth.resetPasswordForEmail.mockResolvedValue({ error: { message: 'rate limit' } });
-    await expect(requestPasswordReset('coach@example.com')).rejects.toThrow('rate limit');
+    await expect(requestPasswordReset('coach@example.com', 'captcha-token')).rejects.toThrow('rate limit');
   });
 });
 
@@ -63,7 +64,7 @@ describe('completePasswordRecovery', () => {
     expect(auth.setSession).toHaveBeenCalledWith({ access_token: 'access', refresh_token: 'refresh' });
     expect(post).toHaveBeenCalledWith('/auth/password', { password: 'new-password-1' });
     expect(auth.updateUser).not.toHaveBeenCalled();
-    expect(auth.signOut).toHaveBeenCalledTimes(1);
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'global' });
     expect(auth.setSession.mock.invocationCallOrder[0]).toBeLessThan(post.mock.invocationCallOrder[0] ?? 0);
     expect(post.mock.invocationCallOrder[0]).toBeLessThan(auth.signOut.mock.invocationCallOrder[0] ?? 0);
   });
@@ -105,6 +106,6 @@ describe('changeCurrentPassword', () => {
     });
     expect(post).toHaveBeenCalledWith('/auth/password', { password: 'new-password-1' });
     expect(auth.updateUser).not.toHaveBeenCalled();
-    expect(auth.signOut).not.toHaveBeenCalled();
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
   });
 });

@@ -35,11 +35,16 @@ describe('login guard', () => {
     expect(isAuthRateLimited('Invalid login credentials')).toBe(false);
   });
 
-  it('translates captcha and rate-limit failures', () => {
+  it('translates auth failures into safe messages', () => {
     const translate = (key: string) => key;
     expect(mapLoginError(null, translate)).toBeNull();
+    expect(mapLoginError(new Error(''), translate)).toBe('auth.login.error');
     expect(mapLoginError(new Error('captcha_required'), translate)).toBe('auth.login.captchaRequired');
     expect(mapLoginError(new Error('Request rate limit reached'), translate)).toBe('auth.login.tooManyAttempts');
-    expect(mapLoginError(new Error('Invalid login credentials'), translate)).toBe('Invalid login credentials');
+    expect(mapLoginError(new Error('Invalid login credentials'), translate)).toBe('auth.login.invalidCredentials');
+    expect(mapLoginError(new Error('Email not confirmed'), translate)).toBe('auth.login.invalidCredentials');
+    expect(mapLoginError(new Error('Failed to fetch'), translate)).toBe('auth.login.network');
+    expect(mapLoginError(new Error('tooShort'), translate)).toBe('auth.reset.tooShort');
+    expect(mapLoginError(new Error('database error'), translate)).toBe('auth.login.error');
   });
 });

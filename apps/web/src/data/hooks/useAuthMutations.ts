@@ -28,8 +28,13 @@ export function useLoginMutation(): UseMutationResult<LoginResult, Error, LoginI
   });
 }
 
-export function usePasswordResetMutation(): UseMutationResult<void, Error, string> {
-  return useMutation({ mutationFn: requestPasswordReset });
+export type PasswordResetInput = {
+  captchaToken: string;
+  email: string;
+};
+
+export function usePasswordResetMutation(): UseMutationResult<void, Error, PasswordResetInput> {
+  return useMutation({ mutationFn: (input) => requestPasswordReset(input.email, input.captchaToken) });
 }
 
 export function useCompleteRecoveryMutation(): UseMutationResult<void, Error, PasswordRecoveryInput> {

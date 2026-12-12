@@ -2,7 +2,13 @@ import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { Button, TextField, colors, fontSize, space, useToast } from '@trainerpro/ui';
-import { PASSWORD_ISSUE_I18N, passwordIssueField, validateNewPassword, type PasswordIssue } from '@trainerpro/shared';
+import {
+  PASSWORD_ISSUE_I18N,
+  mapLoginError,
+  passwordIssueField,
+  validateNewPassword,
+  type PasswordIssue,
+} from '@trainerpro/shared';
 import { changeCurrentPassword, readSignedInEmail } from '../../data/auth-service';
 
 export function PasswordChangeForm(): React.JSX.Element {
@@ -36,7 +42,7 @@ export function PasswordChangeForm(): React.JSX.Element {
         toast.success(t('auth.password.updated'));
       })
       .catch((caught: unknown) => {
-        setError(caught instanceof Error ? caught.message : t('auth.password.error'));
+        setError(mapLoginError(caught, t) ?? t('auth.password.error'));
       })
       .finally(() => setPending(false));
   };

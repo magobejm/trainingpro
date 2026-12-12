@@ -20,6 +20,10 @@ jest.mock('../supabase-client', () => ({
   getSupabaseClient: () => ({ auth: mockAuth }),
 }));
 
+jest.mock('../login-captcha', () => ({
+  verifyLoginCaptcha: jest.fn().mockResolvedValue(undefined),
+}));
+
 const mockPost = jest.fn();
 
 jest.mock('../api-client', () => ({
@@ -48,7 +52,7 @@ describe('password recovery auth', () => {
   });
 
   it('asks Supabase to email the native reset link', async () => {
-    await requestPasswordReset('coach@example.com');
+    await requestPasswordReset('coach@example.com', 'captcha-token');
 
     expect(mockAuth.resetPasswordForEmail).toHaveBeenCalledWith('coach@example.com', {
       redirectTo: 'trainerpro://reset-password',
@@ -61,7 +65,7 @@ describe('password recovery auth', () => {
     expect(mockAuth.setSession).toHaveBeenCalledWith({ access_token: 'access', refresh_token: 'refresh' });
     expect(mockPost).toHaveBeenCalledWith('/auth/password', { password: 'long-enough-1' });
     expect(mockAuth.updateUser).not.toHaveBeenCalled();
-    expect(mockAuth.signOut).toHaveBeenCalledWith();
+    expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: 'global' });
   });
 
   it('stops when the recovery session cannot be opened', async () => {
@@ -98,6 +102,6 @@ describe('changeCurrentPassword', () => {
     });
     expect(mockPost).toHaveBeenCalledWith('/auth/password', { password: 'long-enough-1' });
     expect(mockAuth.updateUser).not.toHaveBeenCalled();
-    expect(mockAuth.signOut).not.toHaveBeenCalled();
+    expect(mockAuth.signOut).toHaveBeenCalledWith({ scope: 'others' });
   });
 });

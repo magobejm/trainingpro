@@ -180,6 +180,8 @@
   "auth.login.password.placeholder": "Contraseña",
   "auth.login.submit": "Entrar",
   "auth.login.error": "No se pudo iniciar sesión",
+  "auth.login.invalidCredentials": "El correo o la contraseña no son correctos.",
+  "auth.login.network": "No hay conexión. Comprueba la red y vuelve a intentarlo.",
   "auth.login.captchaRequired": "Confirma que no eres un robot para seguir intentando.",
   "auth.login.tooManyAttempts": "Demasiados intentos. Espera unos minutos y vuelve a probar.",
   "auth.login.sessionExpired": "Tu sesión ha caducado. Vuelve a entrar.",

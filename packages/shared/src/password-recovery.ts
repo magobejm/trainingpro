@@ -81,11 +81,23 @@ export function passwordIssueField(issue: PasswordIssue): 'confirmation' | 'pass
 
 /** Lee el email de un JWT de acceso sin verificar la firma: solo sirve para la comprobación en el cliente. */
 export function emailFromAccessToken(token: string): string | null {
+  const payload = readTokenPayload(token);
+  return typeof payload?.email === 'string' ? payload.email : null;
+}
+
+/** La contraseña temporal deja esta marca en el JWT hasta que el servidor la retira. */
+export function mustChangePassword(accessToken: string): boolean {
+  const payload = readTokenPayload(accessToken);
+  const metadata = payload?.app_metadata;
+  if (!metadata || typeof metadata !== 'object') return false;
+  return (metadata as { must_change_password?: unknown }).must_change_password === true;
+}
+
+function readTokenPayload(token: string): { app_metadata?: unknown; email?: unknown } | null {
   const segment = token.split('.')[1];
   if (!segment) return null;
   try {
-    const payload = JSON.parse(decodeBase64Url(segment)) as { email?: unknown };
-    return typeof payload.email === 'string' ? payload.email : null;
+    return JSON.parse(decodeBase64Url(segment)) as { app_metadata?: unknown; email?: unknown };
   } catch {
     return null;
   }

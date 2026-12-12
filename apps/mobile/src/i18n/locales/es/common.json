@@ -103,6 +103,7 @@
   "auth.reset.containsEmail": "La contraseña no puede contener tu correo.",
   "auth.reset.mismatch": "Las contraseñas no coinciden.",
   "auth.password.policy": "Mínimo 12 caracteres, con letras y números. Máximo 72 bytes. No uses una contraseña común ni tu correo.",
+  "auth.password.required": "Tienes que cambiar la contraseña temporal antes de usar la aplicación.",
   "auth.reset.updated": "Contraseña actualizada. Ya puedes entrar con la nueva.",
   "auth.reset.invalid.title": "Enlace no válido",
   "auth.reset.invalid.message": "El enlace ha caducado o ya se ha usado. Pide uno nuevo desde \"¿Has olvidado tu contraseña?\".",

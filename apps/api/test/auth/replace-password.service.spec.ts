@@ -17,15 +17,27 @@ describe('ReplacePasswordService', () => {
   it('stores an acceptable password through the admin API', async () => {
     process.env.SUPABASE_URL = 'http://supabase.test';
     process.env.SUPABASE_SERVICE_ROLE_KEY = 'service-role-test';
-    const fetchMock = jest.fn().mockResolvedValue({ ok: true });
+    const fetchMock = jest
+      .fn()
+      .mockResolvedValueOnce({
+        json: async () => ({ app_metadata: { must_change_password: true, roles: ['coach'] } }),
+        ok: true,
+      })
+      .mockResolvedValueOnce({ json: async () => ({}), ok: true });
     const previous = global.fetch;
     global.fetch = fetchMock as unknown as typeof fetch;
     try {
       const service = new ReplacePasswordService();
       await expect(service.replace(user, { password: 'Correct-horse-1' })).resolves.toEqual({ updated: true });
-      const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-      expect(url).toBe('http://supabase.test/auth/v1/admin/users/user-1');
-      expect(JSON.parse(String(init.body))).toEqual({ password: 'Correct-horse-1' });
+      const [getUrl, getInit] = fetchMock.mock.calls[0] as [string, RequestInit];
+      const [putUrl, putInit] = fetchMock.mock.calls[1] as [string, RequestInit];
+      expect(getUrl).toBe('http://supabase.test/auth/v1/admin/users/user-1');
+      expect(getInit.method).toBe('GET');
+      expect(putUrl).toBe('http://supabase.test/auth/v1/admin/users/user-1');
+      expect(JSON.parse(String(putInit.body))).toEqual({
+        app_metadata: { must_change_password: false, roles: ['coach'] },
+        password: 'Correct-horse-1',
+      });
     } finally {
       global.fetch = previous;
     }

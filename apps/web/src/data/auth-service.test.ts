@@ -4,6 +4,7 @@ const auth = {
   getUser: vi.fn(),
   resetPasswordForEmail: vi.fn(),
   setSession: vi.fn(),
+  refreshSession: vi.fn(),
   signInWithPassword: vi.fn(),
   signOut: vi.fn(),
   updateUser: vi.fn(),
@@ -12,7 +13,9 @@ const post = vi.hoisted(() => vi.fn());
 
 vi.mock('./supabase-client', () => ({ createSupabaseClient: () => ({ auth }) }));
 vi.mock('./api-client', () => ({ createApiClient: () => ({ post }) }));
-vi.mock('../store/auth.store', () => ({ useAuthStore: { getState: () => ({ activeRole: 'coach' }) } }));
+vi.mock('../store/auth.store', () => ({
+  useAuthStore: { getState: () => ({ activeRole: 'coach', clearSession: vi.fn(), refreshToken: vi.fn() }) },
+}));
 
 const { changeCurrentPassword, completePasswordRecovery, requestPasswordReset } = await import('./auth-service');
 
@@ -24,6 +27,7 @@ beforeEach(() => {
   auth.setSession.mockResolvedValue({ error: null });
   auth.signInWithPassword.mockResolvedValue(SIGNED_IN);
   auth.updateUser.mockResolvedValue({ error: null });
+  auth.refreshSession.mockResolvedValue({ data: { session: { access_token: 'refreshed' } }, error: null });
   auth.signOut.mockResolvedValue({ error: null });
   post.mockResolvedValue(undefined);
 });

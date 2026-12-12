@@ -1668,6 +1668,7 @@
   "auth.reset.containsEmail": "The password cannot contain your email.",
   "auth.reset.mismatch": "The passwords do not match.",
   "auth.password.policy": "At least 12 characters, with letters and digits. At most 72 bytes. Do not use a common password or your email.",
+  "auth.password.required": "You need to change the temporary password before using the app.",
   "auth.reset.updated": "Password updated. You can now sign in with the new one.",
   "auth.reset.invalid.title": "Invalid link",
   "auth.reset.invalid.message": "The link has expired or was already used. Request a new one with \"Forgot your password?\".",

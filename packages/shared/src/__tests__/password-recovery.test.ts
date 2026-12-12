@@ -1,4 +1,10 @@
-import { MIN_PASSWORD_LENGTH, parseRecoveryHash, parseRecoveryUrl, validateNewPassword } from '../password-recovery';
+import {
+  MIN_PASSWORD_LENGTH,
+  mustChangePassword,
+  parseRecoveryHash,
+  parseRecoveryUrl,
+  validateNewPassword,
+} from '../password-recovery';
 
 describe('parseRecoveryHash', () => {
   it('reads the tokens of a recovery link', () => {
@@ -83,3 +89,16 @@ describe('validateNewPassword', () => {
     expect(validateNewPassword(valid, valid, { email: 'other@example.com' })).toBeNull();
   });
 });
+
+describe('mustChangePassword', () => {
+  it('reads the temporary-password flag and ignores a normal token', () => {
+    expect(mustChangePassword(accessToken({ app_metadata: { must_change_password: true } }))).toBe(true);
+    expect(mustChangePassword(accessToken({ app_metadata: { roles: ['client'] } }))).toBe(false);
+    expect(mustChangePassword('not-a-token')).toBe(false);
+  });
+});
+
+function accessToken(payload: unknown): string {
+  const body = Buffer.from(JSON.stringify(payload), 'utf8').toString('base64url');
+  return `header.${body}.sig`;
+}

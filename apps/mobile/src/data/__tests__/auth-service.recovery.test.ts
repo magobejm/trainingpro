@@ -27,7 +27,9 @@ jest.mock('../api-client', () => ({
 }));
 
 jest.mock('../../store/auth.store', () => ({
-  useAuthStore: { getState: () => ({ activeRole: 'client' }) },
+  useAuthStore: {
+    getState: () => ({ activeRole: 'client', applySession: jest.fn(), resetSession: jest.fn(), userId: 'user-1' }),
+  },
 }));
 
 import { changeCurrentPassword, completePasswordRecovery, requestPasswordReset } from '../auth-service';
@@ -75,6 +77,7 @@ describe('changeCurrentPassword', () => {
 
   beforeEach(() => {
     mockAuth.getUser.mockResolvedValue({ data: { user: { email: 'coach@example.com' } }, error: null });
+    mockAuth.refreshSession.mockResolvedValue({ data: { session: { access_token: 'refreshed' } }, error: null });
     mockAuth.signInWithPassword.mockResolvedValue(SIGNED_IN);
     mockAuth.updateUser.mockResolvedValue({ error: null });
     mockPost.mockResolvedValue(undefined);

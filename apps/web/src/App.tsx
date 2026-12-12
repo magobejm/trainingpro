@@ -204,7 +204,7 @@ function NavigationPane({ role, ...props }: NavigationPaneProps): React.JSX.Elem
 
 function CoachNavigation(props: Omit<ShellSidebarProps, 'badges'>): React.JSX.Element {
   const badges = useCoachMenuBadges();
-  return <ShellSidebar {...props} badges={badges} />;
+  return <ShellSidebar {...props} badges={badges} roleLabel={props.t('auth.role.coach')} />;
 }
 
 const NO_BADGES = {};

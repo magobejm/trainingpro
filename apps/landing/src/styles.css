@@ -76,9 +76,9 @@ a {
   color: var(--p-text);
 }
 .btn-ghost {
-  background: rgba(255, 255, 255, 0.18);
+  background: transparent;
   color: #fff;
-  border-color: rgba(255, 255, 255, 0.45);
+  border: 2px solid #fff;
 }
 .btn-outline {
   background: #fff;

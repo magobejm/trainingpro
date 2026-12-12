@@ -2,7 +2,13 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import '../../i18n';
-import { validateNewPassword, type PasswordIssue } from '../../data/password-recovery';
+import {
+  PASSWORD_ISSUE_I18N,
+  emailFromAccessToken,
+  passwordIssueField,
+  validateNewPassword,
+  type PasswordIssue,
+} from '../../data/password-recovery';
 import { useCompleteRecoveryMutation } from '../../data/hooks/useAuthMutations';
 import { usePasswordRecoveryStore } from '../../store/password-recovery.store';
 import { Button, TextField, colors, fontSize, radius, space } from '@trainerpro/ui';
@@ -14,11 +20,6 @@ const COLORS = {
   primary: colors.primary,
   text: colors.text,
   white: colors.surface,
-};
-
-const ISSUE_KEYS: Record<PasswordIssue, string> = {
-  mismatch: 'auth.reset.mismatch',
-  tooShort: 'auth.reset.tooShort',
 };
 
 export function ResetPasswordScreen(): React.JSX.Element {
@@ -51,21 +52,23 @@ function NewPasswordCard(): React.JSX.Element {
   const mutation = useCompleteRecoveryMutation();
   const onSubmit = (): void => {
     if (mutation.isPending || !accessToken || !refreshToken) return;
-    const found = validateNewPassword(password, confirmation);
+    const email = accessToken ? (emailFromAccessToken(accessToken) ?? undefined) : undefined;
+    const found = validateNewPassword(password, confirmation, { email });
     setIssue(found);
     if (found) return;
     mutation.mutate({ accessToken, password, refreshToken }, { onSuccess: finish });
   };
-  const issueText = issue ? t(ISSUE_KEYS[issue]) : null;
+  const issueText = issue ? t(PASSWORD_ISSUE_I18N[issue]) : null;
   const message = issue ? null : (mutation.error?.message ?? null);
   return (
     <View style={styles.page}>
       <View style={styles.card}>
         <Text style={styles.title}>{t('auth.reset.title')}</Text>
         <Text style={styles.subtitle}>{t('auth.reset.subtitle')}</Text>
+        <Text style={styles.subtitle}>{t('auth.password.policy')}</Text>
         <TextField
           containerStyle={styles.field}
-          error={issue === 'tooShort' ? issueText : null}
+          error={fieldError(issue, 'password', issueText)}
           label={t('auth.reset.password.placeholder')}
           onChangeText={setPassword}
           onSubmitEditing={onSubmit}
@@ -74,7 +77,7 @@ function NewPasswordCard(): React.JSX.Element {
         />
         <TextField
           containerStyle={styles.field}
-          error={issue === 'mismatch' ? issueText : null}
+          error={fieldError(issue, 'confirmation', issueText)}
           label={t('auth.reset.confirm.placeholder')}
           onChangeText={setConfirmation}
           onSubmitEditing={onSubmit}
@@ -95,6 +98,11 @@ function NewPasswordCard(): React.JSX.Element {
       </View>
     </View>
   );
+}
+
+function fieldError(issue: PasswordIssue | null, field: 'confirmation' | 'password', text: string | null): string | null {
+  if (!issue || !text || passwordIssueField(issue) !== field) return null;
+  return text;
 }
 
 const styles = StyleSheet.create({

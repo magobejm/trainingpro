@@ -50,17 +50,36 @@ describe('parseRecoveryUrl', () => {
 });
 
 describe('validateNewPassword', () => {
+  const valid = 'long-enough-1';
+
   it('rejects passwords that are too short', () => {
     const short = 'a'.repeat(MIN_PASSWORD_LENGTH - 1);
     expect(validateNewPassword(short, short)).toBe('tooShort');
   });
 
-  it('rejects a confirmation that does not match', () => {
-    expect(validateNewPassword('long-enough-1', 'long-enough-2')).toBe('mismatch');
+  it('rejects a password longer than 72 bytes', () => {
+    const huge = `A1${'b'.repeat(80)}`;
+    expect(validateNewPassword(huge, huge)).toBe('tooLong');
   });
 
-  it('accepts a long enough password that matches its confirmation', () => {
-    const valid = 'a'.repeat(MIN_PASSWORD_LENGTH);
-    expect(validateNewPassword(valid, valid)).toBeNull();
+  it('rejects a password without letters and digits', () => {
+    const letters = 'a'.repeat(MIN_PASSWORD_LENGTH);
+    expect(validateNewPassword(letters, letters)).toBe('needsLetterDigit');
+  });
+
+  it('rejects a common password', () => {
+    expect(validateNewPassword('password1234', 'password1234')).toBe('tooCommon');
+  });
+
+  it('rejects a password that contains the email', () => {
+    expect(validateNewPassword('coach1-secret-1', 'coach1-secret-1', { email: 'coach1@example.com' })).toBe('containsEmail');
+  });
+
+  it('rejects a confirmation that does not match', () => {
+    expect(validateNewPassword(valid, 'long-enough-2')).toBe('mismatch');
+  });
+
+  it('accepts a password that matches the policy and its confirmation', () => {
+    expect(validateNewPassword(valid, valid, { email: 'other@example.com' })).toBeNull();
   });
 });

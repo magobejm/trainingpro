@@ -9,7 +9,7 @@ import {
 } from '@trainerpro/shared';
 import { useAuthStore } from '../store/auth.store';
 import { createApiClient } from './api-client';
-import { verifyLoginCaptcha } from './login-captcha';
+import { captchaConfigured, verifyLoginCaptcha } from './login-captcha';
 import { createSupabaseClient } from './supabase-client';
 
 export type LoginResult = {
@@ -29,7 +29,7 @@ export async function loginWithPassword(email: string, password: string, captcha
 }
 
 async function assertCaptcha(email: string, captchaToken?: string): Promise<void> {
-  if (!loginCaptchaRequired(readLoginFailures(email))) return;
+  if (!captchaConfigured() || !loginCaptchaRequired(readLoginFailures(email))) return;
   if (!captchaToken) throw new Error('captcha_required');
   await verifyLoginCaptcha(captchaToken);
 }
@@ -41,8 +41,10 @@ export type PasswordRecoveryInput = {
 };
 
 export async function requestPasswordReset(email: string, captchaToken?: string): Promise<void> {
-  if (!captchaToken) throw new Error('captcha_required');
-  await verifyLoginCaptcha(captchaToken);
+  if (captchaConfigured()) {
+    if (!captchaToken) throw new Error('captcha_required');
+    await verifyLoginCaptcha(captchaToken);
+  }
   const supabase = createSupabaseClient();
   const redirectTo = (globalThis as { location?: { origin?: string } }).location?.origin;
   const { error } = await supabase.auth.resetPasswordForEmail(email, redirectTo ? { redirectTo } : undefined);

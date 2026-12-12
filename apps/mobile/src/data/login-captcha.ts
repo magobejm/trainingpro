@@ -2,6 +2,10 @@ export function readTurnstileSiteKey(): string {
   return process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY?.trim() ?? '';
 }
 
+export function captchaConfigured(): boolean {
+  return readTurnstileSiteKey().length > 0;
+}
+
 export async function verifyLoginCaptcha(token: string): Promise<void> {
   const base = (process.env.EXPO_PUBLIC_API_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
   const response = await fetch(`${base}/auth/captcha`, {

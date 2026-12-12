@@ -206,8 +206,9 @@ token_refresh = 150
 # Number of sign up and sign-in requests that can be made in a 5 minute interval per IP address (excludes anonymous users).
 # Reviewed for brute force: 10 attempts / 5 minutes / IP. Production (Authentication → Rate Limits)
 # must use the same sign-in/sign-up limit. GoTrue captcha stays off here so the first attempts
-# do not need a token; the apps require Turnstile after 5 consecutive failures and verify it
-# on POST /auth/captcha. A direct call to GoTrue is still capped by this limit.
+# do not need a token; once EXPO_PUBLIC_TURNSTILE_SITE_KEY is set, the apps require Turnstile
+# after 5 consecutive failures and verify it on POST /auth/captcha. Without that key they do not
+# ask for a captcha. A direct call to GoTrue is still capped by this limit.
 sign_in_sign_ups = 10
 # Number of OTP / Magic link verifications that can be made in a 5 minute interval per IP address.
 token_verifications = 30
@@ -216,8 +217,9 @@ web3 = 30
 
 # Configure one of the supported captcha providers: `hcaptcha`, `turnstile`.
 # Captcha stays disabled in GoTrue. Turning it on would demand a token on every sign-in,
-# including the first attempts. The apps show Cloudflare Turnstile after 5 consecutive
-# failures and before every password-reset email, and check the token on POST /auth/captcha.
+# including the first attempts. With EXPO_PUBLIC_TURNSTILE_SITE_KEY set, the apps show
+# Cloudflare Turnstile after 5 consecutive failures and before every password-reset email,
+# and check the token on POST /auth/captcha. An empty site key skips both checks.
 # Production must keep GoTrue captcha off and set the same sign-in rate limit documented
 # in [auth.rate_limit]. Reset emails stay capped by email_sent above.
 # [auth.captcha]

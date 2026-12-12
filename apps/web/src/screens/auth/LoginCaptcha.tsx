@@ -25,10 +25,11 @@ export function useLoginCaptcha(email: string, resetSignal = 0, force = false): 
   useEffect(() => {
     setSolved(null);
   }, [normalized, resetSignal]);
-  const required = force || loginCaptchaRequired(failures);
+  const siteKey = readTurnstileSiteKey();
+  const required = siteKey.length > 0 && (force || loginCaptchaRequired(failures));
   const token = required && solved?.failures === failures ? solved.token : undefined;
   const setToken = (value: string): void => setSolved({ failures, token: value });
-  return { failures, required, setToken, siteKey: readTurnstileSiteKey(), token };
+  return { failures, required, setToken, siteKey, token };
 }
 
 export function LoginCaptcha(props: { onToken: (token: string) => void; siteKey: string }): React.JSX.Element | null {

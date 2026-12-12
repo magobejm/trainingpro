@@ -20,7 +20,7 @@ export function useLoginMutation(): UseMutationResult<void, Error, LoginInput> {
 }
 
 export type PasswordResetInput = {
-  captchaToken: string;
+  captchaToken?: string;
   email: string;
 };
 

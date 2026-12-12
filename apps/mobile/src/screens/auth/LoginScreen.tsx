@@ -52,11 +52,11 @@ function useLoginViewModel() {
       return;
     }
     setEmailError(null);
-    if (!captcha.token) {
+    if (captcha.required && !captcha.token) {
       setRecoveryArmed(true);
       return;
     }
-    resetMutation.mutate({ captchaToken: captcha.token, email: email.trim() });
+    resetMutation.mutate({ captchaToken: captcha.token ?? '', email: email.trim() });
   };
   const changeEmail = (value: string): void => {
     setEmail(value);

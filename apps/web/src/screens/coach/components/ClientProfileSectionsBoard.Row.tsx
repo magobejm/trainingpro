@@ -9,6 +9,7 @@ import { ClientExternalSubtitle } from '../ClientExternalSubtitle';
 import { ClientMeasuresSubtitle } from './ClientMeasuresSubtitle';
 import { ClientVolumeSubtitle } from './ClientVolumeSubtitle';
 import { ClientPlanningSubtitle } from './ClientPlanningSubtitle';
+import { humanizePlanName } from '../client-profile-format';
 
 type Props = {
   chatSubtitle?: string;
@@ -22,7 +23,6 @@ type Props = {
   moodSubtitle?: string;
   nutritionSubtitle?: string;
   onArchive: () => void;
-  onDropReorderByIndex: (sourceIndex: null | number, targetIndex: number) => void;
   onOpenChat?: () => void;
   onOpenCompare?: () => void;
   onOpenExternal?: () => void;
@@ -40,7 +40,6 @@ type Props = {
   onUnassignNutritionPlan: () => void;
   onUnassignTrainingPlan: () => void;
   placeMenuUp: boolean;
-  rowIndex: number;
   showMenu: boolean;
   t: (key: string, params?: Record<string, number | string>) => string;
   testsSubtitle?: string;
@@ -48,9 +47,8 @@ type Props = {
 };
 
 export function ClientProfileSectionRow(props: Props): React.JSX.Element {
-  const dragProps = readDragProps(props.item.id, props.rowIndex, props.onDropReorderByIndex);
   return (
-    <div {...dragProps} style={rowStyle}>
+    <div style={rowStyle}>
       <RowMain
         chatSubtitle={props.chatSubtitle}
         chatUnread={props.chatUnread}
@@ -133,7 +131,6 @@ function RowMain(props: {
   );
   return (
     <>
-      <Text style={styles.dragHandle}>{'⋮⋮'}</Text>
       <View style={[styles.iconShell, { backgroundColor: props.item.badgeColor }]}>
         {props.item.icon({ color: props.item.iconColor || colors.textMuted, size: 18 })}
       </View>
@@ -205,19 +202,6 @@ function RowMenu(props: {
   );
 }
 
-function readDragProps(
-  itemId: SectionId,
-  rowIndex: number,
-  onDropReorderByIndex: (sourceIndex: null | number, targetIndex: number) => void,
-) {
-  return {
-    draggable: true,
-    onDragOver: onDragOverRow,
-    onDragStart: (event: React.DragEvent<HTMLDivElement>) => onDragStartRow(event, itemId, rowIndex),
-    onDrop: (event: React.DragEvent<HTMLDivElement>) => onDropRow(event, rowIndex, onDropReorderByIndex),
-  };
-}
-
 function onOpenSection(props: {
   item: SectionItem;
   onOpenChat?: () => void;
@@ -259,70 +243,11 @@ function readSubtitle(
   chatSubtitle?: string,
   incidentSubtitle?: string,
 ): string {
-  if (item.id === 'training') return trainingPlanName || t(item.emptyKey);
+  if (item.id === 'training') return trainingPlanName ? humanizePlanName(trainingPlanName) : t(item.emptyKey);
   if (item.id === 'mood' && moodSubtitle) return moodSubtitle;
   if (item.id === 'tests' && testsSubtitle) return testsSubtitle;
   if (item.id === 'nutrition' && nutritionSubtitle) return nutritionSubtitle;
   if (item.id === 'chat' && chatSubtitle) return chatSubtitle;
   if (item.id === 'incidents' && incidentSubtitle) return incidentSubtitle;
   return t(item.emptyKey);
-}
-
-function onDragOverRow(event: React.DragEvent<HTMLDivElement>): void {
-  event.preventDefault();
-  event.dataTransfer.dropEffect = 'move';
-}
-
-function onDragStartRow(event: React.DragEvent<HTMLDivElement>, itemId: SectionId, rowIndex: number): void {
-  const payload = JSON.stringify({ rowIndex, sectionId: itemId });
-  event.dataTransfer.effectAllowed = 'move';
-  event.dataTransfer.setData('text/plain', payload);
-  event.dataTransfer.setData('application/json', payload);
-}
-
-function onDropRow(
-  event: React.DragEvent<HTMLDivElement>,
-  rowIndex: number,
-  onDropReorderByIndex: (sourceIndex: null | number, targetIndex: number) => void,
-): void {
-  event.preventDefault();
-  event.stopPropagation();
-  const sourceIndex = readSourceIndex(event);
-  onDropReorderByIndex(sourceIndex, rowIndex);
-}
-
-function readSourceIndex(event: React.DragEvent<HTMLDivElement>): null | number {
-  const textPayload = parseDragPayload(event.dataTransfer.getData('text/plain'));
-  if (textPayload) return textPayload.rowIndex;
-  const jsonPayload = parseDragPayload(event.dataTransfer.getData('application/json'));
-  return jsonPayload?.rowIndex ?? null;
-}
-
-function parseDragPayload(raw: string): null | { rowIndex: number; sectionId: SectionId } {
-  try {
-    const value = JSON.parse(raw) as { rowIndex?: unknown; sectionId?: unknown };
-    if (typeof value.rowIndex !== 'number') return null;
-    if (!isSectionId(value.sectionId)) return null;
-    return { rowIndex: value.rowIndex, sectionId: value.sectionId };
-  } catch {
-    return null;
-  }
-}
-
-function isSectionId(value: unknown): value is SectionId {
-  return (
-    value === 'training' ||
-    value === 'nutrition' ||
-    value === 'tests' ||
-    value === 'mood' ||
-    value === 'volume' ||
-    value === 'progress' ||
-    value === 'anthropometrics' ||
-    value === 'planning' ||
-    value === 'external' ||
-    value === 'incidents' ||
-    value === 'chat' ||
-    value === 'timeline' ||
-    value === 'compare'
-  );
 }

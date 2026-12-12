@@ -1,3 +1,4 @@
+import { mapLoginError } from '@trainerpro/shared';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -16,6 +17,7 @@ import { useLoginMutation, usePasswordResetMutation } from '../../data/hooks/use
 import { usePasswordRecoveryStore } from '../../store/password-recovery.store';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { isValidEmail, readResetNotice, type ResetNotice } from './login-form.logic';
+import { LoginCaptcha, useLoginCaptcha } from './LoginCaptcha';
 
 const EMAIL_PROPS = {
   autoCapitalize: 'none' as const,
@@ -37,9 +39,11 @@ function useLoginViewModel() {
   const [emailError, setEmailError] = useState<string | null>(null);
   const loginMutation = useLoginMutation();
   const resetMutation = usePasswordResetMutation();
+  const captcha = useLoginCaptcha(email, loginMutation.failureCount);
   const passwordUpdated = usePasswordRecoveryStore((state) => state.passwordUpdated);
   const onLogin = (): void => {
-    loginMutation.mutate({ email, password });
+    if (captcha.required && !captcha.token) return;
+    loginMutation.mutate({ captchaToken: captcha.token, email, password });
   };
   const onForgotPassword = (): void => {
     if (resetMutation.isPending || !isValidEmail(email)) {
@@ -53,7 +57,7 @@ function useLoginViewModel() {
     setEmail(value);
     setEmailError(null);
   };
-  const error = mapErrorMessage(loginMutation.error, t('auth.login.error'));
+  const error = mapLoginError(loginMutation.error, t);
   const resetNotice = passwordUpdated
     ? { isError: false, text: t('auth.reset.updated') }
     : readResetNotice(resetMutation, t);
@@ -65,21 +69,13 @@ function useLoginViewModel() {
     error,
     isLoading: loginMutation.isPending,
     onForgotPassword,
+    captcha,
+    captchaReset: loginMutation.failureCount,
     onLogin,
     resetNotice,
     setEmail: changeEmail,
     setPassword,
   };
-}
-
-function mapErrorMessage(caught: unknown, fallback: string): string | null {
-  if (!caught) {
-    return null;
-  }
-  if (caught instanceof Error && caught.message) {
-    return caught.message;
-  }
-  return fallback;
 }
 
 type LoginCardProps = ReturnType<typeof useLoginViewModel>;
@@ -118,9 +114,24 @@ function LoginCard(props: LoginCardProps): React.JSX.Element {
             style={styles.input}
             value={props.password}
           />
+          {props.captcha.required ? (
+            <LoginCaptcha
+              key={`${props.captcha.failures}-${props.captchaReset}`}
+              onToken={props.captcha.setToken}
+              siteKey={props.captcha.siteKey}
+            />
+          ) : null}
+          {props.captcha.required && !props.captcha.siteKey ? (
+            <Text style={styles.error}>{props.t('auth.login.captchaRequired')}</Text>
+          ) : null}
           {props.error ? <Text style={styles.error}>{props.error}</Text> : null}
           {props.resetNotice ? <ResetNoticeText notice={props.resetNotice} /> : null}
-          <Pressable accessibilityRole={ACCESSIBILITY_ROLE_BUTTON} onPress={props.onLogin} style={styles.button}>
+          <Pressable
+            accessibilityRole={ACCESSIBILITY_ROLE_BUTTON}
+            disabled={props.captcha.required && !props.captcha.token}
+            onPress={props.onLogin}
+            style={styles.button}
+          >
             <SubmitContent isLoading={props.isLoading} label={props.t('auth.login.submit')} />
           </Pressable>
           <Pressable accessibilityRole={ACCESSIBILITY_ROLE_BUTTON} onPress={props.onForgotPassword}>

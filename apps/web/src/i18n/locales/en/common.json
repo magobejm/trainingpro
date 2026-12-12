@@ -176,6 +176,8 @@
   "auth.login.password.placeholder": "Password",
   "auth.login.submit": "Sign in",
   "auth.login.error": "Unable to sign in",
+  "auth.login.captchaRequired": "Confirm you are not a robot before trying again.",
+  "auth.login.tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
   "auth.login.sessionExpired": "Your session has expired. Sign in again.",
   "auth.roleSelect.title": "Choose your active profile",
   "auth.roleSelect.subtitle": "This role will define your current permissions",

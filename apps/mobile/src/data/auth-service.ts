@@ -1,8 +1,16 @@
+import {
+  clearLoginFailures,
+  emailFromAccessToken,
+  loginCaptchaRequired,
+  readLoginFailures,
+  recordLoginFailure,
+  validateNewPassword,
+} from '@trainerpro/shared';
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
-import { emailFromAccessToken, validateNewPassword } from '@trainerpro/shared';
 import { useAuthStore } from '../store/auth.store';
 import { createApiClient } from './api-client';
+import { verifyLoginCaptcha } from './login-captcha';
 import { resolvePasswordResetRedirect } from './password-reset-redirect';
 import { getSupabaseClient } from './supabase-client';
 
@@ -15,14 +23,20 @@ export type PasswordRecoveryInput = {
 let refreshedAccessToken: string | null = null;
 let refreshTask: Promise<boolean> | null = null;
 
-export async function loginWithPassword(email: string, password: string): Promise<void> {
+export async function loginWithPassword(email: string, password: string, captchaToken?: string): Promise<void> {
+  await assertCaptcha(email, captchaToken);
   const { data, error } = await getSupabaseClient().auth.signInWithPassword({ email, password });
-  if (error) {
-    throw new Error(error.message);
+  if (error || !data.session?.access_token) {
+    recordLoginFailure(email);
+    throw new Error(error?.message ?? 'Missing access token');
   }
-  if (!data.session?.access_token) {
-    throw new Error('Missing access token');
-  }
+  clearLoginFailures(email);
+}
+
+async function assertCaptcha(email: string, captchaToken?: string): Promise<void> {
+  if (!loginCaptchaRequired(readLoginFailures(email))) return;
+  if (!captchaToken) throw new Error('captcha_required');
+  await verifyLoginCaptcha(captchaToken);
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {

@@ -1,23 +1,36 @@
-import { emailFromAccessToken, validateNewPassword } from '@trainerpro/shared';
+import {
+  clearLoginFailures,
+  emailFromAccessToken,
+  loginCaptchaRequired,
+  readLoginFailures,
+  recordLoginFailure,
+  validateNewPassword,
+} from '@trainerpro/shared';
 import { useAuthStore } from '../store/auth.store';
 import { createApiClient } from './api-client';
+import { verifyLoginCaptcha } from './login-captcha';
 import { createSupabaseClient } from './supabase-client';
 
 export type LoginResult = {
   accessToken: string;
 };
 
-export async function loginWithPassword(email: string, password: string): Promise<LoginResult> {
+export async function loginWithPassword(email: string, password: string, captchaToken?: string): Promise<LoginResult> {
+  await assertCaptcha(email, captchaToken);
   const supabase = createSupabaseClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) {
-    throw new Error(error.message);
+  if (error || !data.session?.access_token) {
+    recordLoginFailure(email);
+    throw new Error(error?.message ?? 'Missing access token');
   }
-  const accessToken = data.session?.access_token;
-  if (!accessToken) {
-    throw new Error('Missing access token');
-  }
-  return { accessToken };
+  clearLoginFailures(email);
+  return { accessToken: data.session.access_token };
+}
+
+async function assertCaptcha(email: string, captchaToken?: string): Promise<void> {
+  if (!loginCaptchaRequired(readLoginFailures(email))) return;
+  if (!captchaToken) throw new Error('captcha_required');
+  await verifyLoginCaptcha(captchaToken);
 }
 
 export type PasswordRecoveryInput = {

@@ -8,6 +8,7 @@ import {
 } from '../auth-service';
 
 export type LoginInput = {
+  captchaToken?: string;
   email: string;
   password: string;
 };
@@ -33,5 +34,5 @@ export function useLogout(): () => void {
 }
 
 async function runLogin(input: LoginInput): Promise<void> {
-  await loginWithPassword(input.email, input.password);
+  await loginWithPassword(input.email, input.password, input.captchaToken);
 }

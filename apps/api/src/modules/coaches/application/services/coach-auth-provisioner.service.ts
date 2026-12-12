@@ -9,7 +9,7 @@ type CoachProvisionResult = {
 };
 
 type SupabaseUser = {
-  app_metadata?: { roles?: string[] };
+  app_metadata?: Record<string, unknown> & { roles?: string[] };
   email?: string;
   id: string;
 };
@@ -59,7 +59,7 @@ export class CoachAuthProvisionerService {
     }
     const roles = [...existingRoles, 'coach'];
     const response = await this.callSupabase(`/auth/v1/admin/users/${user.id}`, {
-      body: JSON.stringify({ app_metadata: { roles } }),
+      body: JSON.stringify({ app_metadata: { ...(user.app_metadata ?? {}), roles } }),
       method: 'PUT',
     });
     if (!response.ok) {
@@ -70,7 +70,7 @@ export class CoachAuthProvisionerService {
   private async createUser(email: string, temporaryPassword: string): Promise<{ id: string }> {
     const response = await this.callSupabase('/auth/v1/admin/users', {
       body: JSON.stringify({
-        app_metadata: { roles: ['coach'] },
+        app_metadata: { must_change_password: true, roles: ['coach'] },
         email,
         email_confirm: true,
         password: temporaryPassword,

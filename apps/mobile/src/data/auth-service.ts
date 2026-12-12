@@ -2,6 +2,7 @@ import {
   clearLoginFailures,
   emailFromAccessToken,
   loginCaptchaRequired,
+  mustChangePassword,
   readLoginFailures,
   recordLoginFailure,
   validateNewPassword,
@@ -86,6 +87,19 @@ export async function changeCurrentPassword(input: PasswordChangeInput): Promise
     throw new Error('Missing access token');
   }
   await savePasswordOnServer(accessToken, input.password);
+  await adoptRefreshedSession(supabase);
+}
+
+async function adoptRefreshedSession(supabase: ReturnType<typeof getSupabaseClient>): Promise<void> {
+  const refreshed = await supabase.auth.refreshSession();
+  const next = refreshed.data.session?.access_token;
+  const state = useAuthStore.getState();
+  if (next && state.userId && !mustChangePassword(next)) {
+    state.applySession(next, state.userId);
+    return;
+  }
+  await supabase.auth.signOut();
+  state.resetSession();
 }
 
 export async function readSignedInEmail(): Promise<string | null> {

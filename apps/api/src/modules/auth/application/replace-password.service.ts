@@ -15,18 +15,34 @@ export class ReplacePasswordService {
   }
 
   private async writePassword(userId: string, password: string): Promise<void> {
-    const response = await fetch(`${this.readSupabaseUrl()}/auth/v1/admin/users/${userId}`, {
-      body: JSON.stringify({ password }),
+    const current = await this.readUser(userId);
+    const response = await this.callSupabase(userId, 'PUT', {
+      app_metadata: { ...(current.app_metadata ?? {}), must_change_password: false },
+      password,
+    });
+    if (!response.ok) {
+      throw new InternalServerErrorException('Unable to update password');
+    }
+  }
+
+  private async readUser(userId: string): Promise<{ app_metadata?: Record<string, unknown> }> {
+    const response = await this.callSupabase(userId, 'GET');
+    if (!response.ok) {
+      throw new InternalServerErrorException('Unable to read auth user');
+    }
+    return (await response.json()) as { app_metadata?: Record<string, unknown> };
+  }
+
+  private callSupabase(userId: string, method: 'GET' | 'PUT', body?: unknown): Promise<Response> {
+    return fetch(`${this.readSupabaseUrl()}/auth/v1/admin/users/${userId}`, {
+      body: body === undefined ? undefined : JSON.stringify(body),
       headers: {
         apikey: this.readServiceRoleKey(),
         Authorization: `Bearer ${this.readServiceRoleKey()}`,
         'Content-Type': 'application/json',
       },
-      method: 'PUT',
+      method,
     });
-    if (!response.ok) {
-      throw new InternalServerErrorException('Unable to update password');
-    }
   }
 
   private readServiceRoleKey(): string {

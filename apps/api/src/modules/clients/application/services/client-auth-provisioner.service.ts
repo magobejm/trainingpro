@@ -60,7 +60,7 @@ export class ClientAuthProvisionerService {
   private async createUser(email: string, temporaryPassword: string): Promise<{ id: string }> {
     const response = await this.callSupabase('/auth/v1/admin/users', {
       body: JSON.stringify({
-        app_metadata: { roles: ['client'] },
+        app_metadata: { must_change_password: true, roles: ['client'] },
         email,
         email_confirm: true,
         password: temporaryPassword,
@@ -75,8 +75,10 @@ export class ClientAuthProvisionerService {
   }
 
   private async updateUserPassword(userId: string, temporaryPassword: string): Promise<void> {
+    const current = await this.readUser(userId);
     const response = await this.callSupabase(`/auth/v1/admin/users/${userId}`, {
       body: JSON.stringify({
+        app_metadata: { ...(current.app_metadata ?? {}), must_change_password: true },
         email_confirm: true,
         password: temporaryPassword,
       }),
@@ -85,6 +87,14 @@ export class ClientAuthProvisionerService {
     if (!response.ok) {
       throw new InternalServerErrorException('Unable to reset auth user password');
     }
+  }
+
+  private async readUser(userId: string): Promise<{ app_metadata?: Record<string, unknown> }> {
+    const response = await this.callSupabase(`/auth/v1/admin/users/${userId}`, { method: 'GET' });
+    if (!response.ok) {
+      throw new InternalServerErrorException('Unable to read auth user');
+    }
+    return (await response.json()) as { app_metadata?: Record<string, unknown> };
   }
 
   private callSupabase(path: string, init: RequestInit): Promise<Response> {

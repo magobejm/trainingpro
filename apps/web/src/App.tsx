@@ -7,7 +7,9 @@ import { View } from 'react-native';
 import { Navigate, useLocation } from 'react-router';
 import { useBreakpoint } from '@trainerpro/ui';
 import './i18n';
+import { mustChangePassword } from '@trainerpro/shared';
 import { LoginScreen } from './screens/auth/LoginScreen';
+import { MustChangePasswordScreen } from './screens/auth/MustChangePasswordScreen';
 import { ResetPasswordScreen } from './screens/auth/ResetPasswordScreen';
 import { RoleSelectScreen } from './screens/auth/RoleSelectScreen';
 import { TopBar } from './layout/ShellChrome';
@@ -111,6 +113,9 @@ export function App(): React.JSX.Element {
   }
   if (!accessToken) {
     return <LoginScreen />;
+  }
+  if (mustChangePassword(accessToken)) {
+    return <MustChangePasswordScreen />;
   }
   if (!hasRole) {
     return <RoleSelectScreen />;

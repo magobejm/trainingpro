@@ -113,6 +113,7 @@ function SidebarUserPanelView(props: ViewModel): React.JSX.Element {
 }
 
 function EditProfileModal(props: ViewModel): React.JSX.Element {
+  const [passwordOpen, setPasswordOpen] = useState(false);
   return (
     <Modal
       closeLabel={props.t('common.close')}
@@ -130,7 +131,12 @@ function EditProfileModal(props: ViewModel): React.JSX.Element {
       <View style={styles.modalBody}>
         <AvatarEditor {...props} />
         <ProfileFields {...props} />
-        <PasswordChangeForm />
+        <Button
+          label={props.t('auth.password.title')}
+          onPress={() => setPasswordOpen((open) => !open)}
+          variant={VARIANT_SECONDARY}
+        />
+        {passwordOpen ? <PasswordChangeForm /> : null}
         <AppearanceSettings />
         <OnboardingUserEntry onNavigate={props.onClose} />
       </View>

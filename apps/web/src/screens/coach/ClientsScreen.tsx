@@ -158,7 +158,7 @@ function useClientsDataRefs(state: ReturnType<typeof useClientsViewState>, order
   const objectivesQuery = useClientObjectivesQuery();
   const createMutation = useCreateClientMutation();
   const objectiveOptions = objectivesQuery.data ?? [];
-  const form = useClientCreateForm(createMutation, objectiveOptions);
+  const form = useClientCreateForm(createMutation);
   return { clientsQuery, form, objectiveOptions };
 }
 
@@ -289,15 +289,12 @@ function CreateClientDialog({ props }: { props: ViewProps }): React.JSX.Element 
     <CreateClientModal
       availableAvatars={props.availableAvatars}
       avatarUrl={props.avatarUrl}
-      confirmEmail={props.confirmEmail}
       email={props.email}
-      emailMismatch={props.emailMismatch}
       firstName={props.firstName}
       isFormValid={props.isFormValid}
       isSubmitting={props.isCreating}
       lastName={props.lastName}
       onClose={props.onCloseModal}
-      onConfirmEmailChange={props.setConfirmEmail}
       onCreate={props.onCreate}
       onEmailChange={props.setEmail}
       onFirstNameChange={props.setFirstName}

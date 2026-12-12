@@ -11,9 +11,7 @@ const EMAIL_PROPS = {
 type Props = {
   availableAvatars: string[];
   avatarUrl: string;
-  confirmEmail: string;
   email: string;
-  emailMismatch: boolean;
   firstName: string;
   isFormValid: boolean;
   isSubmitting: boolean;
@@ -21,7 +19,6 @@ type Props = {
   objectiveId: string;
   objectiveOptions: Array<{ id: string; label: string }>;
   onClose: () => void;
-  onConfirmEmailChange: (value: string) => void;
   onCreate: () => void;
   onEmailChange: (value: string) => void;
   onFirstNameChange: (value: string) => void;
@@ -113,27 +110,18 @@ function TextFields(props: FieldsProps): React.JSX.Element {
 }
 
 function EmailFields(props: FieldsProps): React.JSX.Element {
-  const mismatch = props.emailMismatch ? props.t('coach.clients.form.confirmEmailMismatch') : null;
   return (
     <>
       <TextField
         {...EMAIL_PROPS}
         containerStyle={styles.gap}
-        error={mismatch ?? requiredError(props, props.email)}
+        error={requiredError(props, props.email)}
         label={props.t('coach.clients.form.email')}
         onChangeText={props.onEmailChange}
         required
         value={props.email}
       />
-      <TextField
-        {...EMAIL_PROPS}
-        containerStyle={styles.gap}
-        error={mismatch ?? requiredError(props, props.confirmEmail)}
-        label={props.t('coach.clients.form.confirmEmail')}
-        onChangeText={props.onConfirmEmailChange}
-        required
-        value={props.confirmEmail}
-      />
+      <Text style={styles.subtitle}>{props.t('coach.clients.form.emailHint')}</Text>
     </>
   );
 }
@@ -145,6 +133,7 @@ function ObjectiveField(props: Props): React.JSX.Element {
       label={props.t('coach.clients.form.objective')}
       onChange={props.onObjectiveChange}
       options={props.objectiveOptions.map((option) => ({ label: option.label, value: option.id }))}
+      placeholder={props.t('coach.clients.form.objectivePlaceholder')}
       value={props.objectiveId}
     />
   );

@@ -144,7 +144,7 @@ function capitalize(value: string, locale: string): string {
 }
 
 function cardTitle(item: ClientTimelineItem, t: Translate): string {
-  if (item.kind === 'chat') return t('coach.timeline.messages', { count: item.detail ?? '0' });
+  if (item.kind === 'chat') return t('coach.timeline.messages', { count: parseMessageCount(item.detail) });
   return item.title || t(`coach.timeline.kind.${item.kind}`);
 }
 
@@ -194,9 +194,14 @@ function translatedDetail(head: string, t: Translate): string {
 }
 
 function lastEventWhat(item: ClientTimelineItem, t: Translate): string {
-  if (item.kind === 'chat') return t('coach.timeline.messages', { count: item.detail ?? '0' });
+  if (item.kind === 'chat') return t('coach.timeline.messages', { count: parseMessageCount(item.detail) });
   const kind = t(`coach.timeline.kind.${item.kind}`);
   const title = item.title ? `${kind} ${item.title}` : kind;
   if (item.kind === 'session' && item.outcome) return `${title} · ${t(`training.outcome.${item.outcome}`)}`;
   return title;
+}
+
+function parseMessageCount(detail: null | string): number {
+  const count = Number(detail ?? 0);
+  return Number.isFinite(count) ? count : 0;
 }

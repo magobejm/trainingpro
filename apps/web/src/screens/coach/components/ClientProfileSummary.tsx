@@ -1,8 +1,10 @@
 import React from 'react';
 import { Image, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Button } from '@trainerpro/ui';
 import type { ClientView } from '../../../data/hooks/useClientsQuery';
 import { styles } from '../ClientProfileScreen.styles';
+import { formatMetricDecimal } from '../client-profile-format';
 import { RecordBadge } from './RecordBadge';
 import { recentRecordRange, useClientRecordsQuery } from '../../../data/hooks/useClientRecordsQuery';
 
@@ -14,7 +16,8 @@ type Props = {
 };
 
 export function ClientProfileSummary(props: Props): React.JSX.Element {
-  const meta = resolveMeta(props);
+  const { i18n } = useTranslation();
+  const meta = resolveMeta(props, i18n.language || 'es');
   return (
     <View style={styles.summaryRow}>
       <IdentityBlock meta={meta} {...props} />
@@ -23,18 +26,18 @@ export function ClientProfileSummary(props: Props): React.JSX.Element {
   );
 }
 
-function resolveMeta(props: Props) {
+function resolveMeta(props: Props, locale: string) {
+  const rawObjective = props.client.objective?.trim();
   return {
     ageLabel: resolveAgeLabel(props.client.birthDate, props.t),
-    fcMaxLabel: resolveOptionalMetric(props.client.fcMax, 'bpm', props.t),
-    fcRestLabel: resolveOptionalMetric(props.client.fcRest, 'bpm', props.t),
     fitnessLevel: resolveFitnessLevel(props.client.fitnessLevel, props.t),
     fullName: `${props.client.firstName} ${props.client.lastName}`.trim(),
+    hasObjective: Boolean(rawObjective),
     heightLabel: resolveHeightLabel(props.client.heightCm, props.t),
-    hipLabel: resolveOptionalMetric(props.client.hipCm, 'cm', props.t),
-    objective: props.client.objective ?? props.t('coach.clientProfile.notReported'),
-    waistLabel: resolveOptionalMetric(props.client.waistCm, 'cm', props.t),
-    weightLabel: resolveWeightLabel(props.client.weightKg, props.weightDraftKg, props.t),
+    objective: rawObjective
+      ? props.t('coach.clientProfile.header.objective', { value: rawObjective })
+      : props.t('coach.clientProfile.header.noObjective'),
+    weightLabel: resolveWeightLabel(props.client.weightKg, props.weightDraftKg, locale, props.t),
   };
 }
 
@@ -50,7 +53,11 @@ function IdentityBlock(props: Props & { meta: ReturnType<typeof resolveMeta> }):
           heightLabel={props.meta.heightLabel}
           weightLabel={props.meta.weightLabel}
         />
-        <HeaderTags fitnessLevel={props.meta.fitnessLevel} objective={props.meta.objective} />
+        <HeaderTags
+          fitnessLevel={props.meta.fitnessLevel}
+          hasObjective={props.meta.hasObjective}
+          objective={props.meta.objective}
+        />
       </View>
     </View>
   );
@@ -82,34 +89,37 @@ function Avatar(props: { avatarUrl: null | string; t: (key: string) => string })
   return <Image source={{ uri: props.avatarUrl }} style={styles.avatarImage} />;
 }
 
-function HeaderMetrics(props: { ageLabel: string; heightLabel: string; weightLabel: string }): React.JSX.Element {
-  // We extract the pure values or use the translated string.
-  // It's safer to just join whatever the label resolved to.
-  // The translated labels might already contain "cm", "kg", "años".
-  // If not, the user can adjust translations later.
-  const parts = [props.heightLabel, props.weightLabel, props.ageLabel].filter(Boolean);
-
-  return <Text style={styles.headerMetricsText}>{parts.join(' | ')}</Text>;
+function HeaderMetrics(props: {
+  ageLabel: string | null;
+  heightLabel: string | null;
+  weightLabel: string | null;
+}): React.JSX.Element | null {
+  const parts = [props.ageLabel, props.weightLabel, props.heightLabel].filter((item): item is string => Boolean(item));
+  if (parts.length === 0) return null;
+  return <Text style={styles.headerMetricsText}>{parts.join(' · ')}</Text>;
 }
 
-function HeaderTags(props: { fitnessLevel: string; objective: string }): React.JSX.Element {
+function HeaderTags(props: { fitnessLevel: string | null; hasObjective: boolean; objective: string }): React.JSX.Element {
   return (
     <View style={styles.headerTagsRow}>
-      <View style={styles.headerTag}>
-        <Text style={styles.headerTagText}>{props.objective}</Text>
+      <View style={props.hasObjective ? styles.headerTag : styles.headerTagMuted}>
+        <Text style={props.hasObjective ? styles.headerTagText : styles.headerTagTextMuted}>{props.objective}</Text>
       </View>
-      <View style={styles.headerTagSecondary}>
-        <Text style={styles.headerTagTextSecondary}>{props.fitnessLevel}</Text>
-      </View>
+      {props.fitnessLevel ? (
+        <View style={styles.headerTagSecondary}>
+          <Text style={styles.headerTagTextSecondary}>{props.fitnessLevel}</Text>
+        </View>
+      ) : null}
     </View>
   );
 }
 
-function resolveAgeLabel(birthDate: null | string, t: (key: string, options?: Record<string, unknown>) => string): string {
+function resolveAgeLabel(
+  birthDate: null | string,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string | null {
   const age = toAge(birthDate);
-  if (age === null) {
-    return t('coach.clientProfile.notReported');
-  }
+  if (age === null) return null;
   return t('coach.clientProfile.stats.ageValue', { value: age });
 }
 
@@ -130,44 +140,38 @@ function toAge(birthDate: null | string): null | number {
   return age >= 0 ? age : null;
 }
 
-function resolveHeightLabel(heightCm: null | number, t: (key: string, options?: Record<string, unknown>) => string): string {
-  if (heightCm === null) {
-    return t('coach.clientProfile.notReported');
-  }
+function resolveHeightLabel(
+  heightCm: null | number,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string | null {
+  if (heightCm === null) return null;
   return t('coach.clientProfile.stats.heightValue', { value: heightCm });
 }
 
 function resolveWeightLabel(
   persistedWeightKg: null | number | undefined,
   draftWeightKg: string,
+  locale: string,
   t: (key: string, options?: Record<string, unknown>) => string,
-): string {
+): string | null {
   const draft = draftWeightKg.trim();
   if (draft.length > 0) {
-    return t('coach.clientProfile.stats.weightValue', { value: draft });
+    return t('coach.clientProfile.stats.weightValue', { value: formatMetricDecimal(draft, locale) });
   }
   if (typeof persistedWeightKg === 'number' && Number.isFinite(persistedWeightKg)) {
-    return t('coach.clientProfile.stats.weightValue', { value: `${persistedWeightKg}` });
+    return t('coach.clientProfile.stats.weightValue', { value: formatMetricDecimal(persistedWeightKg, locale) });
   }
-  return t('coach.clientProfile.notReported');
+  return null;
 }
 
-function resolveOptionalMetric(value: null | number | undefined, suffix: string, t: (key: string) => string): string {
-  if (typeof value !== 'number' || !Number.isFinite(value)) {
-    return t('coach.clientProfile.notReported');
-  }
-  return `${value}${suffix}`;
-}
-
-function resolveFitnessLevel(value: null | string | undefined, t: (key: string) => string): string {
-  if (!value) {
-    return t('coach.clientProfile.fitness.unspecified');
-  }
+function resolveFitnessLevel(value: null | string | undefined, t: (key: string) => string): string | null {
+  if (!value) return null;
   const map: Record<string, string> = {
     advanced: 'coach.clientProfile.fitness.advanced',
     beginner: 'coach.clientProfile.fitness.beginner',
     elite: 'coach.clientProfile.fitness.elite',
     intermediate: 'coach.clientProfile.fitness.intermediate',
   };
-  return t(map[value] ?? 'coach.clientProfile.fitness.unspecified');
+  const key = map[value];
+  return key ? t(key) : null;
 }

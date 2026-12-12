@@ -12,7 +12,10 @@ const auth = {
 const post = vi.hoisted(() => vi.fn());
 
 vi.mock('./supabase-client', () => ({ createSupabaseClient: () => ({ auth }) }));
-vi.mock('./login-captcha', () => ({ verifyLoginCaptcha: vi.fn().mockResolvedValue(undefined) }));
+vi.mock('./login-captcha', () => ({
+  captchaConfigured: () => false,
+  verifyLoginCaptcha: vi.fn().mockResolvedValue(undefined),
+}));
 vi.mock('./api-client', () => ({ createApiClient: () => ({ post }) }));
 vi.mock('../store/auth.store', () => ({
   useAuthStore: { getState: () => ({ activeRole: 'coach', clearSession: vi.fn(), refreshToken: vi.fn() }) },

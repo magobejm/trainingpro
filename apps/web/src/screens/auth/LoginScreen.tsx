@@ -55,11 +55,11 @@ function useLoginViewModel() {
   };
   const onForgotPassword = (): void => {
     if (resetMutation.isPending || !validateEmail()) return;
-    if (!captcha.token) {
+    if (captcha.required && !captcha.token) {
       setRecoveryArmed(true);
       return;
     }
-    resetMutation.mutate({ captchaToken: captcha.token, email: email.trim() });
+    resetMutation.mutate({ captchaToken: captcha.token ?? '', email: email.trim() });
   };
   const changeEmail = (value: string): void => {
     setEmail(value);

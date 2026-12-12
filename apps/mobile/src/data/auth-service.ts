@@ -11,7 +11,7 @@ import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 import { useAuthStore } from '../store/auth.store';
 import { createApiClient } from './api-client';
-import { verifyLoginCaptcha } from './login-captcha';
+import { captchaConfigured, verifyLoginCaptcha } from './login-captcha';
 import { resolvePasswordResetRedirect } from './password-reset-redirect';
 import { getSupabaseClient } from './supabase-client';
 
@@ -35,14 +35,16 @@ export async function loginWithPassword(email: string, password: string, captcha
 }
 
 async function assertCaptcha(email: string, captchaToken?: string): Promise<void> {
-  if (!loginCaptchaRequired(readLoginFailures(email))) return;
+  if (!captchaConfigured() || !loginCaptchaRequired(readLoginFailures(email))) return;
   if (!captchaToken) throw new Error('captcha_required');
   await verifyLoginCaptcha(captchaToken);
 }
 
 export async function requestPasswordReset(email: string, captchaToken?: string): Promise<void> {
-  if (!captchaToken) throw new Error('captcha_required');
-  await verifyLoginCaptcha(captchaToken);
+  if (captchaConfigured()) {
+    if (!captchaToken) throw new Error('captcha_required');
+    await verifyLoginCaptcha(captchaToken);
+  }
   const redirectTo = resolvePasswordResetRedirect(Platform.OS, (path) => Linking.createURL(path));
   const { error } = await getSupabaseClient().auth.resetPasswordForEmail(email, { redirectTo });
   if (error) {

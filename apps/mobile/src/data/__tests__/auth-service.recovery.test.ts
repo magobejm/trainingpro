@@ -21,6 +21,7 @@ jest.mock('../supabase-client', () => ({
 }));
 
 jest.mock('../login-captcha', () => ({
+  captchaConfigured: () => false,
   verifyLoginCaptcha: jest.fn().mockResolvedValue(undefined),
 }));
 

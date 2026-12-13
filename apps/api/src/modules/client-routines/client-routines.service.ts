@@ -18,6 +18,7 @@ import {
   syncClientRoutineWeeks,
   todayKey,
 } from '../plans/infra/prisma/client-routine.prisma';
+import { WEEKS_SYNCED_PER_REQUEST } from '../plans/infra/prisma/client-routine-sync';
 import {
   addExercise,
   assertEditable,
@@ -79,7 +80,7 @@ export class ClientRoutinesService {
   /** Clients assigned before copies existed get theirs the first time the coach opens the routine. */
   private async ensureRoutine(context: AuthContext, clientId: string) {
     const { client } = await this.coach(context, clientId);
-    let routine = await activeClientRoutine(this.prisma, clientId);
+    const routine = await activeClientRoutine(this.prisma, clientId);
     if (!routine && client.trainingPlanId) {
       const startsOn = (client.activeRoutineAssignment?.appliedAt ?? new Date()).toISOString().slice(0, 10);
       await this.prisma.$transaction(
@@ -87,17 +88,23 @@ export class ClientRoutinesService {
         { maxWait: 10_000, timeout: 30_000 },
       );
     }
-    routine = await syncClientRoutineWeeks(this.prisma, clientId, context.subject);
-    if (!routine) return null;
-    return this.prisma.clientRoutine.findUniqueOrThrow({
-      include: { baseTemplate: { select: { name: true } }, weeks: { orderBy: { weekIndex: 'asc' } } },
-      where: { id: routine.id },
+    const synced = await syncClientRoutineWeeks(this.prisma, clientId, context.subject, {
+      maxNewWeeks: WEEKS_SYNCED_PER_REQUEST,
     });
+    if (!synced.routine) return { pendingWeeks: 0, routine: null };
+    return {
+      pendingWeeks: synced.pendingWeeks,
+      routine: await this.prisma.clientRoutine.findUniqueOrThrow({
+        include: { baseTemplate: { select: { name: true } }, weeks: { orderBy: { weekIndex: 'asc' } } },
+        where: { id: synced.routine.id },
+      }),
+    };
   }
 
   async get(context: AuthContext, clientId: string): Promise<RoutineEditorResponse> {
-    const routine = await this.ensureRoutine(context, clientId);
-    if (!routine) return { olderWeeks: [], routine: null, weeks: [] };
+    const ensured = await this.ensureRoutine(context, clientId);
+    const routine = ensured.routine;
+    if (!routine) return { olderWeeks: [], pendingWeeks: 0, routine: null, weeks: [] };
     const today = todayKey();
     const split = Math.max(0, routine.weeks.length - CLIENT_ROUTINE_VISIBLE_WEEKS);
     const visible = await buildWeeks(this.prisma, routine, routine.weeks.slice(split), today);
@@ -113,6 +120,7 @@ export class ClientRoutinesService {
     });
     return {
       olderWeeks: older.reverse(),
+      pendingWeeks: ensured.pendingWeeks,
       routine: {
         cycleDays: routine.cycleDays,
         cycleStartsOn: routine.cycleStartsOn.toISOString().slice(0, 10),
@@ -129,14 +137,14 @@ export class ClientRoutinesService {
   }
 
   private async week(context: AuthContext, clientId: string, weekId: string) {
-    const routine = await this.ensureRoutine(context, clientId);
+    const routine = (await this.ensureRoutine(context, clientId)).routine;
     const week = routine?.weeks.find((item) => item.id === weekId);
     if (!routine || !week) throw new NotFoundException('Week not found');
     return { routine, week };
   }
 
   private async activeRoutine(context: AuthContext, clientId: string) {
-    const routine = await this.ensureRoutine(context, clientId);
+    const routine = (await this.ensureRoutine(context, clientId)).routine;
     if (!routine) throw new NotFoundException('The client has no routine');
     return routine;
   }
@@ -434,7 +442,7 @@ export class ClientRoutinesService {
   }
 
   async applyProgression(context: AuthContext, clientId: string, input: CommandApplyRequest): Promise<CommandApplyResponse> {
-    const routine = await this.ensureRoutine(context, clientId);
+    const routine = (await this.ensureRoutine(context, clientId)).routine;
     if (!routine) throw new NotFoundException('The client has no routine');
     return applyProgression(this.prisma, routine, input);
   }

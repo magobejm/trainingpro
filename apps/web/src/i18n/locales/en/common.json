@@ -2344,6 +2344,8 @@
   "coach.clientRoutine.open": "Client routine",
   "coach.clientRoutine.loading": "Loading the client routine...",
   "coach.clientRoutine.error": "The client routine could not be loaded.",
+  "coach.clientRoutine.syncing": "The other weeks are still being prepared. This one is ready.",
+  "coach.clientRoutine.timeout": "The routine is taking too long to prepare. Open it again in a few seconds.",
   "coach.clientRoutine.saveError": "The change could not be saved. Check that the day is still open.",
   "coach.clientRoutine.noRoutine.title": "No routine assigned",
   "coach.clientRoutine.noRoutine.hint": "Assign a routine from the client profile to adjust it week by week.",

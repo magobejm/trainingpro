@@ -167,6 +167,8 @@ export type RoutineEditorWeekSummary = Pick<RoutineEditorWeek, 'endsOn' | 'id' |
 export type RoutineEditorResponse = {
   /** Weeks older than the visible window, without their days. */
   olderWeeks: RoutineEditorWeekSummary[];
+  /** Microcycles that still need a copy. The screen keeps asking until this is 0. */
+  pendingWeeks?: number;
   routine: { cycleDays: number; cycleStartsOn: string; id: string; name: string } | null;
   weeks: RoutineEditorWeek[];
 };

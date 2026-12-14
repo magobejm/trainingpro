@@ -20,7 +20,9 @@ import { CoachMetricsCard } from './AdminInsights';
 import { coachDisplayName } from './coach-display-name';
 import {
   ArchiveCoachModal,
+  ArchivedCoachActions,
   CoachActions,
+  CoachClientEmailsModal,
   CreateCoachModal,
   readInitials,
   readStatusLabel,
@@ -29,6 +31,7 @@ import {
   ResultBanner,
   type Translate,
 } from './CoachesScreen.modal';
+import { useCoachClientEmails } from './useCoachClientEmails';
 
 type Tab = 'active' | 'archived';
 
@@ -52,6 +55,7 @@ function useCoachesViewModel() {
   const [pendingArchive, setPendingArchive] = useState<CoachView | null>(null);
   const toast = useToast();
   const reset = useCoachPasswordReset(() => toast.error(t('common.mutationError')));
+  const clientEmails = useCoachClientEmails();
 
   const refetchArchived = archivedQuery.refetch;
   useEffect(() => {
@@ -122,6 +126,7 @@ function useCoachesViewModel() {
     onSubmitCreate,
     onToggle,
     passwordCopied,
+    ...clientEmails,
     ...reset,
     setActiveTab,
     setShowCreateModal,
@@ -178,6 +183,7 @@ function CoachesView(props: ViewProps): React.JSX.Element {
             isLoading={props.coachesQuery.isLoading}
             items={props.activeItems}
             onArchive={props.setPendingArchive}
+            onClientEmails={props.setPendingEmails}
             onCreate={() => props.setShowCreateModal(true)}
             onReset={props.setPendingReset}
             onRetry={() => void props.coachesQuery.refetch()}
@@ -190,6 +196,7 @@ function CoachesView(props: ViewProps): React.JSX.Element {
             isError={props.archivedQuery.isError}
             isLoading={props.archivedQuery.isLoading}
             items={props.archivedItems}
+            onClientEmails={props.setPendingEmails}
             onReset={props.setPendingReset}
             onRestore={props.onRestore}
             onRetry={() => void props.archivedQuery.refetch()}
@@ -216,6 +223,16 @@ function CoachesView(props: ViewProps): React.JSX.Element {
         isLoading={props.resetPending}
         onClose={() => props.setPendingReset(null)}
         onConfirm={props.onConfirmReset}
+        t={props.t}
+      />
+      <CoachClientEmailsModal
+        coach={props.pendingEmails}
+        emails={props.clientEmails}
+        error={props.clientEmailsError}
+        isError={props.clientEmailsIsError}
+        isLoading={props.clientEmailsLoading}
+        onClose={() => props.setPendingEmails(null)}
+        onRetry={props.onRetryClientEmails}
         t={props.t}
       />
       {props.createResult && (
@@ -304,6 +321,7 @@ function ActiveList(props: {
   isLoading: boolean;
   items: CoachView[];
   onArchive: (coach: CoachView) => void;
+  onClientEmails: (coach: CoachView) => void;
   onCreate: () => void;
   onReset: (coach: CoachView) => void;
   onRetry: () => void;
@@ -329,6 +347,7 @@ function ActiveList(props: {
             coach={coach}
             key={coach.coachMembershipId}
             onArchive={props.onArchive}
+            onClientEmails={props.onClientEmails}
             onReset={props.onReset}
             onToggle={props.onToggle}
             t={props.t}
@@ -344,6 +363,7 @@ function ArchivedList(props: {
   isError: boolean;
   isLoading: boolean;
   items: CoachView[];
+  onClientEmails: (coach: CoachView) => void;
   onReset: (coach: CoachView) => void;
   onRestore: (id: string) => void;
   onRetry: () => void;
@@ -365,6 +385,7 @@ function ArchivedList(props: {
           <ArchivedCoachRow
             coach={coach}
             key={coach.coachMembershipId}
+            onClientEmails={props.onClientEmails}
             onReset={props.onReset}
             onRestore={props.onRestore}
             t={props.t}
@@ -378,6 +399,7 @@ function ArchivedList(props: {
 function CoachRow(props: {
   coach: CoachView;
   onArchive: (coach: CoachView) => void;
+  onClientEmails: (coach: CoachView) => void;
   onReset: (coach: CoachView) => void;
   onToggle: (coach: CoachView) => void;
   t: Translate;
@@ -401,6 +423,7 @@ function CoachRow(props: {
       <CoachActions
         coach={props.coach}
         onArchive={props.onArchive}
+        onClientEmails={props.onClientEmails}
         onOpenChange={setMenuOpen}
         onReset={props.onReset}
         onToggle={props.onToggle}
@@ -412,6 +435,7 @@ function CoachRow(props: {
 
 function ArchivedCoachRow(props: {
   coach: CoachView;
+  onClientEmails: (coach: CoachView) => void;
   onReset: (coach: CoachView) => void;
   onRestore: (coachMembershipId: string) => void;
   t: Translate;
@@ -433,20 +457,13 @@ function ArchivedCoachRow(props: {
           ) : null}
         </View>
       </View>
-      <View style={styles.rowActions}>
-        <Button
-          label={props.t('admin.coaches.resetPassword')}
-          onPress={() => props.onReset(props.coach)}
-          size="sm"
-          variant="secondary"
-        />
-        <Button
-          label={props.t('admin.coaches.restore')}
-          onPress={() => props.onRestore(props.coach.coachMembershipId)}
-          size="sm"
-          variant="secondary"
-        />
-      </View>
+      <ArchivedCoachActions
+        coach={props.coach}
+        onClientEmails={props.onClientEmails}
+        onReset={props.onReset}
+        onRestore={props.onRestore}
+        t={props.t}
+      />
     </View>
   );
 }

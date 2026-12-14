@@ -11,6 +11,7 @@ import { ArchiveCoachUseCase } from '../../src/modules/coaches/application/archi
 import { CreateCoachUseCase } from '../../src/modules/coaches/application/create-coach.usecase';
 import { DeactivateCoachUseCase } from '../../src/modules/coaches/application/deactivate-coach.usecase';
 import { ListArchivedCoachesUseCase } from '../../src/modules/coaches/application/list-archived-coaches.usecase';
+import { ListCoachClientEmailsUseCase } from '../../src/modules/coaches/application/list-coach-client-emails.usecase';
 import { ListCoachesUseCase } from '../../src/modules/coaches/application/list-coaches.usecase';
 import { ResetCoachPasswordUseCase } from '../../src/modules/coaches/application/reset-coach-password.usecase';
 import { RestoreCoachUseCase } from '../../src/modules/coaches/application/restore-coach.usecase';
@@ -35,6 +36,7 @@ describe('admin reset coach password', () => {
         { provide: CreateCoachUseCase, useValue: {} },
         { provide: DeactivateCoachUseCase, useValue: {} },
         { provide: ListArchivedCoachesUseCase, useValue: {} },
+        { provide: ListCoachClientEmailsUseCase, useValue: {} },
         { provide: ListCoachesUseCase, useValue: {} },
         { provide: RestoreCoachUseCase, useValue: {} },
       ],

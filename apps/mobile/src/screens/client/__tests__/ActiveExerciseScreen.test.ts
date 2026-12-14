@@ -203,3 +203,35 @@ it('shows cardio distance on each series and sport rest instead of duration', ()
   expect(sportMarkup).toContain('mobile.client.history.rest');
   expect(sportMarkup).not.toContain('mobile.client.history.duration');
 });
+
+it('shows advanced technique badges and per-set notes on strength and block sets in active and readOnly modes', () => {
+  const withTechniques = {
+    ...item,
+    displayName: 'Press inclinado',
+    plannedSets: [
+      { setIndex: 0, reps: 6, weightKg: 80, advancedTechnique: 'topSet', note: 'Pausa 2s abajo' },
+      { setIndex: 1, reps: 10, weightKg: 65, advancedTechnique: 'Back-Off Set', note: null },
+    ],
+  } as unknown as SessionItem;
+
+  for (const readOnly of [false, true]) {
+    mockButtons.length = 0;
+    const html = renderExercise(readOnly, withTechniques);
+    expect(html).toContain('topSet ⓘ');
+    expect(html).toContain('Back-Off Set ⓘ');
+    expect(html).toContain('Pausa 2s abajo');
+    expect(mockButtons.some((button) => button.accessibilityLabel === 'topSet')).toBe(true);
+    expect(mockButtons.some((button) => button.accessibilityLabel === 'Back-Off Set')).toBe(true);
+  }
+
+  const plio = {
+    ...item,
+    displayName: 'Saltos',
+    type: 'plio',
+    lockedFields: [],
+    plannedSets: [{ setIndex: 0, reps: 8, advancedTechnique: 'dropSet', note: 'Sin descanso' }],
+  } as unknown as SessionItem;
+  const plioHtml = renderExercise(false, plio);
+  expect(plioHtml).toContain('dropSet ⓘ');
+  expect(plioHtml).toContain('Sin descanso');
+});

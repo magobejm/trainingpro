@@ -25,7 +25,8 @@ export function advancedTechniqueDisplayLabel(stored: string, t: (k: string) => 
 }
 
 export function advancedTechniqueDescription(stored: string, t: (k: string) => string): string {
-  const id = normalizeAdvancedTechniqueId(stored);
+  const id = (ADVANCED_TECHNIQUE_IDS as readonly string[]).includes(stored) ? stored : LEGACY_LABEL_TO_ID[stored];
+  if (!id) return '';
   const key = `coach.routine.advancedTechnique.${id}.desc`;
   const tr = t(key);
   return tr === key ? '' : tr;

@@ -11,8 +11,6 @@ type Translate = (key: string, options?: Record<string, unknown>) => string;
 export function useClientRoutineDrafts(clientId: string, t: Translate) {
   const batch = useClientRoutineBatchApi(clientId);
   const [drafts, setDrafts] = useState<Record<string, WeekDraft>>({});
-  const [activeDayByWeek, setActiveDayByWeek] = useState<Record<string, string>>({});
-  const [activeItemByDay, setActiveItemByDay] = useState<Record<string, string>>({});
   const [confirmWeekId, setConfirmWeekId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -33,14 +31,10 @@ export function useClientRoutineDrafts(clientId: string, t: Translate) {
   };
 
   const dispatch = (week: RoutineEditorWeek, op: DraftOp) => {
-    let addedDayId = '';
     setDrafts((current) => {
       const existing = current[week.id] ?? createWeekDraft(week);
-      const nextDraft = applyDraftOp(existing, op);
-      if (op.type === 'addDay') addedDayId = nextDraft.current.days.at(-1)?.id ?? '';
-      return { ...current, [week.id]: nextDraft };
+      return { ...current, [week.id]: applyDraftOp(existing, op) };
     });
-    if (addedDayId) setActiveDayByWeek((current) => ({ ...current, [week.id]: addedDayId }));
   };
 
   const confirmSave = async (weekId: string): Promise<boolean> => {
@@ -65,8 +59,6 @@ export function useClientRoutineDrafts(clientId: string, t: Translate) {
   const confirmSummary = useMemo(() => (confirmDraft ? buildWeekDraftSummary(confirmDraft, t) : []), [confirmDraft, t]);
 
   return {
-    activeDayByWeek,
-    activeItemByDay,
     closeConfirm: () => {
       setConfirmWeekId(null);
       setSaveError(null);
@@ -83,8 +75,6 @@ export function useClientRoutineDrafts(clientId: string, t: Translate) {
     },
     saveError,
     saving,
-    setActiveDay: (weekId: string, dayId: string) => setActiveDayByWeek((current) => ({ ...current, [weekId]: dayId })),
-    setActiveItem: (dayId: string, itemKey: string) => setActiveItemByDay((current) => ({ ...current, [dayId]: itemKey })),
     startEdit,
   };
 }

@@ -3,7 +3,6 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { Badge, Banner, Button, FilterChips, Modal, colors, fontSize, space } from '@trainerpro/ui';
 import type { RoutineEditorResponse, RoutineEditorWeek } from '@trainerpro/shared';
-import { FolderTabs } from '../../../components/FolderTabs';
 import { useFormatDate } from '../../../i18n/useFormatDate';
 import { ProgressionCommandModal } from './command/ProgressionCommandModal';
 import { ClientFeedbackModal } from './feedback/ClientFeedbackModal';
@@ -28,33 +27,6 @@ export function PhaseBanner(props: { cycleDays: number; t: Translate; week: Rout
     <Banner
       subtitle={props.t(hint)}
       title={props.t(`coach.clientRoutine.phase.${phase}.${weekPeriod ? 'title' : 'cycleTitle'}`)}
-    />
-  );
-}
-
-export function WeekDayTabs(props: {
-  activeId: string;
-  onAdd?: () => void;
-  onSelect: (id: string) => void;
-  t: Translate;
-  week: RoutineEditorWeek;
-}): React.JSX.Element {
-  const { t } = props;
-  const withOptions = t as unknown as (key: string, options: object) => string;
-  return (
-    <FolderTabs
-      activeId={props.activeId}
-      addLabel={t('coach.clientRoutine.day.add.open')}
-      ariaLabel={t('coach.routine.dayTabs.aria')}
-      onAdd={props.onAdd}
-      onSelect={(id) => props.onSelect(id)}
-      tabs={props.week.days.map((day, index) => ({
-        id: day.id,
-        label: day.title,
-        number: String(index + 1).padStart(2, '0'),
-        sub: withOptions('coach.routine.dayTabs.count', { count: day.exercises.length + day.blocks.length }),
-      }))}
-      testID="day-tabs"
     />
   );
 }

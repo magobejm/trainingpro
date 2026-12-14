@@ -1,14 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
-import { Banner, EmptyState, colors, fontSize, space, useToast } from '@trainerpro/ui';
+import { Banner, Button, EmptyState, colors, fontSize, space, useToast } from '@trainerpro/ui';
 import type { RoutineEditorItemKind, RoutineEditorResponse, RoutineEditorWeek } from '@trainerpro/shared';
 import '../../../i18n';
 import { LoadingState } from '../../../components/AsyncStatus';
 import { ApiClientError } from '../../../data/api-client';
 import { useClientRoutineQuery, useClientRoutineWeekQuery } from '../../../data/hooks/useClientRoutine';
 import { ExercisePickerModal } from '../components/RoutinePlanner/ExercisePickerModal';
-import { PhaseBanner, ScreenModals, WeekBar, WeekDayTabs } from './ClientRoutineScreen.bars';
+import { PhaseBanner, ScreenModals, WeekBar } from './ClientRoutineScreen.bars';
 import { RoutineDayCard, type RoutineDayActions } from './RoutineDayCard';
 import { RoutineDayModal, type DayModalState } from './RoutineDayModal';
 import { RoutineWeekNeats } from './RoutineWeekNeats';
@@ -100,12 +100,8 @@ export function ClientRoutineScreen(props: { clientId: string }): React.JSX.Elem
       />
       {displayedWeek && serverWeek ? (
         <WeekPanel
-          activeDayId={drafts.activeDayByWeek[displayedWeek.id]}
-          activeItemByDay={drafts.activeItemByDay}
           cycleDays={cycleDays}
           onDispatch={(op) => drafts.dispatch(serverWeek, op)}
-          onSelectDay={(dayId) => drafts.setActiveDay(displayedWeek.id, dayId)}
-          onSelectItem={(dayId, key) => drafts.setActiveItem(dayId, key)}
           readOnlyView={!isEditing}
           t={t}
           week={displayedWeek}
@@ -137,7 +133,6 @@ export function ClientRoutineScreen(props: { clientId: string }): React.JSX.Elem
 
 function useCopyControls(
   onDispatch: (op: DraftOp) => void,
-  activeDay: RoutineEditorWeek['days'][number] | undefined,
   t: Translate,
   toast: ReturnType<typeof useToast>,
   resetKey: string,
@@ -155,13 +150,13 @@ function useCopyControls(
     count: picks.length,
     mode: copyMode,
     onCancel: stopCopy,
-    onPaste: () => {
-      if (!activeDay || picks.length === 0) return;
-      onDispatch({ dayId: activeDay.id, items: picks, type: 'pasteItems' });
+    onPaste: (targetDay: { id: string; title: string }) => {
+      if (picks.length === 0) return;
+      onDispatch({ dayId: targetDay.id, items: picks, type: 'pasteItems' });
       toast.success(
         (t as unknown as (key: string, options: object) => string)('coach.routine.copy.pasted', {
           count: picks.length,
-          day: activeDay.title,
+          day: targetDay.title,
         }),
       );
       stopCopy();
@@ -210,12 +205,8 @@ function buildDayActions(
 }
 
 function WeekPanel(props: {
-  activeDayId?: string;
-  activeItemByDay: Record<string, string>;
   cycleDays: number;
   onDispatch: (op: DraftOp) => void;
-  onSelectDay: (dayId: string) => void;
-  onSelectItem: (dayId: string, itemKey: string) => void;
   readOnlyView: boolean;
   t: Translate;
   week: RoutineEditorWeek;
@@ -224,33 +215,32 @@ function WeekPanel(props: {
   const toast = useToast();
   const [picker, setPicker] = useState<Picker>(null);
   const [dayModal, setDayModal] = useState<DayModalState>(null);
-  const activeDay = week.days.find((day) => day.id === props.activeDayId) ?? week.days[0];
-  const copy = useCopyControls(onDispatch, activeDay, t, toast, `${week.id}:${String(props.readOnlyView)}`);
-  const dayActions = activeDay ? buildDayActions(activeDay.id, onDispatch, setPicker, setDayModal) : null;
+  const copy = useCopyControls(onDispatch, t, toast, `${week.id}:${String(props.readOnlyView)}`);
   const closed = week.phase === 'completed';
   return (
     <View style={styles.page}>
       <PhaseBanner cycleDays={props.cycleDays} t={t} week={week} />
-      <WeekDayTabs
-        activeId={activeDay?.id ?? ''}
-        onAdd={props.readOnlyView ? undefined : () => setDayModal({ mode: 'add' })}
-        onSelect={props.onSelectDay}
-        t={t}
-        week={week}
-      />
-      {activeDay && dayActions ? (
+      {week.days.map((source) => (
         <RoutineDayCard
-          actions={dayActions}
-          activeItemKey={props.activeItemByDay[activeDay.id]}
-          copy={props.readOnlyView ? undefined : copy}
+          actions={buildDayActions(source.id, onDispatch, setPicker, setDayModal)}
+          copy={props.readOnlyView ? undefined : { ...copy, onPaste: () => copy.onPaste(source) }}
           cycleDays={props.cycleDays}
-          day={props.readOnlyView ? { ...activeDay, editable: false } : activeDay}
-          key={activeDay.id}
-          onSelectItemKey={(key) => props.onSelectItem(activeDay.id, key)}
-          readOnlyPreview={props.readOnlyView && activeDay.editable}
+          day={props.readOnlyView ? { ...source, editable: false } : source}
+          key={source.id}
+          readOnlyPreview={props.readOnlyView && source.editable}
           t={t}
         />
-      ) : null}
+      ))}
+      {props.readOnlyView ? null : (
+        <View style={styles.addDay}>
+          <Button
+            label={`+ ${t('coach.clientRoutine.day.add.open')}`}
+            onPress={() => setDayModal({ mode: 'add' })}
+            size="sm"
+            variant="secondary"
+          />
+        </View>
+      )}
       <RoutineDayModal
         onAdd={(title) => onDispatch({ title, type: 'addDay' })}
         onClose={() => setDayModal(null)}
@@ -303,6 +293,7 @@ function WeekPanel(props: {
 }
 
 const styles = StyleSheet.create({
+  addDay: { alignItems: 'flex-start' },
   empty: { color: colors.textMuted, fontSize: fontSize.sm },
   page: { gap: space.lg, padding: space.md },
 });

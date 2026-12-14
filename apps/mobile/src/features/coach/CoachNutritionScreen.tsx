@@ -4,10 +4,12 @@ import { FlatList, Text, View } from 'react-native';
 import type { CoachNutritionMeal as NutritionMeal, CoachNutritionPlan as NutritionPlan } from '@trainerpro/shared';
 import { useTranslation } from 'react-i18next';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
+import { CoachNavRow } from './CoachRows';
 import { CoachButton, CoachField, CoachSelect, CoachStatus, confirmCoachDelete, useCoachUi } from './CoachUi';
 import { CoachLibraryScreen } from './CoachLibraryScreen';
 import { NutritionMealEditor } from './coach-nutrition-meal';
 import { NutritionPlanEditor } from './coach-nutrition-plan';
+import { useCoachCopy } from '../../screens/coach/coach-copy';
 import { useNutritionCopy } from './coach-nutrition-copy';
 import { duplicateNutritionResource, type NutritionDraftOrigin } from './coach-nutrition-model';
 import { CoachClientNutrition } from './CoachClientNutrition';
@@ -22,10 +24,12 @@ const FOODS_CATEGORY = 'foods';
 
 export function CoachNutritionScreen({ clientId }: { clientId?: string }): React.JSX.Element {
   const c = useNutritionCopy();
+  const coach = useCoachCopy();
   const { t } = useTranslation();
   const ui = useCoachUi();
   const [tab, setTab] = useState<'foods' | 'meals' | 'plans'>('plans');
   const [search, setSearch] = useState('');
+  const [library, setLibrary] = useState(!clientId);
   const [assigned, setAssigned] = useState(Boolean(clientId));
   const [menuId, setMenuId] = useState<string | null>(null);
   const { value: selection, select: setSelection, close: closeEditor } = useCoachEditor<Exclude<Selection, null>>();
@@ -43,6 +47,16 @@ export function CoachNutritionScreen({ clientId }: { clientId?: string }): React
         onClose={closeEditor}
         plan={selection.plan}
       />
+    );
+  }
+  if (clientId && !library && !selection) {
+    return (
+      <View style={ui.page}>
+        <View style={ui.content}>
+          <CoachClientNutrition clientId={clientId} />
+          <CoachNavRow title={coach('library')} onPress={() => setLibrary(true)} />
+        </View>
+      </View>
     );
   }
   if (tab === 'foods') {
@@ -63,18 +77,21 @@ export function CoachNutritionScreen({ clientId }: { clientId?: string }): React
       data={rows}
       keyExtractor={(item) => item.id}
       ListHeaderComponent={
-        <NutritionHubHeader
-          assigned={assigned}
-          clientId={clientId}
-          search={search}
-          setAssigned={setAssigned}
-          setSearch={setSearch}
-          setTab={setTab}
-          tab={tab}
-          onCreate={() => setSelection(tab === 'plans' ? { kind: 'plan' } : { kind: 'meal' })}
-          query={query}
-          empty={rows.length === 0}
-        />
+        <>
+          {clientId ? <CoachNavRow title={coach('backToDay')} onPress={() => setLibrary(false)} /> : null}
+          <NutritionHubHeader
+            assigned={assigned}
+            clientId={clientId}
+            search={search}
+            setAssigned={setAssigned}
+            setSearch={setSearch}
+            setTab={setTab}
+            tab={tab}
+            onCreate={() => setSelection(tab === 'plans' ? { kind: 'plan' } : { kind: 'meal' })}
+            query={query}
+            empty={rows.length === 0}
+          />
+        </>
       }
       renderItem={({ item }) => (
         <NutritionHubCard

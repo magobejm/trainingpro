@@ -3,11 +3,13 @@ import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
 import { ClientCardRow } from '@trainerpro/ui';
 import type { ClientListResponse, ClientView } from '@trainerpro/shared';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
+import { CoachNavRow } from '../../features/coach/CoachRows';
 import { CoachButton, CoachField, CoachSelect, CoachStatus } from '../../features/coach/CoachUi';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useReadonlyCopy } from '../../features/coach/coach-readonly-copy';
 import type { Triage } from '../../features/coach/coach-triage-model';
 import { useCoachCopy } from './coach-copy';
+import { clientNameHint, clientStatusDetail } from './coach-client-card';
 import { filterCoachClients, type ClientOrder } from './coach-client-model';
 export function createCoachClientPalette(theme: MobileTheme) {
   return {
@@ -32,6 +34,7 @@ export function CoachClientsScreen(props: {
   const r = useReadonlyCopy();
   const triage = useCoachQuery<Triage>(props.selecting ? '/coach/triage' : null);
   const unread = new Set((triage.data?.chat ?? []).map((row) => row.clientId));
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [order, setOrder] = useState<ClientOrder>('name');
   const [objective, setObjective] = useState('');
@@ -62,32 +65,44 @@ export function CoachClientsScreen(props: {
         keyboardShouldPersistTaps={'handled'}
         ListHeaderComponent={
           <View style={styles.header}>
-            <CoachField label={c('search')} value={search} onChange={setSearch} />
-            <CoachSelect
-              label={c('sort')}
-              value={order}
-              onChange={(v) => setOrder(v as ClientOrder)}
-              options={[
-                { value: 'name', label: c('name') },
-                { value: 'activity', label: c('activity') },
-              ]}
-            />
-            <CoachSelect
-              label={c('objective')}
-              value={objective}
-              onChange={setObjective}
-              options={[{ value: '', label: c('all') }, ...goals]}
-            />
-            <CoachSelect
-              label={c('status')}
-              value={status}
-              onChange={setStatus}
-              options={['', 'green', 'amber', 'red', 'none'].map((value) => ({
-                value,
-                label: c((value || 'all') as 'all' | 'green' | 'amber' | 'red' | 'none'),
-              }))}
-            />
             {props.onCreate ? <CoachButton label={c('newClient')} onPress={props.onCreate} /> : null}
+            <CoachNavRow
+              title={filtersOpen ? c('hideFilters') : c('filters')}
+              onPress={() => setFiltersOpen((open) => !open)}
+            />
+            {filtersOpen ? (
+              <>
+                <CoachField label={c('search')} value={search} onChange={setSearch} />
+                {!props.selecting ? (
+                  <>
+                    <CoachSelect
+                      label={c('sort')}
+                      value={order}
+                      onChange={(v) => setOrder(v as ClientOrder)}
+                      options={[
+                        { value: 'name', label: c('name') },
+                        { value: 'activity', label: c('activity') },
+                      ]}
+                    />
+                    <CoachSelect
+                      label={c('objective')}
+                      value={objective}
+                      onChange={setObjective}
+                      options={[{ value: '', label: c('all') }, ...goals]}
+                    />
+                    <CoachSelect
+                      label={c('status')}
+                      value={status}
+                      onChange={setStatus}
+                      options={['', 'green', 'amber', 'red', 'none'].map((value) => ({
+                        value,
+                        label: c((value || 'all') as 'all' | 'green' | 'amber' | 'red' | 'none'),
+                      }))}
+                    />
+                  </>
+                ) : null}
+              </>
+            ) : null}
             <CoachStatus query={query} />
           </View>
         }
@@ -96,7 +111,7 @@ export function CoachClientsScreen(props: {
           <ClientCardRow
             vertical
             palette={palette}
-            items={[clientCardItem(item, c, unread.has(item.id) ? r('unread') : undefined)]}
+            items={[clientCardItem(item, c, query.data?.items ?? [], unread.has(item.id) ? r('unread') : undefined)]}
             onItemPress={props.onSelect}
           />
         )}
@@ -104,12 +119,20 @@ export function CoachClientsScreen(props: {
     </View>
   );
 }
-export function clientCardItem(client: ClientView, c: ReturnType<typeof useCoachCopy>, unreadLabel?: string) {
+export function clientCardItem(
+  client: ClientView,
+  c: ReturnType<typeof useCoachCopy>,
+  peers: ClientView[] = [],
+  unreadLabel?: string,
+) {
   const level = client.status?.level ?? 'none';
+  const reason = clientStatusDetail(client, c);
+  const hint = clientNameHint(client, peers);
+  const subtitle = [unreadLabel ? '● ' + unreadLabel : '', reason, hint].filter(Boolean).join(' · ');
   return {
     id: client.id,
     title: [client.firstName, client.lastName].join(' '),
-    subtitle: unreadLabel ? '● ' + unreadLabel + ' · ' + client.email : client.email,
+    subtitle: subtitle || client.objective,
     objective: client.objective,
     avatarUrl: client.avatarUrl,
     statusLabel: c(level),

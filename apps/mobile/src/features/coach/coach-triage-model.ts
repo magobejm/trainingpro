@@ -10,6 +10,7 @@ export type TriageCategoryId =
   | 'wearables';
 
 export type Triage = {
+  followups?: Array<{ clientId: string; dueDate: string; id: string; name: string; note: string }>;
   adherence: Array<{ clientId: string; daysWithoutWorkout: number | null; name: string; weekAdherence: number | null }>;
   calls: Array<{ clientId: string; id: string; name: string; status: string; time: string }>;
   chat: Array<{ clientId: string; name: string; since: string }>;

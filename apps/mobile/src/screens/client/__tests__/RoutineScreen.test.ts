@@ -24,6 +24,12 @@ jest.mock('react-native', () => {
   };
 });
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('../ClientRoutinePdfButton', () => {
+  const react = jest.requireActual<typeof import('react')>('react');
+  return {
+    ClientRoutinePdfButton: () => react.createElement('span', null, 'mobile.client.routinePdf.action'),
+  };
+});
 jest.mock('../../../data/hooks/useClientCalendar', () => ({
   useClientCalendarEventsQuery: jest.fn(),
   useClientCalendarSessionsQuery: jest.fn(),
@@ -116,6 +122,12 @@ it('keeps unscheduled assigned days accessible after completing another assigned
   });
   const { html } = renderRoutine();
   expect(html).toContain('Empuje actual');
+});
+
+it('offers a PDF export only when a routine is assigned', () => {
+  expect(renderRoutine().html).toContain('mobile.client.routinePdf.action');
+  (useClientRoutineQuery as jest.Mock).mockReturnValue({ data: null, isLoading: false });
+  expect(renderRoutine().html).not.toContain('mobile.client.routinePdf.action');
 });
 
 it('shows the assigned routine once when no workouts are scheduled', () => {

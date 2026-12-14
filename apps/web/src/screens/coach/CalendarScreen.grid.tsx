@@ -328,7 +328,7 @@ function EventChip({ event, muted = false }: { event: CalendarEventData; muted?:
     e.dataTransfer.setData('calendarEventId', event.id);
     e.dataTransfer.effectAllowed = 'move';
   }
-  const fullText = [displayText, ...statusLines].join(' · ');
+  const fullText = [event.clientName, displayText, ...statusLines].filter(Boolean).join(' · ');
   const layoutStyle11 = getLayoutStyle11(
     colorObj.bg,
     colorObj.text,
@@ -344,6 +344,7 @@ function EventChip({ event, muted = false }: { event: CalendarEventData; muted?:
         onDragStart={event.type === 'physical_test' ? undefined : handleDragStart}
         style={layoutStyle11}
       >
+        {event.clientName ? <WebBox style={layoutStyle12}>{event.clientName}</WebBox> : null}
         <WebBox style={layoutStyle12}>{displayText}</WebBox>
         {statusLines.map((line) => (
           <WebBox key={line} style={getLayoutStyle13}>

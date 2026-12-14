@@ -2,6 +2,7 @@ import { Prisma } from '@prisma/client';
 import { microcycleIndex, microcycleStart } from '@trainerpro/shared';
 import type { PrismaService } from '../../../../common/prisma/prisma.service';
 import { cloneTemplateForClient } from './client-routine-clone';
+import { weekIndexesToSync } from './client-routine-sync';
 
 type Tx = Prisma.TransactionClient;
 const WEEK_TX = { maxWait: 10_000, timeout: 30_000 } as const;
@@ -149,13 +150,21 @@ export async function neatGoalDays(
   return total;
 }
 
+export type SyncRoutineWeeksResult = { pendingWeeks: number; routine: Awaited<ReturnType<typeof activeClientRoutine>> };
+
 /**
  * One week copy per microcycle that has workouts planned in the calendar.
  * Existing weeks are never replaced or removed, so logged progress stays attached.
+ * A request copies only `maxNewWeeks` (the current microcycle first) and reports how many remain.
  */
-export async function syncClientRoutineWeeks(prisma: PrismaService, clientId: string, actorId: string) {
+export async function syncClientRoutineWeeks(
+  prisma: PrismaService,
+  clientId: string,
+  actorId: string,
+  options?: { maxNewWeeks?: number },
+): Promise<SyncRoutineWeeksResult> {
   const routine = await activeClientRoutine(prisma, clientId);
-  if (!routine) return null;
+  if (!routine) return { pendingWeeks: 0, routine: null };
   const start = routine.cycleStartsOn.toISOString().slice(0, 10);
   const events = await prisma.calendarEvent.findMany({
     where: {
@@ -167,9 +176,7 @@ export async function syncClientRoutineWeeks(prisma: PrismaService, clientId: st
     },
     select: { date: true },
   });
-  const wanted = new Set(
-    events.map((event) => microcycleIndex(start, event.date.toISOString().slice(0, 10), routine.cycleDays)),
-  );
+  const wanted = events.map((event) => microcycleIndex(start, event.date.toISOString().slice(0, 10), routine.cycleDays));
   const existing = new Set(
     (
       await prisma.clientRoutineWeek.findMany({
@@ -178,23 +185,41 @@ export async function syncClientRoutineWeeks(prisma: PrismaService, clientId: st
       })
     ).map((week) => week.weekIndex - 1),
   );
-  for (const index of [...wanted].sort((a, b) => a - b)) {
-    if (existing.has(index)) continue;
-    await prisma
-      .$transaction(async (tx) => {
-        const templateId = await cloneTemplateForClient(tx, { actorId, clientId, sourceTemplateId: routine.baseTemplateId });
-        await tx.clientRoutineWeek.create({
-          data: {
-            clientRoutineId: routine.id,
-            startsOn: new Date(microcycleStart(start, index, routine.cycleDays)),
-            templateId,
-            weekIndex: index + 1,
-          },
-        });
-      }, WEEK_TX)
-      .catch((error: unknown) => {
-        if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
-      });
+  const batch = weekIndexesToSync({
+    current: microcycleIndex(start, todayKey(), routine.cycleDays),
+    existing,
+    maxNewWeeks: options?.maxNewWeeks,
+    wanted,
+  });
+  for (const index of batch.create) {
+    await copyRoutineWeek(prisma, routine, actorId, clientId, start, index);
+    existing.add(index);
   }
-  return routine;
+  const pendingWeeks = [...new Set(wanted)].filter((index) => !existing.has(index)).length;
+  return { pendingWeeks, routine };
+}
+
+async function copyRoutineWeek(
+  prisma: PrismaService,
+  routine: NonNullable<Awaited<ReturnType<typeof activeClientRoutine>>>,
+  actorId: string,
+  clientId: string,
+  start: string,
+  index: number,
+): Promise<void> {
+  await prisma
+    .$transaction(async (tx) => {
+      const templateId = await cloneTemplateForClient(tx, { actorId, clientId, sourceTemplateId: routine.baseTemplateId });
+      await tx.clientRoutineWeek.create({
+        data: {
+          clientRoutineId: routine.id,
+          startsOn: new Date(microcycleStart(start, index, routine.cycleDays)),
+          templateId,
+          weekIndex: index + 1,
+        },
+      });
+    }, WEEK_TX)
+    .catch((error: unknown) => {
+      if (!(error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002')) throw error;
+    });
 }

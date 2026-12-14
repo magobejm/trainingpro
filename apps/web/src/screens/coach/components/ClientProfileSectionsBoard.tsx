@@ -1,7 +1,7 @@
 import { nextWeekStart } from '@trainerpro/shared';
 import React, { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import {
   useClientManagementSectionsQuery,
   useUpdateClientManagementSectionsMutation,
@@ -10,9 +10,12 @@ import {
 import {
   archiveSection,
   buildSectionLists,
-  reorderSectionsByActiveIndex,
+  groupSectionsByAction,
   restoreSection,
+  type SectionActionSignals,
+  type SectionGroup,
 } from './ClientProfileSectionsBoard.model';
+import { formatIsoDateInLocale, formatNutritionPlanSummary } from '../client-profile-format';
 import { styles } from './ClientProfileSectionsBoard.styles';
 import type { SectionId, SectionItem } from './ClientProfileSectionsBoard.types';
 import { ClientProfileArchivedDrawer } from './ClientProfileSectionsBoard.ArchivedDrawer';
@@ -70,7 +73,6 @@ type BoardViewModel = {
   onCloseTimeline: () => void;
   onCloseExternal: () => void;
   onDropArchive: (sourceId: null | SectionId) => void;
-  onDropReorderByIndex: (sourceIndex: null | number, targetIndex: number) => void;
   onRestore: (id: SectionId) => Promise<void>;
   onOpenTimeline: () => void;
   onOpenExternal: () => void;
@@ -84,19 +86,44 @@ type BoardViewModel = {
 
 export function ClientProfileSectionsBoard(props: Props): React.JSX.Element {
   const vm = useBoardViewModel(props.clientId);
+  const { i18n } = useTranslation();
   const lists = useMemo(() => buildSectionLists(vm.items), [vm.items]);
+  const language = i18n.language || 'es';
   const moodSubtitle = resolveMoodSubtitle(vm.wellness, props.t);
-  const testsSubtitle = resolveNextTestSubtitle(vm.assignments, props.t);
+  const testsSubtitle = resolveNextTestSubtitle(vm.assignments, language, props.t);
   const nutritionPlans = useClientNutritionPlansQuery(props.clientId).data;
   const nutritionSubtitle = resolveNutritionSubtitle(nutritionPlans, props.t);
   const unassignNutrition = useUnassignNutritionPlansMutation(props.clientId);
   useMutationFeedback(unassignNutrition);
-  const { i18n } = useTranslation();
   const unreadChat = useCoachTriage().query.data?.chat.find((row) => row.clientId === props.clientId);
-  const chatSubtitle = unreadChatSince(unreadChat?.since, i18n.language, props.t);
+  const chatSubtitle = unreadChatSince(unreadChat?.since, language, props.t);
   const incidents = useIncidentsQuery({ clientId: props.clientId }).data ?? [];
   const openIncidents = incidents.filter((row) => row.status === 'OPEN');
-  const incidentSubtitle = latestIncidentSubtitle(incidents, i18n.language, props.t);
+  const incidentSubtitle = latestIncidentSubtitle(incidents, language, props.t);
+  const hasNutritionPlan = Boolean(nutritionPlans?.length);
+  const groups = useMemo(() => {
+    const signals = buildSignals(
+      vm.wellness,
+      vm.assignments,
+      openIncidents.length,
+      Boolean(unreadChat),
+      props.hasTrainingPlan,
+      hasNutritionPlan,
+    );
+    return groupSectionsByAction(lists.activeSections, signals);
+  }, [
+    lists.activeSections,
+    vm.wellness,
+    vm.assignments,
+    openIncidents.length,
+    unreadChat,
+    props.hasTrainingPlan,
+    hasNutritionPlan,
+  ]);
+  const onUnassignNutrition = () => {
+    vm.onToggleMenu('nutrition');
+    unassignNutrition.mutate();
+  };
   return (
     <View style={styles.board}>
       <ClientProfileSectionsBoardHeader
@@ -105,29 +132,24 @@ export function ClientProfileSectionsBoard(props: Props): React.JSX.Element {
         onToggleArchived={vm.onToggleArchived}
         t={props.t}
       />
-      <View style={styles.mainList}>
-        {lists.activeSections.map((item, index) =>
-          renderRow(
-            item,
-            index,
-            lists.activeSections.length,
-            props,
-            vm,
-            Boolean(unreadChat),
-            openIncidents.length,
-            chatSubtitle,
-            incidentSubtitle,
-            moodSubtitle,
-            testsSubtitle,
-            nutritionSubtitle,
-            Boolean(nutritionPlans?.length),
-            () => {
-              vm.onToggleMenu('nutrition');
-              unassignNutrition.mutate();
-            },
-          ),
-        )}
-      </View>
+      {groups.map((group, groupIndex) => (
+        <SectionGroupBlock
+          key={group.id}
+          chatSubtitle={chatSubtitle}
+          chatUnread={Boolean(unreadChat)}
+          group={group}
+          hasNutritionPlan={hasNutritionPlan}
+          incidentCount={openIncidents.length}
+          incidentSubtitle={incidentSubtitle}
+          isLastGroup={groupIndex === groups.length - 1}
+          moodSubtitle={moodSubtitle}
+          nutritionSubtitle={nutritionSubtitle}
+          onUnassignNutrition={onUnassignNutrition}
+          props={props}
+          testsSubtitle={testsSubtitle}
+          vm={vm}
+        />
+      ))}
       <ClientProfileArchivedDrawer
         archived={lists.archivedSections}
         onClose={vm.onCloseArchived}
@@ -163,7 +185,6 @@ function useBoardViewModel(clientId: string): BoardViewModel {
     onCloseTimeline: () => ui.setShowTimeline(false),
     onCloseExternal: () => ui.setShowExternal(false),
     onDropArchive: (sourceId) => onDropArchive(items, sourceId, mutation, ui.setOpenMenuId),
-    onDropReorderByIndex: (sourceIndex, targetIndex) => onDropReorderByIndex(items, sourceIndex, targetIndex, mutation),
     onOpenExternal: () => openExternal(ui),
     onOpenTimeline: () => openTimeline(ui),
     onRestore: (id) => saveItems(mutation, restoreSection(items, id), ui.setOpenMenuId),
@@ -211,10 +232,52 @@ function toggleArchived(ui: BoardUiState): void {
   ui.setShowArchivedDrawer((value) => !value);
 }
 
+function SectionGroupBlock(input: {
+  chatSubtitle?: string;
+  chatUnread: boolean;
+  group: SectionGroup;
+  hasNutritionPlan: boolean;
+  incidentCount: number;
+  incidentSubtitle?: string;
+  isLastGroup: boolean;
+  moodSubtitle?: string;
+  nutritionSubtitle?: string;
+  onUnassignNutrition: () => void;
+  props: Props;
+  testsSubtitle?: string;
+  vm: BoardViewModel;
+}): React.JSX.Element {
+  const { group, props, vm } = input;
+  const attention = group.id === 'attention';
+  return (
+    <View style={styles.groupSection}>
+      <Text style={attention ? styles.groupTitleAttention : styles.groupTitle}>{props.t(group.titleKey)}</Text>
+      <View style={attention ? styles.attentionList : styles.mainList}>
+        {group.items.map((item, index) =>
+          renderRow(
+            item,
+            input.isLastGroup && index >= group.items.length - 2,
+            props,
+            vm,
+            input.chatUnread,
+            input.incidentCount,
+            input.chatSubtitle,
+            input.incidentSubtitle,
+            input.moodSubtitle,
+            input.testsSubtitle,
+            input.nutritionSubtitle,
+            input.hasNutritionPlan,
+            input.onUnassignNutrition,
+          ),
+        )}
+      </View>
+    </View>
+  );
+}
+
 function renderRow(
   item: SectionItem,
-  index: number,
-  total: number,
+  placeMenuUp: boolean,
   props: Props,
   vm: BoardViewModel,
   chatUnread: boolean,
@@ -225,7 +288,7 @@ function renderRow(
   testsSubtitle?: string,
   nutritionSubtitle?: string,
   hasNutritionPlan = false,
-  onUnassignNutrition = () => undefined,
+  onUnassignNutrition: () => void = () => undefined,
 ): React.JSX.Element {
   return (
     <ClientProfileSectionRow
@@ -241,7 +304,6 @@ function renderRow(
       nutritionSubtitle={nutritionSubtitle}
       testsSubtitle={testsSubtitle}
       onArchive={() => void vm.onArchive(item.id)}
-      onDropReorderByIndex={vm.onDropReorderByIndex}
       onOpenChat={props.onOpenChat}
       onOpenCompare={props.onOpenCompare}
       onOpenExternal={vm.onOpenExternal}
@@ -258,8 +320,7 @@ function renderRow(
       onToggleMenu={() => vm.onToggleMenu(item.id)}
       onUnassignNutritionPlan={onUnassignNutrition}
       onUnassignTrainingPlan={props.onUnassignTrainingPlan}
-      placeMenuUp={index >= total - 2}
-      rowIndex={index}
+      placeMenuUp={placeMenuUp}
       showMenu={vm.openMenuId === item.id}
       t={props.t}
       trainingPlanName={props.trainingPlanName}
@@ -303,11 +364,23 @@ function resolveNutritionSubtitle(plans: NutritionPlan[] | undefined, t: Props['
   const plan = plans?.find((item) => item.type === 'ESTRUCTURADO') ?? plans?.[0];
   if (!plan) return undefined;
   const calories = readSetupData(plan.setupData)?.targetCalories;
-  if (calories == null) return plan.name;
-  return t('coach.clientProfile.details.nutritionPlan.summary', { kcal: Math.round(calories), name: plan.name });
+  return formatNutritionPlanSummary(plan.name, calories, t);
 }
 
-function resolveNextTestSubtitle(assignments: ClientPhysicalTestAssignmentView[], t: Props['t']): string | undefined {
+function resolveNextTestSubtitle(
+  assignments: ClientPhysicalTestAssignmentView[],
+  language: string,
+  t: Props['t'],
+): string | undefined {
+  const next = findNextScheduledTest(assignments);
+  if (!next) return undefined;
+  return t('coach.clientProfile.details.tests.next', {
+    date: formatIsoDateInLocale(next.date, language),
+    name: next.name,
+  });
+}
+
+function findNextScheduledTest(assignments: ClientPhysicalTestAssignmentView[]): { date: string; name: string } | undefined {
   const today = localDateKey(new Date());
   const upcoming = assignments.flatMap((assignment) =>
     assignment.schedules
@@ -315,21 +388,35 @@ function resolveNextTestSubtitle(assignments: ClientPhysicalTestAssignmentView[]
       .map((schedule) => ({ date: schedule.scheduledDate, name: assignment.physicalTest.name })),
   );
   upcoming.sort((left, right) => left.date.localeCompare(right.date));
-  const next = upcoming[0];
-  if (!next) return undefined;
-  return t('coach.clientProfile.details.tests.next', { date: formatScheduleDate(next.date), name: next.name });
+  return upcoming[0];
+}
+
+function buildSignals(
+  wellness: ClientWellnessResponse | undefined,
+  assignments: ClientPhysicalTestAssignmentView[],
+  openIncidentsCount: number,
+  unreadChat: boolean,
+  hasTrainingPlan: boolean,
+  hasNutritionPlan: boolean,
+): SectionActionSignals {
+  const upcoming = nextWeekStart(localDateKey(new Date()));
+  const hasNextWeekLoad = Boolean((wellness?.weeklyLoads ?? []).some((load) => load.weekStartDate >= upcoming));
+  const nextTest = findNextScheduledTest(assignments);
+  const limitDate = shiftDateKey(localDateKey(new Date()), 7);
+  const upcomingTestSoon = Boolean(nextTest && nextTest.date <= limitDate);
+  return { hasNextWeekLoad, hasNutritionPlan, hasTrainingPlan, openIncidentsCount, unreadChat, upcomingTestSoon };
+}
+
+function shiftDateKey(dayKey: string, deltaDays: number): string {
+  const [y, m, d] = dayKey.split('-').map(Number);
+  const date = new Date(y ?? 1970, (m ?? 1) - 1, (d ?? 1) + deltaDays);
+  return localDateKey(date);
 }
 
 function localDateKey(date: Date): string {
   const month = String(date.getMonth() + 1).padStart(2, '0');
   const day = String(date.getDate()).padStart(2, '0');
   return `${date.getFullYear()}-${month}-${day}`;
-}
-
-function formatScheduleDate(value: string): string {
-  const [year, month, day] = value.slice(0, 10).split('-');
-  if (!year || !month || !day) return value;
-  return `${day}/${month}/${year}`;
 }
 
 function resolveMoodSubtitle(wellness: ClientWellnessResponse | undefined, t: Props['t']): string | undefined {
@@ -345,17 +432,6 @@ function resolveMoodSubtitle(wellness: ClientWellnessResponse | undefined, t: Pr
     return t('coach.clientProfile.details.mood.sessionsCount', { count: wellness.summary.sessionsWithWellness });
   }
   return undefined;
-}
-
-function onDropReorderByIndex(
-  items: ClientManagementSectionView[],
-  sourceIndex: null | number,
-  targetIndex: number,
-  mutation: ReturnType<typeof useUpdateClientManagementSectionsMutation>,
-): void {
-  if (sourceIndex === null) return;
-  const next = reorderSectionsByActiveIndex(items, sourceIndex, targetIndex);
-  void mutation.mutateAsync(next);
 }
 
 function onDropArchive(

@@ -115,3 +115,14 @@ export function formatExerciseRepRange(exercise: ClientRoutineExercise): null | 
 export function isAdvancedRoutineSet(set: ClientRoutineSet): boolean {
   return Boolean(set.advancedTechnique?.trim());
 }
+
+export type ExerciseSetSummary = { repsLabel: null | string; setCount: number; weightKg: null | number };
+
+/** Resumen legible de un ejercicio: series, repeticiones y peso sin abrir la fila. */
+export function summarizeExerciseSets(exercise: ClientRoutineExercise): ExerciseSetSummary {
+  const setCount = exercise.sets.length || exercise.setsPlanned || 0;
+  const firstWithReps = exercise.sets.find((set) => set.reps != null && set.reps > 0);
+  const repsLabel = formatExerciseRepRange(exercise) ?? (firstWithReps ? String(firstWithReps.reps) : null);
+  const weights = exercise.sets.map((set) => set.weightKg).filter((value): value is number => value != null && value > 0);
+  return { repsLabel, setCount, weightKg: weights.length ? Math.max(...weights) : null };
+}

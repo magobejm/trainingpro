@@ -1,6 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { createApiClient } from '../../data/api-client';
 import { useClientThreadQuery, useSendChatMessageMutation } from '../../data/hooks/useChat';
 import { useAuthStore } from '../../store/auth.store';
 import { useDailyCheckinStore } from '../../store/daily-checkin.store';
@@ -23,8 +22,6 @@ export function MorningCheckinGate(): React.JSX.Element {
   const entries = useDailyCheckinStore((state) => state.entries);
   const saveToday = useDailyCheckinStore((state) => state.saveToday);
   const dismissToday = useDailyCheckinStore((state) => state.dismissToday);
-  const accessToken = useAuthStore((state) => state.accessToken);
-  const [initialSleep, setInitialSleep] = useState<number | null>(null);
   useDailyCheckinSync(hydrated);
   const todayEntry = readTodayCheckin(entries, userId, todayKey);
   const visible = hydrated && status === 'signedIn' && userId !== null && todayEntry === null;
@@ -42,14 +39,6 @@ export function MorningCheckinGate(): React.JSX.Element {
     submitLockRef.current = false;
     setIsSubmitting(false);
   }, [visible]);
-
-  useEffect(() => {
-    if (!visible || !accessToken) return;
-    void createApiClient({ accessToken, activeRole: 'client' })
-      .get<{ sleep: number | null }>('/clients/me/health/checkin-hint')
-      .then((hint) => setInitialSleep(hint.sleep))
-      .catch(() => undefined);
-  }, [accessToken, visible]);
 
   const handleSubmit = useCallback(
     async (scores: MorningCheckinScores) => {
@@ -81,15 +70,7 @@ export function MorningCheckinGate(): React.JSX.Element {
     dismissToday(userId, todayKey);
   }, [dismissToday, todayKey, userId]);
 
-  return (
-    <MorningCheckinModal
-      initialSleep={initialSleep}
-      isSubmitting={isSubmitting}
-      onSkip={handleSkip}
-      onSubmit={handleSubmit}
-      visible={visible}
-    />
-  );
+  return <MorningCheckinModal isSubmitting={isSubmitting} onSkip={handleSkip} onSubmit={handleSubmit} visible={visible} />;
 }
 
 export type CoachNoticeAttachment = {

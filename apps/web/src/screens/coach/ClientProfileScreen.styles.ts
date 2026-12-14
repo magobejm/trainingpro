@@ -153,11 +153,21 @@ export const styles = StyleSheet.create({
     paddingVertical: space.sm,
   },
   headerTagText: {
-    color: colors.primaryHover, // Deep blue typical for bold tags
+    color: colors.primaryHover,
     fontSize: fontSize.xs,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    fontWeight: '700',
+  },
+  headerTagMuted: {
+    maxWidth: '100%',
+    backgroundColor: colors.background,
+    borderRadius: radius.md,
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  headerTagTextMuted: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    fontWeight: '600',
   },
   headerTagSecondary: {
     maxWidth: '100%',
@@ -169,9 +179,7 @@ export const styles = StyleSheet.create({
   headerTagTextSecondary: {
     color: 'var(--tp-warning)',
     fontSize: fontSize.xs,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
+    fontWeight: '700',
   },
   success: {
     color: colors.success,

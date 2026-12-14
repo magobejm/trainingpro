@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Image, Pressable, Text, View } from 'react-native';
 import { Button, IconButton, Modal, TextField, useToast } from '@trainerpro/ui';
 import { useUserSettings } from '../data/hooks/useUserSettings';
+import { adminSidebarIdentity } from './sidebar-identity';
 import { styles } from './SidebarUserPanel.styles';
 import { AppearanceSettings } from './AppearanceSettings';
 import { OnboardingUserEntry } from '../components/OnboardingGuide';
@@ -19,16 +20,18 @@ type Props = {
   compact?: boolean;
   email: string;
   fallbackName: string;
+  /** Rol visible cuando el administrador aún no ha guardado nombre y apellidos. */
+  roleLabel?: string;
   t: (key: string) => string;
 };
 
 export function SidebarUserPanel(props: Props): React.JSX.Element {
   useRefreshOnboardingAfterMutation();
-  const vm = useSidebarUserPanelModel(props.email, props.fallbackName);
+  const vm = useSidebarUserPanelModel(props.email, props.fallbackName, props.roleLabel);
   return <SidebarUserPanelView {...vm} compact={props.compact} t={props.t} />;
 }
 
-function useSidebarUserPanelModel(email: string, fallbackName: string) {
+function useSidebarUserPanelModel(email: string, fallbackName: string, roleLabel?: string) {
   const profile = useUserSettings(email);
   const toast = useToast();
   const { t } = useTranslation();
@@ -43,9 +46,17 @@ function useSidebarUserPanelModel(email: string, fallbackName: string) {
     setIsOpen(false);
     toast.success(t('app.user.modal.saved'));
   };
+  const identity = roleLabel
+    ? adminSidebarIdentity({
+        firstName: profile.settings.firstName,
+        lastName: profile.settings.lastName,
+        roleLabel,
+      })
+    : null;
   return {
     avatarUrl: profile.avatarUrl,
-    displayName: profile.displayName.trim() || fallbackName,
+    displayName: identity?.name ?? (profile.displayName.trim() || fallbackName),
+    showEmail: identity?.emailVisible ?? true,
     form,
     isOpen,
     onClose: () => setIsOpen(false),
@@ -86,9 +97,7 @@ function SidebarUserPanelView(props: ViewModel): React.JSX.Element {
             <Text numberOfLines={1} style={styles.name}>
               {props.displayName}
             </Text>
-            <Text numberOfLines={1} style={styles.email}>
-              {props.form.email}
-            </Text>
+            {props.showEmail ? <Text style={styles.email}>{props.form.email}</Text> : null}
           </View>
           <IconButton
             accessibilityLabel={props.t('app.user.modal.title')}
@@ -104,6 +113,7 @@ function SidebarUserPanelView(props: ViewModel): React.JSX.Element {
 }
 
 function EditProfileModal(props: ViewModel): React.JSX.Element {
+  const [passwordOpen, setPasswordOpen] = useState(false);
   return (
     <Modal
       closeLabel={props.t('common.close')}
@@ -121,7 +131,12 @@ function EditProfileModal(props: ViewModel): React.JSX.Element {
       <View style={styles.modalBody}>
         <AvatarEditor {...props} />
         <ProfileFields {...props} />
-        <PasswordChangeForm />
+        <Button
+          label={props.t('auth.password.title')}
+          onPress={() => setPasswordOpen((open) => !open)}
+          variant={VARIANT_SECONDARY}
+        />
+        {passwordOpen ? <PasswordChangeForm /> : null}
         <AppearanceSettings />
         <OnboardingUserEntry onNavigate={props.onClose} />
       </View>

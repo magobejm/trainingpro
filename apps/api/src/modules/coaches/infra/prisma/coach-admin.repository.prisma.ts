@@ -14,7 +14,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
   async archiveCoach(adminSupabaseUid: string, coachMembershipId: string): Promise<CoachAdminView> {
     const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
     const membership = await this.findCoachMembership(organizationId, coachMembershipId);
-    return this.toCoachView(
+    return this.withActiveClientCount(
       await this.prisma.organizationMember.update({
         where: { id: membership.id },
         data: { archivedAt: new Date(), isActive: false },
@@ -32,7 +32,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       update: { archivedAt: null, isActive: true },
       include: { user: { select: { email: true } } },
     });
-    return this.toCoachView(membership);
+    return this.withActiveClientCount(membership);
   }
 
   async deactivateCoach(adminSupabaseUid: string, coachMembershipId: string): Promise<CoachAdminView> {
@@ -46,7 +46,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       include: { user: { select: { email: true } } },
       orderBy: { createdAt: 'desc' },
     });
-    return memberships.map((membership) => this.toCoachView(membership));
+    return this.toCoachViews(memberships);
   }
 
   async listArchivedCoaches(adminSupabaseUid: string): Promise<CoachAdminView[]> {
@@ -56,13 +56,13 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       include: { user: { select: { email: true } } },
       orderBy: { archivedAt: 'desc' },
     });
-    return memberships.map((membership) => this.toCoachView(membership));
+    return this.toCoachViews(memberships);
   }
 
   async restoreCoach(adminSupabaseUid: string, coachMembershipId: string): Promise<CoachAdminView> {
     const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
     const membership = await this.findArchivedCoachMembership(organizationId, coachMembershipId);
-    return this.toCoachView(
+    return this.withActiveClientCount(
       await this.prisma.organizationMember.update({
         where: { id: membership.id },
         data: { archivedAt: null, isActive: true },
@@ -78,7 +78,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
   ): Promise<CoachAdminView> {
     const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
     const membership = await this.findCoachMembership(organizationId, coachMembershipId);
-    return this.toCoachView(
+    return this.withActiveClientCount(
       await this.prisma.organizationMember.update({
         where: { id: membership.id },
         data: { isActive },
@@ -140,14 +140,29 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
     return membership;
   }
 
-  private toCoachView(membership: {
-    archivedAt?: Date | null;
-    id: string;
-    isActive: boolean;
-    user: { email: string };
-    userId: string;
-  }): CoachAdminView {
+  private async withActiveClientCount(membership: CoachMembershipRow): Promise<CoachAdminView> {
+    const activeClientCount = await this.prisma.client.count({
+      where: { archivedAt: null, coachMembershipId: membership.id },
+    });
+    return this.toCoachView(membership, activeClientCount);
+  }
+
+  private async toCoachViews(memberships: CoachMembershipRow[]): Promise<CoachAdminView[]> {
+    if (memberships.length === 0) {
+      return [];
+    }
+    const grouped = await this.prisma.client.groupBy({
+      _count: { _all: true },
+      by: ['coachMembershipId'],
+      where: { archivedAt: null, coachMembershipId: { in: memberships.map((membership) => membership.id) } },
+    });
+    const counts = new Map(grouped.map((row) => [row.coachMembershipId, row._count._all]));
+    return memberships.map((membership) => this.toCoachView(membership, counts.get(membership.id) ?? 0));
+  }
+
+  private toCoachView(membership: CoachMembershipRow, activeClientCount: number): CoachAdminView {
     return {
+      activeClientCount,
       archivedAt: membership.archivedAt?.toISOString() ?? null,
       coachMembershipId: membership.id,
       email: membership.user.email,
@@ -156,3 +171,11 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
     };
   }
 }
+
+type CoachMembershipRow = {
+  archivedAt?: Date | null;
+  id: string;
+  isActive: boolean;
+  user: { email: string };
+  userId: string;
+};

@@ -1,12 +1,16 @@
 import React, { useState } from 'react';
 
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { Button, Modal, TextField } from '@trainerpro/ui';
 import '../../i18n';
 import { type CreateCoachResult } from '../../data/hooks/useCoachMutations';
+import { type CoachView } from '../../data/hooks/useCoachesQuery';
 
 import { styles } from './CoachesScreen.styles';
 import { MONO_FONT_PROPS } from '../../layout/font-props';
+import { coachDisplayName } from './coach-display-name';
+
+export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 export function CreateCoachModal(props: {
   isLoading: boolean;
@@ -107,10 +111,98 @@ export function ResultBanner(props: {
   );
 }
 
-export function readInitials(email: string): string {
-  const token = email.split('@')[0] ?? '';
+export function readInitials(label: string): string {
+  const words = label.split(/\s+/).filter((word) => word.length > 0);
+  const first = words[0]?.[0];
+  const second = words[1]?.[0];
+  if (first && second) {
+    return `${first}${second}`.toUpperCase();
+  }
+  const token = (words[0] ?? label).split('@')[0] ?? '';
   const [a, b] = token.replace(/[^a-zA-Z]/g, '').toUpperCase();
   return `${a ?? 'C'}${b ?? 'O'}`;
+}
+
+export function CoachActions(props: {
+  coach: CoachView;
+  onArchive: (coach: CoachView) => void;
+  onOpenChange: (open: boolean) => void;
+  onToggle: (coach: CoachView) => void;
+  t: Translate;
+}): React.JSX.Element {
+  const [open, setOpen] = useState(false);
+  const close = (): void => {
+    setOpen(false);
+    props.onOpenChange(false);
+  };
+  return (
+    <View style={styles.actions}>
+      <Button
+        label={props.t('admin.coaches.actions')}
+        onPress={() => {
+          const next = !open;
+          setOpen(next);
+          props.onOpenChange(next);
+        }}
+        size="sm"
+        variant="secondary"
+      />
+      {open ? (
+        <View style={styles.menu}>
+          <Pressable
+            onPress={() => {
+              close();
+              props.onToggle(props.coach);
+            }}
+            style={styles.menuItem}
+          >
+            <Text style={styles.menuLabel}>{readToggleLabel(props.coach.isActive, props.t)}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              close();
+              props.onArchive(props.coach);
+            }}
+            style={styles.menuItem}
+          >
+            <Text style={styles.menuDanger}>{props.t('admin.coaches.archive')}</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+export function ArchiveCoachModal(props: {
+  coach: CoachView | null;
+  isLoading: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  t: Translate;
+}): React.JSX.Element {
+  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  return (
+    <Modal
+      closeLabel={props.t('common.close')}
+      footer={
+        <>
+          <Button label={props.t('admin.coaches.createModal.cancel')} onPress={props.onClose} variant="secondary" />
+          <Button
+            label={props.t('admin.coaches.archiveModal.confirm')}
+            loading={props.isLoading}
+            onPress={props.onConfirm}
+            variant="danger"
+          />
+        </>
+      }
+      onClose={props.onClose}
+      size="sm"
+      title={props.t('admin.coaches.archiveModal.title', { name })}
+      visible={props.coach !== null}
+    >
+      <Text style={styles.subtitle}>{props.t('admin.coaches.archiveModal.body', { name })}</Text>
+    </Modal>
+  );
 }
 
 export function readStatusLabel(isActive: boolean, t: (key: string) => string): string {

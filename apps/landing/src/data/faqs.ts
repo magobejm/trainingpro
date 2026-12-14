@@ -14,11 +14,13 @@ export const faqs: readonly FaqItem[] = [
   },
   {
     question: '¿Hay app para iPhone?',
-    answer: 'De momento no hay app en la App Store: se usa desde el navegador del iPhone.',
+    answer:
+      'En el iPhone se usa desde el navegador, con el correo que te da tu entrenador. No hay ficha en la App Store: esa es la forma de usarla, y puedes añadirla a la pantalla de inicio.',
   },
   {
     question: '¿Es seguro instalar el APK?',
-    answer: 'Es la misma app que usan los entrenadores; Android pide permiso porque no viene de Google Play.',
+    answer:
+      'Descargas la app de TrainerPro, un APK firmado de unos 95 MB. No está en Google Play, así que Android pide permiso para instalar desde este origen.',
   },
   {
     question: '¿Dónde se guardan los datos?',

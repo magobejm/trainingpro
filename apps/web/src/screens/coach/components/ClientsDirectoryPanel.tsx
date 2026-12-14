@@ -4,7 +4,7 @@ import { ClientCardRow, EmptyState, Select, TextField, useBreakpoint, type Clien
 import { QueryResult } from '../../../components/AsyncStatus';
 import { EmptyIllustration } from '../../../components/EmptyIllustrations';
 import type { ClientView } from '../../../data/hooks/useClientsQuery';
-import { clientStatusDot } from '../client-card-items';
+import { clientStatusDot, clientStatusSummary } from '../client-card-items';
 import type { ClientSort } from '../clients-sort';
 import type { Translate } from './bulk/BulkActionFields';
 import { BulkSelectionBar, BulkSelectionOverlay, BulkSelectionToolbar, useBulkSelection } from './bulk/useBulkSelection';
@@ -188,7 +188,8 @@ function toClientCardItem(client: ClientView, t: Props['t']): ClientCardItem {
     avatarUrl: client.avatarUrl,
     objective: readObjective(client, t),
     statusDot: clientStatusDot(client, t),
-    statusTone: hasPlan ? 'success' : 'warning',
+    statusSummary: clientStatusSummary(client, t),
+    statusTone: 'neutral',
     statusLabel: hasPlan ? t('coach.clients.card.planAssigned') : t('coach.clients.card.planPending'),
   };
 }

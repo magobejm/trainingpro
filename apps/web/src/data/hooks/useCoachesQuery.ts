@@ -3,6 +3,7 @@ import { createApiClient } from '../api-client';
 import { useAuth } from './use-api-auth';
 
 export type CoachView = {
+  activeClientCount: number;
   archivedAt: null | string;
   coachMembershipId: string;
   email: string;

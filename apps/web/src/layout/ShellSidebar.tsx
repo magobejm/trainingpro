@@ -15,6 +15,7 @@ export type ShellSidebarProps = {
   items: ShellNavItem[];
   onLogout: () => void;
   onSelect: (route: ShellRoute) => void;
+  roleLabel?: string;
   route: ShellRoute;
   t: (key: string) => string;
   variant: SidebarVariant;
@@ -50,7 +51,13 @@ export function ShellSidebar(props: ShellSidebarProps): React.JSX.Element {
           </View>
         ))}
       </View>
-      <SidebarUserPanel compact={compact} email={props.email} fallbackName={t('app.user.fallbackName')} t={t} />
+      <SidebarUserPanel
+        compact={compact}
+        email={props.email}
+        fallbackName={t('app.user.fallbackName')}
+        roleLabel={props.roleLabel}
+        t={t}
+      />
       <Pressable
         accessibilityLabel={t('app.nav.logout')}
         accessibilityRole="button"

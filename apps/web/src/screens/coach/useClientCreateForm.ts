@@ -1,6 +1,6 @@
 import { useToast } from '@trainerpro/ui';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   useCreateClientMutation,
   useResetClientPasswordMutation,
@@ -16,19 +16,15 @@ type FormState = {
   onMutationError: () => void;
   availableAvatars: string[];
   avatarUrl: string;
-  confirmEmail: string;
   email: string;
-  emailMismatch: boolean;
   firstName: string;
   lastName: string;
   modalVisible: boolean;
   objectiveId: string;
   requestIntake: boolean;
   result: CreateClientResult | null;
-  setConfirmEmail: (value: string) => void;
   setAvatarUrl: (value: string) => void;
   setEmail: (value: string) => void;
-  setEmailMismatch: (value: boolean) => void;
   setFirstName: (value: string) => void;
   setLastName: (value: string) => void;
   setModalVisible: (value: boolean) => void;
@@ -37,12 +33,12 @@ type FormState = {
   setResult: (value: CreateClientResult | null) => void;
 };
 
-export function useClientCreateForm(createMutation: CreateMutation, objectiveOptions: Array<{ id: string }>) {
+export function useClientCreateForm(createMutation: CreateMutation) {
   const resetPasswordMutation = useResetClientPasswordMutation();
   const toast = useToast();
   const { t } = useTranslation();
   const state = {
-    ...useFormState(objectiveOptions),
+    ...useFormState(),
     onMutationSuccess: () => {
       toast.success(t('common.mutationSuccess'));
     },
@@ -55,38 +51,24 @@ export function useClientCreateForm(createMutation: CreateMutation, objectiveOpt
     ...actions,
     ...state,
     isCreating: createMutation.isPending,
-    isFormValid: !state.emailMismatch && hasRequiredFields(state),
+    isFormValid: hasRequiredFields(state),
     isResettingPassword: resetPasswordMutation.isPending,
   };
 }
 
-function useFormState(objectiveOptions: Array<{ id: string }>): Omit<FormState, 'onMutationSuccess' | 'onMutationError'> {
+function useFormState(): Omit<FormState, 'onMutationSuccess' | 'onMutationError'> {
   const emailState = useEmailState();
   const nameState = useNameState();
   const avatarState = useAvatarState();
-  const objectiveState = useObjectiveState(objectiveOptions);
+  const objectiveState = useObjectiveState();
   const modalState = useModalResultState();
   const intakeState = useIntakeState();
-  useSyncEmailMismatch(emailState);
   return { ...avatarState, ...emailState, ...intakeState, ...nameState, ...objectiveState, ...modalState };
 }
 
 function useEmailState() {
-  const [confirmEmail, setConfirmEmail] = useState('');
   const [email, setEmail] = useState('');
-  const [emailMismatch, setEmailMismatch] = useState(false);
-  return { confirmEmail, email, emailMismatch, setConfirmEmail, setEmail, setEmailMismatch };
-}
-
-function useSyncEmailMismatch(state: {
-  confirmEmail: string;
-  email: string;
-  setEmailMismatch: (value: boolean) => void;
-}): void {
-  useEffect(() => {
-    const hasBoth = state.email.trim().length > 0 && state.confirmEmail.trim().length > 0;
-    state.setEmailMismatch(hasBoth && !emailsMatch(state.email, state.confirmEmail));
-  }, [state.confirmEmail, state.email, state.setEmailMismatch]);
+  return { email, setEmail };
 }
 
 function useIntakeState() {
@@ -106,14 +88,8 @@ function useAvatarState() {
   return { availableAvatars, avatarUrl, setAvatarUrl };
 }
 
-function useObjectiveState(objectiveOptions: Array<{ id: string }>) {
-  const defaultObjectiveId = objectiveOptions[0]?.id ?? '';
-  const [objectiveId, setObjectiveId] = useState(defaultObjectiveId);
-  useEffect(() => {
-    if (!objectiveId && defaultObjectiveId) {
-      setObjectiveId(defaultObjectiveId);
-    }
-  }, [defaultObjectiveId, objectiveId]);
+function useObjectiveState() {
+  const [objectiveId, setObjectiveId] = useState('');
   return { objectiveId, setObjectiveId };
 }
 
@@ -127,17 +103,15 @@ function createFormActions(createMutation: CreateMutation, resetMutation: ResetM
   return {
     onClearResult: () => state.setResult(null),
     onCloseModal: () => {
-      state.setEmailMismatch(false);
       state.setModalVisible(false);
     },
     onCreate: () =>
       createClient(createMutation, state, () => {
-        state.setConfirmEmail('');
         state.setAvatarUrl(state.availableAvatars[0] ?? '');
         state.setEmail('');
-        state.setEmailMismatch(false);
         state.setFirstName('');
         state.setLastName('');
+        state.setObjectiveId('');
         state.setModalVisible(false);
       }),
     onOpenModal: () => {
@@ -150,11 +124,10 @@ function createFormActions(createMutation: CreateMutation, resetMutation: ResetM
 
 function resetFormState(state: FormState): void {
   state.setAvatarUrl(state.availableAvatars[0] ?? '');
-  state.setConfirmEmail('');
   state.setEmail('');
-  state.setEmailMismatch(false);
   state.setFirstName('');
   state.setLastName('');
+  state.setObjectiveId('');
   state.setResult(null);
 }
 
@@ -162,11 +135,6 @@ function createClient(createMutation: CreateMutation, state: FormState, onSucces
   if (!hasRequiredFields(state)) {
     return;
   }
-  if (!emailsMatch(state.email, state.confirmEmail)) {
-    state.setEmailMismatch(true);
-    return;
-  }
-  state.setEmailMismatch(false);
   createMutation.mutate(
     {
       avatarUrl: state.avatarUrl || undefined,
@@ -207,14 +175,5 @@ function resetClientPassword(resetMutation: ResetMutation, state: FormState): vo
 }
 
 function hasRequiredFields(state: FormState): boolean {
-  return (
-    state.email.trim().length > 0 &&
-    state.confirmEmail.trim().length > 0 &&
-    state.firstName.trim().length > 0 &&
-    state.lastName.trim().length > 0
-  );
-}
-
-function emailsMatch(email: string, confirmEmail: string): boolean {
-  return email.trim().toLowerCase() === confirmEmail.trim().toLowerCase();
+  return state.email.trim().length > 0 && state.firstName.trim().length > 0 && state.lastName.trim().length > 0;
 }

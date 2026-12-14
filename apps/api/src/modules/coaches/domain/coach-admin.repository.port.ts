@@ -1,4 +1,5 @@
 export type CoachAdminView = {
+  activeClientCount: number;
   archivedAt: null | string;
   coachMembershipId: string;
   email: string;

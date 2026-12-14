@@ -1,6 +1,17 @@
+import {
+  clearLoginFailures,
+  emailFromAccessToken,
+  loginCaptchaRequired,
+  mustChangePassword,
+  readLoginFailures,
+  recordLoginFailure,
+  validateNewPassword,
+} from '@trainerpro/shared';
 import * as Linking from 'expo-linking';
 import { Platform } from 'react-native';
 import { useAuthStore } from '../store/auth.store';
+import { createApiClient } from './api-client';
+import { captchaConfigured, verifyLoginCaptcha } from './login-captcha';
 import { resolvePasswordResetRedirect } from './password-reset-redirect';
 import { getSupabaseClient } from './supabase-client';
 
@@ -13,17 +24,27 @@ export type PasswordRecoveryInput = {
 let refreshedAccessToken: string | null = null;
 let refreshTask: Promise<boolean> | null = null;
 
-export async function loginWithPassword(email: string, password: string): Promise<void> {
+export async function loginWithPassword(email: string, password: string, captchaToken?: string): Promise<void> {
+  await assertCaptcha(email, captchaToken);
   const { data, error } = await getSupabaseClient().auth.signInWithPassword({ email, password });
-  if (error) {
-    throw new Error(error.message);
+  if (error || !data.session?.access_token) {
+    recordLoginFailure(email);
+    throw new Error(error?.message ?? 'Missing access token');
   }
-  if (!data.session?.access_token) {
-    throw new Error('Missing access token');
-  }
+  clearLoginFailures(email);
 }
 
-export async function requestPasswordReset(email: string): Promise<void> {
+async function assertCaptcha(email: string, captchaToken?: string): Promise<void> {
+  if (!captchaConfigured() || !loginCaptchaRequired(readLoginFailures(email))) return;
+  if (!captchaToken) throw new Error('captcha_required');
+  await verifyLoginCaptcha(captchaToken);
+}
+
+export async function requestPasswordReset(email: string, captchaToken?: string): Promise<void> {
+  if (captchaConfigured()) {
+    if (!captchaToken) throw new Error('captcha_required');
+    await verifyLoginCaptcha(captchaToken);
+  }
   const redirectTo = resolvePasswordResetRedirect(Platform.OS, (path) => Linking.createURL(path));
   const { error } = await getSupabaseClient().auth.resetPasswordForEmail(email, { redirectTo });
   if (error) {
@@ -41,11 +62,10 @@ export async function completePasswordRecovery(input: PasswordRecoveryInput): Pr
   if (opened.error) {
     throw new Error(opened.error.message);
   }
-  const updated = await supabase.auth.updateUser({ password: input.password });
-  if (updated.error) {
-    throw new Error(updated.error.message);
-  }
-  await supabase.auth.signOut();
+  const email = emailFromAccessToken(input.accessToken) ?? undefined;
+  assertAcceptablePassword(input.password, email);
+  await savePasswordOnServer(input.accessToken, input.password);
+  await supabase.auth.signOut({ scope: 'global' });
 }
 
 export type PasswordChangeInput = {
@@ -61,14 +81,56 @@ export async function changeCurrentPassword(input: PasswordChangeInput): Promise
   if (current.error || !email) {
     throw new Error(current.error?.message ?? 'Missing authenticated user');
   }
+  assertAcceptablePassword(input.password, email);
   const signed = await supabase.auth.signInWithPassword({ email, password: input.currentPassword });
   if (signed.error) {
     throw new Error(signed.error.message);
   }
-  const updated = await supabase.auth.updateUser({ password: input.password });
-  if (updated.error) {
-    throw new Error(updated.error.message);
+  const accessToken = signed.data.session?.access_token;
+  if (!accessToken) {
+    throw new Error('Missing access token');
   }
+  await savePasswordOnServer(accessToken, input.password);
+  if (await adoptRefreshedSession(supabase)) {
+    await revokeOtherSessions(supabase);
+  }
+}
+
+async function adoptRefreshedSession(supabase: ReturnType<typeof getSupabaseClient>): Promise<boolean> {
+  const refreshed = await supabase.auth.refreshSession();
+  const next = refreshed.data.session?.access_token;
+  const state = useAuthStore.getState();
+  if (next && state.userId && !mustChangePassword(next)) {
+    state.applySession(next, state.userId);
+    return true;
+  }
+  await supabase.auth.signOut();
+  state.resetSession();
+  return false;
+}
+
+async function revokeOtherSessions(supabase: ReturnType<typeof getSupabaseClient>): Promise<void> {
+  const revoked = await supabase.auth.signOut({ scope: 'others' });
+  if (revoked.error) throw new Error('session_revoke_failed');
+}
+
+export async function readSignedInEmail(): Promise<string | null> {
+  const current = await getSupabaseClient().auth.getUser();
+  return current.data.user?.email ?? null;
+}
+
+function assertAcceptablePassword(password: string, email?: string): void {
+  const issue = validateNewPassword(password, password, { email });
+  if (issue) {
+    throw new Error(issue);
+  }
+}
+
+async function savePasswordOnServer(accessToken: string, password: string): Promise<void> {
+  const activeRole = useAuthStore.getState().activeRole ?? 'client';
+  await createApiClient({ accessToken, activeRole, skipUnauthorizedHandler: true }).post('/auth/password', {
+    password,
+  });
 }
 
 export async function logout(): Promise<void> {

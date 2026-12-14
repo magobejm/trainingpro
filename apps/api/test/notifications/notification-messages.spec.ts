@@ -28,7 +28,7 @@ describe('notification messages', () => {
       token: 'ExponentPushToken[abc]',
       topic: 'UNKNOWN',
     });
-    expect(message.title).toBe('Trainer Pro');
+    expect(message.title).toBe('TrainerPro');
     expect(message.data.eventId).toBe('event-2');
   });
 });

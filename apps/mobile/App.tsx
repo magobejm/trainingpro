@@ -14,7 +14,9 @@ import { ErrorBoundary } from './src/shell/ErrorBoundary';
 import { startQueryPersistence } from './src/data/query-persistence';
 import { useRecoveryLinks } from './src/data/recovery-links';
 import { useRefreshOnForeground } from './src/data/use-refresh-on-foreground';
+import { mustChangePassword } from '@trainerpro/shared';
 import { LoginScreen } from './src/screens/auth/LoginScreen';
+import { MustChangePasswordScreen } from './src/screens/auth/MustChangePasswordScreen';
 import { ResetPasswordScreen } from './src/screens/auth/ResetPasswordScreen';
 import { RoleSelectScreen } from './src/screens/auth/RoleSelectScreen';
 import { useAuthStore } from './src/store/auth.store';
@@ -118,6 +120,9 @@ function MobileRoot(props: { restoredUserId: string | null | undefined }): React
   }
   if (!accessToken) {
     return <LoginScreen />;
+  }
+  if (mustChangePassword(accessToken)) {
+    return <MustChangePasswordScreen />;
   }
   if (!hasResolvedRole(activeRole, roles)) {
     return <RoleSelectScreen />;

@@ -20,5 +20,9 @@ describe('readResetNotice', () => {
       isError: true,
       text: 'auth.login.forgot.error',
     });
+    expect(readResetNotice({ ...IDLE, error: new Error('Invalid login credentials'), isError: true }, t)).toEqual({
+      isError: true,
+      text: 'auth.login.invalidCredentials',
+    });
   });
 });

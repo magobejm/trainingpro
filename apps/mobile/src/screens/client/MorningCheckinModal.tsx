@@ -2,9 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
-import { readSleepHours, sleepScore } from '../../health';
+import { readSleepHours } from '../../health';
 import {
   canSubmitMorningCheckin,
+  checkinDraftAfterHealth,
   MOTIVATION_OPTIONS,
   RECOVERY_OPTIONS,
   SLEEP_OPTIONS,
@@ -15,7 +16,6 @@ type Props = {
   isSubmitting: boolean;
   visible: boolean;
   onSkip: () => void;
-  initialSleep?: number | null;
   onSubmit: (scores: { motivation: number; recovery: number; sleep: number }) => void;
 };
 
@@ -33,13 +33,17 @@ export function MorningCheckinModal(props: Props): React.JSX.Element {
     setMotivation(null);
     setRecovery(null);
     setSleepHours(null);
+    let active = true;
     void readSleepHours().then((hours) => {
-      setSleepHours(hours);
-      const score = sleepScore(hours);
-      if (score != null) setSleep(score);
-      else if (props.initialSleep != null) setSleep(props.initialSleep);
+      if (!active) return;
+      const draft = checkinDraftAfterHealth(hours);
+      setSleepHours(draft.sleepHours);
+      setSleep((current) => current ?? draft.sleep);
     });
-  }, [props.initialSleep, props.visible]);
+    return () => {
+      active = false;
+    };
+  }, [props.visible]);
 
   const canSave = canSubmitMorningCheckin({ motivation, recovery, sleep }) && !props.isSubmitting;
 

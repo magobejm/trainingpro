@@ -12,7 +12,8 @@
       "ios": {
         "resourceClass": "m-medium"
       },
-      "channel": "preview"
+      "channel": "preview",
+      "environment": "preview"
     },
     "preview-ios-simulator": {
       "extends": "preview",

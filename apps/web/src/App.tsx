@@ -7,7 +7,9 @@ import { View } from 'react-native';
 import { Navigate, useLocation } from 'react-router';
 import { useBreakpoint } from '@trainerpro/ui';
 import './i18n';
+import { mustChangePassword } from '@trainerpro/shared';
 import { LoginScreen } from './screens/auth/LoginScreen';
+import { MustChangePasswordScreen } from './screens/auth/MustChangePasswordScreen';
 import { ResetPasswordScreen } from './screens/auth/ResetPasswordScreen';
 import { RoleSelectScreen } from './screens/auth/RoleSelectScreen';
 import { TopBar } from './layout/ShellChrome';
@@ -112,6 +114,9 @@ export function App(): React.JSX.Element {
   if (!accessToken) {
     return <LoginScreen />;
   }
+  if (mustChangePassword(accessToken)) {
+    return <MustChangePasswordScreen />;
+  }
   if (!hasRole) {
     return <RoleSelectScreen />;
   }
@@ -195,12 +200,16 @@ function ShellView(props: ShellViewProps): React.JSX.Element {
 type NavigationPaneProps = Omit<ShellSidebarProps, 'badges'> & { role: 'admin' | 'coach' };
 
 function NavigationPane({ role, ...props }: NavigationPaneProps): React.JSX.Element {
-  return role === 'coach' ? <CoachNavigation {...props} /> : <ShellSidebar {...props} badges={NO_BADGES} />;
+  return role === 'coach' ? (
+    <CoachNavigation {...props} />
+  ) : (
+    <ShellSidebar {...props} badges={NO_BADGES} roleLabel={props.t('auth.role.admin')} />
+  );
 }
 
 function CoachNavigation(props: Omit<ShellSidebarProps, 'badges'>): React.JSX.Element {
   const badges = useCoachMenuBadges();
-  return <ShellSidebar {...props} badges={badges} />;
+  return <ShellSidebar {...props} badges={badges} roleLabel={props.t('auth.role.coach')} />;
 }
 
 const NO_BADGES = {};

@@ -10,6 +10,7 @@ import { clearSessionExpired } from '../session-end';
 import { useAuthStore } from '../../store/auth.store';
 
 export type LoginInput = {
+  captchaToken?: string;
   email: string;
   password: string;
 };
@@ -27,8 +28,13 @@ export function useLoginMutation(): UseMutationResult<LoginResult, Error, LoginI
   });
 }
 
-export function usePasswordResetMutation(): UseMutationResult<void, Error, string> {
-  return useMutation({ mutationFn: requestPasswordReset });
+export type PasswordResetInput = {
+  captchaToken?: string;
+  email: string;
+};
+
+export function usePasswordResetMutation(): UseMutationResult<void, Error, PasswordResetInput> {
+  return useMutation({ mutationFn: (input) => requestPasswordReset(input.email, input.captchaToken) });
 }
 
 export function useCompleteRecoveryMutation(): UseMutationResult<void, Error, PasswordRecoveryInput> {
@@ -36,5 +42,5 @@ export function useCompleteRecoveryMutation(): UseMutationResult<void, Error, Pa
 }
 
 async function runLogin(input: LoginInput): Promise<LoginResult> {
-  return loginWithPassword(input.email, input.password);
+  return loginWithPassword(input.email, input.password, input.captchaToken);
 }

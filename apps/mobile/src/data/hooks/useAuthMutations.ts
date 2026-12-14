@@ -8,6 +8,7 @@ import {
 } from '../auth-service';
 
 export type LoginInput = {
+  captchaToken?: string;
   email: string;
   password: string;
 };
@@ -18,8 +19,13 @@ export function useLoginMutation(): UseMutationResult<void, Error, LoginInput> {
   });
 }
 
-export function usePasswordResetMutation(): UseMutationResult<void, Error, string> {
-  return useMutation({ mutationFn: requestPasswordReset });
+export type PasswordResetInput = {
+  captchaToken?: string;
+  email: string;
+};
+
+export function usePasswordResetMutation(): UseMutationResult<void, Error, PasswordResetInput> {
+  return useMutation({ mutationFn: (input) => requestPasswordReset(input.email, input.captchaToken) });
 }
 
 export function useCompleteRecoveryMutation(): UseMutationResult<void, Error, PasswordRecoveryInput> {
@@ -33,5 +39,5 @@ export function useLogout(): () => void {
 }
 
 async function runLogin(input: LoginInput): Promise<void> {
-  await loginWithPassword(input.email, input.password);
+  await loginWithPassword(input.email, input.password, input.captchaToken);
 }

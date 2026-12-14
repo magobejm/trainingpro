@@ -86,6 +86,8 @@ describe('timeline helpers', () => {
   });
 
   it('describes chat, reviewed incidents and event time', () => {
+    const chatOne = describeTimelineItem(item({ detail: '1', kind: 'chat', title: '' }), t, 'es');
+    expect(chatOne.title).toBe('coach.timeline.messages:1');
     const chat = describeTimelineItem(item({ detail: '3', kind: 'chat', title: '' }), t, 'es');
     expect(chat.title).toBe('coach.timeline.messages:3');
     expect(chat.detail).toBe('');

@@ -158,7 +158,7 @@ function useClientsDataRefs(state: ReturnType<typeof useClientsViewState>, order
   const objectivesQuery = useClientObjectivesQuery();
   const createMutation = useCreateClientMutation();
   const objectiveOptions = objectivesQuery.data ?? [];
-  const form = useClientCreateForm(createMutation, objectiveOptions);
+  const form = useClientCreateForm(createMutation);
   return { clientsQuery, form, objectiveOptions };
 }
 
@@ -249,7 +249,7 @@ function renderMainContent(props: ViewProps): React.JSX.Element {
     <>
       <Header count={props.clientsTotal ?? props.clients.length} onToggleArchived={props.onToggleArchived} t={props.t} />
       <OnboardingCard />
-      <View style={styles.formCard}>{renderCta(props)}</View>
+      {renderCta(props)}
       {renderCreateResult(props)}
       <View style={styles.listCard}>
         <ClientsDirectoryPanel
@@ -289,15 +289,12 @@ function CreateClientDialog({ props }: { props: ViewProps }): React.JSX.Element 
     <CreateClientModal
       availableAvatars={props.availableAvatars}
       avatarUrl={props.avatarUrl}
-      confirmEmail={props.confirmEmail}
       email={props.email}
-      emailMismatch={props.emailMismatch}
       firstName={props.firstName}
       isFormValid={props.isFormValid}
       isSubmitting={props.isCreating}
       lastName={props.lastName}
       onClose={props.onCloseModal}
-      onConfirmEmailChange={props.setConfirmEmail}
       onCreate={props.onCreate}
       onEmailChange={props.setEmail}
       onFirstNameChange={props.setFirstName}
@@ -349,8 +346,14 @@ function Header(props: { count: number; onToggleArchived: () => void; t: (key: s
   );
 }
 
-function renderCta(props: ViewProps): React.JSX.Element {
-  return <CtaCard {...props} />;
+function renderCta(props: ViewProps): React.JSX.Element | null {
+  const total = props.clientsTotal ?? props.clients.length;
+  if (props.clientsLoading || props.clientsError || total > 0) return null;
+  return (
+    <View style={styles.formCard}>
+      <CtaCard {...props} />
+    </View>
+  );
 }
 
 function CtaCard(props: ViewProps): React.JSX.Element {

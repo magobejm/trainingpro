@@ -18,9 +18,20 @@ export function clientCardItems(clients: ClientView[], t: Translate): ClientCard
     subtitle: client.email,
     objective: client.objective || t('coach.clients.card.objectiveEmpty'),
     statusDot: clientStatusDot(client, t),
-    statusTone: client.trainingPlanId ? 'success' : 'warning',
+    statusSummary: clientStatusSummary(client, t),
+    statusTone: 'neutral',
     statusLabel: t(client.trainingPlanId ? 'coach.clients.card.planAssigned' : 'coach.clients.card.planPending'),
   }));
+}
+
+export function clientStatusSummary(
+  client: Pick<ClientView, 'status'>,
+  t: Translate,
+): { text: string; tone: BadgeTone } | undefined {
+  const status = client.status;
+  if (!status || status.level === 'none') return undefined;
+  const details = status.reasons.map((reason) => reasonText(reason, t));
+  return { text: details.length ? details.join(' · ') : t('coach.clients.status.green'), tone: STATUS_TONE[status.level] };
 }
 
 export function clientStatusDot(

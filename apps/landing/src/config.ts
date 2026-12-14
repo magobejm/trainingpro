@@ -11,8 +11,8 @@ export const config = {
 };
 
 export const brand = {
-  primary: '#3355FF',
-  primarySoft: '#EEF1FF',
+  primary: '#2563eb',
+  primarySoft: '#eff6ff',
   violet: '#7C5CFF',
   bg: '#F5F6FA',
   border: '#E6E8F0',

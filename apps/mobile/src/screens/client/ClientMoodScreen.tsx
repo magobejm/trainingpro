@@ -22,7 +22,7 @@ import { ClientMoodTrendChart } from './ClientMoodTrendChart';
 import { localDateKey } from './daily-checkin.utils';
 import { MoodWeeklyReports } from './ClientMoodWeeklyReports';
 import { WeeklyReportFormSheet } from './WeeklyReportFormSheet';
-import { buildDefaultWellnessRange } from './client-mood.helpers';
+import { buildDefaultWellnessRange, resolveAdherenceStatus } from './client-mood.helpers';
 import { useScreenStyles } from '../../theme/sessionStyles';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
@@ -82,10 +82,10 @@ export function ClientMoodScreen({ initialTab, onClose }: Props): React.JSX.Elem
       >
         <Text style={styles.subtitle}>{t('client.mood.subtitle')}</Text>
         <MoodAdherenceCards
-          nutritionAssigned={nutrition.data?.assigned === true}
           nutritionPercent={nutrition.data?.summary.percent ?? null}
-          trainingAssigned={training.data?.assigned === true}
+          nutritionStatus={resolveAdherenceStatus(nutrition)}
           trainingPercent={training.data?.percent ?? null}
+          trainingStatus={resolveAdherenceStatus(training)}
         />
         {query.isLoading ? (
           <View style={styles.center}>

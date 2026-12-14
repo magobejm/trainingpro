@@ -122,17 +122,54 @@ export const styles = StyleSheet.create({
     justifyContent: 'space-between',
     padding: space.lg,
   },
+  actions: {
+    position: 'relative',
+  },
+  menu: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    minWidth: 180,
+    position: 'absolute',
+    right: 0,
+    top: 40,
+    zIndex: 2,
+  },
+  menuDanger: {
+    color: colors.danger,
+    fontSize: fontSize.sm,
+    fontWeight: '700',
+  },
+  menuItem: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  menuLabel: {
+    color: colors.text,
+    fontSize: fontSize.sm,
+    fontWeight: '600',
+  },
   rowActions: {
     flexDirection: 'row',
     gap: space.sm,
+  },
+  rowCopy: {
+    flex: 1,
+    minWidth: 0,
+  },
+  rowRaised: {
+    zIndex: 3,
   },
   rowArchived: {
     opacity: 0.75,
   },
   rowIdentity: {
     alignItems: 'center',
+    flex: 1,
     flexDirection: 'row',
     gap: space.md,
+    minWidth: 0,
   },
   rowStatus: {
     color: colors.textMuted,

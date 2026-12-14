@@ -75,7 +75,9 @@ export function Nav() {
             {label}
           </a>
         ))}
-        <a href={config.coachWebUrl}>Entrar</a>
+        <a className="btn btn-primary" href={config.coachWebUrl}>
+          Entrar
+        </a>
       </nav>
     </header>
   );

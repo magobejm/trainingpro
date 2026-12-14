@@ -74,9 +74,9 @@ describe('AppPreferencesSection', () => {
 
     expect(buttons.find((b) => b.label === 'mobile.client.tools.unitKg')?.selected).toBe(true);
     expect(buttons.find((b) => b.label === 'mobile.client.tools.unitKm')?.selected).toBe(true);
-    expect(buttons.find((b) => b.label === 'mobile.client.tools.themeLight')?.selected).toBe(true);
+    expect(buttons.find((b) => b.label === 'mobile.client.tools.themeLight')?.selected).toBe(false);
     expect(buttons.find((b) => b.label === 'mobile.client.tools.themeDark')?.selected).toBe(false);
-    expect(buttons.find((b) => b.label === 'mobile.client.tools.themeSystem')?.selected).toBe(false);
+    expect(buttons.find((b) => b.label === 'mobile.client.tools.themeSystem')?.selected).toBe(true);
 
     buttons.find((b) => b.label === 'mobile.client.tools.unitLb')?.onPress?.();
     buttons.find((b) => b.label === 'mobile.client.tools.unitMi')?.onPress?.();

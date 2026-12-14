@@ -36,5 +36,9 @@ describe('readResetNotice', () => {
       isError: true,
       text: 'auth.login.forgot.error',
     });
+    expect(readResetNotice({ ...IDLE, error: new Error('Request rate limit reached'), isError: true }, t)).toEqual({
+      isError: true,
+      text: 'auth.login.tooManyAttempts',
+    });
   });
 });

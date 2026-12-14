@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
   RoutineEditorItemKind,
@@ -28,12 +28,24 @@ const key = (auth: Auth, clientId: string, ...rest: string[]) => [
   ...rest,
 ];
 
+const PENDING_WEEK_REFRESHES = 40;
+
 export function useClientRoutineQuery(clientId: string) {
   const auth = useRoutineAuth();
+  const refreshes = useRef(0);
   return useQuery({
     enabled: Boolean(clientId && auth.accessToken && auth.activeRole),
-    queryFn: () => api(auth).get<RoutineEditorResponse>(`/clients/${clientId}/routine`),
+    queryFn: async () => {
+      const data = await api(auth).get<RoutineEditorResponse>(`/clients/${clientId}/routine`);
+      refreshes.current = data.pendingWeeks ? refreshes.current + 1 : 0;
+      return data;
+    },
     queryKey: key(auth, clientId),
+    refetchInterval: (query) => {
+      const pending = query.state.data?.pendingWeeks ?? 0;
+      if (!pending || query.state.fetchStatus === 'fetching' || refreshes.current >= PENDING_WEEK_REFRESHES) return false;
+      return 1500;
+    },
   });
 }
 

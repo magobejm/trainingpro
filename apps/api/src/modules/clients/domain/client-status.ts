@@ -1,5 +1,4 @@
 export const STATUS_WINDOW_DAYS = 14;
-export const ADHERENCE_RED_RATIO = 0.5;
 export const ADHERENCE_AMBER_RATIO = 0.8;
 export const MOOD_LOW_MAX = 4;
 export const INACTIVE_AMBER_DAYS = 7;
@@ -70,7 +69,6 @@ function adherenceReasons(input: ClientStatusInput): ScoredReason[] {
   if (input.plannedSessions < MIN_SESSIONS_FOR_ADHERENCE) return [];
   const ratio = input.completedSessions / input.plannedSessions;
   const adherencePercent = Math.round(ratio * 100);
-  if (ratio < ADHERENCE_RED_RATIO) return [{ level: 'red', reason: { code: 'adherence_low', adherencePercent } }];
   if (ratio < ADHERENCE_AMBER_RATIO) return [{ level: 'amber', reason: { code: 'adherence_low', adherencePercent } }];
   return [];
 }

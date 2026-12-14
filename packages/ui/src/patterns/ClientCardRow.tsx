@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../theme/ThemeProvider';
-import { fontSize, radius, space } from '../theme/tokens';
+import { fontSize, radius, space, type ColorPalette } from '../theme/tokens';
 import { Badge, type BadgeTone } from '../primitives/Badge';
 import { StatusDot } from '../primitives/StatusDot';
+import { Tooltip } from '../primitives/Tooltip';
 import { Button } from '../primitives/Button';
 import { Card } from '../primitives/Card';
 
@@ -14,6 +15,7 @@ export type ClientCardItem = {
   avatarUrl?: string | null;
   objective?: string;
   statusDot?: { reason: string; tone: BadgeTone };
+  statusSummary?: { text: string; tone: BadgeTone };
   statusLabel?: string;
   statusTone?: BadgeTone;
 };
@@ -51,6 +53,12 @@ function ClientAvatar({ item, palette }: { item: ClientCardItem; palette?: Props
       <Text style={[styles.initialsText, { color: palette?.accent ?? themeColors.primary }]}>{initials}</Text>
     </View>
   );
+}
+function summaryColor(tone: BadgeTone, palette: ColorPalette): string {
+  if (tone === 'danger') return palette.danger;
+  if (tone === 'warning') return palette.warning;
+  if (tone === 'success') return palette.success;
+  return palette.textMuted;
 }
 export function ClientCardRow(props: Props): React.JSX.Element {
   const themeColors = useThemeColors();
@@ -98,6 +106,13 @@ export function ClientCardRow(props: Props): React.JSX.Element {
                 {item.subtitle}
               </Text>
             ) : null}
+            {item.statusSummary ? (
+              <Tooltip label={item.statusDot?.reason ?? item.statusSummary.text}>
+                <Text style={[styles.summary, { color: summaryColor(item.statusSummary.tone, themeColors) }]}>
+                  {item.statusSummary.text}
+                </Text>
+              </Tooltip>
+            ) : null}
             {item.statusLabel ? <Badge label={item.statusLabel} tone={item.statusTone ?? 'neutral'} /> : null}
           </Pressable>
           {props.actionLabel && props.onActionPress ? (
@@ -127,4 +142,5 @@ const styles = StyleSheet.create({
   titleRow: { alignItems: 'center', flexDirection: 'row', gap: space.sm },
   title: { flexShrink: 1, fontSize: fontSize.md, fontWeight: '700' },
   subtitle: { fontSize: fontSize.sm },
+  summary: { fontSize: fontSize.sm, fontWeight: '600' },
 });

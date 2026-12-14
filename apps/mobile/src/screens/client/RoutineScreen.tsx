@@ -10,6 +10,7 @@ import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/t
 import { ClientNeatSection } from './ClientNeatSection';
 import { WarmupBadge, warmupStyles } from './WorkoutWarmups';
 import { useScheduledPlanDays } from '../../data/hooks/useClientRoutineQuery';
+import { humanizeRoutineName } from './routine-name.utils';
 import {
   currentMicrocycleRange,
   formatLocalDate,
@@ -245,18 +246,23 @@ function TodayTestCard(props: {
   );
 }
 
-function RoutineHeroCard(props: { routine: ClientRoutine; t: (key: string) => string }): React.JSX.Element {
+function RoutineHeroCard(props: {
+  routine: ClientRoutine;
+  t: (key: string, options?: Record<string, unknown>) => string;
+}): React.JSX.Element {
   const s = useClientShellStyles();
   return (
     <View style={s.routineHero}>
-      <Text style={s.routineHeroName}>{props.routine.name}</Text>
+      <Text style={s.routineHeroName}>{humanizeRoutineName(props.routine.name)}</Text>
       <Text style={s.routineHeroSub}>
         {`${props.routine.planDays.length} ${props.t('mobile.client.routine.trainingDays')}`}
       </Text>
       {props.routine.expectedCompletionDays ? (
         <View style={s.routineHeroMeta}>
           <Text style={s.sectionLabel}>{props.t('mobile.client.routine.mesocycle')}</Text>
-          <Text style={s.fieldValue}>{`${props.routine.expectedCompletionDays} días`}</Text>
+          <Text style={s.fieldValue}>
+            {props.t('mobile.client.routine.durationValue', { count: props.routine.expectedCompletionDays })}
+          </Text>
         </View>
       ) : null}
     </View>

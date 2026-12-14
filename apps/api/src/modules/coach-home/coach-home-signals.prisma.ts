@@ -14,7 +14,16 @@ export function dateOnly(value: Date): Date {
   return new Date(Date.UTC(value.getUTCFullYear(), value.getUTCMonth(), value.getUTCDate()));
 }
 
-export async function readUnreadChats(prisma: PrismaService, coachMembershipId: string, clientIds: string[]) {
+export const CHAT_PENDING_WINDOW_DAYS = 30;
+
+/** Solo cuenta mensajes de cliente sin leer de los últimos 30 días. */
+export async function readUnreadChats(
+  prisma: PrismaService,
+  coachMembershipId: string,
+  clientIds: string[],
+  now = new Date(),
+) {
+  const cutoff = new Date(now.getTime() - CHAT_PENDING_WINDOW_DAYS * DAY_MS);
   const threads = await prisma.chatThread.findMany({
     select: { clientId: true, coachLastReadAt: true, id: true },
     where: { archivedAt: null, clientId: { in: clientIds }, coachMembershipId },
@@ -28,6 +37,7 @@ export async function readUnreadChats(prisma: PrismaService, coachMembershipId: 
         threadId: thread.id,
         ...(thread.coachLastReadAt ? { createdAt: { gt: thread.coachLastReadAt } } : {}),
       })),
+      createdAt: { gte: cutoff },
       senderRole: 'CLIENT',
     },
   });

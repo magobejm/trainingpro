@@ -55,6 +55,7 @@ export function BulkSelectionToolbar(props: { selection: BulkSelection; t: Trans
       <Button disabled={sel.selectedIds.length === 0} label={t('coach.bulk.clear')} onPress={sel.clear} variant="ghost" />
       <Button label={t('coach.bulk.exit')} onPress={sel.exit} variant="ghost" />
       <Text style={styles.barCount}>{t('coach.bulk.selected', { count: sel.selectedIds.length })}</Text>
+      {sel.selectedIds.length === 0 ? <Text style={styles.emptyHint}>{t('coach.bulk.empty')}</Text> : null}
     </View>
   );
 }

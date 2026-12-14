@@ -1,5 +1,6 @@
 import {
   canSubmitMorningCheckin,
+  checkinDraftAfterHealth,
   localDateKey,
   migrateDailyCheckin,
   readTodayCheckin,
@@ -79,6 +80,11 @@ describe('morning check-in', () => {
   it('maps 1-5 scores onto the existing 1-10 session fields', () => {
     expect(scaleFiveToTen(1)).toBe(2);
     expect(scaleFiveToTen(5)).toBe(10);
+  });
+
+  it('keeps every face clear when health already knows the sleep hours', () => {
+    expect(checkinDraftAfterHealth(4.5)).toEqual({ sleep: null, sleepHours: 4.5 });
+    expect(checkinDraftAfterHealth(null)).toEqual({ sleep: null, sleepHours: null });
   });
 
   it('uses the prototype emoji scales', () => {

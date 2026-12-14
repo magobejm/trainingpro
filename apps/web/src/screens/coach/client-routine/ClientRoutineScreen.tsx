@@ -5,6 +5,7 @@ import { Banner, EmptyState, colors, fontSize, space, useToast } from '@trainerp
 import type { RoutineEditorItemKind, RoutineEditorResponse, RoutineEditorWeek } from '@trainerpro/shared';
 import '../../../i18n';
 import { LoadingState } from '../../../components/AsyncStatus';
+import { ApiClientError } from '../../../data/api-client';
 import { useClientRoutineQuery, useClientRoutineWeekQuery } from '../../../data/hooks/useClientRoutine';
 import { ExercisePickerModal } from '../components/RoutinePlanner/ExercisePickerModal';
 import { PhaseBanner, ScreenModals, WeekBar, WeekDayTabs } from './ClientRoutineScreen.bars';
@@ -35,6 +36,12 @@ const REPLACE_TYPES: Record<RoutineEditorItemKind, Array<(typeof ADD_TYPES)[numb
 };
 const DEFAULT_SETS = 3;
 
+function routineLoadMessage(error: unknown, t: Translate): string {
+  const status = error instanceof ApiClientError ? error.status : 0;
+  if (status === 408 || status === 504) return t('coach.clientRoutine.timeout');
+  return t('coach.clientRoutine.error');
+}
+
 function defaultWeekId(data: RoutineEditorResponse): string {
   const current = data.weeks.find((week) => week.phase === 'current');
   const next = data.weeks.find((week) => week.phase === 'future');
@@ -59,11 +66,12 @@ export function ClientRoutineScreen(props: { clientId: string }): React.JSX.Elem
   const selected = picked || (query.data ? defaultWeekId(query.data) : '');
   const serverWeek = useRoutineWeek(props.clientId, query.data, selected);
   if (query.isLoading) return <LoadingState label={t('coach.clientRoutine.loading')} />;
-  if (query.isError || !query.data) return <Text style={styles.empty}>{t('coach.clientRoutine.error')}</Text>;
+  if (query.isError || !query.data) return <Text style={styles.empty}>{routineLoadMessage(query.error, t)}</Text>;
   if (!query.data.routine) {
     return <EmptyState message={t('coach.clientRoutine.noRoutine.hint')} title={t('coach.clientRoutine.noRoutine.title')} />;
   }
   if (query.data.weeks.length === 0) {
+    if (query.data.pendingWeeks) return <LoadingState label={t('coach.clientRoutine.loading')} />;
     return <Banner subtitle={t('coach.clientRoutine.noWeeks.hint')} title={t('coach.clientRoutine.noWeeks.title')} />;
   }
   const cycleDays = query.data.routine.cycleDays;
@@ -72,6 +80,7 @@ export function ClientRoutineScreen(props: { clientId: string }): React.JSX.Elem
   const displayedWeek = activeDraft?.current ?? serverWeek;
   return (
     <View style={styles.page}>
+      {query.data.pendingWeeks ? <Text style={styles.empty}>{t('coach.clientRoutine.syncing')}</Text> : null}
       <WeekBar
         canEdit={Boolean(serverWeek && !serverWeek.readOnly && serverWeek.phase !== 'completed')}
         cycleDays={cycleDays}

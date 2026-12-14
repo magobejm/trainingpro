@@ -33,8 +33,7 @@ describe('validateNewPassword', () => {
     expect(validateNewPassword('long-enough-1', 'long-enough-2')).toBe('mismatch');
   });
 
-  it('accepts a long enough password that matches its confirmation', () => {
-    const valid = 'a'.repeat(MIN_PASSWORD_LENGTH);
-    expect(validateNewPassword(valid, valid)).toBeNull();
+  it('accepts a password that matches the policy and its confirmation', () => {
+    expect(validateNewPassword('long-enough-1', 'long-enough-1')).toBeNull();
   });
 });

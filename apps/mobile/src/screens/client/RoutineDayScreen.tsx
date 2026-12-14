@@ -62,9 +62,9 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
 
   return (
-    <View style={s.sidePanel}>
+    <View style={[s.sidePanel, styles.activeDay]}>
       <OverlayBackHeader onClose={props.onClose} />
-      <ScrollView contentContainerStyle={[s.panelContent, styles.scrollBottom]}>
+      <ScrollView contentContainerStyle={[s.panelContent, styles.scrollBottom]} style={styles.previewScroll}>
         {warmupExerciseCount(props.day.warmups) ? (
           <View style={styles.activeHeader}>
             <Text style={styles.activeTitle}>{props.day.title}</Text>
@@ -87,6 +87,14 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
             )}
           />
         </RoutineBlock>
+        {props.day.notes ? (
+          <View style={s.dayNotesCard}>
+            <Text style={s.sectionLabel}>{t('mobile.client.day.notes')}</Text>
+            <Text style={s.notesText}>{props.day.notes}</Text>
+          </View>
+        ) : null}
+      </ScrollView>
+      <View style={styles.stickyFooter}>
         {props.notice ? <Text style={styles.notice}>{props.notice}</Text> : null}
         {props.onUndoSkip ? <PrimaryButton label={props.undoLabel ?? ''} onPress={props.onUndoSkip} /> : null}
         <PrimaryButton
@@ -96,13 +104,7 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
           variant={'success'}
         />
         {props.startError ? <Text style={s.startTrainingError}>{t('mobile.client.day.startError')}</Text> : null}
-        {props.day.notes ? (
-          <View style={s.dayNotesCard}>
-            <Text style={s.sectionLabel}>{t('mobile.client.day.notes')}</Text>
-            <Text style={s.notesText}>{props.day.notes}</Text>
-          </View>
-        ) : null}
-      </ScrollView>
+      </View>
     </View>
   );
 }
@@ -119,24 +121,28 @@ function ActiveDay(props: ActiveProps): React.JSX.Element {
     <View style={[s.sidePanel, styles.activeDay]}>
       <OverlayBackHeader onClose={props.onClose} />
       <ScrollView contentContainerStyle={[s.panelContent, resting ? styles.scrollBottomWithRest : styles.scrollBottom]}>
-        <View style={styles.activeHeader}>
-          <Text style={styles.activeTitle}>{props.dayTitle}</Text>
-          <View style={styles.headerRight}>
+        <View style={styles.activeHeaderStacked}>
+          <Text ellipsizeMode={'tail'} numberOfLines={1} style={styles.activeTitleFull}>
+            {props.dayTitle}
+          </Text>
+          <View style={styles.headerMeta}>
             {props.workoutElapsed ? (
               <View style={styles.timerBadge}>
                 <View style={styles.timerDot} />
                 <Text style={styles.timerText}>{props.workoutElapsed}</Text>
               </View>
             ) : null}
-            <View style={s.dayExPill}>
-              <Text style={s.dayExPillText}>
-                {warmupExerciseCount(props.warmups)
-                  ? t('mobile.client.warmup.summary', {
-                      routine: props.exercises.length,
-                      warmup: warmupExerciseCount(props.warmups),
-                    })
-                  : t('client.planning.exercisesCount', { count: props.exercises.length })}
-              </Text>
+            <View style={styles.summarySlot}>
+              <View style={s.dayExPill}>
+                <Text style={s.dayExPillText}>
+                  {warmupExerciseCount(props.warmups)
+                    ? t('mobile.client.warmup.summary', {
+                        routine: props.exercises.length,
+                        warmup: warmupExerciseCount(props.warmups),
+                      })
+                    : t('client.planning.exercisesCount', { count: props.exercises.length })}
+                </Text>
+              </View>
             </View>
           </View>
         </View>
@@ -236,7 +242,16 @@ function ExerciseBlockContainer(props: {
 function createHeaderStyles(t: MobileTheme) {
   return {
     activeDay: { flex: 1, position: 'relative' as const },
+    previewScroll: { flex: 1 },
     scrollBottom: { paddingBottom: 80 },
+    stickyFooter: {
+      backgroundColor: t.bgCard,
+      borderColor: t.border,
+      borderTopWidth: 1,
+      gap: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+    },
     scrollBottomWithRest: { paddingBottom: 160 },
     miniRest: { bottom: 12, left: 16, position: 'absolute' as const, right: 16, zIndex: 20 },
     notice: { color: t.textStrong, fontSize: 15, fontWeight: '700' as const },
@@ -246,8 +261,11 @@ function createHeaderStyles(t: MobileTheme) {
       justifyContent: 'space-between' as const,
       marginBottom: 16,
     },
+    activeHeaderStacked: { gap: 8, marginBottom: 16 },
     activeTitle: { color: t.textStrong, flex: 1, fontSize: 28, fontWeight: '800' as const },
-    headerRight: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+    activeTitleFull: { color: t.textStrong, fontSize: 28, fontWeight: '800' as const, width: '100%' as const },
+    headerMeta: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 8 },
+    summarySlot: { flexShrink: 1, marginLeft: 'auto' as const },
     timerBadge: {
       alignItems: 'center' as const,
       backgroundColor: t.emeraldSoft,

@@ -184,7 +184,7 @@ export function CalendarEventCard({
       {event.type === 'physical_test' ? (
         <CoachButton label={t('coachWorkspace.open')} onPress={() => onOpen('tests', event.clientId ?? undefined)} />
       ) : (
-        <CoachButton label={t('coachWorkspace.edit')} onPress={() => onEdit(event)} />
+        <CoachButton label={t('coachWorkspace.edit')} onPress={() => onEdit(event)} variant={'secondary'} />
       )}
     </View>
   );

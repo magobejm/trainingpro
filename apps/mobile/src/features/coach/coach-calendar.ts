@@ -24,7 +24,9 @@ export function formatCoachDay(value: string): string {
   const day = value.slice(0, 10);
   if (!isCoachDate(day)) return day;
   const [year, month, date] = day.split('-').map(Number);
-  return new Date(year ?? 1970, (month ?? 1) - 1, date ?? 1).toLocaleDateString(getCurrentLocale());
+  return new Date(year ?? 1970, (month ?? 1) - 1, date ?? 1)
+    .toLocaleDateString(getCurrentLocale(), { weekday: 'long', day: 'numeric', month: 'long' })
+    .replace(/,/g, '');
 }
 export function coachMonthDays(value: string): string[] {
   const date = new Date(value + 'T12:00:00');

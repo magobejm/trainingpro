@@ -25,6 +25,7 @@ export type CoachAdminRepositoryPort = {
   archiveCoach: (adminSupabaseUid: string, coachMembershipId: string) => Promise<CoachAdminView>;
   createCoach: (adminSupabaseUid: string, input: CreateCoachInput) => Promise<CoachAdminView>;
   deactivateCoach: (adminSupabaseUid: string, coachMembershipId: string) => Promise<CoachAdminView>;
+  findCoachEmail: (adminSupabaseUid: string, coachMembershipId: string) => Promise<string>;
   listArchivedCoaches: (adminSupabaseUid: string) => Promise<CoachAdminView[]>;
   listCoaches: (adminSupabaseUid: string) => Promise<CoachAdminView[]>;
   restoreCoach: (adminSupabaseUid: string, coachMembershipId: string) => Promise<CoachAdminView>;

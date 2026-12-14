@@ -11,6 +11,7 @@ import { CreateCoachUseCase } from './application/create-coach.usecase';
 import { DeactivateCoachUseCase } from './application/deactivate-coach.usecase';
 import { ListArchivedCoachesUseCase } from './application/list-archived-coaches.usecase';
 import { ListCoachesUseCase } from './application/list-coaches.usecase';
+import { ResetCoachPasswordUseCase } from './application/reset-coach-password.usecase';
 import { RestoreCoachUseCase } from './application/restore-coach.usecase';
 import { CoachAuthProvisionerService } from './application/services/coach-auth-provisioner.service';
 import { COACH_ADMIN_REPOSITORY } from './domain/coach-admin.repository.port';
@@ -31,6 +32,7 @@ import { CoachesAdminController } from './presentation/controllers/coaches-admin
     DeactivateCoachUseCase,
     ListArchivedCoachesUseCase,
     ListCoachesUseCase,
+    ResetCoachPasswordUseCase,
     RestoreCoachUseCase,
     CoachAdminRepositoryPrisma,
     {

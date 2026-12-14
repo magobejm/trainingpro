@@ -9,27 +9,27 @@ export function CoachClientPicker({
   onChange,
   optional = false,
   cards = false,
+  emptyLabel,
 }: {
   value: string;
   onChange: (id: string) => void;
   optional?: boolean;
   cards?: boolean;
+  emptyLabel?: string;
 }) {
   const { t } = useTranslation();
   const query = useCoachQuery<ClientListResponse>('/clients');
   const client = query.data?.items.find((item) => item.id === value);
+  const emptyOptionLabel = emptyLabel ?? t(optional ? 'coachWorkspace.allClients' : 'coachWorkspace.chooseClient');
   if (cards)
     return (
       <>
         <CoachStatus query={query} />
         <CoachClientCardsPicker
+          emptyLabel={emptyOptionLabel}
           optional={optional}
           onChange={onChange}
-          label={
-            client
-              ? [client.firstName, client.lastName].join(' ')
-              : t(optional ? 'coachWorkspace.allClients' : 'coachWorkspace.chooseClient')
-          }
+          label={client ? [client.firstName, client.lastName].join(' ') : emptyOptionLabel}
         />
       </>
     );
@@ -41,7 +41,7 @@ export function CoachClientPicker({
         value={value}
         onChange={onChange}
         options={[
-          { value: '', label: t(optional ? 'coachWorkspace.allClients' : 'coachWorkspace.chooseClient') },
+          { value: '', label: emptyOptionLabel },
           ...(query.data?.items ?? []).map((c) => ({ value: c.id, label: `${c.firstName} ${c.lastName}` })),
         ]}
       />

@@ -6,8 +6,8 @@ import { DayGrouping, GroupFrame, type GroupMember, type GroupType, type OnGroup
 import { DayWarmups, type OnWarmups } from './DayWarmups';
 import type { WarmupEditActions } from './WarmupExercisesModal';
 import type { SetPatch } from './ClientSeriesTable';
-import { FolderTabs } from '../../../components/FolderTabs';
-import { RoutineItemCard, type CardItem, type ItemActions } from './RoutineItemCard';
+import { DropSlot } from './ItemDrag';
+import { RoutineItemCard, type CardItem, type CardSelection, type ItemActions } from './RoutineItemCard';
 import { isWeekPeriod } from './routine-period';
 
 type Translate = (key: string) => string;
@@ -45,15 +45,14 @@ function dayItems(day: RoutineEditorDay): Array<CardItem & { sortOrder: number }
   return [...exercises, ...day.blocks].sort((a, b) => a.sortOrder - b.sortOrder);
 }
 
-function bind(actions: RoutineDayActions, item: CardItem, index: number, onKeepActive?: () => void): ItemActions {
+function bind(actions: RoutineDayActions, item: CardItem, index: number): ItemActions {
   const ref = { id: item.id, kind: item.kind };
   return {
     onAddSet: () => actions.onAddSet(ref),
     onDuplicate: () => actions.onDuplicate(ref),
     onMeta: (meta) => actions.onMeta(ref, meta),
     onMove: (direction) => {
-      onKeepActive?.();
-      void actions.onPlace(ref, direction === 'left' ? index - 1 : index + 1);
+      void actions.onPlace(ref, direction === 'up' ? index - 1 : index + 1);
     },
     onPatchSet: (setId, patch) => actions.onPatchSet(ref, setId, patch),
     onRemove: () => actions.onRemoveItem(ref),
@@ -112,6 +111,8 @@ function DayHeader(props: {
 
 type ListedItem = CardItem & { sortOrder: number };
 type PickState = { members: GroupMember[]; toggle: (member: GroupMember) => void };
+type RunMember = { index: number; item: ListedItem };
+type ItemRun = { groupId: string | null; key: string; members: RunMember[] };
 
 export type DayCopyControls = {
   count: number;
@@ -125,106 +126,161 @@ export type DayCopyControls = {
 
 const sameRef = (a: Ref, b: Ref) => a.id === b.id && a.kind === b.kind;
 
-function groupMarker(day: RoutineEditorDay, item: ListedItem): string | undefined {
-  if (!item.groupId) return undefined;
-  const index = day.groups.findIndex((group) => group.id === item.groupId);
-  if (index < 0) return undefined;
-  return `${day.groups[index]?.groupType === 'SUPERSET' ? 'S' : 'C'}${index + 1}`;
+function groupRuns(items: ListedItem[]): ItemRun[] {
+  const runs: ItemRun[] = [];
+  const seen = new Set<string>();
+  items.forEach((item, index) => {
+    if (item.groupId && seen.has(item.groupId)) return;
+    if (item.groupId) seen.add(item.groupId);
+    const members = item.groupId
+      ? items.flatMap((candidate, candidateIndex) =>
+          candidate.groupId === item.groupId ? [{ index: candidateIndex, item: candidate }] : [],
+        )
+      : [{ index, item }];
+    runs.push({ groupId: item.groupId, key: item.groupId ?? `${item.kind}-${item.id}`, members });
+  });
+  return runs;
 }
 
-function tabChecked(item: ListedItem, copying: boolean, copy?: DayCopyControls, picking?: PickState | null): boolean | null {
-  if (copying) return Boolean(copy?.picks.some((pick) => sameRef(pick, item)));
-  if (picking) return picking.members.some((member) => sameRef(member, item));
+function buildSlotSelection(item: ListedItem, copy?: DayCopyControls, picking?: PickState | null): CardSelection | null {
+  const member = { id: item.id, kind: item.kind };
+  if (copy?.mode) {
+    return {
+      onToggle: () => copy.onTogglePick(member),
+      selected: copy.picks.some((pick) => sameRef(pick, member)),
+    };
+  }
+  if (picking && !item.groupId) {
+    return {
+      onToggle: () => picking.toggle(member),
+      selected: picking.members.some((candidate) => sameRef(candidate, member)),
+    };
+  }
   return null;
 }
 
-function ItemTabsPanel(props: {
+function ExerciseSlot(props: {
   actions: RoutineDayActions;
-  activeItemKey?: string;
+  copy?: DayCopyControls;
+  day: RoutineEditorDay;
+  index: number;
+  item: ListedItem;
+  lastIndex: number;
+  onDrop: (from: number, to: number) => void;
+  onOver: (index: number | null) => void;
+  over: number | null;
+  picking: PickState | null;
+  t: Translate;
+}): React.JSX.Element {
+  const { copy, day, index, item, picking } = props;
+  const copying = Boolean(copy?.mode);
+  const canEdit = day.editable && !copying && !picking;
+  const selection = buildSlotSelection(item, copy, picking);
+  return (
+    <DropSlot
+      active={props.over === index}
+      dayId={day.id}
+      editable={canEdit}
+      index={index}
+      onDrop={(from) => props.onDrop(from, index)}
+      onOver={props.onOver}
+    >
+      <RoutineItemCard
+        actions={bind(props.actions, item, index)}
+        drag={canEdit ? { dayId: day.id, index, onDragEnd: () => props.onOver(null) } : null}
+        editable={canEdit}
+        first={index === 0}
+        item={item}
+        last={index === props.lastIndex}
+        selection={selection}
+        t={props.t}
+      />
+    </DropSlot>
+  );
+}
+
+function GroupedRun(props: {
+  actions: RoutineDayActions;
+  copy?: DayCopyControls;
+  day: RoutineEditorDay;
+  lastIndex: number;
+  onDrop: (from: number, to: number) => void;
+  onOver: (index: number | null) => void;
+  onUngroup: (items: GroupMember[]) => void;
+  over: number | null;
+  picking: PickState | null;
+  run: ItemRun;
+  t: Translate;
+}): React.JSX.Element {
+  const { day, run, t } = props;
+  const cards = run.members.map(({ index, item }) => (
+    <ExerciseSlot
+      actions={props.actions}
+      copy={props.copy}
+      day={day}
+      index={index}
+      item={item}
+      key={`${item.kind}-${item.id}`}
+      lastIndex={props.lastIndex}
+      onDrop={props.onDrop}
+      onOver={props.onOver}
+      over={props.over}
+      picking={props.picking}
+      t={t}
+    />
+  ));
+  if (!run.groupId) return <>{cards}</>;
+  const group = day.groups.find((item) => item.id === run.groupId);
+  const members = run.members.map(({ item }) => ({ id: item.id, kind: item.kind }));
+  return (
+    <GroupFrame
+      count={members.length}
+      editable={day.editable}
+      label={t(`coach.clientRoutine.group.${group?.groupType ?? 'CIRCUIT'}`)}
+      onUngroup={() => props.onUngroup(members)}
+      t={t}
+    >
+      {cards}
+    </GroupFrame>
+  );
+}
+
+function DayItemList(props: {
+  actions: RoutineDayActions;
   copy?: DayCopyControls;
   day: RoutineEditorDay;
   items: ListedItem[];
-  onSelectItemKey?: (key: string) => void;
   onUngroup: (items: GroupMember[]) => void;
   picking: PickState | null;
   t: Translate;
-}): React.JSX.Element | null {
+}): React.JSX.Element {
   const { actions, copy, day, items, picking, t } = props;
-  const [localActiveKey, setLocalActiveKey] = useState('');
-  const resolvedActiveKey = props.activeItemKey ?? localActiveKey;
-  const setActiveKey = (key: string) => {
-    setLocalActiveKey(key);
-    props.onSelectItemKey?.(key);
-  };
-  const keyOf = (item: ListedItem) => `${item.kind}:${item.id}`;
-  const index = Math.max(
-    0,
-    items.findIndex((item) => keyOf(item) === resolvedActiveKey),
-  );
-  const active = items[index];
-  if (!active) return null;
-  const copying = Boolean(copy?.mode);
-  const onSelect = (key: string) => {
-    setActiveKey(key);
-    const item = items.find((candidate) => keyOf(candidate) === key);
-    if (!item) return;
-    if (copying) copy?.onTogglePick({ id: item.id, kind: item.kind });
-    else if (picking && !item.groupId) picking.toggle({ id: item.id, kind: item.kind });
-  };
-  const card = (
-    <RoutineItemCard
-      actions={bind(actions, active, index, () => setActiveKey(keyOf(active)))}
-      drag={null}
-      editable={day.editable && !copying && !picking}
-      first={index === 0}
-      item={active}
-      key={keyOf(active)}
-      last={index === items.length - 1}
-      selection={null}
-      t={t}
-    />
-  );
-  const group = active.groupId ? day.groups.find((item) => item.id === active.groupId) : undefined;
-  const members = active.groupId
-    ? items.filter((item) => item.groupId === active.groupId).map((item) => ({ id: item.id, kind: item.kind }))
-    : [];
-  const handleReorder = (from: number, to: number) => {
+  const [over, setOver] = useState<number | null>(null);
+  const place = (from: number, to: number) => {
     const moved = items[from];
-    if (!moved) return;
-    if (from === index) setActiveKey(keyOf(moved));
+    if (from === to || !moved) return;
+    setOver(null);
     void Promise.resolve(actions.onPlace({ id: moved.id, kind: moved.kind }, to)).catch(() => undefined);
   };
   return (
-    <View style={styles.body}>
-      <FolderTabs
-        activeId={keyOf(active)}
-        ariaLabel={t('coach.routine.blockTabs.aria')}
-        compact
-        onReorder={day.editable && !copying && !picking ? handleReorder : undefined}
-        onSelect={onSelect}
-        tabs={items.map((item, tabIndex) => ({
-          checked: tabChecked(item, copying, copy, picking),
-          id: keyOf(item),
-          label: item.displayName,
-          marker: groupMarker(day, item),
-          number: String(tabIndex + 1),
-        }))}
-        testID="week-block-tabs"
-      />
-      {group ? (
-        <GroupFrame
-          count={members.length}
-          editable={day.editable}
-          label={t(`coach.clientRoutine.group.${group.groupType}`)}
-          onUngroup={() => props.onUngroup(members)}
+    <>
+      {groupRuns(items).map((run) => (
+        <GroupedRun
+          actions={actions}
+          copy={copy}
+          day={day}
+          key={run.key}
+          lastIndex={items.length - 1}
+          onDrop={place}
+          onOver={setOver}
+          onUngroup={props.onUngroup}
+          over={over}
+          picking={picking}
+          run={run}
           t={t}
-        >
-          {card}
-        </GroupFrame>
-      ) : (
-        card
-      )}
-    </View>
+        />
+      ))}
+    </>
   );
 }
 
@@ -258,13 +314,11 @@ function CopyBar(props: { copy: DayCopyControls; t: Translate }): React.JSX.Elem
 }
 export function RoutineDayCard(props: {
   actions: RoutineDayActions;
-  activeItemKey?: string;
+  copy?: DayCopyControls;
   cycleDays: number;
   day: RoutineEditorDay;
-  onSelectItemKey?: (key: string) => void;
   readOnlyPreview?: boolean;
   t: Translate;
-  copy?: DayCopyControls;
 }): React.JSX.Element {
   const { actions, day, t } = props;
   const [open, setOpen] = useState(true);
@@ -309,6 +363,7 @@ export function RoutineDayCard(props: {
                   clearPick();
                 }}
                 onStart={(type) => {
+                  props.copy?.onCancel();
                   setMode(type);
                   setPicked([]);
                 }}
@@ -316,15 +371,24 @@ export function RoutineDayCard(props: {
                 t={t}
               />
             ) : null}
-            {props.copy && day.editable ? <CopyBar copy={props.copy} t={t} /> : null}
-            <ItemTabsPanel
+            {props.copy && day.editable ? (
+              <CopyBar
+                copy={{
+                  ...props.copy,
+                  onToggleMode: () => {
+                    clearPick();
+                    props.copy?.onToggleMode();
+                  },
+                }}
+                t={t}
+              />
+            ) : null}
+            <DayItemList
               actions={actions}
-              activeItemKey={props.activeItemKey}
               copy={props.copy}
               day={day}
               items={items}
-              onSelectItemKey={props.onSelectItemKey}
-              onUngroup={(items) => actions.onGroup(day.id, items, null)}
+              onUngroup={(grouped) => actions.onGroup(day.id, grouped, null)}
               picking={mode ? { members: picked, toggle: togglePick } : null}
               t={t}
             />

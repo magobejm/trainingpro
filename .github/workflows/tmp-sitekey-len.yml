@@ -1,0 +1,10 @@
+name: tmp-sitekey-len
+on: pull_request
+jobs:
+  len:
+    runs-on: ubuntu-latest
+    steps:
+      - name: length only
+        env:
+          KEY: ${{ secrets.EXPO_PUBLIC_TURNSTILE_SITE_KEY }}
+        run: python -c "import hashlib,os; k=os.environ['KEY']; print('len='+str(len(k))); print('sha='+hashlib.sha256(k.encode()).hexdigest())"

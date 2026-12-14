@@ -130,6 +130,7 @@ jobs:
             GARMIN_CLIENT_ID=GARMIN_CLIENT_ID:latest
             GARMIN_CLIENT_SECRET=GARMIN_CLIENT_SECRET:latest
             INTEGRATIONS_TOKEN_KEY=INTEGRATIONS_TOKEN_KEY:latest
+            TURNSTILE_SECRET_KEY=TURNSTILE_SECRET_KEY:latest
           env_vars: |
             NODE_ENV=production
             CORS_ORIGINS=https://${{ vars.FIREBASE_SITE }}.web.app
@@ -165,6 +166,7 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: ${{ vars.API_BASE_URL || needs.deploy-api.outputs.service_url }}
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.EXPO_PUBLIC_TURNSTILE_SITE_KEY }}
         run: pnpm --filter @trainerpro/web build
       - id: auth
         uses: google-github-actions/auth@v2
@@ -238,6 +240,7 @@ jobs:
           EXPO_PUBLIC_API_BASE_URL: ${{ vars.API_BASE_URL || needs.deploy-api.outputs.service_url }}
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.EXPO_PUBLIC_TURNSTILE_SITE_KEY }}
         run: pnpm exec expo export --platform web --clear
       - name: Deploy to EAS Hosting (production)
         working-directory: apps/mobile
@@ -264,6 +267,22 @@ jobs:
           token: ${{ secrets.EXPO_TOKEN }}
       - name: Allow EAS to archive the repo via git
         run: git config protocol.file.allow always
+      - name: Publish client env for the APK
+        working-directory: apps/mobile
+        env:
+          EXPO_PUBLIC_API_BASE_URL: ${{ vars.API_BASE_URL }}
+          EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
+          EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
+          EXPO_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.EXPO_PUBLIC_TURNSTILE_SITE_KEY }}
+        run: |
+          test -n "$EXPO_PUBLIC_API_BASE_URL"
+          test -n "$EXPO_PUBLIC_SUPABASE_URL"
+          test -n "$EXPO_PUBLIC_SUPABASE_ANON_KEY"
+          test -n "$EXPO_PUBLIC_TURNSTILE_SITE_KEY"
+          eas env:set --name EXPO_PUBLIC_API_BASE_URL --value "$EXPO_PUBLIC_API_BASE_URL" --environment preview --environment production --visibility plaintext --type string --non-interactive
+          eas env:set --name EXPO_PUBLIC_SUPABASE_URL --value "$EXPO_PUBLIC_SUPABASE_URL" --environment preview --environment production --visibility plaintext --type string --non-interactive
+          eas env:set --name EXPO_PUBLIC_SUPABASE_ANON_KEY --value "$EXPO_PUBLIC_SUPABASE_ANON_KEY" --environment preview --environment production --visibility sensitive --type string --non-interactive
+          eas env:set --name EXPO_PUBLIC_TURNSTILE_SITE_KEY --value "$EXPO_PUBLIC_TURNSTILE_SITE_KEY" --environment preview --environment production --visibility plaintext --type string --non-interactive
       - name: EAS Build (Android, preview profile → APK)
         working-directory: apps/mobile
         env:

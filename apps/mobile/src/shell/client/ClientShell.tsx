@@ -4,7 +4,7 @@ import { WorkoutHelpScreen } from '../../screens/client/WorkoutHelpScreen';
 import { ClientGlossaryScreen } from '../../screens/client/ClientGlossaryScreen';
 import { ClientToolsScreen } from '../../screens/client/tools/ClientToolsScreen';
 import { useGlobalRestWatcher } from '../../features/timers/useGlobalRestWatcher';
-import { Animated, Dimensions, Easing, Platform, SafeAreaView, StatusBar } from 'react-native';
+import { Animated, Dimensions, Easing, Platform, SafeAreaView, StatusBar, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import { ClientCalendarScreen } from '../../screens/client/ClientCalendarScreen';
@@ -313,6 +313,7 @@ function ClientShellBody(): React.JSX.Element {
     <SafeAreaView style={[s.root, ANDROID_INSET]}>
       {st.activeTab === 'home' && (
         <HomeHub
+          onOpenDay={st.openDay}
           onOpenLoad={() => {
             setMoodTab('load');
             st.openOverlay('mood');
@@ -321,12 +322,28 @@ function ClientShellBody(): React.JSX.Element {
             setMoodTab(undefined);
             st.openOverlay('mood');
           }}
-          onOpenNutrition={() => st.openOverlay('nutrition')}
+          onOpenNutrition={() => st.setActiveTab('nutrition')}
           onOpenProfile={() => st.openOverlay('profile')}
           onOpenProgress={() => st.openProgress('progress')}
-          onOpenRoutine={() => st.openOverlay('routine')}
+          onOpenRoutine={() => st.setActiveTab('routine')}
+          onOpenSession={st.openSession}
           onOpenToday={() => st.openOverlay('calendar')}
         />
+      )}
+      {st.activeTab === 'routine' && (
+        <View style={s.tabBody}>
+          <RoutineScreen
+            onClose={() => st.setActiveTab('home')}
+            onOpenSession={st.openSession}
+            onOpenTest={st.openScheduledTest}
+            onSelectDay={st.openDay}
+          />
+        </View>
+      )}
+      {st.activeTab === 'nutrition' && (
+        <View style={s.tabBody}>
+          <NutritionPlanScreen onClose={() => st.setActiveTab('home')} onOpenShopping={() => st.openOverlay('shopping')} />
+        </View>
       )}
       {st.activeTab === 'chat' && <ChatScreen embedded initialMessage={st.chatDraft} />}
       {st.activeTab === 'more' && <MoreScreen onNavigate={(id) => dispatchMoreMenu(id, st.openOverlay, st.openProgress)} />}
@@ -356,6 +373,8 @@ function ClientShellBody(): React.JSX.Element {
             chat: t('mobile.tab.chat'),
             home: t('mobile.client.home.tab'),
             more: t('mobile.client.more.tab'),
+            nutrition: t('mobile.client.tab.nutrition'),
+            routine: t('mobile.client.tab.routine'),
           }}
           onChange={st.setActiveTab}
         />

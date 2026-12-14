@@ -32,8 +32,10 @@ describe('routine-schedule.utils dates', () => {
     });
   });
 
-  it('formats scheduled date labels', () => {
-    expect(formatScheduledDateLabel('2026-09-03', 'es-ES')).toContain('3');
+  it('formats scheduled date labels with day and month', () => {
+    const label = formatScheduledDateLabel('2026-09-03', 'es-ES').toLowerCase();
+    expect(label).toContain('3');
+    expect(label).toContain('septiembre');
   });
 });
 

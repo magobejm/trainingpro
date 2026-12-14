@@ -14908,6 +14908,58 @@
         "x-roles": ["admin"]
       }
     },
+    "/coaches/{coachMembershipId}/client-emails": {
+      "get": {
+        "operationId": "get_coaches_coachMembershipId_client_emails",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "coachMembershipId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No autenticado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Rol o permiso no permitido"
+          }
+        },
+        "security": [
+          {
+            "activeRole": [],
+            "bearer": []
+          }
+        ],
+        "summary": "GET /coaches/{coachMembershipId}/client-emails",
+        "x-controller": "CoachesAdminController",
+        "x-filters": [],
+        "x-guards": ["AuthGuard", "RolesGuard"],
+        "x-pagination": [],
+        "x-roles": ["admin"]
+      }
+    },
     "/coaches/{coachMembershipId}/deactivate": {
       "patch": {
         "operationId": "patch_coaches_coachMembershipId_deactivate",

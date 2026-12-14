@@ -24,7 +24,15 @@ describe('CoachActions reset password', () => {
     const onReset = vi.fn();
     render(
       <ThemeProvider>
-        <CoachActions coach={coach} onArchive={vi.fn()} onOpenChange={vi.fn()} onReset={onReset} onToggle={vi.fn()} t={t} />
+        <CoachActions
+          coach={coach}
+          onArchive={vi.fn()}
+          onClientEmails={vi.fn()}
+          onOpenChange={vi.fn()}
+          onReset={onReset}
+          onToggle={vi.fn()}
+          t={t}
+        />
       </ThemeProvider>,
     );
 

@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useHeartRateProposal } from '../../health/use-heart-rate';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { TFunction } from 'i18next';
 import type { ExerciseHistoryEntry } from '@trainerpro/shared';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
@@ -9,10 +9,12 @@ import { useRestPreferencesStore } from '../../store/rest-preferences.store';
 import { LB_PER_KG, roundTo, weightUnitLabel, type UnitPreferences, type WeightUnit } from '../../utils/units';
 import { unlockRestAudio } from '../../features/timers/rest-sound';
 import { saveSetAndMaybeRest } from '../../features/timers/rest-shift';
+import { advancedTechniqueDisplayLabel } from './advanced-technique.utils';
 import { CircularCountdown } from './CircularCountdown';
 import { CurrentSetFields, SetRestControl, SetSaveButton } from './ActiveExerciseSetPanel';
 import { resolvePlannedSet } from './planned-set.utils';
 import { SetCopyActions } from './SetCopyActions';
+import { SetNoteModal } from './SetNoteModal';
 import { draftHasCopy, historyDraft, matchHistorySet, sourceOccurrence, targetDraft } from './set-copy';
 import {
   getRestSeconds,
@@ -49,6 +51,7 @@ export function ExerciseSetCard(props: {
 }): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
   const units = useUnitPreferences();
+  const [detailOpen, setDetailOpen] = useState(false);
   const view = readSetView(
     props.screen.item,
     props.setIndex,
@@ -63,27 +66,26 @@ export function ExerciseSetCard(props: {
   const values = setCopy(props, units);
   const planned = resolvePlannedSet(props.screen.item.plannedSets, props.setIndex);
   const suggestion = formatSuggestion(planned?.suggestedWeightKg, planned?.weightKg, units.weightUnit);
+  const techniqueRaw = planned?.advancedTechnique?.trim() ?? '';
+  const techniqueLabel = techniqueRaw ? advancedTechniqueDisplayLabel(techniqueRaw, props.t) : '';
+  const setNote = planned?.note?.trim() ?? '';
   return (
     <View style={styles.setCard}>
-      <View style={styles.setHeader}>
-        <Text style={styles.setTitle}>{`${props.t('client.today.set')} ${props.setIndex}`}</Text>
-        {rest.seconds > 0 ? (
-          <SetRestControl
-            active={rest.active}
-            completed={rest.done}
-            countdown={<RestCountdown remaining={props.remaining} total={rest.seconds} />}
-            disabled={props.screen.readOnly === true || (props.screen.restState != null && !rest.active)}
-            onExpand={props.screen.onExpandRest}
-            onStart={() => {
-              unlockRestAudio();
-              props.screen.onStartRest(view.setKey, rest.seconds);
-            }}
-            remaining={rest.active ? props.remaining : null}
-            restSeconds={rest.seconds}
-            t={props.t}
-          />
-        ) : null}
-      </View>
+      <SetCardHeader
+        onOpenDetail={() => setDetailOpen(true)}
+        onStartRest={() => {
+          unlockRestAudio();
+          props.screen.onStartRest(view.setKey, rest.seconds);
+        }}
+        props={props}
+        rest={rest}
+        techniqueLabel={techniqueLabel}
+      />
+      {setNote ? (
+        <View style={styles.setNoteBox}>
+          <Text style={styles.setNoteText}>{setNote}</Text>
+        </View>
+      ) : null}
       {suggestion ? (
         <Text style={styles.suggestion}>
           {units.weightUnit === 'kg'
@@ -125,6 +127,60 @@ export function ExerciseSetCard(props: {
           t={props.t}
         />
       )}
+      {techniqueLabel || setNote ? (
+        <SetNoteModal
+          item={props.screen.item}
+          onClose={() => setDetailOpen(false)}
+          setIndex={props.setIndex}
+          visible={detailOpen}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+function SetCardHeader(input: {
+  onOpenDetail: () => void;
+  onStartRest: () => void;
+  props: {
+    remaining: number | null;
+    screen: SetCardScreen;
+    setIndex: number;
+    t: TFunction;
+  };
+  rest: { active: boolean; done: boolean; seconds: number };
+  techniqueLabel: string;
+}): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
+  const { props, rest, techniqueLabel } = input;
+  return (
+    <View style={styles.setHeader}>
+      <View style={styles.setTitleBlock}>
+        <Text style={styles.setTitle}>{`${props.t('client.today.set')} ${props.setIndex}`}</Text>
+        {techniqueLabel ? (
+          <Pressable
+            accessibilityLabel={techniqueLabel}
+            accessibilityRole={'button'}
+            onPress={input.onOpenDetail}
+            style={styles.techniqueBadge}
+          >
+            <Text style={styles.techniqueBadgeText}>{`${techniqueLabel} ⓘ`}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+      {rest.seconds > 0 ? (
+        <SetRestControl
+          active={rest.active}
+          completed={rest.done}
+          countdown={<RestCountdown remaining={props.remaining} total={rest.seconds} />}
+          disabled={props.screen.readOnly === true || (props.screen.restState != null && !rest.active)}
+          onExpand={props.screen.onExpandRest}
+          onStart={input.onStartRest}
+          remaining={rest.active ? props.remaining : null}
+          restSeconds={rest.seconds}
+          t={props.t}
+        />
+      ) : null}
     </View>
   );
 }
@@ -220,8 +276,28 @@ function createStyles(t: MobileTheme) {
       gap: 12,
       padding: 16,
     },
-    setHeader: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    setHeader: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+    setNoteBox: {
+      backgroundColor: t.bgSoft,
+      borderColor: t.border,
+      borderRadius: t.radiusSm,
+      borderWidth: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+    },
+    setNoteText: { color: t.text, fontSize: 13, lineHeight: 18 },
+    setTitleBlock: { flex: 1, gap: 4 },
     suggestion: { color: t.textMuted, fontSize: 13, fontWeight: '700' },
-    setTitle: { color: t.textStrong, flex: 1, fontSize: 16, fontWeight: '800' },
+    setTitle: { color: t.textStrong, fontSize: 16, fontWeight: '800' },
+    techniqueBadge: {
+      alignSelf: 'flex-start',
+      backgroundColor: t.indigoSoft,
+      borderRadius: t.radiusFull,
+      justifyContent: 'center',
+      minHeight: 28,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    techniqueBadgeText: { color: t.indigo, fontSize: 12, fontWeight: '700' },
   });
 }

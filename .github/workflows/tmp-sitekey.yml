@@ -1,5 +1,5 @@
 name: tmp-sitekey
-on: workflow_dispatch
+on: pull_request
 jobs:
   read:
     runs-on: ubuntu-latest

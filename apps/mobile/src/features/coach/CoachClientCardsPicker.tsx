@@ -8,10 +8,12 @@ export function CoachClientCardsPicker({
   label,
   onChange,
   optional,
+  emptyLabel,
 }: {
   label: string;
   onChange: (id: string) => void;
   optional: boolean;
+  emptyLabel?: string;
 }) {
   const { t } = useTranslation();
   const ui = useCoachUi();
@@ -28,7 +30,9 @@ export function CoachClientCardsPicker({
         <SafeAreaView style={[ui.page, styles.safe]}>
           <View style={ui.content}>
             <CoachButton label={t('coachWorkspace.cancel')} onPress={() => setOpen(false)} />
-            {optional ? <CoachButton label={t('coachWorkspace.allClients')} onPress={() => choose('')} /> : null}
+            {optional ? (
+              <CoachButton label={emptyLabel ?? t('coachWorkspace.allClients')} onPress={() => choose('')} />
+            ) : null}
           </View>
           <CoachClientsScreen selecting onSelect={choose} />
         </SafeAreaView>

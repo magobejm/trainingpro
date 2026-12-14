@@ -187,7 +187,12 @@ function RoutineSaveActions({
   return (
     <>
       {' '}
-      <CoachClientPicker value={assignClient} onChange={setAssignClient} optional />
+      <CoachClientPicker
+        value={assignClient}
+        onChange={setAssignClient}
+        optional
+        emptyLabel={t('coachWorkspace.unassignedClient')}
+      />
       <CoachSelect
         label={t('coachWorkspace.saveMode')}
         value={copy ? 'copy' : 'edit'}

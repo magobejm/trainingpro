@@ -1,35 +1,27 @@
 import { useCoachEditor } from './useCoachEditor';
 import React, { useState } from 'react';
-import type { SessionOutcome } from '@trainerpro/shared';
+import type { ClientListResponse, SessionOutcome } from '@trainerpro/shared';
 import { Text, View, Pressable, StyleSheet } from 'react-native';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useTranslation } from 'react-i18next';
-import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
-import { useCoachDraft } from '../../data/hooks/useCoachDraft';
-import {
-  CoachButton,
-  CoachConflict,
-  CoachField,
-  CoachPage,
-  CoachSelect,
-  CoachStatus,
-  confirmCoachDelete,
-  useCoachUi,
-} from './CoachUi';
+import { useCoachQuery } from '../../data/hooks/useCoachData';
+import { CalendarEditor } from './CoachCalendarEditor';
+import { CoachButton, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
 import { CoachClientPicker } from './CoachClientPicker';
 import {
-  coachMonthDays,
+  coachCalendarRange,
+  filterCoachCalendarEvents,
   formatCoachDay,
-  isCoachDate,
+  formatCoachPeriodHeading,
+  groupCoachCalendarEventsByDay,
   localCoachDate,
   shiftCoachDate,
   shiftCoachMonth,
+  type CoachCalendarMode,
 } from './coach-calendar';
-import { useCoachAuth } from '../../data/hooks/useCoachData';
-import { createApiClient } from '../../data/api-client';
-import { useCoachSaveGuard } from './useCoachSaveGuard';
-import { stableDraftValue } from '../../data/coach-draft-policy';
 import { CoachSessionView } from './CoachProgressScreen';
+
+export { CalendarEditor };
 
 export type CoachCalendarEvent = {
   id: string;
@@ -50,16 +42,15 @@ export type CoachCalendarEvent = {
   skipReason?: string | null;
   updatedAt?: string;
 };
-type EventDraft = {
-  type: string;
-  date: string;
-  title: string;
-  content: string;
-  time: string;
-  clientId: string;
-  planDayId: string;
-};
-type PlanDay = { id: string; title: string; dayIndex: number };
+function buildCalendarParams(range: { dateFrom: string; dateTo: string }, filter: string, coachOnly: boolean) {
+  return new URLSearchParams({
+    dateFrom: range.dateFrom,
+    dateTo: range.dateTo,
+    ...(filter && !coachOnly ? { clientId: filter } : {}),
+    ...(coachOnly ? { coachOnly: 'true' } : {}),
+  });
+}
+
 export function CoachCalendarScreen({
   clientId,
   onOpen,
@@ -68,46 +59,127 @@ export function CoachCalendarScreen({
   onOpen: (feature: string, clientId?: string) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const ui = useCoachUi();
   const [date, setDate] = useState(localCoachDate());
-  const [mode, setMode] = useState('week');
+  const [mode, setMode] = useState<CoachCalendarMode>('week');
+  const [selectedDay, setSelectedDay] = useState<string | null>(null);
   const [filter, setFilter] = useState(clientId ?? '');
   const [coachOnly, setCoachOnly] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const { value: editing, select: setEditing, close: closeEditor } = useCoachEditor<CoachCalendarEvent | 'new'>();
-  const from = date.slice(0, 7) + '-01';
-  const nextMonth = new Date(from + 'T12:00:00');
-  nextMonth.setMonth(nextMonth.getMonth() + 1);
-  nextMonth.setDate(0);
-  const params = new URLSearchParams({
-    dateFrom: from,
-    dateTo: localCoachDate(nextMonth),
-    ...(filter ? { clientId: filter } : {}),
-    ...(coachOnly ? { coachOnly: 'true' } : {}),
+  const range = coachCalendarRange(date, mode);
+  const query = useCoachQuery<{ data: CoachCalendarEvent[] }>('/calendar?' + buildCalendarParams(range, filter, coachOnly));
+  const clientsQuery = useCoachQuery<ClientListResponse>('/clients');
+  const allEvents = query.data?.data ?? [];
+  const clientNamesById = new Map(
+    (clientsQuery.data?.items ?? []).map((c) => [c.id, `${c.firstName} ${c.lastName}`.trim()]),
+  );
+  const visibleEvents = filterCoachCalendarEvents(allEvents, {
+    listFrom: range.listFrom,
+    listTo: range.listTo,
+    selectedDay,
   });
-  const query = useCoachQuery<{ data: CoachCalendarEvent[] }>('/calendar?' + params);
-  const events = (query.data?.data ?? [])
-    .filter((event) => event.date.slice(0, 10) === date)
-    .sort((a, b) => (a.time ?? '').localeCompare(b.time ?? ''));
-  const days = mode === 'month' ? coachMonthDays(date) : Array.from({ length: 7 }, (_, i) => shiftCoachDate(date, i - 3));
+  const eventDates = new Set(allEvents.map((event) => event.date.slice(0, 10)));
   if (sessionId) return <CoachSessionView sessionId={sessionId} onBack={() => setSessionId(null)} />;
   if (editing)
     return (
       <CalendarEditor
         key={editing === 'new' ? 'new' : editing.id}
         event={editing === 'new' ? undefined : editing}
-        initialDate={date}
+        initialDate={selectedDay ?? date}
         clientId={filter}
         onClose={closeEditor}
       />
     );
+  const stepPeriod = (dir: -1 | 1) => {
+    setDate(mode === 'month' ? shiftCoachMonth(date, dir) : shiftCoachDate(date, dir * 7));
+    setSelectedDay(null);
+  };
   return (
     <CoachPage title={t('coachWorkspace.calendar')}>
-      <CoachClientPicker value={filter} onChange={setFilter} optional />
+      <CalendarControls
+        coachOnly={coachOnly}
+        date={date}
+        filter={filter}
+        language={i18n.language}
+        mode={mode}
+        onChangeClient={(next) => {
+          setFilter(next);
+          if (next) setCoachOnly(false);
+        }}
+        onChangeMode={(next) => {
+          setMode(next);
+          setSelectedDay(null);
+        }}
+        onChangeScope={(own) => {
+          setCoachOnly(own);
+          if (own) setFilter('');
+        }}
+        onStepPeriod={stepPeriod}
+      />
+      <CalendarDateGrid
+        days={range.days}
+        selectedDay={selectedDay}
+        today={localCoachDate()}
+        eventDates={eventDates}
+        onSelectDay={(clicked) => {
+          setDate(clicked);
+          setSelectedDay((current) => (current === clicked ? null : clicked));
+        }}
+        language={i18n.language}
+      />
+      {selectedDay ? (
+        <CoachButton
+          label={t(mode === 'month' ? 'coachWorkspace.showFullMonth' : 'coachWorkspace.showFullWeek')}
+          onPress={() => setSelectedDay(null)}
+          variant={'secondary'}
+        />
+      ) : null}
+      <CoachButton label={t('coachWorkspace.newEvent')} onPress={() => setEditing('new')} />
+      <CoachStatus query={query} />
+      {!query.isLoading && !query.isError ? (
+        <CalendarDayGroups
+          events={visibleEvents}
+          selectedDay={selectedDay}
+          clientNamesById={clientNamesById}
+          onOpen={onOpen}
+          onEdit={setEditing}
+          onOpenSession={setSessionId}
+        />
+      ) : null}
+    </CoachPage>
+  );
+}
+
+function CalendarControls({
+  filter,
+  coachOnly,
+  mode,
+  date,
+  language,
+  onChangeClient,
+  onChangeScope,
+  onChangeMode,
+  onStepPeriod,
+}: {
+  filter: string;
+  coachOnly: boolean;
+  mode: CoachCalendarMode;
+  date: string;
+  language: string;
+  onChangeClient: (id: string) => void;
+  onChangeScope: (coachOnly: boolean) => void;
+  onChangeMode: (mode: CoachCalendarMode) => void;
+  onStepPeriod: (dir: -1 | 1) => void;
+}) {
+  const { t } = useTranslation();
+  const ui = useCoachUi();
+  return (
+    <>
+      <CoachClientPicker value={filter} onChange={onChangeClient} optional />
       <CoachSelect
         label={t('coachWorkspace.scope')}
         value={coachOnly ? 'own' : 'all'}
-        onChange={(value) => setCoachOnly(value === 'own')}
+        onChange={(value) => onChangeScope(value === 'own')}
         options={[
           { value: 'all', label: t('coachWorkspace.all') },
           { value: 'own', label: t('coachWorkspace.ownAgenda') },
@@ -116,39 +188,29 @@ export function CoachCalendarScreen({
       <CoachSelect
         label={t('coachWorkspace.view')}
         value={mode}
-        onChange={setMode}
+        onChange={(next) => onChangeMode(next === 'month' ? 'month' : 'week')}
         options={['week', 'month'].map((value) => ({ value, label: t('coachWorkspace.' + value) }))}
       />
       <View style={ui.row}>
-        <CoachButton
-          label={'‹'}
-          onPress={() => setDate(mode === 'month' ? shiftCoachMonth(date, -1) : shiftCoachDate(date, -7))}
-        />
-        <Text style={ui.text}>
-          {new Date(date + 'T12:00:00').toLocaleDateString(i18n.language, { month: 'long', year: 'numeric' })}
-        </Text>
-        <CoachButton
-          label={'›'}
-          onPress={() => setDate(mode === 'month' ? shiftCoachMonth(date, 1) : shiftCoachDate(date, 7))}
-        />
+        <CoachButton label={'‹'} onPress={() => onStepPeriod(-1)} />
+        <Text style={ui.text}>{formatCoachPeriodHeading(date, mode, language)}</Text>
+        <CoachButton label={'›'} onPress={() => onStepPeriod(1)} />
       </View>
-      <CalendarDateGrid days={days} date={date} setDate={setDate} language={i18n.language} />
-      <CoachButton label={t('coachWorkspace.newEvent')} onPress={() => setEditing('new')} />
-      <CoachStatus query={query} empty={events.length === 0} />
-      {events.map((event) => (
-        <CalendarEventCard key={event.id} event={event} onOpen={onOpen} onEdit={setEditing} onOpenSession={setSessionId} />
-      ))}
-    </CoachPage>
+    </>
   );
 }
 
-export function CalendarEventCard({
-  event,
+function CalendarDayGroups({
+  events,
+  selectedDay,
+  clientNamesById,
   onOpen,
   onEdit,
   onOpenSession,
 }: {
-  event: CoachCalendarEvent;
+  events: CoachCalendarEvent[];
+  selectedDay: string | null;
+  clientNamesById: Map<string, string>;
   onOpen: (feature: string, clientId?: string) => void;
   onEdit: (event: CoachCalendarEvent) => void;
   onOpenSession: (id: string) => void;
@@ -156,17 +218,67 @@ export function CalendarEventCard({
   const { t } = useTranslation();
   const ui = useCoachUi();
   const calendarStyles = useThemedStyles(createCalendarStyles);
+  if (events.length === 0) {
+    return (
+      <Text style={ui.muted}>{t(selectedDay ? 'coachWorkspace.calendarDayEmpty' : 'coachWorkspace.calendarEmpty')}</Text>
+    );
+  }
+  const groups = groupCoachCalendarEventsByDay(events);
+  return (
+    <>
+      {groups.map((group) => (
+        <View key={group.date} style={calendarStyles.dayGroup}>
+          <Text style={ui.label}>{formatCoachDay(group.date)}</Text>
+          {group.events.map((event) => (
+            <CalendarEventCard
+              key={event.id}
+              event={event}
+              clientNamesById={clientNamesById}
+              onOpen={onOpen}
+              onEdit={onEdit}
+              onOpenSession={onOpenSession}
+            />
+          ))}
+        </View>
+      ))}
+    </>
+  );
+}
+
+export function CalendarEventCard({
+  event,
+  clientNamesById,
+  onOpen,
+  onEdit,
+  onOpenSession,
+}: {
+  event: CoachCalendarEvent;
+  clientNamesById?: Map<string, string>;
+  onOpen: (feature: string, clientId?: string) => void;
+  onEdit: (event: CoachCalendarEvent) => void;
+  onOpenSession: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const ui = useCoachUi();
+  const calendarStyles = useThemedStyles(createCalendarStyles);
+  const title = event.title?.trim() || event.planDayTitle?.trim() || t('coachWorkspace.event.' + event.type);
+  const clientLabel =
+    event.clientName?.trim() ||
+    (event.clientId ? clientNamesById?.get(event.clientId) : '') ||
+    (event.clientId ? '' : t('coachWorkspace.ownAgenda'));
+  const metaParts = [
+    clientLabel,
+    event.callStatus ? t('coachWorkspace.call.' + event.callStatus.toLowerCase()) : '',
+    event.outcome ? t('training.outcome.' + event.outcome) : '',
+  ].filter(Boolean);
   return (
     <View style={[ui.card, eventTone(event.type, calendarStyles)]}>
       <Text style={ui.label}>
         {t('coachWorkspace.event.' + event.type)}
         {event.time ? ' · ' + event.time : ''}
       </Text>
-      <Text style={ui.text}>{event.title ?? event.planDayTitle ?? t('coachWorkspace.event.' + event.type)}</Text>
-      <Text style={ui.muted}>
-        {event.clientName ?? ''} {event.callStatus ? t('coachWorkspace.call.' + event.callStatus.toLowerCase()) : ''}{' '}
-        {event.outcome ? t('training.outcome.' + event.outcome) : ''}
-      </Text>
+      <Text style={ui.text}>{title}</Text>
+      {metaParts.length > 0 ? <Text style={ui.muted}>{metaParts.join(' · ')}</Text> : null}
       <Text style={ui.muted}>{formatCoachDay(event.date)}</Text>
       {event.originDate ? (
         <Text style={ui.muted}>{t('training.originDate') + ': ' + event.originDate.slice(0, 10)}</Text>
@@ -190,106 +302,6 @@ export function CalendarEventCard({
   );
 }
 
-export function CalendarEditor({
-  event,
-  initialDate,
-  clientId,
-  onClose,
-}: {
-  event?: CoachCalendarEvent;
-  initialDate: string;
-  clientId?: string;
-  onClose: () => void;
-}) {
-  const { t } = useTranslation();
-  const write = useCoachWrite();
-  const auth = useCoachAuth();
-  const guard = useCoachSaveGuard();
-  const draft = useCoachDraft<EventDraft>(
-    'calendar:' + (event?.id ?? 'new:' + clientId),
-    {
-      type: event?.type ?? 'note',
-      date: event?.date.slice(0, 10) ?? initialDate,
-      title: event?.title ?? '',
-      content: event?.content ?? '',
-      time: event?.time ?? '09:00',
-      clientId: event?.clientId ?? clientId ?? '',
-      planDayId: event?.planDayId ?? '',
-    },
-    event ? stableDraftValue(event) : undefined,
-  );
-  const value = draft.value;
-  const client = useCoachQuery<{ trainingPlanId?: string | null }>(value.clientId ? '/clients/' + value.clientId : null);
-  const routine = useCoachQuery<{ days: PlanDay[] }>(
-    client.data?.trainingPlanId ? '/plans/templates/routines/' + client.data.trainingPlanId : null,
-  );
-  const set = (key: keyof EventDraft, next: string) => draft.setValue((old) => ({ ...old, [key]: next }));
-  const persist = async () => {
-    if (draft.conflict || !draft.ready) return;
-    if (!event && value.type === 'call')
-      await write.mutateAsync({
-        path: '/calls/proposals',
-        body: { clientId: value.clientId, date: value.date, time: value.time },
-      });
-    else
-      await write.mutateAsync({
-        path: '/calendar' + (event ? '/' + event.id : ''),
-        method: event ? 'PATCH' : 'POST',
-        body: event
-          ? { title: value.title, content: value.content, date: value.date, time: value.time }
-          : { ...value, clientId: value.clientId || undefined, planDayId: value.planDayId || undefined },
-      });
-    await draft.clear();
-    onClose();
-  };
-  const save = () =>
-    event
-      ? guard.run(
-          event,
-          async () => {
-            const params = new URLSearchParams({ dateFrom: event.date.slice(0, 10), dateTo: event.date.slice(0, 10) });
-            const latest = await createApiClient(auth).get<{ data: CoachCalendarEvent[] }>('/calendar?' + params);
-            return latest.data.find((item) => item.id === event.id);
-          },
-          persist,
-        )
-      : persist();
-  const valid =
-    validCoachEvent(value) &&
-    (event || value.type !== 'workout' || (routine.data?.days ?? []).some((day) => day.id === value.planDayId));
-  return (
-    <CoachPage title={t('coachWorkspace.newEvent')} onBack={onClose}>
-      <CoachConflict conflict={draft.conflict || guard.conflict} onDiscard={() => void draft.clear().then(onClose)} />
-      <CalendarTypeField event={event} value={value.type} onChange={(next) => set('type', next)} />
-      {!event ? (
-        <CoachClientPicker
-          value={value.clientId}
-          onChange={(next) => draft.setValue((old) => ({ ...old, clientId: next, planDayId: '' }))}
-          optional
-        />
-      ) : null}
-      <CalendarTextFields value={value} set={set} />
-      {value.type === 'workout' && !event ? (
-        <CalendarRoutineField query={routine} value={value.planDayId} onChange={(next) => set('planDayId', next)} />
-      ) : null}
-      <CoachButton
-        label={t('coachWorkspace.save')}
-        onPress={() => void save().catch(() => undefined)}
-        disabled={!valid || !draft.ready || draft.conflict || guard.conflict}
-        loading={write.isPending || guard.busy}
-      />
-      {event ? (
-        <CoachButton
-          label={t('coachWorkspace.delete')}
-          onPress={() => removeCalendarEvent(event!, write, onClose, t)}
-          disabled={write.isPending}
-          danger
-        />
-      ) : null}
-    </CoachPage>
-  );
-}
-
 function createCalendarStyles(t: MobileTheme) {
   return StyleSheet.create({
     call: { borderLeftWidth: 4, borderLeftColor: t.purple },
@@ -299,135 +311,62 @@ function createCalendarStyles(t: MobileTheme) {
     note: { borderLeftWidth: 4, borderLeftColor: t.indigo },
     grid: { flexDirection: 'row', flexWrap: 'wrap' },
     day: { width: '14.285%', minHeight: 56, alignItems: 'center', justifyContent: 'center', borderRadius: t.radiusSm },
+    today: { borderWidth: 1, borderColor: t.accent },
     selected: { backgroundColor: t.accent },
     selectedText: { color: t.textOnNavy, fontWeight: '700' },
+    dot: { width: 5, height: 5, borderRadius: 99, backgroundColor: t.accent, marginTop: 2 },
+    dotSelected: { backgroundColor: t.textOnNavy },
+    dotSpacer: { height: 7 },
+    dayGroup: { gap: 8 },
   });
 }
 function eventTone(type: string, styles: ReturnType<typeof createCalendarStyles>) {
   return styles[type as 'call' | 'workout' | 'physical_test' | 'reminder' | 'note'] ?? styles.note;
 }
 
-function CalendarTextFields({ value, set }: { value: EventDraft; set: (key: keyof EventDraft, next: string) => void }) {
-  const { t } = useTranslation();
-  return (
-    <>
-      {(['date', 'time', 'title', 'content'] as const).map((field) => (
-        <CoachField
-          key={field}
-          label={t('coachWorkspace.' + field)}
-          value={value[field]}
-          onChange={(next) => set(field, next)}
-          multiline={field === 'content'}
-        />
-      ))}
-    </>
-  );
-}
-
 function CalendarDateGrid({
   days,
-  date,
-  setDate,
+  selectedDay,
+  today,
+  eventDates,
+  onSelectDay,
   language,
 }: {
   days: string[];
-  date: string;
-  setDate: (date: string) => void;
+  selectedDay: string | null;
+  today: string;
+  eventDates: Set<string>;
+  onSelectDay: (date: string) => void;
   language: string;
 }) {
   const ui = useCoachUi();
   const calendarStyles = useThemedStyles(createCalendarStyles);
   return (
     <View style={calendarStyles.grid}>
-      {days.map((value) => (
-        <Pressable
-          key={value}
-          accessibilityRole={'button'}
-          accessibilityLabel={value}
-          accessibilityState={{ selected: value === date }}
-          onPress={() => setDate(value)}
-          style={[calendarStyles.day, value === date && calendarStyles.selected]}
-        >
-          <Text style={value === date ? calendarStyles.selectedText : ui.text}>
-            {new Date(value + 'T12:00:00').toLocaleDateString(language, { weekday: 'short' })}
-          </Text>
-          <Text style={value === date ? calendarStyles.selectedText : ui.text}>{Number(value.slice(-2))}</Text>
-        </Pressable>
-      ))}
+      {days.map((value) => {
+        const selected = value === selectedDay;
+        const hasEvent = eventDates.has(value);
+        return (
+          <Pressable
+            key={value}
+            accessibilityRole={'button'}
+            accessibilityLabel={value}
+            accessibilityState={{ selected }}
+            onPress={() => onSelectDay(value)}
+            style={[calendarStyles.day, value === today && calendarStyles.today, selected && calendarStyles.selected]}
+          >
+            <Text style={selected ? calendarStyles.selectedText : ui.text}>
+              {new Date(value + 'T12:00:00').toLocaleDateString(language, { weekday: 'short' })}
+            </Text>
+            <Text style={selected ? calendarStyles.selectedText : ui.text}>{Number(value.slice(-2))}</Text>
+            {hasEvent ? (
+              <View style={[calendarStyles.dot, selected && calendarStyles.dotSelected]} />
+            ) : (
+              <View style={calendarStyles.dotSpacer} />
+            )}
+          </Pressable>
+        );
+      })}
     </View>
-  );
-}
-
-function validCoachEvent(value: EventDraft) {
-  return (
-    isCoachDate(value.date) &&
-    /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value.time) &&
-    (value.type !== 'call' || !!value.clientId) &&
-    (value.type !== 'workout' || !!value.planDayId)
-  );
-}
-
-function removeCalendarEvent(
-  event: CoachCalendarEvent,
-  write: ReturnType<typeof useCoachWrite>,
-  onClose: () => void,
-  t: ReturnType<typeof useTranslation>['t'],
-) {
-  return confirmCoachDelete(
-    event.title ?? t('coachWorkspace.event'),
-    () => {
-      const request = { path: '/calendar/' + event.id, method: 'DELETE' as const };
-      void write
-        .mutateAsync(request)
-        .then(onClose)
-        .catch(() => undefined);
-    },
-    t,
-  );
-}
-
-function CalendarTypeField({
-  event,
-  value,
-  onChange,
-}: {
-  event?: CoachCalendarEvent;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <CoachSelect
-      label={t('coachWorkspace.type')}
-      value={value}
-      onChange={onChange}
-      options={(event ? [event.type] : ['note', 'reminder', 'workout', 'call']).map((type) => ({
-        value: type,
-        label: t('coachWorkspace.event.' + type),
-      }))}
-    />
-  );
-}
-
-function CalendarRoutineField({
-  query,
-  value,
-  onChange,
-}: {
-  query: ReturnType<typeof useCoachQuery<{ days: PlanDay[] }>>;
-  value: string;
-  onChange: (value: string) => void;
-}) {
-  const { t } = useTranslation();
-  return (
-    <>
-      <CoachStatus query={query} />
-      <CoachSelect
-        label={t('coachWorkspace.routineDay')}
-        value={value}
-        onChange={onChange}
-        options={(query.data?.days ?? []).map((day) => ({ value: day.id, label: day.title }))}
-      />
-    </>
   );
 }

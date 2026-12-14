@@ -64,9 +64,11 @@ export function CoachButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator color={secondary ? theme.textStrong : theme.textOnNavy} />
+        <ActivityIndicator color={danger ? theme.error : secondary ? theme.textStrong : theme.textOnNavy} />
       ) : (
-        <Text style={[styles.buttonText, secondary && styles.secondaryButtonText]}>{label}</Text>
+        <Text style={[styles.buttonText, secondary && styles.secondaryButtonText, danger && styles.dangerText]}>
+          {label}
+        </Text>
       )}
     </Pressable>
   );
@@ -277,7 +279,8 @@ function createCoachUiStyles(t: MobileTheme) {
     buttonText: { color: t.textOnNavy, fontWeight: '700', fontSize: 14 },
     secondaryButton: { backgroundColor: t.bgCard, borderWidth: 1, borderColor: t.borderStrong },
     secondaryButtonText: { color: t.textStrong },
-    danger: { backgroundColor: t.redBg },
+    danger: { backgroundColor: t.bgCard, borderColor: t.error, borderWidth: 1 },
+    dangerText: { color: t.error },
     disabled: { opacity: 0.45 },
     chip: {
       minHeight: 44,

@@ -114,9 +114,55 @@ const copy = {
   credentials: ['Credenciales iniciales', 'Initial credentials'],
   noPassword: ['El cliente ya dispone de una cuenta.', 'The client already has an account.'],
   refresh: ['Reintentar', 'Retry'],
+  filters: ['Filtros', 'Filters'],
+  hideFilters: ['Ocultar filtros', 'Hide filters'],
+  calendarLoading: ['Cargando la agenda de hoy', 'Loading today’s agenda'],
+  calendarUnavailable: ['No se ha podido cargar la agenda', 'The agenda could not be loaded'],
+  queueChat: ['Chat sin leer', 'Unread chat'],
+  queueIncidents: ['Incidencias abiertas', 'Open incidents'],
+  queueMotivation: ['Motivación', 'Motivation'],
+  queuePlan: ['Rutina y nutrición', 'Routine and nutrition'],
+  queueFollowups: ['Seguimientos y llamadas', 'Follow-ups and calls'],
+  reasonAdherence: ['{{percent}} % de adherencia', '{{percent}}% adherence'],
+  reasonMood: ['Ánimo reciente {{mood}}/10', 'Recent mood {{mood}}/10'],
+  reasonIncident: ['Incidencia abierta', 'Open incident'],
+  reasonIncidentSevere: ['Incidencia grave abierta', 'Severe incident open'],
+  reasonInactive: ['{{days}} días sin entrenar', '{{days}} days without training'],
+  reasonInactiveNever: ['Todavía no ha entrenado', 'Has not trained yet'],
+  sameName: ['Mismo nombre', 'Same name'],
+  noRoutine: ['Sin rutina asignada', 'No routine assigned'],
+  noCalendar: ['Sin calendario', 'No calendar'],
+  daysLeft: ['Quedan {{count}} días', '{{count}} days left'],
+  assignRoutine: ['Asignar rutina', 'Assign routine'],
+  routineNow: ['Rutina: {{name}}', 'Routine: {{name}}'],
+  nutritionNow: ['Menú: {{name}}', 'Menu: {{name}}'],
+  nutritionKcal: ['{{name}} · {{kcal}} kcal', '{{name}} · {{kcal}} kcal'],
+  noNutrition: ['Sin menú asignado', 'No menu assigned'],
+  noIncident: ['Sin incidencia abierta', 'No open incident'],
+  incidentNow: ['Incidencia {{severity}}', 'Incident {{severity}}'],
+  lastMessage: ['Último mensaje', 'Last message'],
+  noMessage: ['Sin mensajes recientes', 'No recent messages'],
+  unreadSince: ['Sin leer desde {{date}}', 'Unread since {{date}}'],
+  inboxEmpty: ['No hay conversaciones sin leer', 'No unread conversations'],
+  inboxSearch: ['Buscar una conversación', 'Search a conversation'],
+  backToDay: ['Volver al día', 'Back to the day'],
+  planner: ['Planificador', 'Planner'],
+  help: ['Ayuda', 'Help'],
+  notifications: ['Notificaciones', 'Notifications'],
+  morePlanning: ['Planificación', 'Planning'],
+  moreLibrary: ['Biblioteca', 'Library'],
+  moreAccount: ['Cuenta', 'Account'],
+  exerciseActions: ['Acciones del ejercicio', 'Exercise actions'],
+  pendingCount: ['{{count}} pendientes', '{{count}} pending'],
+  queueEmpty: ['Nada pendiente', 'Nothing pending'],
 } as const;
 export type CoachCopyKey = keyof typeof copy;
 export function useCoachCopy() {
   const { i18n } = useTranslation();
-  return (key: CoachCopyKey) => copy[key][i18n.language.startsWith('en') ? 1 : 0];
+  return (key: CoachCopyKey, values?: Record<string, number | string>): string => {
+    let template = String(copy[key][i18n.language.startsWith('en') ? 1 : 0]);
+    if (!values) return template;
+    for (const [name, value] of Object.entries(values)) template = template.replaceAll(`{{${name}}}`, String(value));
+    return template;
+  };
 }

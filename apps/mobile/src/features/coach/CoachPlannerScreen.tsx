@@ -14,11 +14,21 @@ import type { PlanRecord } from './coach-plan-model';
 import { useCoachEditor } from './useCoachEditor';
 import { CoachPdfButton } from './CoachPdfButton';
 import { useCoachTemplateSave } from './useCoachTemplateSave';
-export function CoachPlannerScreen({ warmup = false, clientId }: { warmup?: boolean; clientId?: string }) {
+export function CoachPlannerScreen({
+  warmup = false,
+  clientId,
+  initialPlanId,
+}: {
+  warmup?: boolean;
+  clientId?: string;
+  initialPlanId?: string;
+}) {
   const { t } = useTranslation();
   const ui = useCoachUi();
   const [search, setSearch] = useState('');
-  const editor = useCoachEditor<{ id: string; duplicate: boolean }>();
+  const editor = useCoachEditor<{ id: string; duplicate: boolean }>(
+    initialPlanId ? { id: initialPlanId, duplicate: false } : null,
+  );
   const selected = editor.value?.id ?? null;
   const duplicate = editor.value?.duplicate ?? false;
   const setSelected = (id: string) => editor.select({ id, duplicate: false });
@@ -34,27 +44,17 @@ export function CoachPlannerScreen({ warmup = false, clientId }: { warmup?: bool
     String(item.name).toLocaleLowerCase().includes(search.toLocaleLowerCase()),
   );
   if (selected) {
-    if (selected !== 'new' && !detail.data)
-      return (
-        <CoachPage title={t('coachWorkspace.routines')} onBack={close}>
-          <CoachStatus query={detail} />
-        </CoachPage>
-      );
-    const original = selected === 'new' ? undefined : detail.data;
-    const template =
-      duplicate && original
-        ? {
-            ...original,
-            id: undefined,
-            draftSourceId: original.id,
-            scope: 'COACH',
-            name: String(original.name) + ' · ' + t('coachWorkspace.copy'),
-          }
-        : original;
-    return warmup ? (
-      <WarmupEditor key={selected + ':' + duplicate} template={template} onBack={close} />
-    ) : (
-      <CoachRoutineEditor key={selected + ':' + duplicate} template={template} clientId={clientId} onBack={close} />
+    return (
+      <PlannerEditor
+        clientId={clientId}
+        close={close}
+        detail={detail.data}
+        duplicate={duplicate}
+        loading={!detail.data && selected !== 'new'}
+        query={detail}
+        selected={selected}
+        warmup={warmup}
+      />
     );
   }
   return (
@@ -82,6 +82,7 @@ export function CoachPlannerScreen({ warmup = false, clientId }: { warmup?: bool
           <CoachButton label={t('coachWorkspace.open')} onPress={() => setSelected(String(item.id))} />
           <CoachButton
             label={t('coachWorkspace.duplicate')}
+            variant="secondary"
             onPress={() => {
               editor.select({ id: String(item.id), duplicate: true });
             }}
@@ -113,6 +114,47 @@ export function CoachPlannerScreen({ warmup = false, clientId }: { warmup?: bool
     />
   );
 }
+function PlannerEditor(props: {
+  clientId?: string;
+  close: () => void;
+  detail?: PlanRecord;
+  duplicate: boolean;
+  loading: boolean;
+  query: { isError: boolean; isLoading: boolean; refetch: () => unknown };
+  selected: string;
+  warmup: boolean;
+}): React.JSX.Element {
+  const { t } = useTranslation();
+  if (props.loading) {
+    return (
+      <CoachPage title={t('coachWorkspace.routines')} onBack={props.close}>
+        <CoachStatus query={props.query} />
+      </CoachPage>
+    );
+  }
+  const original = props.selected === 'new' ? undefined : props.detail;
+  const template =
+    props.duplicate && original
+      ? {
+          ...original,
+          id: undefined,
+          draftSourceId: original.id,
+          scope: 'COACH',
+          name: String(original.name) + ' · ' + t('coachWorkspace.copy'),
+        }
+      : original;
+  return props.warmup ? (
+    <WarmupEditor key={props.selected + ':' + props.duplicate} template={template} onBack={props.close} />
+  ) : (
+    <CoachRoutineEditor
+      key={props.selected + ':' + props.duplicate}
+      template={template}
+      clientId={props.clientId}
+      onBack={props.close}
+    />
+  );
+}
+
 type WarmupEditorProps = { template?: PlanRecord; onBack: () => void };
 function WarmupEditor(props: WarmupEditorProps) {
   const model = useWarmupEditor(props);

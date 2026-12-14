@@ -1,7 +1,7 @@
 import { coachDocumentSetLines } from './coach-plan-model';
 import { CoachRoutineDayActions } from './CoachRoutineDayActions';
 import React, { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import {
   COACH_BLOCK_ARRAYS,
@@ -319,34 +319,76 @@ function RoutineDay({
         ))}
       </View>
       {entries.map((entry) => (
-        <View key={entry.kind + ':' + entry.index} style={ui.card}>
-          <Text style={ui.label}>{String(entry.value.displayName)}</Text>
-          {days.length > 1 ? (
-            <CoachSelect
-              label={t('coachWorkspace.moveToDay')}
-              value={String(dayIndex)}
-              options={days.map((day, index) => ({ value: String(index), label: String(day.title) }))}
-              onChange={(next) => onMove(entry, Number(next))}
-            />
-          ) : null}
-          <View style={ui.row}>
-            <CoachButton label={t('coachWorkspace.edit')} onPress={() => onEdit(entry)} />
-            <CoachButton label={t('coachWorkspace.up')} onPress={() => onChange(reorderRoutineBlock(value, entry, -1))} />
-            <CoachButton label={t('coachWorkspace.down')} onPress={() => onChange(reorderRoutineBlock(value, entry, 1))} />
-            <CoachButton label={t('coachWorkspace.duplicate')} onPress={() => duplicate(entry)} />
-            <CoachButton
-              label={t('coachWorkspace.delete')}
-              onPress={() => onChange(changeRoutineBlock(value, entry.kind, entry.index, null))}
-              danger
-            />
-          </View>
-        </View>
+        <ExerciseLine
+          key={entry.kind + ':' + entry.index}
+          days={days}
+          dayIndex={dayIndex}
+          entry={entry}
+          onChange={onChange}
+          onDuplicate={() => duplicate(entry)}
+          onEdit={() => onEdit(entry)}
+          onMove={onMove}
+          value={value}
+        />
       ))}
       <RoutineGroups value={value} onChange={onChange} />
       <DayWarmups value={value} onChange={onChange} />
     </View>
   );
 }
+function ExerciseLine(props: {
+  dayIndex: number;
+  days: PlanRecord[];
+  entry: PlanEntry;
+  onChange: (next: PlanRecord) => void;
+  onDuplicate: () => void;
+  onEdit: () => void;
+  onMove: (entry: PlanEntry, to: number) => void;
+  value: PlanRecord;
+}): React.JSX.Element {
+  const { t } = useTranslation();
+  const ui = useCoachUi();
+  const [open, setOpen] = useState(false);
+  const { entry, value } = props;
+  return (
+    <View style={ui.card}>
+      <Pressable accessibilityRole="button" onPress={() => setOpen((current) => !current)}>
+        <Text style={ui.label}>{String(entry.value.displayName)}</Text>
+        <Text style={ui.muted}>{open ? '˅' : '›'}</Text>
+      </Pressable>
+      {open ? (
+        <View style={ui.field}>
+          {props.days.length > 1 ? (
+            <CoachSelect
+              label={t('coachWorkspace.moveToDay')}
+              value={String(props.dayIndex)}
+              options={props.days.map((day, index) => ({ value: String(index), label: String(day.title) }))}
+              onChange={(next) => props.onMove(entry, Number(next))}
+            />
+          ) : null}
+          <CoachButton label={t('coachWorkspace.edit')} onPress={props.onEdit} />
+          <CoachButton
+            label={t('coachWorkspace.up')}
+            variant="secondary"
+            onPress={() => props.onChange(reorderRoutineBlock(value, entry, -1))}
+          />
+          <CoachButton
+            label={t('coachWorkspace.down')}
+            variant="secondary"
+            onPress={() => props.onChange(reorderRoutineBlock(value, entry, 1))}
+          />
+          <CoachButton label={t('coachWorkspace.duplicate')} variant="secondary" onPress={props.onDuplicate} />
+          <CoachButton
+            danger
+            label={t('coachWorkspace.delete')}
+            onPress={() => props.onChange(changeRoutineBlock(value, entry.kind, entry.index, null))}
+          />
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 function RoutineGroups({ value, onChange }: { value: PlanRecord; onChange: (next: PlanRecord) => void }) {
   const { t } = useTranslation();
   const ui = useCoachUi();

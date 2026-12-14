@@ -15,6 +15,8 @@ import { CoachPreferencesScreen, CoachAccountScreen } from './CoachSettingsScree
 import { CoachNutritionScreen } from './CoachNutritionScreen';
 import { CoachEvaluatorScreen } from './CoachEvaluatorScreen';
 import { CoachGlossaryScreen } from './CoachGlossaryScreen';
+import { CoachHelpScreen } from './CoachHelpScreen';
+import { CoachClientPlan } from './CoachClientPlan';
 import { CoachTriageScreen } from './CoachTriageScreen';
 import { CoachTimelineScreen } from './CoachTimelineScreen';
 import { CoachRoutineHistoryScreen } from './CoachRoutineHistoryScreen';
@@ -55,6 +57,9 @@ export function CoachFeatureScreen(props: Props) {
   if (props.feature === 'calendar') return <CoachCalendarScreen clientId={props.clientId} onOpen={props.onOpen} />;
   if (props.feature === 'notes') return <CoachNotesScreen clientId={props.clientId} />;
   if (props.feature === 'incidents') return <CoachIncidentsScreen clientId={props.clientId} />;
+  if (props.feature === 'clientRoutine' && id) return <CoachClientPlan clientId={id} />;
+  if (props.feature === 'help') return <CoachHelpScreen />;
+  if (props.feature === 'notifications') return <CoachPreferencesScreen />;
   if (props.feature === 'routines' || props.feature === 'planning') return <CoachPlannerScreen clientId={props.clientId} />;
   if (props.feature === 'warmups') return <CoachPlannerScreen warmup />;
   if (props.feature === 'library' || props.feature === 'foods')

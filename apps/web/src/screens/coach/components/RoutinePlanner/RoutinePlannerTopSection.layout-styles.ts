@@ -1,25 +1,89 @@
-import { StyleSheet, type ViewStyle, type TextStyle, type ImageStyle } from 'react-native';
+import { StyleSheet } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
-type NativeStyle = ViewStyle & TextStyle & ImageStyle;
-export const getLayoutStyle1: NativeStyle = StyleSheet.create({
-  value: {
+
+export const topSectionStyles = StyleSheet.create({
+  clientBadge: {
     alignSelf: 'flex-start',
-    backgroundColor: colors.primarySoft,
-    borderColor: colors.primary,
+    backgroundColor: 'var(--tp-successSoft)',
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+  },
+  clientBadgeText: {
+    color: colors.success,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+  },
+  clientBanner: {
+    backgroundColor: colors.surface,
+    borderColor: colors.success,
     borderRadius: radius.md,
     borderWidth: 1,
+    gap: space.xs,
     marginBottom: space.md,
     paddingHorizontal: space.lg,
-    paddingVertical: space.sm,
+    paddingVertical: space.md,
   },
-}).value;
-
-export const getLayoutStyle2: NativeStyle = StyleSheet.create({
-  value: {
-    color: colors.primaryHover,
+  contextSubtitle: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    lineHeight: 18,
+  },
+  contextTitle: {
+    color: colors.text,
+    fontSize: fontSize.md,
+    fontWeight: '700',
+  },
+  guidanceCard: {
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderRadius: radius.lg,
+    borderWidth: 1,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: space.lg,
+    marginBottom: space.md,
+    padding: space.lg,
+  },
+  previewAction: {
+    alignSelf: 'flex-start',
+    marginTop: space.xs,
+  },
+  previewBody: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    lineHeight: 18,
+  },
+  previewBox: {
+    flex: 1,
+    gap: space.xs,
+    minWidth: 220,
+  },
+  previewTitle: {
+    color: colors.text,
     fontSize: fontSize.sm,
     fontWeight: '700',
-    letterSpacing: 0.8,
-    textTransform: 'uppercase',
   },
-}).value;
+  templateBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: colors.primarySoft,
+    borderRadius: radius.sm,
+    paddingHorizontal: space.sm,
+    paddingVertical: 2,
+  },
+  templateBadgeText: {
+    color: colors.primaryHover,
+    fontSize: fontSize.xs,
+    fontWeight: '700',
+  },
+  templateBanner: {
+    backgroundColor: colors.primarySoft,
+    borderColor: colors.primaryBorder,
+    borderRadius: radius.md,
+    borderWidth: 1,
+    gap: space.xs,
+    marginBottom: space.md,
+    paddingHorizontal: space.lg,
+    paddingVertical: space.md,
+  },
+});

@@ -1,7 +1,4 @@
 import { ProgressionContext } from '../RoutineBlockCard/ProgressionContext';
-import { PlanningHelp } from '../../../../features/help/PlanningHelp';
-import { ClientPreviewButton } from '../../../../features/client-preview/ClientPreview';
-import { RoutineDraftPreview } from '../../../../features/client-preview/RoutineDraftPreview';
 import { RoutinePdfButton } from '../../../../features/pdf/PlanPdfButton';
 import React, { useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
@@ -254,10 +251,6 @@ function RoutineFooterSection(props: LayoutProps) {
   return (
     <>
       <View style={[s.saveBar, { flexDirection: 'row', flexWrap: 'wrap', gap: 8 }]}>
-        <PlanningHelp kind={showAssign ? 'assign' : 'save'} />
-        <ClientPreviewButton isDraft={Boolean(props.isDraft)} disabled={props.saveDisabled}>
-          <RoutineDraftPreview draft={draftState.draft} />
-        </ClientPreviewButton>
         <RoutinePdfButton
           draft={draftState.draft}
           isDraft={Boolean(props.isDraft)}
@@ -413,23 +406,33 @@ function RoutineLayoutSections(props: {
   props: LayoutProps;
 }) {
   const { draftState, uiState, t, labels = ROUTINE_LABELS, viewOnlyMode } = props.props;
+  const clientId = props.props.clientContextId;
+  const listed = useClientByIdQuery(clientId && !props.props.clientContextName?.trim() ? clientId : '').data;
+  const listedName = listed ? `${listed.firstName} ${listed.lastName}`.trim() : '';
+  const resolvedClientName = props.props.clientContextName?.trim() || listedName || null;
   const isReadOnly = viewOnlyMode || draftState.draft.scope === 'GLOBAL';
+  const showAssign = viewOnlyMode || draftState.draft.scope === 'GLOBAL';
   const progression = {
     mesocycleMicrocycles: draftState.draft.mesocycleMicrocycles ?? null,
     microcycleDays: draftState.draft.expectedCompletionDays ?? null,
   };
   return (
     <ProgressionContext.Provider value={progression}>
-      <RoutinePlannerOrigin {...props.props} />
+      <RoutinePlannerOrigin {...props.props} clientContextName={resolvedClientName} />
       {props.props.statusNode}
       <RoutinePlannerTopSection
+        clientName={resolvedClientName}
         draft={draftState.draft}
         editingId={uiState.editingId}
+        isClientPlan={Boolean(clientId)}
+        isDraft={Boolean(props.props.isDraft)}
         isReadOnly={isReadOnly}
         labels={labels}
         objectiveOptions={props.props.objectiveOptions}
+        saveDisabled={props.props.saveDisabled}
         saveSuccess={uiState.saveSuccess}
         setDraft={draftState.setDraft}
+        showAssign={showAssign}
         t={t}
       />
       <RoutineMainSection

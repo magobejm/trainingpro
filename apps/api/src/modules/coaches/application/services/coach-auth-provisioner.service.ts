@@ -28,6 +28,18 @@ export class CoachAuthProvisionerService {
     return { created: true, temporaryPassword, userId: created.id };
   }
 
+  async rotateCoachAuthPassword(email: string): Promise<{ temporaryPassword: string; userId: string }> {
+    const normalizedEmail = normalizeEmail(email);
+    const temporaryPassword = this.generateTemporaryPassword();
+    const existing = await this.findUserByEmail(normalizedEmail);
+    if (!existing) {
+      const created = await this.createUser(normalizedEmail, temporaryPassword);
+      return { temporaryPassword, userId: created.id };
+    }
+    await this.updateUserPassword(existing.id, temporaryPassword);
+    return { temporaryPassword, userId: existing.id };
+  }
+
   private async findUserByEmail(email: string): Promise<null | SupabaseUser> {
     let page = 1;
     const perPage = 200;
@@ -82,6 +94,29 @@ export class CoachAuthProvisionerService {
     }
     const payload = (await response.json()) as { id: string };
     return { id: payload.id };
+  }
+
+  private async updateUserPassword(userId: string, temporaryPassword: string): Promise<void> {
+    const current = await this.readUser(userId);
+    const response = await this.callSupabase(`/auth/v1/admin/users/${userId}`, {
+      body: JSON.stringify({
+        app_metadata: { ...(current.app_metadata ?? {}), must_change_password: true },
+        email_confirm: true,
+        password: temporaryPassword,
+      }),
+      method: 'PUT',
+    });
+    if (!response.ok) {
+      throw new InternalServerErrorException('Unable to reset auth user password');
+    }
+  }
+
+  private async readUser(userId: string): Promise<{ app_metadata?: Record<string, unknown> }> {
+    const response = await this.callSupabase(`/auth/v1/admin/users/${userId}`, { method: 'GET' });
+    if (!response.ok) {
+      throw new InternalServerErrorException('Unable to read auth user');
+    }
+    return (await response.json()) as { app_metadata?: Record<string, unknown> };
   }
 
   private callSupabase(path: string, init: RequestInit): Promise<Response> {

@@ -14960,6 +14960,58 @@
         "x-roles": ["admin"]
       }
     },
+    "/coaches/{coachMembershipId}/reset-password": {
+      "post": {
+        "operationId": "post_coaches_coachMembershipId_reset_password",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "coachMembershipId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No autenticado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Rol o permiso no permitido"
+          }
+        },
+        "security": [
+          {
+            "activeRole": [],
+            "bearer": []
+          }
+        ],
+        "summary": "POST /coaches/{coachMembershipId}/reset-password",
+        "x-controller": "CoachesAdminController",
+        "x-filters": [],
+        "x-guards": ["AuthGuard", "RolesGuard"],
+        "x-pagination": [],
+        "x-roles": ["admin"]
+      }
+    },
     "/coaches/{coachMembershipId}/restore": {
       "post": {
         "operationId": "post_coaches_coachMembershipId_restore",

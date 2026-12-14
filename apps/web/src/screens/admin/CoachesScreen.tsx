@@ -8,6 +8,7 @@ import '../../i18n';
 import {
   useArchiveCoachMutation,
   useCreateCoachMutation,
+  useResetCoachPasswordMutation,
   useRestoreCoachMutation,
   useToggleCoachMutation,
   type CreateCoachResult,
@@ -23,6 +24,8 @@ import {
   CreateCoachModal,
   readInitials,
   readStatusLabel,
+  ResetCoachPasswordModal,
+  ResetPasswordBanner,
   ResultBanner,
   type Translate,
 } from './CoachesScreen.modal';
@@ -48,6 +51,7 @@ function useCoachesViewModel() {
   const [passwordCopied, setPasswordCopied] = useState(false);
   const [pendingArchive, setPendingArchive] = useState<CoachView | null>(null);
   const toast = useToast();
+  const reset = useCoachPasswordReset(() => toast.error(t('common.mutationError')));
 
   const refetchArchived = archivedQuery.refetch;
   useEffect(() => {
@@ -118,11 +122,38 @@ function useCoachesViewModel() {
     onSubmitCreate,
     onToggle,
     passwordCopied,
+    ...reset,
     setActiveTab,
     setShowCreateModal,
     showCreateModal,
     t,
     totalCount: activeItems.length + archivedItems.length,
+  };
+}
+
+function useCoachPasswordReset(onError: () => void) {
+  const resetMutation = useResetCoachPasswordMutation();
+  const [pendingReset, setPendingReset] = useState<CoachView | null>(null);
+  const [resetPassword, setResetPassword] = useState<null | string>(null);
+  const onConfirmReset = () => {
+    if (!pendingReset) {
+      return;
+    }
+    resetMutation.mutate(pendingReset.coachMembershipId, {
+      onError,
+      onSuccess: (result) => {
+        setResetPassword(result.temporaryPassword);
+        setPendingReset(null);
+      },
+    });
+  };
+  return {
+    onConfirmReset,
+    onDismissReset: () => setResetPassword(null),
+    pendingReset,
+    resetPassword,
+    resetPending: resetMutation.isPending,
+    setPendingReset,
   };
 }
 
@@ -148,6 +179,7 @@ function CoachesView(props: ViewProps): React.JSX.Element {
             items={props.activeItems}
             onArchive={props.setPendingArchive}
             onCreate={() => props.setShowCreateModal(true)}
+            onReset={props.setPendingReset}
             onRetry={() => void props.coachesQuery.refetch()}
             onToggle={props.onToggle}
             t={props.t}
@@ -158,6 +190,7 @@ function CoachesView(props: ViewProps): React.JSX.Element {
             isError={props.archivedQuery.isError}
             isLoading={props.archivedQuery.isLoading}
             items={props.archivedItems}
+            onReset={props.setPendingReset}
             onRestore={props.onRestore}
             onRetry={() => void props.archivedQuery.refetch()}
             t={props.t}
@@ -178,6 +211,13 @@ function CoachesView(props: ViewProps): React.JSX.Element {
         onConfirm={props.onConfirmArchive}
         t={props.t}
       />
+      <ResetCoachPasswordModal
+        coach={props.pendingReset}
+        isLoading={props.resetPending}
+        onClose={() => props.setPendingReset(null)}
+        onConfirm={props.onConfirmReset}
+        t={props.t}
+      />
       {props.createResult && (
         <ResultBanner
           onClose={props.onDismissResult}
@@ -187,6 +227,15 @@ function CoachesView(props: ViewProps): React.JSX.Element {
           t={props.t}
         />
       )}
+      {props.resetPassword ? (
+        <ResetPasswordBanner
+          onClose={props.onDismissReset}
+          onCopyPassword={props.onCopyPassword}
+          password={props.resetPassword}
+          passwordCopied={props.passwordCopied}
+          t={props.t}
+        />
+      ) : null}
     </ScrollView>
   );
 }
@@ -256,6 +305,7 @@ function ActiveList(props: {
   items: CoachView[];
   onArchive: (coach: CoachView) => void;
   onCreate: () => void;
+  onReset: (coach: CoachView) => void;
   onRetry: () => void;
   onToggle: (coach: CoachView) => void;
   t: Translate;
@@ -279,6 +329,7 @@ function ActiveList(props: {
             coach={coach}
             key={coach.coachMembershipId}
             onArchive={props.onArchive}
+            onReset={props.onReset}
             onToggle={props.onToggle}
             t={props.t}
           />
@@ -293,6 +344,7 @@ function ArchivedList(props: {
   isError: boolean;
   isLoading: boolean;
   items: CoachView[];
+  onReset: (coach: CoachView) => void;
   onRestore: (id: string) => void;
   onRetry: () => void;
   t: Translate;
@@ -310,7 +362,13 @@ function ArchivedList(props: {
     >
       <View style={styles.list}>
         {props.items.map((coach) => (
-          <ArchivedCoachRow coach={coach} key={coach.coachMembershipId} onRestore={props.onRestore} t={props.t} />
+          <ArchivedCoachRow
+            coach={coach}
+            key={coach.coachMembershipId}
+            onReset={props.onReset}
+            onRestore={props.onRestore}
+            t={props.t}
+          />
         ))}
       </View>
     </QueryResult>
@@ -320,6 +378,7 @@ function ArchivedList(props: {
 function CoachRow(props: {
   coach: CoachView;
   onArchive: (coach: CoachView) => void;
+  onReset: (coach: CoachView) => void;
   onToggle: (coach: CoachView) => void;
   t: Translate;
 }): React.JSX.Element {
@@ -343,6 +402,7 @@ function CoachRow(props: {
         coach={props.coach}
         onArchive={props.onArchive}
         onOpenChange={setMenuOpen}
+        onReset={props.onReset}
         onToggle={props.onToggle}
         t={props.t}
       />
@@ -352,6 +412,7 @@ function CoachRow(props: {
 
 function ArchivedCoachRow(props: {
   coach: CoachView;
+  onReset: (coach: CoachView) => void;
   onRestore: (coachMembershipId: string) => void;
   t: Translate;
 }): React.JSX.Element {
@@ -373,6 +434,12 @@ function ArchivedCoachRow(props: {
         </View>
       </View>
       <View style={styles.rowActions}>
+        <Button
+          label={props.t('admin.coaches.resetPassword')}
+          onPress={() => props.onReset(props.coach)}
+          size="sm"
+          variant="secondary"
+        />
         <Button
           label={props.t('admin.coaches.restore')}
           onPress={() => props.onRestore(props.coach.coachMembershipId)}

@@ -11,6 +11,10 @@ function IconUser({ size = 20, color }: IconProps) {
   const { theme } = useMobileTheme();
   return <Text style={{ color: color ?? theme.accentText, fontSize: size }}>{'👤'}</Text>;
 }
+function IconUsers({ size = 22, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.textMuted, fontSize: size }}>{'👥'}</Text>;
+}
 function IconCalendar({ size = 18, color }: IconProps) {
   const { theme } = useMobileTheme();
   return <Text style={{ color: color ?? theme.textOnNavyMuted, fontSize: size }}>{'📅'}</Text>;
@@ -252,7 +256,7 @@ export function PrimaryButton(props: {
   );
 }
 
-export { IconUser, IconCalendar, IconChevron, IconBack, IconChat, IconHome, IconMenu };
+export { IconUser, IconUsers, IconCalendar, IconChevron, IconBack, IconChat, IconHome, IconMenu };
 
 function createCardStyles(t: MobileTheme) {
   return {

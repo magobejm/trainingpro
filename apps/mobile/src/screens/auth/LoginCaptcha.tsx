@@ -3,6 +3,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 import { readTurnstileSiteKey } from '../../data/login-captcha';
+import { MOBILE_WEB_RESET_URL } from '../../data/password-reset-redirect';
 
 type SolvedCaptcha = { failures: number; token: string };
 
@@ -36,7 +37,7 @@ export function LoginCaptcha(props: { onToken: (token: string) => void; siteKey:
       <WebView
         onMessage={(event) => props.onToken(event.nativeEvent.data)}
         originWhitelist={['*']}
-        source={{ html: turnstileHtml(props.siteKey) }}
+        source={{ baseUrl: MOBILE_WEB_RESET_URL, html: turnstileHtml(props.siteKey) }}
       />
     </View>
   );

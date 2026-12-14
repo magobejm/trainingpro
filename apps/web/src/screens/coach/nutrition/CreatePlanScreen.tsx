@@ -13,10 +13,11 @@ import { CopyItemModal } from '../components/CopyItemModal';
 import { formatLibraryDeleteError } from '../library-delete';
 import type { Crumb } from '../../../layout/crumbs';
 import { NutritionCrumbBar } from './nutrition-crumbs';
-import { PlanContentView } from './PlanContentView';
+import { AssignNutritionPlanModal } from './AssignNutritionPlanModal';
+import { PlanLibraryCard } from './PlanLibraryCard';
 import { styles } from './nutrition.styles';
-import { Button, EmptyState } from '@trainerpro/ui';
-import type { NutritionPlanType } from './nutrition.types';
+import { EmptyState } from '@trainerpro/ui';
+import type { NutritionPlan, NutritionPlanType } from './nutrition.types';
 
 type Props = {
   crumbs: Crumb[];
@@ -32,9 +33,11 @@ export function CreatePlanScreen(props: Props): React.JSX.Element {
   const [previewId, setPreviewId] = useState<string | null>(null);
   const [copyTarget, setCopyTarget] = useState<CopyTarget | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null);
+  const [assignPlanId, setAssignPlanId] = useState<null | string>(null);
   const [deleteError, setDeleteError] = useState<null | string>(null);
   const deleteMutation = useDeletePlanMutation();
   const plans = plansQuery.data ?? [];
+  const assignPlan: NutritionPlan | null = plans.find((plan) => plan.id === assignPlanId) ?? null;
 
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -61,43 +64,24 @@ export function CreatePlanScreen(props: Props): React.JSX.Element {
         <EmptyState icon={<EmptyIllustration kind={'library'} />} title={t('coach.nutrition.plans.empty')} />
       ) : null}
       {plans.map((plan) => (
-        <View key={plan.id} style={styles.card}>
-          <Text style={styles.cardTitle}>{plan.name}</Text>
-          <Text style={styles.cardMuted}>
-            {plan.type === 'LIBRE' ? t('coach.nutrition.plans.free') : t('coach.nutrition.plans.structured')}
-          </Text>
-          <Button
-            label={previewId === plan.id ? t('coach.nutrition.client.hideContent') : t('coach.nutrition.client.viewContent')}
-            onPress={() => setPreviewId((current) => (current === plan.id ? null : plan.id))}
-            size="sm"
-            style={styles.addButton}
-            variant="secondary"
-          />
-          <Button
-            label={t('coach.nutrition.plans.open')}
-            onPress={() => props.onOpenPlan(plan.id, plan.type)}
-            size="sm"
-            style={styles.addButton}
-            variant="ghost"
-          />
-          <PlanCardActions
-            onCopy={() => setCopyTarget({ id: plan.id, kind: 'plan', name: plan.name })}
-            onDelete={() => {
-              setDeleteError(null);
-              setDeleteTarget({ id: plan.id, name: plan.name });
-            }}
-          />
-          {previewId === plan.id ? (
-            <PlanContentView
-              content={plan.content}
-              foods={foodsQuery.data ?? []}
-              meals={mealsQuery.data ?? []}
-              t={t}
-              type={plan.type}
-            />
-          ) : null}
-        </View>
+        <PlanLibraryCard
+          foods={foodsQuery.data ?? []}
+          key={plan.id}
+          meals={mealsQuery.data ?? []}
+          onAssign={() => setAssignPlanId(plan.id)}
+          onCopy={() => setCopyTarget({ id: plan.id, kind: 'plan', name: plan.name })}
+          onDelete={() => {
+            setDeleteError(null);
+            setDeleteTarget({ id: plan.id, name: plan.name });
+          }}
+          onOpen={() => props.onOpenPlan(plan.id, plan.type)}
+          onTogglePreview={() => setPreviewId((current) => (current === plan.id ? null : plan.id))}
+          plan={plan}
+          previewOpen={previewId === plan.id}
+          t={t}
+        />
       ))}
+      <AssignNutritionPlanModal onClose={() => setAssignPlanId(null)} plan={assignPlan} t={t} />
       <CopyItemModal onClose={() => setCopyTarget(null)} target={copyTarget} />
       <DeleteItemModal
         error={deleteError}
@@ -114,27 +98,5 @@ export function CreatePlanScreen(props: Props): React.JSX.Element {
         visible={Boolean(deleteTarget)}
       />
     </ScrollView>
-  );
-}
-
-function PlanCardActions(props: { onCopy: () => void; onDelete: () => void }): React.JSX.Element {
-  const { t } = useTranslation();
-  return (
-    <>
-      <Button
-        label={t('coach.library.copy.action')}
-        onPress={props.onCopy}
-        size="sm"
-        style={styles.addButton}
-        variant="secondary"
-      />
-      <Button
-        label={t('coach.library.exercises.actions.delete')}
-        onPress={props.onDelete}
-        size="sm"
-        style={styles.addButton}
-        variant="danger"
-      />
-    </>
   );
 }

@@ -1,8 +1,10 @@
 import { mapLoginError } from '@trainerpro/shared';
+import Constants from 'expo-constants';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,10 +15,11 @@ import {
   View,
 } from 'react-native';
 import '../../i18n';
+import logo from '../../../assets/logo.png';
 import { useLoginMutation, usePasswordResetMutation } from '../../data/hooks/useAuthMutations';
 import { usePasswordRecoveryStore } from '../../store/password-recovery.store';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
-import { isValidEmail, readResetNotice, type ResetNotice } from './login-form.logic';
+import { isValidEmail, readAppVersion, readResetNotice, type ResetNotice } from './login-form.logic';
 import { LoginCaptcha, useLoginCaptcha } from './LoginCaptcha';
 
 const EMAIL_PROPS = {
@@ -90,13 +93,8 @@ function LoginCard(props: LoginCardProps): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={styles.flex}>
-      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps={TAPS_HANDLED}>
-        <View style={styles.hero}>
-          <View style={styles.logoWrap}>
-            <Text style={styles.logoEmoji}>{'🏋️'}</Text>
-          </View>
-          <Text style={styles.appName}>{props.t('app.title')}</Text>
-        </View>
+      <ScrollView contentContainerStyle={styles.page} keyboardShouldPersistTaps={TAPS_HANDLED} style={styles.scroll}>
+        <LoginBrand title={props.t('app.title')} />
         <View style={styles.card}>
           <Text style={styles.title}>{props.t('auth.login.title')}</Text>
           <Text style={styles.subtitle}>{props.t('auth.login.subtitle')}</Text>
@@ -144,8 +142,26 @@ function LoginCard(props: LoginCardProps): React.JSX.Element {
           </Pressable>
         </View>
       </ScrollView>
+      <LoginVersion />
     </KeyboardAvoidingView>
   );
+}
+
+function LoginBrand(props: { title: string }): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.hero}>
+      <Image accessibilityLabel={props.title} source={logo} style={styles.logo} />
+      <Text style={styles.appName}>{props.title}</Text>
+    </View>
+  );
+}
+
+function LoginVersion(): React.JSX.Element | null {
+  const styles = useThemedStyles(createStyles);
+  const version = readAppVersion(Constants.expoConfig?.version);
+  if (!version) return null;
+  return <Text style={styles.version}>{version}</Text>;
 }
 
 function ResetNoticeText(props: { notice: ResetNotice }): React.JSX.Element {
@@ -165,6 +181,7 @@ function SubmitContent(props: { isLoading: boolean; label: string }): React.JSX.
 function createLayoutStyles(t: MobileTheme) {
   return {
     flex: { backgroundColor: t.bgSoft, flex: 1 },
+    scroll: { flex: 1 },
     page: {
       alignItems: 'center' as const,
       backgroundColor: t.bgSoft,
@@ -173,19 +190,15 @@ function createLayoutStyles(t: MobileTheme) {
       padding: 24,
     },
     hero: { alignItems: 'center' as const, marginBottom: 28 },
-    logoWrap: {
-      alignItems: 'center' as const,
-      backgroundColor: t.bgCard,
-      borderColor: t.border,
-      borderRadius: t.radiusXl,
-      borderWidth: 1,
-      height: 72,
-      justifyContent: 'center' as const,
-      marginBottom: 12,
-      width: 72,
-    },
-    logoEmoji: { fontSize: 36 },
+    logo: { borderRadius: t.radiusMd, height: 72, marginBottom: 12, width: 72 },
     appName: { color: t.textStrong, fontSize: 24, fontWeight: '800' as const },
+    version: {
+      color: t.textMuted,
+      fontSize: 12,
+      fontWeight: '600' as const,
+      paddingBottom: 20,
+      textAlign: 'center' as const,
+    },
     card: {
       backgroundColor: t.bgCard,
       borderColor: t.border,

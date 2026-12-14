@@ -8,6 +8,11 @@ export function isValidEmail(email: string): boolean {
   return EMAIL_PATTERN.test(email.trim());
 }
 
+export function readAppVersion(version: string | null | undefined): string | null {
+  const trimmed = version?.trim() ?? '';
+  return trimmed.length > 0 ? trimmed : null;
+}
+
 export function readResetNotice(
   state: { error?: unknown; isError: boolean; isPending: boolean; isSuccess: boolean },
   t: (key: string) => string,

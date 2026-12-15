@@ -3,17 +3,13 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useClientCalendarEventsQuery } from '../../data/hooks/useClientCalendar';
 import { useClientMeQuery, resolveDisplayName } from '../../data/hooks/useClientMeQuery';
-import { useClientRoutineQuery, type ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
+import { useClientRoutineQuery } from '../../data/hooks/useClientRoutineQuery';
 import { todayAttentionCount } from '../../screens/client/client-calendar.helpers';
 import { useTodayKey } from '../../screens/client/useTodayKey';
-import {
-  getWeekDateRange,
-  resolveRoutineWeekSchedule,
-  scheduledWorkoutToRoutineDay,
-} from '../../screens/client/routine-schedule.utils';
+import { getWeekDateRange, resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
 import { IconUser } from '../../theme/primitives';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
-import { formatClientHomeDate, resolveTodayPrimaryTarget } from './client-home.helpers';
+import { formatClientHomeDate, resolveTodayPrimaryTarget, type TodayPrimaryTarget } from './client-home.helpers';
 import { useClientShellStyles } from './client-shell.styles';
 import { AvatarImage } from './client-shell.primitives';
 import { HomeNeatCard } from './HomeNeatCard';
@@ -35,7 +31,6 @@ function HomeProfileMark(props: { avatarUrl?: null | string }): React.JSX.Elemen
 }
 
 type HomeHubProps = {
-  onOpenDay: (day: ClientRoutineDay) => void;
   onOpenLoad: () => void;
   onOpenMood: () => void;
   onOpenNutrition: () => void;
@@ -70,9 +65,9 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
   const dateLabel = formatClientHomeDate(today);
   const focusLabel = resolveFocusLabel(schedule, t);
   const target = resolveTodayPrimaryTarget(schedule);
+  const todayCta = todayCardCta(target, schedule, t);
   const onTodayPress = () => {
     if (target.kind === 'session') props.onOpenSession(target.sessionId);
-    else if (target.kind === 'day') props.onOpenDay(scheduledWorkoutToRoutineDay(target.workout));
     else props.onOpenToday();
   };
 
@@ -84,10 +79,10 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
         clientName={resolveDisplayName(client)}
         dateLabel={dateLabel}
         focusLabel={focusLabel}
-        hasSessionToday={target.kind !== 'calendar'}
         onOpenProfile={props.onOpenProfile}
         onOpenToday={onTodayPress}
         t={t}
+        todayCta={todayCta}
       />
       <DailyCheckinSyncNotice />
       <WeeklyLoadReminderCard onWrite={props.onOpenLoad} />
@@ -103,10 +98,10 @@ function HomeTopCards(props: {
   clientName: string;
   dateLabel: string;
   focusLabel: string;
-  hasSessionToday: boolean;
   onOpenProfile: () => void;
   onOpenToday: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
+  todayCta: string | null;
 }): React.JSX.Element {
   const s = useClientShellStyles();
   return (
@@ -125,7 +120,7 @@ function HomeTopCards(props: {
           <View style={{ flex: 1, paddingRight: 8 }}>
             <Text style={s.todayCardDate}>{props.dateLabel}</Text>
             <Text style={s.todayCardFocus}>{props.focusLabel}</Text>
-            {props.hasSessionToday ? <Text style={s.todayCardCta}>{props.t('mobile.client.home.startToday')}</Text> : null}
+            {props.todayCta ? <Text style={s.todayCardCta}>{props.todayCta}</Text> : null}
           </View>
           <View style={s.todayCardIconWrap}>
             <Text style={s.todayCardIcon}>{'📅'}</Text>
@@ -193,6 +188,18 @@ function HomeTile(props: { icon: string; onPress: () => void; subtitle: string; 
       </Text>
     </Pressable>
   );
+}
+
+function todayCardCta(
+  target: TodayPrimaryTarget,
+  schedule: ReturnType<typeof resolveRoutineWeekSchedule> | null,
+  t: (key: string) => string,
+): string | null {
+  if (target.kind === 'session') return t('mobile.client.home.startToday');
+  if (schedule?.mode === 'calendar' && schedule.todayWorkouts.length > 0) {
+    return t('mobile.client.home.openWeek');
+  }
+  return null;
 }
 
 function resolveFocusLabel(

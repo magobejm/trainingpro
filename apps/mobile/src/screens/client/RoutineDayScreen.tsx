@@ -11,6 +11,7 @@ import { PrimaryButton } from '../../theme/primitives';
 import { ExerciseCard } from './ExerciseCard';
 import { ExerciseOrderBadge } from './ExerciseOrderBadge';
 import { buildExerciseBlocks } from './exercise-group.utils';
+import { buildRounds, canRunGroup, findOpenStep, hasStartedBlock, loggedResolver } from './circuit-rounds';
 import { isListedExerciseDone } from './session-completion.utils';
 import { MiniRestTimer } from './MiniRestTimer';
 import { WorkoutWarmups, RoutineBlock, warmupExerciseCount } from './WorkoutWarmups';
@@ -39,6 +40,7 @@ type ActiveProps = {
   mode: 'active';
   onClose: () => void;
   onFinishDay: () => void;
+  onRunBlock?: (group: SessionItem[]) => void;
   onSelectExercise: (item: SessionItem, group: SessionItem[]) => void;
   session: SessionView;
   workoutElapsed?: string;
@@ -149,7 +151,15 @@ function ActiveDay(props: ActiveProps): React.JSX.Element {
         <WorkoutWarmups warmups={props.warmups} active />
         <RoutineBlock warmups={props.warmups} count={props.exercises.length} active>
           {blocks.map((block) => (
-            <ExerciseBlockContainer block={block} key={block.exercises.map((e) => e.id).join('-')}>
+            <ExerciseBlockContainer
+              block={block}
+              footer={
+                props.onRunBlock && !isFinished ? (
+                  <BlockRunButton group={block.exercises as SessionItem[]} onRun={props.onRunBlock} />
+                ) : null
+              }
+              key={block.exercises.map((e) => e.id).join('-')}
+            >
               {block.exercises.map((exercise) => (
                 <ActiveExerciseRow
                   complete={isListedExerciseDone(exercise, props.finishedExerciseIds)}
@@ -222,6 +232,7 @@ function ActiveExerciseRow(props: {
 function ExerciseBlockContainer(props: {
   block: ReturnType<typeof buildExerciseBlocks<ClientRoutineExercise | SessionItem>>[number];
   children: React.ReactNode;
+  footer?: React.ReactNode;
 }): React.JSX.Element {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
@@ -235,6 +246,30 @@ function ExerciseBlockContainer(props: {
         <Text style={styles.groupBadgeText}>{label}</Text>
       </View>
       {props.children}
+      {props.footer}
+    </View>
+  );
+}
+
+function BlockRunButton(props: { group: SessionItem[]; onRun: (group: SessionItem[]) => void }): React.JSX.Element | null {
+  const { t } = useTranslation();
+  if (!canRunGroup(props.group)) return null;
+  const rounds = buildRounds(props.group);
+  const resolver = loggedResolver();
+  const open = findOpenStep(rounds, resolver);
+  const superset = props.group[0]?.groupType === 'SUPERSET';
+  const kind = superset ? 'superset' : 'circuit';
+  const label = !open
+    ? t(`mobile.client.circuit.review.${kind}`)
+    : t(`mobile.client.circuit.${hasStartedBlock(props.group) ? 'continue' : 'start'}.${kind}`);
+  return (
+    <View style={{ gap: 6 }}>
+      {open ? (
+        <Text style={{ textAlign: 'center' }}>
+          {t('mobile.client.circuit.roundOf', { current: open.round, total: rounds.length })}
+        </Text>
+      ) : null}
+      <PrimaryButton label={label} onPress={() => props.onRun(props.group)} />
     </View>
   );
 }

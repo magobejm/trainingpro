@@ -770,6 +770,7 @@
   "mobile.client.exercise.indications": "Indicaciones",
   "mobile.client.exercise.video": "Video",
   "mobile.client.exercise.videoEmpty": "Este ejercicio no tiene vídeo.",
+  "mobile.client.exercise.indicationsEmpty": "Este ejercicio no tiene indicaciones.",
   "mobile.client.exercise.repRange": "Rango de repeticiones",
   "mobile.client.exercise.imagePlaceholder": "Imagen",
   "mobile.client.exercise.instructionsEmpty": "Sin indicaciones para este ejercicio.",

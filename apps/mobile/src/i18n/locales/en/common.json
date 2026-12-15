@@ -769,6 +769,7 @@
   "mobile.client.exercise.details": "Details",
   "mobile.client.exercise.indications": "Instructions",
   "mobile.client.exercise.video": "Video",
+  "mobile.client.exercise.indicationsEmpty": "This exercise has no instructions.",
   "mobile.client.exercise.videoEmpty": "This exercise has no video.",
   "mobile.client.exercise.repRange": "Rep range",
   "mobile.client.exercise.imagePlaceholder": "Image",

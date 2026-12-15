@@ -128,6 +128,7 @@ function TodaySessionBody(props: TodaySessionBodyProps): React.JSX.Element {
       {runIds && runGroup.length > 1 && props.isRunning ? (
         <CircuitRunScreen
           group={runGroup}
+          sessionId={props.sessionId}
           onAdjustRest={props.onAdjustRest}
           onClose={() => setRunIds(null)}
           onComplete={() => {

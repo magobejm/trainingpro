@@ -285,6 +285,7 @@
   "client.chat.call.counter": "Request another time",
   "client.chat.call.sendCounter": "Send proposal",
   "client.chat.error": "Unable to send message",
+  "client.chat.attachment.unavailable": "Item unavailable",
   "client.chat.retention.title": "Retention active: 30 days",
   "client.chat.retention.subtitle": "Messages and files are removed after TTL",
   "client.chat.attachments.title": "Attach file",

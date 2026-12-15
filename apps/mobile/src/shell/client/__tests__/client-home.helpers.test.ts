@@ -24,8 +24,20 @@ describe('client-home helpers', () => {
     expect(enDate).toContain('december');
   });
 
-  it('opens today session directly when today has a scheduled session', () => {
+  it('opens the day when today is started or was discarded but still linked', () => {
     const item = workout({ sessionId: 'sess-1' });
+    const schedule: RoutineWeekSchedule = {
+      isRestDay: false,
+      mode: 'calendar',
+      otherDays: [],
+      today: item,
+      todayWorkouts: [item],
+    };
+    expect(resolveTodayPrimaryTarget(schedule)).toEqual({ kind: 'day', workout: item });
+  });
+
+  it('opens a finished session directly', () => {
+    const item = workout({ completed: true, sessionId: 'sess-1' });
     const schedule: RoutineWeekSchedule = {
       isRestDay: false,
       mode: 'calendar',

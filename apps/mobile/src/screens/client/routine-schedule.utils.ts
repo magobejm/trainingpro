@@ -98,6 +98,11 @@ function resolvePlanDayFromCalendarEvent(event: ClientCalendarEvent, planDays: C
   return null;
 }
 
+/** A finished workout opens its session. A started or discarded one stays on the day view. */
+export function finishedSessionId(workout: ScheduledWorkout): string | null {
+  return workout.completed && workout.sessionId ? workout.sessionId : null;
+}
+
 function buildScheduledWorkout(event: ClientCalendarEvent, planDays: ClientRoutineDay[]): ScheduledWorkout {
   const title = resolveWorkoutTitle(event);
   const matchedDay = resolvePlanDayFromCalendarEvent(event, planDays);

@@ -15,6 +15,7 @@ import { humanizeRoutineName } from './routine-name.utils';
 import {
   currentMicrocycleRange,
   formatLocalDate,
+  finishedSessionId,
   formatScheduledDateLabel,
   getWeekDateRange,
   resolveRoutineWeekSchedule,
@@ -132,8 +133,9 @@ function openScheduledWorkout(
   onOpenSession: (sessionId: string) => void,
   onSelectDay: (day: ClientRoutineDay) => void,
 ): void {
-  if (workout.completed && workout.sessionId) {
-    onOpenSession(workout.sessionId);
+  const sessionId = finishedSessionId(workout);
+  if (sessionId) {
+    onOpenSession(sessionId);
     return;
   }
   if (!workout.completed) onSelectDay(scheduledWorkoutToRoutineDay(workout));

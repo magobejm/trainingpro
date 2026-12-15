@@ -24,7 +24,7 @@ describe('client-home helpers', () => {
     expect(enDate).toContain('december');
   });
 
-  it('opens the day when today is started or was discarded but still linked', () => {
+  it('opens the week when today is started or was discarded but still linked', () => {
     const item = workout({ sessionId: 'sess-1' });
     const schedule: RoutineWeekSchedule = {
       isRestDay: false,
@@ -33,7 +33,7 @@ describe('client-home helpers', () => {
       today: item,
       todayWorkouts: [item],
     };
-    expect(resolveTodayPrimaryTarget(schedule)).toEqual({ kind: 'day', workout: item });
+    expect(resolveTodayPrimaryTarget(schedule)).toEqual({ kind: 'calendar' });
   });
 
   it('opens a finished session directly', () => {
@@ -48,7 +48,7 @@ describe('client-home helpers', () => {
     expect(resolveTodayPrimaryTarget(schedule)).toEqual({ kind: 'session', sessionId: 'sess-1' });
   });
 
-  it('opens today workout day when scheduled without sessionId yet', () => {
+  it('opens the week when today is scheduled and not finished yet', () => {
     const item = workout({ planDayId: 'day-2', sessionId: null, title: 'Pierna' });
     const schedule: RoutineWeekSchedule = {
       isRestDay: false,
@@ -57,7 +57,20 @@ describe('client-home helpers', () => {
       today: item,
       todayWorkouts: [item],
     };
-    expect(resolveTodayPrimaryTarget(schedule)).toEqual({ kind: 'day', workout: item });
+    expect(resolveTodayPrimaryTarget(schedule)).toEqual({ kind: 'calendar' });
+  });
+
+  it('opens the week when another workout today is still open', () => {
+    const done = workout({ completed: true, planDayId: 'day-1', sessionId: 'sess-1', title: 'Día 2' });
+    const open = workout({ planDayId: 'day-2', sessionId: 'sess-2', title: 'Pata' });
+    const schedule: RoutineWeekSchedule = {
+      isRestDay: false,
+      mode: 'calendar',
+      otherDays: [],
+      today: done,
+      todayWorkouts: [done, open],
+    };
+    expect(resolveTodayPrimaryTarget(schedule)).toEqual({ kind: 'calendar' });
   });
 
   it('falls back to calendar on rest days or when no calendar workouts exist', () => {

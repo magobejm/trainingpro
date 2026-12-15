@@ -313,7 +313,6 @@ function ClientShellBody(): React.JSX.Element {
     <SafeAreaView style={[s.root, ANDROID_INSET]}>
       {st.activeTab === 'home' && (
         <HomeHub
-          onOpenDay={st.openDay}
           onOpenLoad={() => {
             setMoodTab('load');
             st.openOverlay('mood');

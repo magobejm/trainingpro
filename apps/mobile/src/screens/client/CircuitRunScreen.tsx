@@ -10,6 +10,7 @@ import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import type { UnitPreferences } from '../../utils/units';
 import { getSetColumns, readTargetValue } from './active-exercise.helpers';
 import { CircuitRoundReview } from './CircuitRoundReview';
+import { CircuitStepHelp } from './CircuitStepHelp';
 import { useCircuitRun, type CircuitRunHandlers } from './circuit-run.hook';
 import type { RunStep } from './circuit-rounds';
 import type { RestState } from './session-rest.types';
@@ -17,6 +18,7 @@ import { formatRestLabel } from './session-completion.utils';
 
 export type CircuitRunScreenProps = CircuitRunHandlers & {
   group: SessionItem[];
+  sessionId: string;
   onAdjustRest: (endAt: number, lastSeenAt: number) => void;
   onClose: () => void;
   onComplete: () => void;
@@ -71,6 +73,7 @@ export function CircuitRunScreen(props: CircuitRunScreenProps): React.JSX.Elemen
               resolved={run.resolved(step)}
               showAll={superset}
               skipped={run.skipped.has(step.key)}
+              sessionId={props.sessionId}
               step={step}
               t={t}
               units={run.units}
@@ -116,6 +119,7 @@ function StepCard(props: {
   onSkip: () => void;
   resolved: boolean;
   showAll: boolean;
+  sessionId: string;
   skipped: boolean;
   step: RunStep;
   t: TFunction;
@@ -131,6 +135,7 @@ function StepCard(props: {
       <Text style={styles.cardTitle}>{`${prefix}${item.displayName}`}</Text>
       <Text style={styles.cardSet}>{`${props.t('client.today.set')} ${setIndex}`}</Text>
       <Text style={styles.target}>{targetSummary(item, setIndex, props.units, props.t)}</Text>
+      <CircuitStepHelp item={item} sessionId={props.sessionId} />
       {props.resolved ? (
         <Text style={styles.doneMark}>
           {props.skipped ? props.t('mobile.client.circuit.skipped') : `✓ ${props.t('mobile.client.session.done')}`}

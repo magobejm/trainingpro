@@ -182,10 +182,12 @@ function HomeTile(props: { icon: string; onPress: () => void; subtitle: string; 
       <View style={gridStyles.iconWrap}>
         <Text style={{ fontSize: 22 }}>{props.icon}</Text>
       </View>
-      <Text style={gridStyles.title}>{props.title}</Text>
-      <Text numberOfLines={2} style={gridStyles.sub}>
-        {props.subtitle}
-      </Text>
+      <View style={gridStyles.copy}>
+        <Text style={gridStyles.title}>{props.title}</Text>
+        <Text numberOfLines={2} style={gridStyles.sub}>
+          {props.subtitle}
+        </Text>
+      </View>
     </Pressable>
   );
 }
@@ -219,27 +221,27 @@ function resolveFocusLabel(
 
 function createGridStyles(t: MobileTheme) {
   return StyleSheet.create({
-    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+    copy: { flex: 1, gap: 2 },
+    grid: { gap: 12 },
     iconWrap: {
       alignItems: 'center',
       backgroundColor: t.accentSoft,
       borderRadius: t.radiusMd,
       height: 44,
       justifyContent: 'center',
-      marginBottom: 2,
       width: 44,
     },
     sub: { color: t.textMuted, fontSize: 12, lineHeight: 16 },
     tile: {
+      alignItems: 'center',
       backgroundColor: t.bgCard,
       borderColor: t.border,
       borderRadius: t.radiusXl,
       borderWidth: 1,
-      flexBasis: '47%',
-      flexGrow: 1,
-      gap: 6,
-      minWidth: 140,
+      flexDirection: 'row',
+      gap: 12,
       padding: 16,
+      width: '100%',
     },
     tilePressed: { backgroundColor: t.bgSoft },
     title: { color: t.textStrong, fontSize: 16, fontWeight: '700' },

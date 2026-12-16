@@ -1679,6 +1679,8 @@
   "auth.login.forgot.sending": "Enviando…",
   "auth.login.forgot.sent": "Si el correo existe, te hemos enviado un enlace para restablecer la contraseña.",
   "auth.login.forgot.error": "No se pudo enviar el correo de recuperación. Inténtalo de nuevo.",
+  "auth.login.ephemeralSession": "No recordar sesión en este equipo",
+  "auth.login.ephemeralSessionHint": "Recomendado en equipos compartidos. La sesión se cierra al cerrar esta pestaña.",
   "auth.reset.title": "Nueva contraseña",
   "auth.reset.subtitle": "Elige la contraseña con la que vas a entrar a partir de ahora.",
   "auth.reset.password.placeholder": "Nueva contraseña",

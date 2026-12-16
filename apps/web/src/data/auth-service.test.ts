@@ -21,7 +21,9 @@ vi.mock('../store/auth.store', () => ({
   useAuthStore: { getState: () => ({ activeRole: 'coach', clearSession: vi.fn(), refreshToken: vi.fn() }) },
 }));
 
-const { changeCurrentPassword, completePasswordRecovery, requestPasswordReset } = await import('./auth-service');
+const { getAuthPersistenceMode, resetAuthStorageForTests } = await import('./auth-storage');
+const { changeCurrentPassword, completePasswordRecovery, logoutSession, requestPasswordReset } =
+  await import('./auth-service');
 
 const INPUT = { accessToken: 'access', password: 'new-password-1', refreshToken: 'refresh' };
 const SIGNED_IN = { data: { session: { access_token: 'session-token' } }, error: null };
@@ -37,6 +39,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  resetAuthStorageForTests();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
@@ -70,6 +73,15 @@ describe('completePasswordRecovery', () => {
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'global' });
     expect(auth.setSession.mock.invocationCallOrder[0]).toBeLessThan(post.mock.invocationCallOrder[0] ?? 0);
     expect(post.mock.invocationCallOrder[0]).toBeLessThan(auth.signOut.mock.invocationCallOrder[0] ?? 0);
+    expect(getAuthPersistenceMode()).toBe('local');
+  });
+
+  it('keeps recovery in session mode before opening the link session', async () => {
+    auth.setSession.mockImplementation(async () => {
+      expect(getAuthPersistenceMode()).toBe('session');
+      return { error: null };
+    });
+    await completePasswordRecovery(INPUT);
   });
 
   it('stops when the link session cannot be opened', async () => {
@@ -110,5 +122,13 @@ describe('changeCurrentPassword', () => {
     expect(post).toHaveBeenCalledWith('/auth/password', { password: 'new-password-1' });
     expect(auth.updateUser).not.toHaveBeenCalled();
     expect(auth.signOut).toHaveBeenCalledWith({ scope: 'others' });
+  });
+});
+
+describe('logoutSession', () => {
+  it('clears persistence mode even when signOut rejects', async () => {
+    auth.signOut.mockResolvedValue({ error: { message: 'network error' } });
+    await expect(logoutSession()).rejects.toThrow('network error');
+    expect(getAuthPersistenceMode()).toBe('local');
   });
 });

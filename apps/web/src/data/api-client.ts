@@ -286,24 +286,7 @@ function resolveAccessToken(config: ApiClientOptions, overrideToken?: string): s
   if (storeToken) {
     return storeToken;
   }
-  if (config.accessToken) {
-    return config.accessToken;
-  }
-  return readPersistedAccessToken();
-}
-
-function readPersistedAccessToken(): string | undefined {
-  const scope = globalThis as { localStorage?: Storage };
-  const raw = scope.localStorage?.getItem('trainerpro.web.auth');
-  if (!raw) {
-    return undefined;
-  }
-  try {
-    const parsed = JSON.parse(raw) as { state?: { accessToken?: string } };
-    return parsed.state?.accessToken;
-  } catch {
-    return undefined;
-  }
+  return config.accessToken;
 }
 
 async function safeReadText(response: Response): Promise<string> {

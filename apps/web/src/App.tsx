@@ -93,10 +93,12 @@ const ClientsScreen = React.lazy(() =>
 export function App(): React.JSX.Element {
   useSessionSync();
   usePresenceHeartbeat();
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const accessToken = useAuthStore((state) => state.accessToken);
   const activeRole = useAuthStore((state) => state.activeRole);
   const availableRoles = useAuthStore((state) => state.availableRoles);
+  const sessionHydrated = useAuthStore((state) => state.sessionHydrated);
   const clearSession = useAuthStore((state) => state.clearSession);
   useEffect(() => {
     const onUnauthorized = () => {
@@ -110,6 +112,9 @@ export function App(): React.JSX.Element {
   const hasRole = isSupportedRole(activeRole) && availableRoles.includes(activeRole);
   if (recoveryPhase !== 'none') {
     return <ResetPasswordScreen />;
+  }
+  if (!sessionHydrated && !accessToken) {
+    return <LoadingState label={t('common.loading')} />;
   }
   if (!accessToken) {
     return <LoginScreen />;

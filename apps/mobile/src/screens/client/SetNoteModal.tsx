@@ -1,9 +1,10 @@
 import React from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { SessionItem } from '../../data/hooks/useTodaySession';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useSessionStyles } from '../../theme/sessionStyles';
+import { advancedTechniqueDescription, advancedTechniqueDisplayLabel } from './advanced-technique.utils';
 import { resolvePlannedSet } from './planned-set.utils';
 
 type SetNoteModalProps = {
@@ -18,23 +19,29 @@ export function SetNoteModal({ item, setIndex, visible, onClose }: SetNoteModalP
   const styles = useThemedStyles(createStyles);
   const sessionStyles = useSessionStyles();
   const plannedSet = setIndex != null ? resolvePlannedSet(item.plannedSets, setIndex) : null;
-  const setNumber = (plannedSet?.setIndex ?? 0) + 1;
+  const setNumber = setIndex ?? (plannedSet?.setIndex ?? 0) + 1;
+  const technique = plannedSet?.advancedTechnique?.trim() ?? '';
+  const techniqueLabel = technique ? advancedTechniqueDisplayLabel(technique, t) : '';
+  const techniqueDesc = technique ? advancedTechniqueDescription(technique, t) : '';
+  const note = plannedSet?.note?.trim() ?? '';
 
   return (
     <Modal visible={visible} transparent animationType={'fade'} onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose}>
         <Pressable style={styles.sheet} onPress={(event) => event.stopPropagation()}>
           <Text style={styles.title}>{t('client.notes.setNote', { n: setNumber })}</Text>
-          {plannedSet?.advancedTechnique?.trim() ? (
+          {techniqueLabel ? (
             <View style={styles.badge}>
-              <Text style={styles.badgeText}>{plannedSet.advancedTechnique.trim()}</Text>
+              <Text style={styles.badgeText}>{techniqueLabel}</Text>
             </View>
           ) : null}
-          {plannedSet?.note?.trim() ? (
-            <Text style={styles.note}>{plannedSet.note.trim()}</Text>
-          ) : (
-            <Text style={styles.empty}>{t('mobile.client.setNote.empty')}</Text>
-          )}
+          {techniqueDesc ? (
+            <ScrollView style={styles.scroll}>
+              <Text style={styles.desc}>{techniqueDesc}</Text>
+            </ScrollView>
+          ) : null}
+          {note ? <Text style={styles.note}>{note}</Text> : null}
+          {!techniqueDesc && !note ? <Text style={styles.empty}>{t('mobile.client.setNote.empty')}</Text> : null}
           <Pressable style={sessionStyles.secondaryBtn} onPress={onClose}>
             <Text style={sessionStyles.secondaryBtnText}>{t('client.wizard.close')}</Text>
           </Pressable>
@@ -57,6 +64,7 @@ function createStyles(t: MobileTheme) {
       backgroundColor: t.bgCard,
       borderRadius: t.radiusXl,
       gap: 12,
+      maxHeight: '80%',
       padding: 24,
       width: '100%',
     },
@@ -76,6 +84,14 @@ function createStyles(t: MobileTheme) {
       color: t.indigo,
       fontSize: 12,
       fontWeight: '700',
+    },
+    scroll: {
+      maxHeight: 240,
+    },
+    desc: {
+      color: t.text,
+      fontSize: 15,
+      lineHeight: 22,
     },
     note: {
       color: t.text,

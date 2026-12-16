@@ -1,9 +1,12 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
-import type { ClientView, ClientObjective } from '@trainerpro/shared';
+import { readPlanSetup, type ClientObjective, type ClientView, type CoachNutritionPlan } from '@trainerpro/shared';
 import { useCoachAuth, useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { createApiClient } from '../../data/api-client';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';
+import type { Triage } from '../../features/coach/coach-triage-model';
+import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
 import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus } from '../../features/coach/CoachUi';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useCoachCopy, type CoachCopyKey } from './coach-copy';
@@ -75,28 +78,16 @@ function ClientProfileBody(props: Props & { client: ClientView; onEdit: () => vo
       <Text style={styles.text}>{props.client.email}</Text>
       <Text style={styles.text}>{props.client.objective}</Text>
       <ClientProfileDetails client={props.client} />
-      <CoachButton label={c('edit')} onPress={props.onEdit} />
-      <CoachButton label={c('avatar')} loading={avatar.isPending} onPress={() => avatar.mutate()} />
-      <CoachButton label={c('chat')} onPress={() => props.onChat(props.clientId)} />
-      {(
-        [
-          'progress',
-          'sessions',
-          'wellness',
-          'tests',
-          'measures',
-          'photos',
-          'routines',
-          'routineHistory',
-          'timeline',
-          'nutrition',
-          'notes',
-          'incidents',
-        ] as const
-      ).map((feature) => (
-        <CoachButton key={feature} label={c(feature)} onPress={() => props.onOpen(feature, props.clientId)} />
-      ))}
-      <CoachButton label={c('reset')} onPress={() => setConfirmation('reset')} />
+      <ClientProfileActions
+        client={props.client}
+        clientId={props.clientId}
+        onChat={() => props.onChat(props.clientId)}
+        onEdit={props.onEdit}
+        onOpen={props.onOpen}
+        photoBusy={avatar.isPending}
+        onPhoto={() => avatar.mutate()}
+      />
+      <CoachButton label={c('reset')} onPress={() => setConfirmation('reset')} variant="secondary" />
       <CoachButton danger label={c('archive')} onPress={() => setConfirmation('archive')} />
       {confirmation ? (
         <View style={styles.confirm}>
@@ -122,6 +113,79 @@ function ClientProfileBody(props: Props & { client: ClientView; onEdit: () => vo
     </View>
   );
 }
+function ClientProfileActions(props: {
+  client: ClientView;
+  clientId: string;
+  onChat: () => void;
+  onEdit: () => void;
+  onOpen: (feature: string, clientId?: string) => void;
+  onPhoto: () => void;
+  photoBusy: boolean;
+}): React.JSX.Element {
+  const c = useCoachCopy();
+  const { t } = useTranslation();
+  const triage = useCoachQuery<Triage>('/coach/triage');
+  const plans = useCoachQuery<{ items: CoachNutritionPlan[] }>('/nutrition/clients/' + props.clientId + '/plans');
+  const plan = plans.data?.items[0];
+  const kcal = readPlanSetup(plan?.setupData)?.targetCalories;
+  const incident = triage.data?.incidents.find((row) => row.clientId === props.clientId);
+  const unread = triage.data?.chat.find((row) => row.clientId === props.clientId);
+  const routine = props.client.trainingPlan?.name;
+  const nutrition = nutritionLine(plan, kcal, c);
+  const rows = [
+    ['progress', undefined],
+    ['sessions', undefined],
+    ['wellness', undefined],
+    ['tests', undefined],
+    ['measures', undefined],
+    ['photos', undefined],
+    ['clientRoutine', routine ? c('routineNow', { name: routine }) : c('noRoutine')],
+    ['routineHistory', undefined],
+    ['timeline', undefined],
+    ['nutrition', nutrition],
+    ['notes', undefined],
+    ['incidents', incident ? c('incidentNow', { severity: severityLabel(t, incident.severity) }) : c('noIncident')],
+  ] as const;
+  return (
+    <>
+      <CoachSectionLabel>{c('today')}</CoachSectionLabel>
+      <CoachButton label={c('chat')} onPress={props.onChat} />
+      <Text style={useMuted()}>
+        {unread ? c('unreadSince', { date: unread.since.slice(0, 16).replace('T', ' ') }) : c('noMessage')}
+      </Text>
+      {rows.map(([feature, subtitle]) => (
+        <CoachNavRow
+          key={feature}
+          onPress={() => props.onOpen(feature === 'clientRoutine' ? 'clientRoutine' : feature, props.clientId)}
+          subtitle={subtitle}
+          title={c(feature === 'clientRoutine' ? 'routines' : feature)}
+        />
+      ))}
+      <CoachNavRow title={c('edit')} onPress={props.onEdit} />
+      <CoachNavRow title={props.photoBusy ? c('avatar') : c('avatar')} onPress={props.onPhoto} />
+    </>
+  );
+}
+
+function nutritionLine(
+  plan: { name: string } | undefined,
+  kcal: number | undefined,
+  c: ReturnType<typeof useCoachCopy>,
+): string {
+  if (!plan) return c('noNutrition');
+  if (kcal == null || plan.name.includes(String(kcal))) return plan.name;
+  return c('nutritionKcal', { kcal, name: plan.name });
+}
+
+function severityLabel(t: (key: string, options: { defaultValue: string }) => string, severity: string): string {
+  return t('coachWorkspace.severity.' + severity, { defaultValue: severity });
+}
+
+function useMuted(): { color: string; fontSize: number } {
+  const styles = useThemedStyles(createStyles);
+  return styles.text;
+}
+
 function ClientProfileDetails({ client }: { client: ClientView }) {
   const c = useCoachCopy();
   const styles = useThemedStyles(createStyles);

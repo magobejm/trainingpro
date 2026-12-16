@@ -10,10 +10,12 @@ import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/t
 import { ClientNeatSection } from './ClientNeatSection';
 import { WarmupBadge, warmupStyles } from './WorkoutWarmups';
 import { useScheduledPlanDays } from '../../data/hooks/useClientRoutineQuery';
+import { ClientRoutinePdfButton } from './ClientRoutinePdfButton';
 import { humanizeRoutineName } from './routine-name.utils';
 import {
   currentMicrocycleRange,
   formatLocalDate,
+  finishedSessionId,
   formatScheduledDateLabel,
   getWeekDateRange,
   resolveRoutineWeekSchedule,
@@ -131,8 +133,9 @@ function openScheduledWorkout(
   onOpenSession: (sessionId: string) => void,
   onSelectDay: (day: ClientRoutineDay) => void,
 ): void {
-  if (workout.completed && workout.sessionId) {
-    onOpenSession(workout.sessionId);
+  const sessionId = finishedSessionId(workout);
+  if (sessionId) {
+    onOpenSession(sessionId);
     return;
   }
   if (!workout.completed) onSelectDay(scheduledWorkoutToRoutineDay(workout));
@@ -251,6 +254,7 @@ function RoutineHeroCard(props: {
   t: (key: string, options?: Record<string, unknown>) => string;
 }): React.JSX.Element {
   const s = useClientShellStyles();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={s.routineHero}>
       <Text style={s.routineHeroName}>{humanizeRoutineName(props.routine.name)}</Text>
@@ -265,6 +269,7 @@ function RoutineHeroCard(props: {
           </Text>
         </View>
       ) : null}
+      <ClientRoutinePdfButton labelStyle={styles.pdfLabel} routine={props.routine} style={styles.pdfButton} />
     </View>
   );
 }
@@ -348,6 +353,14 @@ function RoutineDayCard(props: {
 
 function createStyles(t: MobileTheme) {
   return StyleSheet.create({
+    pdfButton: {
+      alignSelf: 'flex-start',
+      backgroundColor: t.accent,
+      borderRadius: 999,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+    },
+    pdfLabel: { color: t.textOnNavy, fontSize: 13, fontWeight: '800' },
     todaySection: {
       marginBottom: 8,
     },

@@ -6,7 +6,6 @@ import {
   KeyboardAvoidingView,
   Platform,
   StyleSheet,
-  Text,
   View,
   SafeAreaView,
   StatusBar,
@@ -21,14 +20,16 @@ import { CoachIncidentView } from '../../features/coach/CoachIncidentsScreen';
 import { CoachSessionView } from '../../features/coach/CoachProgressScreen';
 import { CoachHomeScreen } from '../../screens/coach/CoachHomeScreen';
 import { CoachClientsScreen } from '../../screens/coach/CoachClientsScreen';
+import { CoachInboxScreen } from '../../screens/coach/CoachInboxScreen';
 import { ClientProfileScreen, CoachClientCreateScreen } from '../../screens/coach/ClientProfileScreen';
 import { useCoachCopy, type CoachCopyKey } from '../../screens/coach/coach-copy';
 import { ChatScreen } from '../../screens/shared/ChatScreen';
 import { CoachFeatureScreen } from '../../features/coach/CoachFeatureScreen';
+import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
 import { CoachPage, CoachButton } from '../../features/coach/CoachUi';
 import { CoachRouteVisibleContext } from './route-visibility';
-import { BottomNav, BackHeader } from '../../theme/primitives';
-import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { BottomNav, BackHeader, IconCalendar, IconChat, IconHome, IconMenu, IconUsers } from '../../theme/primitives';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import {
   backCoachRoute,
   backCoachRouteIfCurrent,
@@ -52,6 +53,7 @@ export function CoachShell(): React.JSX.Element {
 function CoachWorkspace(): React.JSX.Element {
   usePresenceHeartbeat();
   const c = useCoachCopy();
+  const { theme } = useMobileTheme();
   const styles = useThemedStyles(createStyles);
   const [navigation, setNavigation] = React.useState(initialCoachNavigation);
   const target = useNotificationTargetStore((state) => state.target);
@@ -76,9 +78,12 @@ function CoachWorkspace(): React.JSX.Element {
   const body =
     navigation.tab === 'home' ? (
       <CoachHomeScreen
+        onChat={(clientId) => open({ kind: 'chat', clientId })}
         onOpen={onOpen}
         onClients={() => select('clients')}
         onCreate={() => open({ kind: 'client-create' })}
+        onIncident={(incidentId) => open({ kind: 'incident', incidentId })}
+        onOpenClient={(clientId) => open({ kind: 'client', clientId })}
         onOpenSession={(sessionId) => open({ kind: 'session', sessionId })}
       />
     ) : navigation.tab === 'clients' ? (
@@ -87,7 +92,7 @@ function CoachWorkspace(): React.JSX.Element {
         onCreate={() => open({ kind: 'client-create' })}
       />
     ) : navigation.tab === 'chat' ? (
-      <CoachClientsScreen selecting onSelect={(clientId) => open({ kind: 'chat', clientId })} />
+      <CoachInboxScreen onOpen={(clientId) => open({ kind: 'chat', clientId })} />
     ) : navigation.tab === 'calendar' ? (
       <CoachFeatureScreen feature={'calendar'} onOpen={onOpen} />
     ) : (
@@ -117,28 +122,47 @@ function CoachWorkspace(): React.JSX.Element {
             </View>
           ))}
         </Animated.View>
-        {!route ? (
-          <BottomNav<CoachTab>
-            active={navigation.tab}
-            onChange={select}
-            labels={{
-              home: c('home'),
-              clients: c('clients'),
-              calendar: c('calendar'),
-              chat: c('chat'),
-              more: c('more'),
-            }}
-            items={[
-              { id: 'home', icon: <Text style={styles.icon}>{'⌂'}</Text> },
-              { id: 'clients', icon: <Text style={styles.icon}>{'♧'}</Text> },
-              { id: 'calendar', icon: <Text style={styles.icon}>{'▦'}</Text> },
-              { id: 'chat', icon: <Text style={styles.icon}>{'☏'}</Text> },
-              { id: 'more', icon: <Text style={styles.icon}>{'☰'}</Text> },
-            ]}
-          />
-        ) : null}
+        {!route ? <CoachBottomNav active={navigation.tab} onChange={select} c={c} theme={theme} /> : null}
       </KeyboardAvoidingView>
     </SafeAreaView>
+  );
+}
+function CoachBottomNav({
+  active,
+  onChange,
+  c,
+  theme,
+}: {
+  active: CoachTab;
+  onChange: (tab: CoachTab) => void;
+  c: ReturnType<typeof useCoachCopy>;
+  theme: MobileTheme;
+}): React.JSX.Element {
+  return (
+    <BottomNav<CoachTab>
+      active={active}
+      onChange={onChange}
+      labels={{
+        home: c('home'),
+        clients: c('clients'),
+        calendar: c('calendar'),
+        chat: c('chat'),
+        more: c('more'),
+      }}
+      items={[
+        { id: 'home', icon: <IconHome size={20} color={active === 'home' ? theme.accentText : theme.textMuted} /> },
+        {
+          id: 'clients',
+          icon: <IconUsers size={20} color={active === 'clients' ? theme.accentText : theme.textMuted} />,
+        },
+        {
+          id: 'calendar',
+          icon: <IconCalendar size={20} color={active === 'calendar' ? theme.accentText : theme.textMuted} />,
+        },
+        { id: 'chat', icon: <IconChat size={20} color={active === 'chat' ? theme.accentText : theme.textMuted} /> },
+        { id: 'more', icon: <IconMenu size={20} color={active === 'more' ? theme.accentText : theme.textMuted} /> },
+      ]}
+    />
   );
 }
 function useCoachBackHandler(
@@ -210,32 +234,36 @@ function CoachChat({ clientId }: { clientId: string }) {
     />
   );
 }
+const MORE_GROUPS = [
+  { label: 'morePlanning' as const, items: ['planning', 'warmups', 'nutrition', 'notes', 'incidents', 'triage'] as const },
+  { label: 'moreLibrary' as const, items: ['library', 'foods', 'routines'] as const },
+  {
+    label: 'moreAccount' as const,
+    items: ['help', 'notifications', 'evaluator', 'glossary', 'preferences', 'account'] as const,
+  },
+];
+
 function CoachMore(props: { onOpen: (feature: string, clientId?: string) => void }) {
   const c = useCoachCopy();
   const logout = useLogout();
   return (
     <CoachPage title={c('more')}>
-      {(
-        [
-          'routines',
-          'warmups',
-          'triage',
-          'library',
-          'foods',
-          'nutrition',
-          'notes',
-          'incidents',
-          'evaluator',
-          'glossary',
-          'preferences',
-          'account',
-        ] as CoachCopyKey[]
-      ).map((feature) => (
-        <CoachButton key={feature} label={c(feature)} onPress={() => props.onOpen(feature)} />
+      {MORE_GROUPS.map((group) => (
+        <React.Fragment key={group.label}>
+          <CoachSectionLabel>{c(group.label)}</CoachSectionLabel>
+          {group.items.map((feature) => (
+            <CoachNavRow key={feature} onPress={() => props.onOpen(feature)} title={moreTitle(c, feature)} />
+          ))}
+        </React.Fragment>
       ))}
       <CoachButton danger label={c('logout')} onPress={logout} />
     </CoachPage>
   );
+}
+
+function moreTitle(c: ReturnType<typeof useCoachCopy>, feature: string): string {
+  if (feature === 'planning') return c('planner');
+  return c(feature as CoachCopyKey);
 }
 function createStyles(t: MobileTheme) {
   return StyleSheet.create({
@@ -246,6 +274,5 @@ function createStyles(t: MobileTheme) {
     },
     hidden: { display: 'none' },
     body: { flex: 1, minHeight: 0 },
-    icon: { color: t.accentText, fontSize: 24 },
   });
 }

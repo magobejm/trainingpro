@@ -30,6 +30,14 @@ export function useCreateCoachMutation() {
   });
 }
 
+export function useResetCoachPasswordMutation() {
+  const auth = useAuth();
+  return useMutation({
+    mutationFn: (coachMembershipId: string) =>
+      createApiClient(auth).post<{ temporaryPassword: string }>(`/coaches/${coachMembershipId}/reset-password`),
+  });
+}
+
 export function useToggleCoachMutation() {
   const auth = useAuth();
   const queryClient = useQueryClient();

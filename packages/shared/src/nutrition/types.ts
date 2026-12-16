@@ -61,6 +61,7 @@ export type NutritionCheckpoint = {
 export type NutritionPlanType = 'ESTRUCTURADO' | 'LIBRE';
 
 export type NutritionPlan = {
+  assignedClients?: Array<{ firstName: string; id: string; lastName: string }>;
   checkpoints: NutritionCheckpoint[];
   clientId: null | string;
   content: unknown;

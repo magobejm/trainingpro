@@ -48,6 +48,12 @@ type PlanRow = NutritionPlan & {
   checkpoints: CheckpointRow[];
 };
 
+export type AssignedClientRow = { firstName: string; id: string; lastName: string };
+
+export type LibraryPlanRow = PlanRow & {
+  derivedPlans: Array<{ client: AssignedClientRow | null }>;
+};
+
 export type MealIngredientInput = {
   amountGrams: number;
   foodId: string;
@@ -110,6 +116,17 @@ const PLAN_INCLUDE = {
     orderBy: { createdAt: 'desc' },
   },
 } satisfies Prisma.NutritionPlanInclude;
+
+function libraryPlanInclude(coachMembershipId: string) {
+  return {
+    ...PLAN_INCLUDE,
+    derivedPlans: {
+      orderBy: [{ createdAt: 'asc' as const }],
+      select: { client: { select: { firstName: true, id: true, lastName: true } } },
+      where: { archivedAt: null, client: { is: { archivedAt: null } }, coachMembershipId },
+    },
+  } satisfies Prisma.NutritionPlanInclude;
+}
 
 @Injectable()
 export class NutritionRepository extends LibraryBaseRepository {
@@ -223,10 +240,10 @@ export class NutritionRepository extends LibraryBaseRepository {
     });
   }
 
-  async listPlans(context: AuthContext): Promise<PlanRow[]> {
+  async listPlans(context: AuthContext): Promise<LibraryPlanRow[]> {
     const membership = await this.resolveCoachMembership(context);
     return this.prisma.nutritionPlan.findMany({
-      include: PLAN_INCLUDE,
+      include: libraryPlanInclude(membership.id),
       orderBy: [{ updatedAt: 'desc' }],
       where: {
         archivedAt: null,

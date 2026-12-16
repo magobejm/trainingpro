@@ -3,6 +3,7 @@ import { NutritionPlanType, Prisma } from '@prisma/client';
 import type { AuthContext } from '../../../common/auth-context/auth-context';
 import {
   CheckpointWriteInput,
+  type LibraryPlanRow,
   MealWriteInput,
   NutritionRepository,
   PlanWriteInput,
@@ -34,8 +35,11 @@ export type CheckpointOutput = {
   startDate: string | null;
 };
 
+export type AssignedClientOutput = { firstName: string; id: string; lastName: string };
+
 export type PlanOutput = {
   assignedAt: string;
+  assignedClients?: AssignedClientOutput[];
   checkpoints: CheckpointOutput[];
   clientId: string | null;
   content: Prisma.JsonValue;
@@ -88,7 +92,7 @@ export class NutritionService {
 
   async listPlans(context: AuthContext): Promise<PlanOutput[]> {
     const rows = await this.repository.listPlans(context);
-    return rows.map(mapPlan);
+    return rows.map(mapLibraryPlan);
   }
 
   async createPlan(context: AuthContext, input: PlanWriteInput): Promise<PlanOutput> {
@@ -194,6 +198,13 @@ function mapPlan(row: {
     sourcePlanId: row.sourcePlanId,
     strategy: row.strategy,
     type: row.type,
+  };
+}
+
+function mapLibraryPlan(row: LibraryPlanRow): PlanOutput {
+  return {
+    ...mapPlan(row),
+    assignedClients: row.derivedPlans.flatMap((copy) => (copy.client ? [copy.client] : [])),
   };
 }
 

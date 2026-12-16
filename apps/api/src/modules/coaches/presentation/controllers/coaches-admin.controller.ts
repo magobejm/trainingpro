@@ -8,7 +8,9 @@ import { ArchiveCoachUseCase } from '../../application/archive-coach.usecase';
 import { CreateCoachUseCase } from '../../application/create-coach.usecase';
 import { DeactivateCoachUseCase } from '../../application/deactivate-coach.usecase';
 import { ListArchivedCoachesUseCase } from '../../application/list-archived-coaches.usecase';
+import { ListCoachClientEmailsUseCase } from '../../application/list-coach-client-emails.usecase';
 import { ListCoachesUseCase } from '../../application/list-coaches.usecase';
+import { ResetCoachPasswordUseCase } from '../../application/reset-coach-password.usecase';
 import { RestoreCoachUseCase } from '../../application/restore-coach.usecase';
 import { CoachIdParamDto } from '../dto/coach-id-param.dto';
 import { CreateCoachDto } from '../dto/create-coach.dto';
@@ -23,7 +25,9 @@ export class CoachesAdminController {
     private readonly createCoachUseCase: CreateCoachUseCase,
     private readonly deactivateCoachUseCase: DeactivateCoachUseCase,
     private readonly listArchivedCoachesUseCase: ListArchivedCoachesUseCase,
+    private readonly listCoachClientEmailsUseCase: ListCoachClientEmailsUseCase,
     private readonly listCoachesUseCase: ListCoachesUseCase,
+    private readonly resetCoachPasswordUseCase: ResetCoachPasswordUseCase,
     private readonly restoreCoachUseCase: RestoreCoachUseCase,
   ) {}
 
@@ -39,6 +43,16 @@ export class CoachesAdminController {
   @Post(':coachMembershipId/restore')
   restore(@Param() params: CoachIdParamDto, @Req() request: HttpAuthRequest) {
     return this.restoreCoachUseCase.execute(readAdminUid(request), params.coachMembershipId);
+  }
+
+  @Post(':coachMembershipId/reset-password')
+  resetPassword(@Param() params: CoachIdParamDto, @Req() request: HttpAuthRequest) {
+    return this.resetCoachPasswordUseCase.execute(readAdminUid(request), params.coachMembershipId);
+  }
+
+  @Get(':coachMembershipId/client-emails')
+  listClientEmails(@Param() params: CoachIdParamDto, @Req() request: HttpAuthRequest) {
+    return this.listCoachClientEmailsUseCase.execute(readAdminUid(request), params.coachMembershipId);
   }
 
   @Post()

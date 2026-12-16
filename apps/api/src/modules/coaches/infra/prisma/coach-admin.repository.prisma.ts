@@ -49,6 +49,35 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
     return this.toCoachViews(memberships);
   }
 
+  async findCoachEmail(adminSupabaseUid: string, coachMembershipId: string): Promise<string> {
+    const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
+    const membership = await this.prisma.organizationMember.findFirst({
+      where: { id: coachMembershipId, organizationId, role: Role.COACH },
+      select: { user: { select: { email: true } } },
+    });
+    if (!membership) {
+      throw new NotFoundException('Coach membership not found');
+    }
+    return membership.user.email;
+  }
+
+  async listClientEmails(adminSupabaseUid: string, coachMembershipId: string): Promise<string[]> {
+    const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
+    const membership = await this.prisma.organizationMember.findFirst({
+      select: { id: true },
+      where: { id: coachMembershipId, organizationId, role: Role.COACH },
+    });
+    if (!membership) {
+      throw new NotFoundException('Coach membership not found');
+    }
+    const clients = await this.prisma.client.findMany({
+      orderBy: { email: 'asc' },
+      select: { email: true },
+      where: { archivedAt: null, coachMembershipId: membership.id },
+    });
+    return clients.map((client) => client.email);
+  }
+
   async listArchivedCoaches(adminSupabaseUid: string): Promise<CoachAdminView[]> {
     const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
     const memberships = await this.prisma.organizationMember.findMany({

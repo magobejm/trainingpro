@@ -11,6 +11,10 @@ function IconUser({ size = 20, color }: IconProps) {
   const { theme } = useMobileTheme();
   return <Text style={{ color: color ?? theme.accentText, fontSize: size }}>{'👤'}</Text>;
 }
+function IconUsers({ size = 22, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.textMuted, fontSize: size }}>{'👥'}</Text>;
+}
 function IconCalendar({ size = 18, color }: IconProps) {
   const { theme } = useMobileTheme();
   return <Text style={{ color: color ?? theme.textOnNavyMuted, fontSize: size }}>{'📅'}</Text>;
@@ -30,6 +34,14 @@ function IconChat({ size = 22, color }: IconProps) {
 function IconHome({ size = 24, color }: IconProps) {
   const { theme } = useMobileTheme();
   return <Text style={{ color: color ?? theme.textMuted, fontSize: size }}>{'🏠'}</Text>;
+}
+function IconRoutine({ size = 22, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.textMuted, fontSize: size }}>{'🏋️'}</Text>;
+}
+function IconNutrition({ size = 22, color }: IconProps) {
+  const { theme } = useMobileTheme();
+  return <Text style={{ color: color ?? theme.textMuted, fontSize: size }}>{'🍽️'}</Text>;
 }
 function IconMenu({ size = 22, color }: IconProps) {
   const { theme } = useMobileTheme();
@@ -128,7 +140,7 @@ export function BackHeader(props: { onBack: () => void; title?: string }): React
   );
 }
 
-export type TabId = 'chat' | 'home' | 'more';
+export type TabId = 'chat' | 'home' | 'more' | 'nutrition' | 'routine';
 
 export function BottomNav<T extends string = TabId>(props: {
   active: T;
@@ -145,8 +157,10 @@ export function BottomNav<T extends string = TabId>(props: {
       <View style={ps.bottomNav}>
         {(
           props.items ?? [
-            { id: 'chat' as T, icon: <IconChat color={props.active === 'chat' ? activeColor : idleColor} /> },
             { id: 'home' as T, icon: <IconHome color={props.active === 'home' ? activeColor : idleColor} /> },
+            { id: 'routine' as T, icon: <IconRoutine color={props.active === 'routine' ? activeColor : idleColor} /> },
+            { id: 'nutrition' as T, icon: <IconNutrition color={props.active === 'nutrition' ? activeColor : idleColor} /> },
+            { id: 'chat' as T, icon: <IconChat color={props.active === 'chat' ? activeColor : idleColor} /> },
             { id: 'more' as T, icon: <IconMenu color={props.active === 'more' ? activeColor : idleColor} /> },
           ]
         ).map((item) => (
@@ -242,7 +256,7 @@ export function PrimaryButton(props: {
   );
 }
 
-export { IconUser, IconCalendar, IconChevron, IconBack, IconChat, IconHome, IconMenu };
+export { IconUser, IconUsers, IconCalendar, IconChevron, IconBack, IconChat, IconHome, IconMenu };
 
 function createCardStyles(t: MobileTheme) {
   return {
@@ -370,7 +384,7 @@ function createChromeStyles(t: MobileTheme) {
       bottom: 0,
       left: 0,
       paddingBottom: 16,
-      paddingHorizontal: 40,
+      paddingHorizontal: 12,
       paddingTop: 10,
       position: 'absolute' as const,
       right: 0,

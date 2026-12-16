@@ -355,7 +355,12 @@ function completeRest(
   screen.onRestFinish();
 }
 
-function sendLoggedSet(props: ActiveExerciseScreenProps, body: LogPayload): LogResult {
+export type LogHandlers = Pick<
+  ActiveExerciseScreenProps,
+  'onLogInterval' | 'onLogIsometricSet' | 'onLogMobilitySet' | 'onLogPlioSet' | 'onLogSet' | 'onLogSport'
+>;
+
+export function sendLoggedSet(props: LogHandlers, body: LogPayload): LogResult {
   if ('sessionItemId' in body) return props.onLogSet(body);
   if ('sessionPlioBlockId' in body) return props.onLogPlioSet(body);
   if ('sessionMobilityBlockId' in body) return props.onLogMobilitySet(body);

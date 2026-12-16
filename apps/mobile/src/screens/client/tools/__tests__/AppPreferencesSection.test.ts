@@ -43,6 +43,10 @@ jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) =>
 jest.mock('../../../../data/use-push-registration', () => ({
   toggleDevicePushNotifications: jest.fn().mockResolvedValue('enabled'),
 }));
+jest.mock('../../../../data/hooks/useChatPresence', () => ({
+  useChatPresencePreferenceQuery: () => ({ data: { showOnlineStatus: true }, isLoading: false }),
+  useSetChatPresencePreferenceMutation: () => ({ isPending: false, mutate: jest.fn() }),
+}));
 jest.mock('../../../../store/auth.store', () => ({
   useAuthStore: (selector: (s: { accessToken: null; activeRole: 'client' }) => unknown) =>
     selector({ accessToken: null, activeRole: 'client' }),
@@ -70,6 +74,7 @@ describe('AppPreferencesSection', () => {
     expect(html).toContain('mobile.client.tools.themeLight');
     expect(html).toContain('mobile.client.tools.themeDark');
     expect(html).toContain('mobile.client.tools.themeSystem');
+    expect(html).toContain('chat.presence.privacyToggleLabel');
     expect(html).not.toContain('mobile.client.tools.comingSoon');
 
     expect(buttons.find((b) => b.label === 'mobile.client.tools.unitKg')?.selected).toBe(true);

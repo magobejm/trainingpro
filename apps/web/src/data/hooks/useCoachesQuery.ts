@@ -42,3 +42,22 @@ async function fetchArchivedCoaches(auth: ReturnType<typeof useAuth>): Promise<C
   }
   return createApiClient(auth).get<CoachView[]>('/coaches', { archived: 'true' });
 }
+
+export function useCoachClientEmailsQuery(coachMembershipId: string | null): UseQueryResult<{ emails: string[] }, Error> {
+  const auth = useAuth();
+  return useQuery({
+    enabled: Boolean(auth && coachMembershipId),
+    queryFn: () => fetchCoachClientEmails(auth, coachMembershipId ?? ''),
+    queryKey: ['coaches', 'client-emails', coachMembershipId, auth?.activeRole, auth?.userId],
+  });
+}
+
+async function fetchCoachClientEmails(
+  auth: ReturnType<typeof useAuth>,
+  coachMembershipId: string,
+): Promise<{ emails: string[] }> {
+  if (!auth) {
+    throw new Error('Missing authenticated context');
+  }
+  return createApiClient(auth).get<{ emails: string[] }>(`/coaches/${coachMembershipId}/client-emails`);
+}

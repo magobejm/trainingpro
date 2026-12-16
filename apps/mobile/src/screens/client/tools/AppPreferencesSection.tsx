@@ -3,6 +3,7 @@ import { Linking, Platform, Pressable, Switch, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../../store/auth.store';
 import { useClientPreferencesStore, type ThemeMode } from '../../../store/client-preferences.store';
+import { useChatPresencePreferenceQuery, useSetChatPresencePreferenceMutation } from '../../../data/hooks/useChatPresence';
 import { toggleDevicePushNotifications } from '../../../data/use-push-registration';
 import type { AppLanguage, WeekStartDay } from '../../../features/timers/rest-sound.types';
 import type { DistanceUnit, WeightUnit } from '../../../utils/units';
@@ -91,7 +92,30 @@ export function AppPreferencesSection(): React.JSX.Element {
           selected={prefs.themeMode}
           testID="theme-preference"
         />
+        <View style={ts.divider} />
+        <ChatPresenceRow />
       </View>
+    </View>
+  );
+}
+
+function ChatPresenceRow(): React.JSX.Element {
+  const { t } = useTranslation();
+  const ts = useToolsStyles();
+  const presenceQuery = useChatPresencePreferenceQuery();
+  const presenceMutation = useSetChatPresencePreferenceMutation();
+  const showOnlineStatus = presenceQuery.data?.showOnlineStatus ?? true;
+  return (
+    <View style={ts.settingRow}>
+      <View style={ts.settingMeta}>
+        <Text style={ts.settingLabel}>{t('chat.presence.privacyToggleLabel')}</Text>
+      </View>
+      <Switch
+        accessibilityLabel={t('chat.presence.privacyToggleLabel')}
+        disabled={presenceQuery.isLoading || presenceMutation.isPending}
+        onValueChange={(next) => presenceMutation.mutate(next)}
+        value={showOnlineStatus}
+      />
     </View>
   );
 }

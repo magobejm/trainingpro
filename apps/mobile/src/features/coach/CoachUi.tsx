@@ -38,24 +38,38 @@ export function CoachButton({
   disabled,
   loading,
   danger,
+  variant = 'primary',
 }: {
   label: string;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
   danger?: boolean;
+  variant?: 'primary' | 'secondary';
 }) {
   const { theme } = useMobileTheme();
   const styles = useCoachUi();
+  const secondary = variant === 'secondary' && !danger;
   return (
     <Pressable
       accessibilityRole={'button'}
       accessibilityState={{ disabled: disabled || loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      style={[styles.button, danger && styles.danger, (disabled || loading) && styles.disabled]}
+      style={[
+        styles.button,
+        secondary && styles.secondaryButton,
+        danger && styles.danger,
+        (disabled || loading) && styles.disabled,
+      ]}
     >
-      {loading ? <ActivityIndicator color={theme.textOnNavy} /> : <Text style={styles.buttonText}>{label}</Text>}
+      {loading ? (
+        <ActivityIndicator color={danger ? theme.error : secondary ? theme.textStrong : theme.textOnNavy} />
+      ) : (
+        <Text style={[styles.buttonText, secondary && styles.secondaryButtonText, danger && styles.dangerText]}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -263,7 +277,10 @@ function createCoachUiStyles(t: MobileTheme) {
       justifyContent: 'center',
     },
     buttonText: { color: t.textOnNavy, fontWeight: '700', fontSize: 14 },
-    danger: { backgroundColor: t.redBg },
+    secondaryButton: { backgroundColor: t.bgCard, borderWidth: 1, borderColor: t.borderStrong },
+    secondaryButtonText: { color: t.textStrong },
+    danger: { backgroundColor: t.bgCard, borderColor: t.error, borderWidth: 1 },
+    dangerText: { color: t.error },
     disabled: { opacity: 0.45 },
     chip: {
       minHeight: 44,

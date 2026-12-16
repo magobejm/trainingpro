@@ -21,6 +21,7 @@ import { useSessionStyles } from '../../theme/sessionStyles';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { showError, showToast } from '../../shell/client/feedback';
 import { ActiveExerciseScreen } from './ActiveExerciseScreen';
+import { CircuitRunScreen } from './CircuitRunScreen';
 import { RoutineDayScreen } from './RoutineDayScreen';
 import { startSessionPayloadFromMorningCheckin } from './session-checkin.utils';
 import { useOptionalCoachNotice } from './MorningCheckinGate';
@@ -90,6 +91,8 @@ type TodaySessionBodyProps = {
 function TodaySessionBody(props: TodaySessionBodyProps): React.JSX.Element {
   const sessionStyles = useSessionStyles();
   const styles = useThemedStyles(createStyles);
+  const [runIds, setRunIds] = useState<string[] | null>(null);
+  const runGroup = runIds ? props.session.items.filter((item) => runIds.includes(item.id)) : [];
   return (
     <SafeAreaView style={sessionStyles.safeArea}>
       <View style={sessionStyles.container}>
@@ -110,17 +113,41 @@ function TodaySessionBody(props: TodaySessionBodyProps): React.JSX.Element {
               session={props.session}
               warmups={props.session.warmups}
               onClose={props.onClose}
+              onRunBlock={props.isRunning ? (group) => setRunIds(group.map((item) => item.id)) : undefined}
               onSelectExercise={props.onSelectExercise}
               onFinishDay={props.onFinishDay}
               onOpenRest={props.onReopenRest}
               onRestFinish={props.onRestFinish}
-              rest={props.selectedExercise ? null : props.restState}
+              rest={props.selectedExercise || runIds ? null : props.restState}
               workoutElapsed={props.workoutElapsed}
             />
           </>
         ) : null}
       </View>
 
+      {runIds && runGroup.length > 1 && props.isRunning ? (
+        <CircuitRunScreen
+          group={runGroup}
+          sessionId={props.sessionId}
+          onAdjustRest={props.onAdjustRest}
+          onClose={() => setRunIds(null)}
+          onComplete={() => {
+            runGroup.forEach((item) => props.onFinishExercise(item.id));
+            setRunIds(null);
+          }}
+          onLogInterval={props.onLogInterval}
+          onLogIsometricSet={props.onLogIsometricSet}
+          onLogMobilitySet={props.onLogMobilitySet}
+          onLogPlioSet={props.onLogPlioSet}
+          onLogSet={props.onLogSet}
+          onLogSport={props.onLogSport}
+          onRestFinish={props.onRestFinish}
+          onShiftRest={props.onShiftRest}
+          onStartRest={props.onStartRest}
+          restState={props.restState}
+          workoutElapsed={props.workoutElapsed}
+        />
+      ) : null}
       {props.selectedExercise && (props.isRunning || props.isCompleted) ? (
         <ActiveExerciseScreen
           guideSync={props.guideSync}

@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 
 import { Pressable, Text, View } from 'react-native';
 import { Button, Modal, TextField } from '@trainerpro/ui';
+import { QueryResult } from '../../components/AsyncStatus';
 import '../../i18n';
 import { type CreateCoachResult } from '../../data/hooks/useCoachMutations';
 import { type CoachView } from '../../data/hooks/useCoachesQuery';
@@ -126,7 +127,9 @@ export function readInitials(label: string): string {
 export function CoachActions(props: {
   coach: CoachView;
   onArchive: (coach: CoachView) => void;
+  onClientEmails: (coach: CoachView) => void;
   onOpenChange: (open: boolean) => void;
+  onReset: (coach: CoachView) => void;
   onToggle: (coach: CoachView) => void;
   t: Translate;
 }): React.JSX.Element {
@@ -157,6 +160,24 @@ export function CoachActions(props: {
             style={styles.menuItem}
           >
             <Text style={styles.menuLabel}>{readToggleLabel(props.coach.isActive, props.t)}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              close();
+              props.onClientEmails(props.coach);
+            }}
+            style={styles.menuItem}
+          >
+            <Text style={styles.menuLabel}>{props.t('admin.coaches.clientEmails')}</Text>
+          </Pressable>
+          <Pressable
+            onPress={() => {
+              close();
+              props.onReset(props.coach);
+            }}
+            style={styles.menuItem}
+          >
+            <Text style={styles.menuLabel}>{props.t('admin.coaches.resetPassword')}</Text>
           </Pressable>
           <Pressable
             onPress={() => {
@@ -201,6 +222,143 @@ export function ArchiveCoachModal(props: {
       visible={props.coach !== null}
     >
       <Text style={styles.subtitle}>{props.t('admin.coaches.archiveModal.body', { name })}</Text>
+    </Modal>
+  );
+}
+
+export function ResetCoachPasswordModal(props: {
+  coach: CoachView | null;
+  isLoading: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  t: Translate;
+}): React.JSX.Element {
+  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  return (
+    <Modal
+      closeLabel={props.t('common.close')}
+      footer={
+        <>
+          <Button label={props.t('admin.coaches.createModal.cancel')} onPress={props.onClose} variant="secondary" />
+          <Button label={props.t('admin.coaches.resetModal.confirm')} loading={props.isLoading} onPress={props.onConfirm} />
+        </>
+      }
+      onClose={props.onClose}
+      size="sm"
+      title={props.t('admin.coaches.resetModal.title', { name })}
+      visible={props.coach !== null}
+    >
+      <Text style={styles.subtitle}>{props.t('admin.coaches.resetModal.body', { name })}</Text>
+    </Modal>
+  );
+}
+
+export function ResetPasswordBanner(props: {
+  onClose: () => void;
+  onCopyPassword: (password: string) => void;
+  password: string;
+  passwordCopied: boolean;
+  t: Translate;
+}): React.JSX.Element {
+  return (
+    <View style={styles.resultBanner}>
+      <View style={styles.resultContent}>
+        <Text style={styles.resultText}>{props.t('admin.coaches.resetModal.success')}</Text>
+        <Text {...MONO_FONT_PROPS} style={styles.resultPassword}>
+          {props.password}
+        </Text>
+        <Button
+          label={
+            props.passwordCopied
+              ? props.t('admin.coaches.createModal.passwordCopied')
+              : props.t('admin.coaches.createModal.copyPassword')
+          }
+          onPress={() => props.onCopyPassword(props.password)}
+          size="sm"
+          style={styles.copyButton}
+          variant="secondary"
+        />
+      </View>
+      <Button
+        label={props.t('admin.coaches.createModal.dismiss')}
+        onPress={props.onClose}
+        size="sm"
+        style={styles.resultClose}
+        variant="ghost"
+      />
+    </View>
+  );
+}
+
+export function ArchivedCoachActions(props: {
+  coach: CoachView;
+  onClientEmails: (coach: CoachView) => void;
+  onReset: (coach: CoachView) => void;
+  onRestore: (coachMembershipId: string) => void;
+  t: Translate;
+}): React.JSX.Element {
+  return (
+    <View style={styles.rowActions}>
+      <Button
+        label={props.t('admin.coaches.clientEmails')}
+        onPress={() => props.onClientEmails(props.coach)}
+        size="sm"
+        variant="secondary"
+      />
+      <Button
+        label={props.t('admin.coaches.resetPassword')}
+        onPress={() => props.onReset(props.coach)}
+        size="sm"
+        variant="secondary"
+      />
+      <Button
+        label={props.t('admin.coaches.restore')}
+        onPress={() => props.onRestore(props.coach.coachMembershipId)}
+        size="sm"
+        variant="secondary"
+      />
+    </View>
+  );
+}
+
+export function CoachClientEmailsModal(props: {
+  coach: CoachView | null;
+  emails: string[];
+  error: unknown;
+  isError: boolean;
+  isLoading: boolean;
+  onClose: () => void;
+  onRetry: () => void;
+  t: Translate;
+}): React.JSX.Element {
+  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  return (
+    <Modal
+      closeLabel={props.t('common.close')}
+      footer={<Button label={props.t('common.close')} onPress={props.onClose} variant="secondary" />}
+      onClose={props.onClose}
+      size="sm"
+      title={props.t('admin.coaches.clientEmailsModal.title', { name })}
+      visible={props.coach !== null}
+    >
+      <QueryResult
+        emptyIllustration={'generic'}
+        emptyTitle={props.t('admin.coaches.clientEmailsModal.empty')}
+        error={props.error}
+        isError={props.isError}
+        isLoading={props.isLoading}
+        itemCount={props.emails.length}
+        onRetry={props.onRetry}
+        skeleton={'rows'}
+      >
+        <View style={styles.list}>
+          {props.emails.map((email) => (
+            <Text key={email} style={styles.rowTitle}>
+              {email}
+            </Text>
+          ))}
+        </View>
+      </QueryResult>
     </Modal>
   );
 }

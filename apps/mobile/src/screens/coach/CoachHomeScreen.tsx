@@ -1,23 +1,31 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ClientListResponse } from '@trainerpro/shared';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { CalendarEditor, CalendarEventCard, type CoachCalendarEvent } from '../../features/coach/CoachCalendarScreen';
-import { countClientsWithOpenIncidents } from '../../features/coach/coach-triage-model';
+import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
+import type { Triage } from '../../features/coach/coach-triage-model';
 import { CoachPage, CoachButton, CoachStatus } from '../../features/coach/CoachUi';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
-import { getCurrentLocale } from '../../i18n/locale';
 import { useCoachCopy } from './coach-copy';
-export function CoachHomeScreen(props: {
-  onOpen: (feature: string, clientId?: string) => void;
+import { CoachHomeQueues } from './coach-home-queues';
+import { buildTodaySessions, formatCoachLongDate } from './coach-home.helpers';
+
+type Props = {
+  onChat: (clientId: string) => void;
   onClients: () => void;
   onCreate: () => void;
+  onIncident: (incidentId: string) => void;
+  onOpen: (feature: string, clientId?: string) => void;
+  onOpenClient: (clientId: string) => void;
   onOpenSession: (sessionId: string) => void;
-}): React.JSX.Element {
+};
+
+export function CoachHomeScreen(props: Props): React.JSX.Element {
   const c = useCoachCopy();
   const styles = useThemedStyles(createStyles);
   const [editing, setEditing] = useState<CoachCalendarEvent | null>(null);
-  const now = new Date();
+  const now = useMemo(() => new Date(), []);
   const date = [now.getFullYear(), String(now.getMonth() + 1).padStart(2, '0'), String(now.getDate()).padStart(2, '0')].join(
     '-',
   );
@@ -25,9 +33,18 @@ export function CoachHomeScreen(props: {
     '/calendar?' + new URLSearchParams({ dateFrom: date, dateTo: date }),
   );
   const clients = useCoachQuery<ClientListResponse>('/clients');
-  const incidents =
-    useCoachQuery<Array<{ id: string; clientId: string; status: string; description: string }>>('/incidents');
-  const open = countClientsWithOpenIncidents(incidents.data ?? []);
+  const triage = useCoachQuery<Triage>('/coach/triage');
+  const { otherEvents, sessions } = useMemo(
+    () => buildTodaySessions(agenda.data?.data ?? [], clients.data?.items ?? []),
+    [agenda.data?.data, clients.data?.items],
+  );
+  const pending =
+    (triage.data?.chat.length ?? 0) +
+    (triage.data?.incidents.length ?? 0) +
+    (triage.data?.routines.length ?? 0) +
+    (triage.data?.nutrition.length ?? 0) +
+    (triage.data?.followups?.length ?? 0);
+
   if (editing) {
     return (
       <CalendarEditor
@@ -38,60 +55,53 @@ export function CoachHomeScreen(props: {
       />
     );
   }
+
   return (
     <CoachPage title={c('home')}>
-      <Text style={styles.title}>{c('today')}</Text>
-      <Text style={styles.subtitle}>{now.toLocaleDateString(getCurrentLocale())}</Text>
-      <View style={styles.stats}>
-        <View style={styles.stat}>
-          <Text style={styles.value}>{clients.data?.items.length ?? '–'}</Text>
-          <Text style={styles.subtitle}>{c('clients')}</Text>
-        </View>
-        <View style={styles.stat}>
-          <Text style={styles.value}>{open}</Text>
-          <Text style={styles.subtitle}>{c('clientsOpenIncidents')}</Text>
-        </View>
+      <View style={styles.todayCard}>
+        <Text style={styles.todayDate}>{formatCoachLongDate(now)}</Text>
+        <Text style={styles.todayFocus}>{c('today')}</Text>
+        <Text style={styles.todayMeta}>{c('pendingCount', { count: pending })}</Text>
       </View>
-      <CoachStatus query={clients} />
-      <CoachStatus query={incidents} />
-      <CoachButton label={c('openIncidents')} onPress={() => props.onOpen('incidents')} />
-      <Text style={styles.title}>{c('agendaToday')}</Text>
-      <CoachStatus query={agenda} />
-      {agenda.data?.data.length === 0 ? <Text style={styles.subtitle}>{c('noEvents')}</Text> : null}
-      {agenda.data?.data.map((item) => (
-        <CalendarEventCard
-          event={item}
-          key={item.id}
-          onEdit={setEditing}
-          onOpen={props.onOpen}
-          onOpenSession={props.onOpenSession}
-        />
-      ))}
-      <CoachButton label={c('calendar')} onPress={() => props.onOpen('calendar')} />
-      <Text style={styles.title}>{c('quick')}</Text>
-      <CoachButton label={c('clients')} onPress={props.onClients} />
+      <CoachStatus query={triage} />
+      <CoachHomeQueues
+        agenda={agenda}
+        c={c}
+        onChat={props.onChat}
+        onClient={props.onOpenClient}
+        onIncident={props.onIncident}
+        onSession={props.onOpenSession}
+        sessions={sessions}
+        triage={triage.data}
+      />
+      {otherEvents.length > 0 ? (
+        <>
+          <CoachSectionLabel>{c('otherEventsToday')}</CoachSectionLabel>
+          {otherEvents.map((item) => (
+            <CalendarEventCard
+              event={item}
+              key={item.id}
+              onEdit={setEditing}
+              onOpen={props.onOpen}
+              onOpenSession={props.onOpenSession}
+            />
+          ))}
+        </>
+      ) : null}
+      <CoachSectionLabel>{c('quick')}</CoachSectionLabel>
       <CoachButton label={c('newClient')} onPress={props.onCreate} />
-      <CoachButton label={c('routines')} onPress={() => props.onOpen('routines')} />
-      <CoachButton label={c('nutrition')} onPress={() => props.onOpen('nutrition')} />
+      <CoachNavRow title={c('clients')} onPress={props.onClients} />
+      <CoachNavRow title={c('planner')} onPress={() => props.onOpen('planning')} />
+      <CoachNavRow title={c('nutrition')} onPress={() => props.onOpen('nutrition')} />
     </CoachPage>
   );
 }
+
 function createStyles(t: MobileTheme) {
   return StyleSheet.create({
-    title: { color: t.textStrong, fontSize: 20, fontWeight: '800' },
-    subtitle: { color: t.textMuted, fontSize: 14 },
-    text: { color: t.text, fontSize: 16 },
-    stats: { flexDirection: 'row', gap: 12 },
-    stat: {
-      flex: 1,
-      padding: 20,
-      gap: 6,
-      borderRadius: t.radiusLg,
-      backgroundColor: t.bgCard,
-      borderWidth: 1,
-      borderColor: t.border,
-    },
-    value: { color: t.accentText, fontSize: 28, fontWeight: '800' },
-    event: { padding: 16, backgroundColor: t.bgCard, borderRadius: t.radiusMd },
+    todayCard: { backgroundColor: t.bgNavy, borderRadius: t.radiusXl, gap: 4, padding: 20 },
+    todayDate: { color: t.textOnNavyMuted, fontSize: 13, fontWeight: '600' },
+    todayFocus: { color: t.textOnNavy, fontSize: 22, fontWeight: '800' },
+    todayMeta: { color: t.textOnNavyMuted, fontSize: 13, fontWeight: '700' },
   });
 }

@@ -1,7 +1,7 @@
 import { mapLoginError } from '@trainerpro/shared';
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { Link } from 'react-router';
 import '../../i18n';
 import { useLoginMutation, usePasswordResetMutation } from '../../data/hooks/useAuthMutations';
@@ -21,6 +21,8 @@ const COLORS = {
 };
 
 const ALERT_ROLE = 'alert' as const;
+const CHECKBOX_ROLE = 'checkbox' as const;
+const CHECK_MARK = '✓';
 const VARIANT_GHOST = 'ghost' as const;
 const EMAIL_PROPS = {
   autoCapitalize: 'none' as const,
@@ -36,6 +38,7 @@ function useLoginViewModel() {
   const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [ephemeralSession, setEphemeralSession] = useState(false);
   const [emailError, setEmailError] = useState<string | null>(null);
   const [recoveryArmed, setRecoveryArmed] = useState(false);
   const loginMutation = useLoginMutation();
@@ -51,7 +54,12 @@ function useLoginViewModel() {
     if (isLoading || !validateEmail() || (captcha.required && !captcha.token)) {
       return;
     }
-    loginMutation.mutate({ captchaToken: captcha.token, email: email.trim(), password });
+    loginMutation.mutate({
+      captchaToken: captcha.token,
+      email: email.trim(),
+      ephemeral: ephemeralSession,
+      password,
+    });
   };
   const onForgotPassword = (): void => {
     if (resetMutation.isPending || !validateEmail()) return;
@@ -75,11 +83,13 @@ function useLoginViewModel() {
     t,
     email,
     emailError,
+    ephemeralSession,
     password,
     error,
     isLoading,
     onForgotPassword,
     onLogin,
+    onToggleEphemeralSession: () => setEphemeralSession((prev) => !prev),
     captcha,
     captchaReset: loginMutation.failureCount,
     resetNotice,
@@ -160,6 +170,12 @@ function LoginCard(props: LoginCardProps): React.JSX.Element {
           {props.resetNotice ? (
             <Text style={props.resetNotice.isError ? styles.error : styles.notice}>{props.resetNotice.text}</Text>
           ) : null}
+          <EphemeralSessionToggle
+            checked={props.ephemeralSession}
+            hint={props.t('auth.login.ephemeralSessionHint')}
+            label={props.t('auth.login.ephemeralSession')}
+            onToggle={props.onToggleEphemeralSession}
+          />
           <Button
             disabled={props.captcha.required && !props.captcha.token}
             fullWidth
@@ -179,6 +195,32 @@ function LoginCard(props: LoginCardProps): React.JSX.Element {
         </View>
       </View>
     </View>
+  );
+}
+
+function EphemeralSessionToggle(props: {
+  checked: boolean;
+  hint: string;
+  label: string;
+  onToggle: () => void;
+}): React.JSX.Element {
+  return (
+    <Pressable
+      accessibilityRole={CHECKBOX_ROLE}
+      accessibilityState={{ checked: props.checked }}
+      aria-checked={props.checked}
+      onPress={props.onToggle}
+      style={styles.ephemeralRow}
+      testID="login-ephemeral-toggle"
+    >
+      <View style={[styles.checkboxBox, props.checked ? styles.checkboxBoxChecked : null]}>
+        {props.checked ? <Text style={styles.checkboxMark}>{CHECK_MARK}</Text> : null}
+      </View>
+      <View style={styles.ephemeralCopy}>
+        <Text style={styles.ephemeralLabel}>{props.label}</Text>
+        <Text style={styles.ephemeralHint}>{props.hint}</Text>
+      </View>
+    </Pressable>
   );
 }
 
@@ -286,6 +328,47 @@ const styles = StyleSheet.create({
     height: 220,
     overflow: 'hidden',
     width: '100%',
+  },
+  checkboxBox: {
+    alignItems: 'center',
+    backgroundColor: COLORS.white,
+    borderColor: colors.borderStrong,
+    borderRadius: radius.sm,
+    borderWidth: 1.5,
+    height: 18,
+    justifyContent: 'center',
+    marginTop: 2,
+    width: 18,
+  },
+  checkboxBoxChecked: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  checkboxMark: {
+    color: colors.onPrimary,
+    fontSize: fontSize.xs,
+    fontWeight: '800',
+    lineHeight: 14,
+  },
+  ephemeralCopy: {
+    flex: 1,
+    gap: 2,
+  },
+  ephemeralHint: {
+    color: COLORS.muted,
+    fontSize: fontSize.xs,
+    lineHeight: 16,
+  },
+  ephemeralLabel: {
+    color: COLORS.text,
+    fontSize: fontSize.sm,
+    fontWeight: '600',
+  },
+  ephemeralRow: {
+    alignItems: 'flex-start',
+    flexDirection: 'row',
+    gap: space.sm,
+    marginBottom: space.md,
   },
   error: {
     color: COLORS.error,

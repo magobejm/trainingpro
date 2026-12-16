@@ -1647,6 +1647,8 @@
   "auth.login.forgot.sending": "Sending…",
   "auth.login.forgot.sent": "If the email exists, we have sent you a link to reset your password.",
   "auth.login.forgot.error": "We couldn't send the recovery email. Please try again.",
+  "auth.login.ephemeralSession": "Don't remember session on this device",
+  "auth.login.ephemeralSessionHint": "Recommended on shared computers. Your session ends when you close this tab.",
   "coach.library.menu.isometric": "Isometrics",
   "coach.library.menu.plio": "Plyometrics",
   "coach.library.menu.warmup": "Warm-up",

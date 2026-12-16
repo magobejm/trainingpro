@@ -1,14 +1,18 @@
 import { useEffect } from 'react';
+import { getAuthPersistenceMode, isSupabaseAuthStorageKey } from '../auth-storage';
 import { createSupabaseClient } from '../supabase-client';
 import { useAuthStore } from '../../store/auth.store';
+import { decodeUserKey } from '../../theme/appearance.logic';
 
 export function useSessionSync(): void {
   const setSession = useAuthStore((state) => state.setSession);
+  const hydrateSession = useAuthStore((state) => state.hydrateSession);
   const refreshToken = useAuthStore((state) => state.refreshToken);
   const clearSession = useAuthStore((state) => state.clearSession);
+
   useEffect(() => {
     const supabase = createSupabaseClient();
-    void syncInitialSession(supabase, setSession, clearSession, refreshToken);
+    void syncInitialSession(supabase, hydrateSession);
     const listener = supabase.auth.onAuthStateChange((event, session) => {
       if (event === 'SIGNED_OUT') {
         clearSession();
@@ -16,39 +20,45 @@ export function useSessionSync(): void {
       }
       const accessToken = session?.access_token;
       if (!accessToken) return;
-
-      // If there's already a session active, ANY incoming auth event is a
-      // background token refresh — use refreshToken() to avoid resetting activeRole.
-      // Only use setSession() when starting from no session (fresh login).
-      const hadSession = Boolean(useAuthStore.getState().accessToken);
-      if (hadSession) {
+      const current = useAuthStore.getState();
+      if (event === 'INITIAL_SESSION' || !current.sessionHydrated) {
+        hydrateSession(accessToken);
+        return;
+      }
+      const incomingUserId = decodeUserKey(accessToken);
+      const sameUser = !current.userId || !incomingUserId || current.userId === incomingUserId;
+      if (current.accessToken && sameUser) {
         refreshToken(accessToken);
       } else {
         setSession(accessToken);
       }
     });
-    return () => listener.data.subscription.unsubscribe();
-  }, [clearSession, refreshToken, setSession]);
+
+    const onStorage = (event: StorageEvent) => {
+      if (typeof localStorage !== 'undefined' && event.storageArea && event.storageArea !== localStorage) {
+        return;
+      }
+      if (getAuthPersistenceMode() !== 'local') return;
+      if (event.key === null || (isSupabaseAuthStorageKey(event.key) && event.newValue === null)) {
+        clearSession();
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      listener.data.subscription.unsubscribe();
+      window.removeEventListener('storage', onStorage);
+    };
+  }, [clearSession, hydrateSession, refreshToken, setSession]);
 }
 
 async function syncInitialSession(
   supabase: ReturnType<typeof createSupabaseClient>,
-  setSession: (token: string) => void,
-  clearSession: () => void,
-  refreshToken: (token: string) => void,
+  hydrateSession: (token: null | string) => void,
 ): Promise<void> {
-  const result = await supabase.auth.getSession();
-  const token = result.data.session?.access_token;
-  if (!token) {
-    clearSession();
-    return;
-  }
-  // On page load: if already hydrated from localStorage (has a persisted token),
-  // only refresh to avoid dropping activeRole. Otherwise do a full setSession.
-  const hadPersistedSession = Boolean(useAuthStore.getState().accessToken);
-  if (hadPersistedSession) {
-    refreshToken(token);
-  } else {
-    setSession(token);
+  try {
+    const result = await supabase.auth.getSession();
+    hydrateSession(result.data.session?.access_token ?? null);
+  } catch {
+    hydrateSession(null);
   }
 }

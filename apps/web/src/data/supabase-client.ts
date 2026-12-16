@@ -1,4 +1,5 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { webAuthStorage } from './auth-storage';
 import { readFrontEnv } from './env';
 
 const clients = new Map<string, SupabaseClient>();
@@ -20,6 +21,7 @@ export function createSupabaseClient(): SupabaseClient {
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: false,
+      storage: webAuthStorage,
     },
   });
   clients.set(cacheKey, client);

@@ -227,7 +227,7 @@ El APK pesa unos 95 MB y el plan gratuito de Firebase Hosting da 360 MB/día de 
 
 ## 6. Desarrollo local
 
-Usa **Supabase CLI** — te da DB + Auth + Storage + Studio en un solo stack, fiel a producción.
+Usa **Supabase CLI** — te da DB + Auth + Storage + Studio en un solo stack, fiel a producción. La Data API (PostgREST y GraphQL) está apagada en `supabase/config.toml` (`api.enabled = false`), igual que en el proyecto alojado: los clientes no leen tablas por `/rest/v1`. Los datos pasan por la API NestJS.
 
 ```powershell
 pnpm dlx supabase start         # arranca DB (54322), Auth, Storage, Studio

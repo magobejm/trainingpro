@@ -790,7 +790,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Colgado bajo una barra baja, se tracciona del cuerpo hacia la barra manteniendo la rigidez del tronco. Es la versión de tracción de una flexión de brazos. La carga es el propio peso corporal moviéndose hacia arriba.',
     coachInstructions:
       '• Mantén el cuerpo en una línea recta perfecta desde los talones a la cabeza.\n\n• Tira de la barra hasta que el pecho entre en contacto con ella.\n\n• Mantén las escápulas retraídas y los hombros lejos de las orejas.\n\n• Ajusta la altura de la barra para aumentar o disminuir la dificultad del ejercicio.\n\n• Evita que la cadera se hunda; mantén los glúteos y el abdomen activos.',
-    youtubeUrl: 'https://youtu.be/XH3njT3xJFU?is=ffQiIw9lyhmBJcSo',
+    youtubeUrl: 'https://youtu.be/XH3njT3xJFU?is=6NFgoNW3f7fODtXm',
   },
   {
     id: 'ad159508-e83d-4aa7-b4b6-b5d86dd1b575',
@@ -1973,7 +1973,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Consiste en caminar una distancia determinada sujetando una barra en cada mano. La carga tira de tus manos hacia el suelo mientras tú luchas por mantener el agarre. Es el ejercicio definitivo de fuerza de transporte y prensión.',
     coachInstructions:
       '• Mantén el pecho expandido y los hombros en una posición neutral y estable.\n\n• Da pasos cortos y controlados para evitar que las barras oscilen.\n\n• Aprieta el core para proteger la columna y mantener el torso vertical.\n\n• Enfócate en "estrujar" las barras para que no se deslicen de tus manos.\n\n• Asegúrate de que el agarre sea central para que la barra no se incline.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/SJleya-8cwk?is=T9Dg888z5Ii6u3eU',
   },
   {
     id: 'b494c967-3934-4bdb-986a-cc682f1afbb1',
@@ -2818,7 +2818,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Movimiento balístico donde se balancea la pesa entre las piernas y se lanza hacia adelante mediante una extensión explosiva de cadera. La carga describe un arco dinámico. Es un ejercicio de potencia para toda la cadena posterior.',
     coachInstructions:
       '• El movimiento es una bisagra de cadera explosiva, no una sentadilla.\n\n• Mantén los brazos relajados; la fuerza viene del empuje de la cadera, no de los hombros.\n\n• Bloquea el cuerpo como una tabla en el punto más alto del swing.\n\n• Mantén la espalda recta y el abdomen firme cuando la pesa baje entre tus piernas.\n\n• Controla el descenso para que la pesa no te encorve la espalda lumbar hacia el suelo.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/aQM0eQqwlsk',
   },
   {
     id: 'c0142bf7-7e3a-456f-a704-986ed92515b8',
@@ -2948,7 +2948,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Se realiza con un agarre de barra estrecho y los pies muy abiertos con las puntas hacia afuera. El movimiento es una flexión profunda de cadera y rodilla. La carga baja verticalmente entre las piernas, enfatizando la cara interna del muslo.',
     coachInstructions:
       '• Abre los pies más allá de la anchura de tus hombros y apunta hacia afuera.\n\n• Mantén la espalda totalmente recta y el pecho mirando hacia el frente.\n\n• Las rodillas deben abrirse activamente hacia afuera al bajar.\n\n• Aprieta los glúteos al máximo al llegar arriba para finalizar la extensión de cadera.\n\n• Controla que la barra no se aleje de tu cuerpo durante el ascenso.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/2bNJSiBWtnM',
   },
   {
     id: '7483da0e-40ab-4c99-918e-6242ee31d680',
@@ -3026,7 +3026,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'En una máquina con respaldo inclinado, se realiza una sentadilla apoyando la espalda en el carro móvil. Al estar el torso fijo, la demanda sobre los cuádriceps es máxima y muy estable. La carga se desplaza en un carril inclinado.',
     coachInstructions:
       '• Mantén la cabeza y la espalda pegadas al respaldo en todo momento.\n\n• Sitúa los pies en la parte baja de la plataforma para priorizar el trabajo del cuádriceps.\n\n• Baja hasta que sientas el máximo estiramiento sin que el glúteo pierda contacto.\n\n• Empuja con explosividad desde la mitad trasera del pie.\n\n• Abre las rodillas siguiendo la línea de tus pies para evitar el colapso medial.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/KDI0XlrFw2U',
   },
   {
     id: '715c8d72-16b7-43a0-aad2-a4abb5869fb2',
@@ -3156,7 +3156,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Un pie elevado atrás y una o dos kettlebells en las manos (estilo maleta o Goblet). Se flexiona la pierna delantera. La inestabilidad de la pesa rusa añade un reto de control motor. La carga es vertical sobre la pierna de apoyo.',
     coachInstructions:
       '• Mantén el hombro estable si sujetas la pesa a un solo lado (estilo maleta).\n\n• Baja la rodilla trasera en línea recta hacia el suelo.\n\n• No permitas que el tronco se balancee lateralmente por el peso de la kettlebell.\n\n• Enfócate en la contracción del cuádriceps para subir el cuerpo sin impulsos.\n\n• Mantén la mirada al frente para asegurar el equilibrio unilateral.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/GHBl4AnQJGE',
   },
   {
     id: 'be9b8f19-08cb-410f-876c-5b99cf117404',
@@ -3208,7 +3208,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Versión sin carga de la sentadilla búlgara. Ideal para principiantes o series de altas repeticiones. La carga es el peso de tu propio cuerpo concentrado en una sola pierna.',
     coachInstructions:
       '• Busca un banco o silla que esté a la altura de tu rodilla aproximadamente.\n\n• Mantén el torso vertical para mayor énfasis en el cuádriceps.\n\n• Utiliza el rango de movimiento completo, bajando hasta que la rodilla trasera casi toque el piso.\n\n• Mantén las manos en la cadera o extendidas para mejorar el equilibrio.\n\n• Concéntrate en la estabilidad de la rodilla delantera; no dejes que oscile.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/RsPpb667Ew8',
   },
   {
     id: '30d1d6ff-b4a3-4c89-81eb-f86beedb8137',
@@ -3234,7 +3234,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Una pierna se estira hacia adelante mientras la otra realiza una sentadilla profunda hasta abajo. Es el ejercicio de fuerza y equilibrio más difícil de peso corporal para pierna. La carga es el peso total sobre un apoyo.',
     coachInstructions:
       '• Mantén el pie de apoyo totalmente plano; no permitas que el talón se eleve.\n\n• Estira los brazos y la pierna libre hacia adelante para contrapesar tu cuerpo.\n\n• Baja de forma muy lenta y controlada para evitar caídas bruscas al final.\n\n• Si te falta movilidad, hazlo sobre un cajón dejando la pierna libre por el lateral.\n\n• Empuja con explosividad desde el centro del pie para volver arriba.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/9kQT2dSv7FI',
   },
   {
     id: '50449c68-d7b7-41f9-875a-040caf15a4d8',
@@ -3247,7 +3247,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Paso adelante y flexión de rodilla. Sin peso externo, permite trabajar la coordinación y la resistencia muscular de forma fluida. Tu peso se desplaza dinámicamente.',
     coachInstructions:
       '• Asegúrate de que ambas rodillas formen un ángulo de 90° en la posición baja.\n\n• Mantén el core firme para que el torso no se balancee lateralmente.\n\n• Alterna las piernas de forma fluida, manteniendo un ritmo constante.\n\n• Empuja con el talón de la pierna delantera para regresar a la posición inicial.\n\n• Mantén el pecho alto y la mirada al frente.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/94pC1Hav_Gk',
   },
   {
     id: '9b90b7a5-b364-4dba-98a0-25945ad4faf4',
@@ -3273,7 +3273,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Desplazamiento lateral profundo hacia una pierna. Trabaja la fuerza en el plano frontal y la flexibilidad de la ingle. La carga es tu peso desplazándose de lado a lado.',
     coachInstructions:
       '• Baja la cadera hacia el talón de la pierna que se dobla.\n\n• Mantén el torso lo más vertical posible; no dejes que el pecho caiga al suelo.\n\n• La pierna que se queda estirada debe rotar sobre el talón para apuntar los dedos al techo.\n\n• Usa los brazos como balanza para mantener el equilibrio durante el descenso.\n\n• Empuja con fuerza lateral para volver a la posición de pies abiertos inicial.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/hP2nZvsMPEc',
   },
   {
     id: '8376c8ce-1c0f-46fd-ac26-889766a17f39',
@@ -3325,7 +3325,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Descenso de las pesas desplazando la cadera hacia atrás con rodillas casi extendidas. Al ser mancuernas, la carga permite una trayectoria más natural a los lados de las piernas. El peso se mueve verticalmente buscando el estiramiento de la cara posterior del muslo.',
     coachInstructions:
       '• Mantén las mancuernas pegadas a tus muslos para acortar el brazo de palanca lumbar.\n\n• Inicia el movimiento empujando el glúteo hacia atrás, no bajando los hombros.\n\n• Asegura que la espalda permanezca recta y el core activado durante todo el set.\n\n• Mantén las escápulas retraídas para evitar que el peso encorve los hombros hacia adelante.\n\n• Realiza el ascenso mediante la extensión de cadera, apretando fuerte el femoral arriba.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/x8x9xHb8LJc',
   },
   {
     id: 'af149218-fa88-46a4-b24e-ebeb8f914acd',
@@ -3351,7 +3351,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Flexión de piernas hacia el glúteo contra la resistencia de un rodillo en posición de tumbado. La máquina guía el movimiento en un arco fijo, ofreciendo tensión constante en los flexores de la rodilla. La carga es guiada y estable.',
     coachInstructions:
       '• Alinea el eje de rotación de la máquina exactamente con tu articulación de la rodilla.\n\n• Sujeta los mangos laterales para anclar el torso y evitar compensaciones con la zona lumbar.\n\n• Realiza una contracción máxima arriba, aguantando el rodillo un segundo cerca del glúteo.\n\n• No bloquees las rodillas de forma brusca al final del estiramiento en la bajada.\n\n• Ajusta el rodillo para que descanse sobre la base del gemelo, no sobre el talón o el tendón.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/RMoNVE-NXHg',
   },
   {
     id: 'eb19d0e4-ee81-4d83-9a42-0e277157ec9e',
@@ -3455,7 +3455,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Pisas la banda y sujetas los extremos realizando una bisagra de cadera. La carga es elástica y aumenta al ponerte de pie. Es un ejercicio de resistencia acomodada que desafía el bloqueo final de la cadera.',
     coachInstructions:
       '• Pisa la banda con firmeza para que no se deslice bajo tus pies durante el set.\n\n• Mantén la espalda recta y el pecho alto al inclinarte hacia adelante.\n\n• La tensión debe ser máxima cuando estés totalmente erguido.\n\n• No permitas que la banda te encorve los hombros en la posición más baja.\n\n• Empuja la cadera hacia adelante de forma explosiva para vencer la elasticidad.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/4TjAaoHLgF0',
   },
   {
     id: 'd4a980cf-cb6b-4e9c-81dd-e64a9a1745e6',
@@ -3481,7 +3481,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Sujetando la pesa rusa por el asa, realizas una bisagra de cadera descendiendo el peso hacia los pies. La forma compacta de la kettlebell permite mantener la carga muy cerca de las piernas. El peso se mueve verticalmente.',
     coachInstructions:
       '• Sujeta el asa con ambas manos y "rómpela" hacia afuera para activar dorsales.\n\n• Desplaza la cadera hacia atrás manteniendo las rodillas con una flexión mínima.\n\n• Baja la pesa rozando tus espinillas para no sobrecargar la espalda lumbar.\n\n• Mantén el peso en la mitad trasera del pie para asegurar un equilibrio sólido.\n\n• Bloquea la cadera con fuerza al subir, apretando glúteos y femorales al unísono.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/DWT8sJNJTZE',
   },
   {
     id: '1265b652-f4dc-4a75-a5fb-2bb2a6618a14',
@@ -3494,7 +3494,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Movimiento balístico donde se balancea la pesa entre las piernas y se lanza hacia adelante mediante una extensión explosiva de cadera. La carga describe un arco dinámico. Es potencia pura para toda la cadena posterior.',
     coachInstructions:
       '• El movimiento es una bisagra de cadera explosiva, nunca una sentadilla.\n\n• Mantén los brazos relajados; la fuerza viene de la cadera, no de los hombros.\n\n• Bloquea el cuerpo como una tabla en el punto más alto del balanceo.\n\n• Mantén la espalda recta y el abdomen firme cuando la pesa baje entre tus piernas.\n\n• Controla el descenso para que la inercia no redondee tu columna lumbar.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/aQM0eQqwlsk',
   },
   {
     id: '9eda7d27-fd9a-4b8c-afd6-346d417303d3',
@@ -3520,7 +3520,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'De rodillas con los tobillos anclados, te dejas caer hacia adelante frenando con los femorales y recuperas la posición. Es el ejercicio excéntrico de mayor intensidad. La carga es tu propio peso corporal cayendo hacia el frente.',
     coachInstructions:
       '• Mantén la cadera totalmente extendida (cuerpo recto) durante toda la fase de caída.\n\n• Frena el descenso lo máximo posible usando la fuerza de frenado del femoral.\n\n• Utiliza las manos para impulsarte ligeramente en el suelo y recuperar la vertical.\n\n• Asegúrate de que el anclaje de tus pies sea totalmente firme y seguro.\n\n• Prioriza la calidad de cada repetición sobre la cantidad; es un ejercicio muy fatigante.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/Xaj1lTTDD8o',
   },
   {
     id: 'c2644454-45fd-4b6f-8002-5dd2c98c579b',
@@ -3533,7 +3533,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Tumbado boca arriba con talones sobre una superficie deslizante, acercas los pies al glúteo elevando la cadera. El peso de tu cuerpo es la carga. Combina la flexión de rodilla con la estabilidad de la pelvis.',
     coachInstructions:
       '• Mantén la cadera elevada en una línea recta desde las rodillas hasta los hombros.\n\n• Desliza los pies hacia afuera de forma lenta y controlada (fase negativa).\n\n• Tira de los talones hacia ti con fuerza sintiendo la contracción intensa del femoral.\n\n• No permitas que el glúteo toque el suelo durante toda la duración de la serie.\n\n• Usa los brazos a los lados para ayudarte a estabilizar el tronco contra el suelo.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/u-lkmcacEak',
   },
   {
     id: '466f4ab6-5b16-40e1-96f0-643f304ab8a2',
@@ -3546,7 +3546,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Apoyado sobre un banco a la altura de las escápulas, se eleva la pelvis con la barra situada en el pliegue de la cadera. Es el ejercicio con mayor activación del glúteo mayor debido a la dirección del vector de fuerza. La carga sube y baja verticalmente sobre el centro del cuerpo.',
     coachInstructions:
       '• Mantén la barbilla pegada al pecho y la mirada al frente durante todo el recorrido.\n\n• Realiza una retroversión pélvica (esconde el glúteo) en la parte alta para máxima contracción.\n\n• Las tibias deben quedar totalmente verticales respecto al suelo al final del ascenso.\n\n• Empuja con fuerza desde los talones, evitando que la punta de los pies se eleve.\n\n• Baja la cadera hasta que el glúteo roce el suelo sin perder la tensión abdominal.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/ktREm8bq3uE',
   },
   {
     id: '131a18c7-ccb1-4e9a-8c3b-d3e008a48947',
@@ -3585,7 +3585,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Versión del Hip Thrust utilizando una mancuerna sobre la pelvis. Ideal para un ajuste más rápido y mayor comodidad articular. La carga es más compacta y se desplaza verticalmente siguiendo el arco de la cadera.',
     coachInstructions:
       '• Sujeta la mancuerna con ambas manos para evitar que se desplace hacia tu abdomen.\n\n• Asegura que la espalda alta esté bien anclada al banco antes de iniciar la subida.\n\n• Enfócate en la fase de bloqueo arriba, apretando el glúteo contra la resistencia.\n\n• Mantén el core firme para evitar movimientos parásitos en la columna lumbar.\n\n• Realiza un descenso controlado buscando el estiramiento máximo de la fibra muscular.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/w5ejfOL1Xa4',
   },
   {
     id: '5de33a45-e456-428f-912d-6e2730b3b731',
@@ -3598,7 +3598,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Sujetando una mancuerna pesada con ambas manos entre las piernas, se realiza una sentadilla profunda con pies abiertos. La carga baja verticalmente entre los pies, forzando una gran apertura de cadera que activa el glúteo mayor y medio.',
     coachInstructions:
       '• Mantén el torso lo más erguido posible para priorizar el trabajo de la cadera.\n\n• Las rodillas deben seguir siempre la línea marcada por las puntas de tus pies.\n\n• Baja hasta que la mancuerna casi toque el suelo, manteniendo la espalda neutra.\n\n• Empuja con los talones y aprieta el glúteo al finalizar la extensión de piernas.\n\n• Evita que los hombros se encorven hacia adelante por el peso de la mancuerna.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/2bNJSiBWtnM',
   },
   {
     id: '064ddee3-ff4d-49da-87b3-9e8852a705d8',
@@ -3689,7 +3689,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'De lado a la polea baja con el tobillo anclado, se abre la pierna lateralmente. La tensión es lateral y constante, enfocándose en el glúteo medio. La carga tira de tu pierna hacia el centro del cuerpo.',
     coachInstructions:
       '• Mantén el torso vertical y el abdomen firme; no te inclines para ayudar al peso.\n\n• Eleva la pierna lateralmente hasta unos 30-45 grados; no hace falta subir más.\n\n• Asegúrate de que el pie que se eleva esté alineado con el pie de apoyo (no adelantado).\n\n• Controla el regreso del cable para sentir cómo el glúteo frena la carga.\n\n• Mantén la rodilla de apoyo relajada para evitar tensiones articulares.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/xx59ajba1JE',
   },
   {
     id: 'e3ad2dd7-333a-4d24-9eac-1c92c6b29b4b',
@@ -3715,7 +3715,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Tumbado de lado con rodillas flexionadas y banda sobre ellas, se abre la rodilla superior como una almeja. La carga elástica se opone a la rotación externa de la cadera. Es fundamental para la salud y fuerza del glúteo medio.',
     coachInstructions:
       '• Mantén los talones juntos y la cadera "apilada" (una sobre otra), sin rotar hacia atrás.\n\n• Abre la rodilla mediante la contracción lateral del glúteo, no moviendo el torso.\n\n• Realiza una pausa de un segundo en el punto de máxima apertura.\n\n• Controla la bajada para que la banda no cierre tus piernas de forma brusca.\n\n• Mantén el abdomen contraído para estabilizar la columna sobre el suelo.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/gPJmzSoUibU',
   },
   {
     id: '42cbddbe-121c-4d6c-85f5-f8846bbec587',
@@ -3728,7 +3728,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Elevación de cadera en suelo con una banda sobre las rodillas. La banda añade una resistencia lateral que obliga al glúteo a trabajar doble: elevando la cadera y evitando que las rodillas se cierren. La carga es de gravedad y elástica.',
     coachInstructions:
       '• Empuja las rodillas hacia afuera contra la banda durante todo el ejercicio.\n\n• Eleva la pelvis hasta formar una línea recta desde los hombros a las rodillas.\n\n• Aprieta el glúteo al máximo arriba y mantén la tensión isométrica un segundo.\n\n• No permitas que la zona lumbar se despegue excesivamente del suelo al bajar.\n\n• Mantén los talones cerca del glúteo para maximizar la activación mecánica.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/gFOgiMmyk1g',
   },
   {
     id: '7a3c98a2-ca89-4dd4-9aa4-7a6dd317b310',
@@ -3741,7 +3741,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'De rodillas o de pie, se extiende la pierna hacia atrás contra la resistencia de la goma. La carga es elástica y máxima al final de la extensión. Se desplaza de forma lineal hacia atrás por detrás de tu eje.',
     coachInstructions:
       '• Mantén el core firme para evitar que la espalda se arquee al estirar la goma.\n\n• Realiza la extensión de forma explosiva y controla mucho el regreso elástico.\n\n• No permitas que la banda pierda tensión en el punto inicial del movimiento.\n\n• Mantén la rodilla de la pierna que trabaja bloqueada o con flexión mínima.\n\n• Enfócate en el movimiento puro de la cadera, sin girar el torso.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/f4svJisr3A4',
   },
   {
     id: 'd6d70cb9-eff6-45ae-9428-a71ac6aeca55',
@@ -3754,7 +3754,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Elevación lateral de pierna de pie con banda en los tobillos. La carga elástica se opone a la apertura lateral. Es un ejercicio de aislamiento funcional que desafía el equilibrio y la fuerza del glúteo medio.',
     coachInstructions:
       '• Sujétate a una pared o soporte si necesitas estabilidad para mantener la técnica.\n\n• Mantén la punta del pie mirando hacia adelante o ligeramente hacia adentro.\n\n• No inclines el torso hacia el lado opuesto para subir más la pierna.\n\n• Realiza movimientos cortos y controlados, buscando la fatiga acumulada.\n\n• Siente cómo el glúteo medio de la pierna de apoyo también trabaja para estabilizarte.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/R3TzWFm6XQ0',
   },
   {
     id: '32d61813-ae3d-43f5-b703-b13bc936b4c1',
@@ -3767,7 +3767,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'En cuadrupedia con banda sobre las rodillas, se abre una pierna lateralmente manteniendo la flexión. La carga elástica se opone a la abducción. Trabaja la rotación y apertura lateral de la cadera de forma intensa.',
     coachInstructions:
       '• Mantén la espalda plana como una mesa; evita que el torso rote al abrir la pierna.\n\n• Eleva la rodilla lateralmente hasta la altura de la cadera si tu movilidad lo permite.\n\n• No permitas que el peso de tu cuerpo se desplace hacia el brazo opuesto.\n\n• Controla el regreso de la pierna para mantener la banda bajo tensión constante.\n\n• Realiza la apertura de forma fluida, sin tirones secos con la cadera.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/wItSU2CXyFI',
   },
   {
     id: '38672235-6ece-461e-b799-d62f748661c5',
@@ -3780,7 +3780,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Sentadilla profunda con pies abiertos sujetando la kettlebell por el asa. El peso concentrado permite una bajada vertical cómoda. La carga se desplaza verticalmente entre las piernas estimulando glúteo y aductores.',
     coachInstructions:
       '• Agarra el asa con ambas manos y mantén los hombros bloqueados atrás.\n\n• Baja la cadera buscando que la pesa rusa se acerque al suelo de forma vertical.\n\n• Mantén los talones firmes y empuja hacia afuera con las rodillas al bajar.\n\n• Aprieta el glúteo con fuerza al finalizar la subida para bloquear la cadera.\n\n• Aprovecha el diseño de la kettlebell para bajar más profundo que con una mancuerna.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/1wIgUKiUDDY',
   },
   {
     id: 'f05a28be-c4b3-44c2-9d17-76808a5169fb',
@@ -3793,7 +3793,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Elevación de cadera apoyado en banco con la kettlebell en la pelvis. La bola de la pesa se adapta bien al pliegue de la cadera. La carga es vertical y se concentra en el centro del cuerpo.',
     coachInstructions:
       '• Sujeta la kettlebell por los laterales del asa para que no ruede sobre tu abdomen.\n\n• Mantén la mirada fija al frente para asegurar que la espalda no se arquee en exceso.\n\n• Realiza una contracción máxima arriba, buscando la retroversión pélvica.\n\n• Las tibias deben estar perpendiculares al suelo en el punto de máxima altura.\n\n• Baja de forma pausada sintiendo el control del peso sobre tus caderas.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/W3qH-oX1QLc',
   },
   {
     id: '4cc67f88-cd20-4d23-8f36-4cc0d60460ee',
@@ -3806,7 +3806,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Hip thrust apoyado en banco utilizando solo una pierna de apoyo mientras la otra queda al aire. La carga es tu propio peso duplicado sobre un solo glúteo. Exige una gran estabilidad de cadera y fuerza unilateral.',
     coachInstructions:
       '• Mantén la pierna libre flexionada o estirada, pero sin que genere impulsos.\n\n• Evita que la cadera del lado libre caiga hacia el suelo; mantenla nivelada.\n\n• Empuja con el talón de apoyo con fuerza para elevar el cuerpo en bloque.\n\n• Mantén la barbilla al pecho para proteger la alineación de la columna.\n\n• Realiza el mismo número de repeticiones con cada pierna para evitar asimetrías.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/4H4q_QHA00E',
   },
   {
     id: 'ac0c4fcc-d444-4ee4-9eb0-217dea48e0fc',
@@ -3819,7 +3819,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'El ejercicio básico de elevar la cadera tumbado boca arriba en el suelo. Sin carga externa, es ideal para aprender la activación muscular y la retroversión pélvica. La carga es tu propio torso contra la gravedad.',
     coachInstructions:
       '• Apoya los talones cerca del glúteo y empuja hacia el techo con explosividad.\n\n• Siente cómo el abdomen se activa para mantener la espalda baja protegida arriba.\n\n• No eleves la cadera mediante el arqueo lumbar; usa solo la fuerza del glúteo.\n\n• Mantén los brazos estirados a los lados para ayudarte a estabilizar el tronco.\n\n• Realiza repeticiones lentas buscando una conexión mente-músculo profunda.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/XSJGKWvkdIw',
   },
   {
     id: '37cc1453-9122-4dea-bd1b-f705b27b188b',
@@ -3845,7 +3845,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'En cuadrupedia, se extiende una pierna hacia atrás y arriba como si quisieras tocar el techo con el talón. La carga es el peso de tu propia pierna contra la gravedad. Es un ejercicio analítico de gran control.',
     coachInstructions:
       '• Mantén la espalda plana; no permitas que la zona lumbar se hunda al patear.\n\n• La pierna puede estar estirada o flexionada a 90 grados para variar el estímulo.\n\n• Realiza una contracción consciente del glúteo en el punto más alto del movimiento.\n\n• No rotes la cadera lateralmente; mantén los dos huesos de la pelvis mirando al suelo.\n\n• Controla el descenso de la rodilla hasta que roce el suelo antes de la siguiente.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/XxHM25ZRbjw',
   },
   {
     id: '4a99eb4d-f80e-49a5-b2f2-4206fbe3ad84',
@@ -3858,7 +3858,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'En cuadrupedia, se abre la pierna lateralmente manteniendo la rodilla flexionada. Trabaja la apertura lateral y rotación de la cadera. La carga es el peso de la pierna desplazándose en el plano lateral.',
     coachInstructions:
       '• El movimiento debe ser puramente de cadera; evita que tu torso gire hacia el lado.\n\n• Eleva la rodilla hasta que esté alineada con tu espalda si tu movilidad lo permite.\n\n• Mantén los brazos estirados y reparte el peso de forma uniforme en ambas manos.\n\n• Baja la pierna lentamente para trabajar la fase de control motor.\n\n• Enfócate en la tensión del glúteo medio durante toda la fase de apertura.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/FRkBBOGBzNg',
   },
   {
     id: 'f84b4067-db78-4e44-8fa8-9d28a1b2e1f7',
@@ -3871,7 +3871,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Tumbado de lado, se eleva la pierna superior totalmente estirada hacia el techo. Es el aislamiento más básico para el glúteo medio. La carga es el peso de la pierna en palanca larga lateral.',
     coachInstructions:
       '• Mantén el cuerpo en una línea recta perfecta; no dejes que la cadera ruede atrás.\n\n• La punta del pie debe mirar al frente o ligeramente hacia el suelo para activar el glúteo.\n\n• Sube la pierna de forma controlada y bájala antes de que toque la pierna de apoyo.\n\n• No es necesario subir la pierna demasiado; busca la tensión constante en el lateral.\n\n• Mantén el core activo para evitar que el torso se mueva durante la elevación.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/M8JRyTxLip0',
   },
   {
     id: 'b3d90f77-ade9-4421-8f67-4fc5be3d8bfc',
@@ -3884,7 +3884,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Elevación de cadera en suelo con un solo pie apoyado. Duplica la intensidad del puente normal y mejora el equilibrio pélvico. La carga es el peso del cuerpo concentrado en un solo lado.',
     coachInstructions:
       '• Mantén la rodilla de la pierna libre flexionada hacia tu pecho para mayor control.\n\n• Empuja con el talón de apoyo hasta que tu cadera esté totalmente extendida.\n\n• No permitas que la pelvis se incline hacia el lado de la pierna que está en el aire.\n\n• Realiza el movimiento de forma lenta para asegurar que el glúteo asume el esfuerzo.\n\n• Baja la cadera hasta que roce el suelo y repite de forma explosiva.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/l4aNRvItEaQ',
   },
   {
     id: 'b9c92060-1c7e-4e67-aed3-79b8ccd87591',
@@ -3897,7 +3897,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Sentado en la máquina, se cierran las piernas venciendo la resistencia de los rodillos internos. Es el ejercicio de aislamiento más analítico para los aductores. La carga ofrece una resistencia constante oponiéndose a la apertura de las piernas.',
     coachInstructions:
       '• Ajusta el rango inicial para sentir un estiramiento cómodo pero no excesivo en los aductores.\n\n• Mantén la espalda y la pelvis bien apoyadas contra el respaldo durante todo el set.\n\n• Realiza el cierre de forma explosiva y aguanta la contracción un segundo en el centro.\n\n• Controla la fase de apertura (excéntrica); no permitas que las placas de peso choquen bruscamente.\n\n• Mantén los pies relajados para que la fuerza se transmita directamente desde el muslo.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/0FFiUIA6WVM',
   },
   {
     id: '33b7a0f7-83e2-4343-b80d-ba5faa9561bd',
@@ -3923,7 +3923,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Similar a la polea, pero con resistencia elástica. Se tracciona de la banda hacia el centro del cuerpo. La carga es máxima en el punto donde las piernas están más juntas, lo que intensifica la contracción final del aductor.',
     coachInstructions:
       '• Asegúrate de que la banda tenga tensión desde que la pierna está en posición de apertura.\n\n• Mantén el pie de apoyo firme y el core bloqueado para no rotar la cadera.\n\n• Realiza el cierre de forma decidida y aguanta la tensión elástica un instante.\n\n• Controla que la goma no te dé un tirón hacia afuera al recuperar la posición de inicio.\n\n• Puedes variar la altura del anclaje para trabajar diferentes porciones del grupo aductor.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/poh8dWu3E7A',
   },
   {
     id: '6c24a200-63b9-4fec-83cd-2e5d4d6bca84',
@@ -4131,7 +4131,7 @@ export const EXERCISES_V1: ExerciseSeed[] = [
       'Sentado con las piernas estiradas, sujetas la banda con el pie y empujas "acelerando" la goma. Es un ejercicio analítico ideal para rehabilitación o aislamiento puro del tobillo.',
     coachInstructions:
       '• Mantén la pierna totalmente estirada sobre el suelo o un banco.\n\n• Empuja la banda con los dedos buscando la máxima extensión del tobillo.\n\n• Controla la vuelta para que la banda no te dé un tirón brusco hacia tu cara.\n\n• Mantén el core firme para no inclinar el torso durante el ejercicio.\n\n• Realiza una pausa de un segundo en el punto de máxima tensión elástica.',
-    youtubeUrl: 'https://youtube.com/shorts/ArzbfYT5MOw?feature=share',
+    youtubeUrl: 'https://youtu.be/jtIbuhSFWX0',
   },
   {
     id: '690978b4-b11d-45e8-b44e-9300928f2a18',

@@ -19,7 +19,11 @@ export function AvatarImage(props: { avatarUrl: null | string; size: number }): 
   );
 }
 
-export function OverlayBackHeader(props: { onClose: () => void; title?: string }): React.JSX.Element {
+export function OverlayBackHeader(props: {
+  onClose: () => void;
+  rightAction?: React.ReactNode;
+  title?: string;
+}): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
   return (
@@ -33,6 +37,7 @@ export function OverlayBackHeader(props: { onClose: () => void; title?: string }
         <Text style={s.backIcon}>{'←'}</Text>
       </Pressable>
       {props.title ? <Text style={s.overlayTitle}>{props.title}</Text> : null}
+      {props.rightAction ? <View style={s.overlayRightAction}>{props.rightAction}</View> : null}
     </View>
   );
 }

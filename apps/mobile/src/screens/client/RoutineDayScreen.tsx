@@ -14,6 +14,8 @@ import { buildExerciseBlocks } from './exercise-group.utils';
 import { buildRounds, canRunGroup, findOpenStep, hasStartedBlock, loggedResolver } from './circuit-rounds';
 import { isListedExerciseDone } from './session-completion.utils';
 import { MiniRestTimer } from './MiniRestTimer';
+import { ClientRoutinePdfButton } from './ClientRoutinePdfButton';
+import { sessionToRoutineDay } from './client-routine-pdf';
 import { WorkoutWarmups, RoutineBlock, warmupExerciseCount } from './WorkoutWarmups';
 import type { ClientRoutineWarmup } from '@trainerpro/shared';
 import type { RestState } from './session-rest.types';
@@ -65,7 +67,10 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
 
   return (
     <View style={[s.sidePanel, styles.activeDay]}>
-      <OverlayBackHeader onClose={props.onClose} />
+      <OverlayBackHeader
+        onClose={props.onClose}
+        rightAction={<ClientRoutinePdfButton day={props.day} labelStyle={styles.pdfLabel} style={styles.pdfButton} />}
+      />
       <ScrollView contentContainerStyle={[s.panelContent, styles.scrollBottom]} style={styles.previewScroll}>
         {warmupExerciseCount(props.day.warmups) ? (
           <View style={styles.activeHeader}>
@@ -116,12 +121,25 @@ function ActiveDay(props: ActiveProps): React.JSX.Element {
   const s = useClientShellStyles();
   const styles = useThemedStyles(createStyles);
   const blocks = useMemo(() => buildExerciseBlocks(props.exercises), [props.exercises]);
+  const pdfDay = useMemo(
+    () =>
+      sessionToRoutineDay({
+        dayTitle: props.dayTitle,
+        exercises: props.exercises,
+        id: props.session.id,
+        warmups: props.warmups,
+      }),
+    [props.dayTitle, props.exercises, props.session.id, props.warmups],
+  );
   const isFinished = props.session.status === 'COMPLETED';
   const resting = props.rest != null && props.onOpenRest != null && props.onRestFinish != null;
 
   return (
     <View style={[s.sidePanel, styles.activeDay]}>
-      <OverlayBackHeader onClose={props.onClose} />
+      <OverlayBackHeader
+        onClose={props.onClose}
+        rightAction={<ClientRoutinePdfButton day={pdfDay} labelStyle={styles.pdfLabel} style={styles.pdfButton} />}
+      />
       <ScrollView contentContainerStyle={[s.panelContent, resting ? styles.scrollBottomWithRest : styles.scrollBottom]}>
         <View style={styles.activeHeaderStacked}>
           <Text ellipsizeMode={'tail'} numberOfLines={1} style={styles.activeTitleFull}>
@@ -333,6 +351,13 @@ function createHeaderStyles(t: MobileTheme) {
       top: -12,
     },
     groupBadgeText: { color: t.textOnNavy, fontSize: 11, fontWeight: '700' as const },
+    pdfButton: {
+      backgroundColor: t.accent,
+      borderRadius: t.radiusFull,
+      paddingHorizontal: 14,
+      paddingVertical: 8,
+    },
+    pdfLabel: { color: t.textOnNavy, fontSize: 13, fontWeight: '800' as const },
   };
 }
 

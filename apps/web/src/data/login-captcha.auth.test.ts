@@ -8,6 +8,7 @@ vi.mock('./supabase-client', () => ({
   createSupabaseClient: () => ({ auth: { resetPasswordForEmail, signInWithPassword: signIn } }),
 }));
 
+const { getAuthPersistenceMode, resetAuthStorageForTests } = await import('./auth-storage');
 const { loginWithPassword, requestPasswordReset } = await import('./auth-service');
 
 const email = 'nobody@example.com';
@@ -15,6 +16,7 @@ const email = 'nobody@example.com';
 afterEach(() => {
   delete process.env.EXPO_PUBLIC_TURNSTILE_SITE_KEY;
   clearLoginFailures(email);
+  resetAuthStorageForTests();
   vi.clearAllMocks();
   vi.unstubAllGlobals();
 });
@@ -42,6 +44,15 @@ describe('loginWithPassword captcha', () => {
     signIn.mockResolvedValue({ data: { session: { access_token: 'token' } }, error: null });
     await expect(loginWithPassword(email, 'right', 'turnstile-token')).resolves.toEqual({ accessToken: 'token' });
     expect(readLoginFailures(email)).toBe(0);
+    expect(getAuthPersistenceMode()).toBe('local');
+  });
+
+  it('switches storage to session mode when ephemeral login is requested', async () => {
+    signIn.mockResolvedValue({ data: { session: { access_token: 'ephemeral-jwt' } }, error: null });
+    await expect(loginWithPassword(email, 'right', undefined, { ephemeral: true })).resolves.toEqual({
+      accessToken: 'ephemeral-jwt',
+    });
+    expect(getAuthPersistenceMode()).toBe('session');
   });
 });
 

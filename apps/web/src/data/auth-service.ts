@@ -9,6 +9,7 @@ import {
 } from '@trainerpro/shared';
 import { useAuthStore } from '../store/auth.store';
 import { createApiClient } from './api-client';
+import { clearAuthPersistenceMode, setAuthPersistenceMode } from './auth-storage';
 import { captchaConfigured, verifyLoginCaptcha } from './login-captcha';
 import { createSupabaseClient } from './supabase-client';
 
@@ -16,8 +17,18 @@ export type LoginResult = {
   accessToken: string;
 };
 
-export async function loginWithPassword(email: string, password: string, captchaToken?: string): Promise<LoginResult> {
+export type LoginOptions = {
+  ephemeral?: boolean;
+};
+
+export async function loginWithPassword(
+  email: string,
+  password: string,
+  captchaToken?: string,
+  options?: LoginOptions,
+): Promise<LoginResult> {
   await assertCaptcha(email, captchaToken);
+  setAuthPersistenceMode(options?.ephemeral ? 'session' : 'local');
   const supabase = createSupabaseClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
   if (error || !data.session?.access_token) {
@@ -55,6 +66,7 @@ export async function requestPasswordReset(email: string, captchaToken?: string)
 
 /** Abre la sesión temporal del enlace, fija la contraseña nueva y cierra esa sesión. */
 export async function completePasswordRecovery(input: PasswordRecoveryInput): Promise<void> {
+  setAuthPersistenceMode('session');
   const supabase = createSupabaseClient();
   const opened = await supabase.auth.setSession({ access_token: input.accessToken, refresh_token: input.refreshToken });
   if (opened.error) {
@@ -64,6 +76,7 @@ export async function completePasswordRecovery(input: PasswordRecoveryInput): Pr
   assertAcceptablePassword(input.password, email);
   await savePasswordOnServer(input.accessToken, input.password);
   await supabase.auth.signOut({ scope: 'global' });
+  clearAuthPersistenceMode();
 }
 
 export type PasswordChangeInput = {
@@ -132,8 +145,12 @@ async function savePasswordOnServer(accessToken: string, password: string): Prom
 
 export async function logoutSession(): Promise<void> {
   const supabase = createSupabaseClient();
-  const { error } = await supabase.auth.signOut();
-  if (error) {
-    throw new Error(error.message);
+  try {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      throw new Error(error.message);
+    }
+  } finally {
+    clearAuthPersistenceMode();
   }
 }

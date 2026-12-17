@@ -1,11 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const createClientMock = vi.fn((url: string, key: string) => ({ auth: {}, key, url }));
+const createClientMock = vi.fn((url: string, key: string, options?: unknown) => ({ auth: {}, key, options, url }));
 
 vi.mock('@supabase/supabase-js', () => ({
   createClient: createClientMock,
 }));
 
+const { webAuthStorage } = await import('./auth-storage');
 const { createSupabaseClient, resetSupabaseClientForTests } = await import('./supabase-client');
 
 beforeEach(() => {
@@ -47,5 +48,19 @@ describe('createSupabaseClient', () => {
   it('throws when required Supabase public env vars are missing', () => {
     delete process.env.EXPO_PUBLIC_SUPABASE_URL;
     expect(() => createSupabaseClient()).toThrow('Missing Supabase public env vars');
+  });
+
+  it('wires webAuthStorage into Supabase auth client options', () => {
+    createSupabaseClient();
+    expect(createClientMock).toHaveBeenCalledWith(
+      'https://example.supabase.co',
+      'anon-key-1',
+      expect.objectContaining({
+        auth: expect.objectContaining({
+          persistSession: true,
+          storage: webAuthStorage,
+        }),
+      }),
+    );
   });
 });

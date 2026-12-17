@@ -12,6 +12,7 @@ import { useAuthStore } from '../../store/auth.store';
 export type LoginInput = {
   captchaToken?: string;
   email: string;
+  ephemeral?: boolean;
   password: string;
 };
 
@@ -42,5 +43,5 @@ export function useCompleteRecoveryMutation(): UseMutationResult<void, Error, Pa
 }
 
 async function runLogin(input: LoginInput): Promise<LoginResult> {
-  return loginWithPassword(input.email, input.password, input.captchaToken);
+  return loginWithPassword(input.email, input.password, input.captchaToken, { ephemeral: input.ephemeral });
 }

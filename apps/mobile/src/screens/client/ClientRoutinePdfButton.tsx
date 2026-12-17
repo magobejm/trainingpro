@@ -2,15 +2,14 @@ import React, { useState } from 'react';
 import { Pressable, Text } from 'react-native';
 import { useToast } from '@trainerpro/ui';
 import { useTranslation } from 'react-i18next';
-import type { ClientRoutine } from '../../data/hooks/useClientRoutineQuery';
+import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import { printHtmlDocument } from '../../features/pdf/print-html';
-import { humanizeRoutineName } from './routine-name.utils';
 import { clientRoutinePdfHtml } from './client-routine-pdf';
 
 export function ClientRoutinePdfButton(props: {
-  routine: ClientRoutine;
-  style?: object;
+  day: ClientRoutineDay;
   labelStyle?: object;
+  style?: object;
 }): React.JSX.Element {
   const [busy, setBusy] = useState(false);
   const toast = useToast();
@@ -19,9 +18,8 @@ export function ClientRoutinePdfButton(props: {
     if (busy) return;
     setBusy(true);
     try {
-      const title = humanizeRoutineName(props.routine.name);
-      const html = clientRoutinePdfHtml(props.routine, t, formatToday());
-      await printHtmlDocument(html, title);
+      const html = clientRoutinePdfHtml(props.day, t, formatToday());
+      await printHtmlDocument(html, props.day.title);
       toast.success(t('mobile.client.routinePdf.saved'));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t('mobile.client.routinePdf.error'));
@@ -36,6 +34,7 @@ export function ClientRoutinePdfButton(props: {
       disabled={busy}
       onPress={() => void print()}
       style={props.style}
+      testID="client-session-pdf-button"
     >
       <Text style={props.labelStyle}>
         {busy ? t('mobile.client.routinePdf.loading') : t('mobile.client.routinePdf.action')}

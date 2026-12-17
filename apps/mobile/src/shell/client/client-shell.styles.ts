@@ -288,6 +288,7 @@ function createMoreAndOverlayStyles(t: MobileTheme) {
       paddingHorizontal: 16,
       paddingVertical: 14,
     },
+    overlayRightAction: { marginLeft: 'auto' as const },
     overlayTitle: { color: t.textStrong, flex: 1, fontSize: 18, fontWeight: '800' as const },
     panelContent: { gap: 16, padding: 20, paddingBottom: 40 },
     photoBtn: {

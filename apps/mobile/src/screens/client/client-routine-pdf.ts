@@ -5,14 +5,9 @@ import {
   toSetDisplayValue,
   type SetVariableKey,
 } from '@trainerpro/shared';
-import type {
-  ClientRoutine,
-  ClientRoutineDay,
-  ClientRoutineExercise,
-  ClientRoutineSet,
-} from '../../data/hooks/useClientRoutineQuery';
+import type { ClientRoutineWarmup, SessionItem } from '@trainerpro/shared';
+import type { ClientRoutineDay, ClientRoutineExercise, ClientRoutineSet } from '../../data/hooks/useClientRoutineQuery';
 import { escapeCoachHtml } from '../../features/coach/coach-document';
-import { humanizeRoutineName } from './routine-name.utils';
 
 export type RoutinePdfTranslate = (key: string, options?: Record<string, unknown>) => string;
 
@@ -24,18 +19,54 @@ const UNITS: Partial<Record<SetVariableKey, string>> = {
   weightKg: 'kg',
 };
 
-export function clientRoutinePdfHtml(routine: ClientRoutine, t: RoutinePdfTranslate, generatedOn: string): string {
-  const title = humanizeRoutineName(routine.name);
-  const days = [...routine.planDays].sort((a, b) => a.dayIndex - b.dayIndex).map((day) => daySection(day, t));
+export function clientRoutinePdfHtml(day: ClientRoutineDay, t: RoutinePdfTranslate, generatedOn: string): string {
   const generated = escapeCoachHtml(t('mobile.client.routinePdf.generatedOn', { date: generatedOn }));
-  return documentHtml(title, `<p>${generated}</p>${days.join('')}${neatSection(routine, t)}`);
-}
-
-function daySection(day: ClientRoutineDay, t: RoutinePdfTranslate): string {
   const notes = day.notes ? `<p>${escapeCoachHtml(day.notes)}</p>` : '';
   const warmups = (day.warmups ?? []).map((warmup) => warmupSection(warmup, t)).join('');
   const exercises = exerciseSections(day.exercises, t);
-  return `<section><h2>${escapeCoachHtml(day.title)}</h2>${notes}${warmups}${exercises}</section>`;
+  return documentHtml(day.title, `<p>${generated}</p>${notes}${warmups}${exercises}`);
+}
+
+export function sessionToRoutineDay(input: {
+  dayTitle: string;
+  exercises: SessionItem[];
+  id?: string;
+  notes?: null | string;
+  warmups?: ClientRoutineWarmup[];
+}): ClientRoutineDay {
+  return {
+    dayIndex: 1,
+    exercises: input.exercises.map(toRoutineExercise),
+    id: input.id ?? 'session',
+    notes: input.notes ?? null,
+    title: input.dayTitle,
+    warmups: input.warmups,
+  };
+}
+
+function toRoutineExercise(item: SessionItem): ClientRoutineExercise {
+  const strength = item.type === 'strength' ? item : null;
+  const setsPlanned = 'setsPlanned' in item ? item.setsPlanned : 'roundsPlanned' in item ? item.roundsPlanned : null;
+  return {
+    coachInstructions: item.coachInstructions,
+    displayName: item.displayName,
+    groupId: item.groupId,
+    groupType: item.groupType,
+    id: item.id,
+    lockedFields: item.lockedFields,
+    mediaUrl: null,
+    notes: item.notes,
+    repsMax: strength?.repsMax ?? null,
+    repsMin: strength?.repsMin ?? null,
+    restSeconds: 'restSeconds' in item ? item.restSeconds : null,
+    sets: item.plannedSets,
+    setsPlanned,
+    sortOrder: item.sortOrder,
+    targetRir: strength?.targetRir ?? null,
+    targetRpe: item.targetRpe,
+    type: item.type,
+    youtubeUrl: item.youtubeUrl,
+  };
 }
 
 function warmupSection(
@@ -45,7 +76,7 @@ function warmupSection(
   const description = warmup.description ? `<p>${escapeCoachHtml(warmup.description)}</p>` : '';
   const heading = `${escapeCoachHtml(t('mobile.client.routinePdf.warmup'))}: ${escapeCoachHtml(warmup.name)}`;
   const exercises = exerciseSections(warmup.exercises, t);
-  return `<section><h3>${heading}</h3>${description}${exercises}</section>`;
+  return `<section><h2>${heading}</h2>${description}${exercises}</section>`;
 }
 
 function exerciseSections(exercises: ClientRoutineExercise[], t: RoutinePdfTranslate): string {
@@ -142,15 +173,6 @@ function setValue(exercise: ClientRoutineExercise, set: ClientRoutineSet, key: S
   const raw = set[key];
   if (typeof raw === 'number') return toSetDisplayValue(exercise.type, key, raw);
   return raw ?? null;
-}
-
-function neatSection(routine: ClientRoutine, t: RoutinePdfTranslate): string {
-  const neats = routine.neats ?? [];
-  if (neats.length === 0) return '';
-  const lines = neats
-    .map((neat) => `<p>${escapeCoachHtml([neat.title, neat.description].filter(Boolean).join(': '))}</p>`)
-    .join('');
-  return `<section><h2>${escapeCoachHtml(t('mobile.client.routinePdf.neat'))}</h2>${lines}</section>`;
 }
 
 function documentHtml(title: string, body: string): string {

@@ -520,6 +520,8 @@
   "mobile.client.cardView.setsProgress": "{{done}} / {{total}} sets",
   "mobile.client.cardView.openExercise": "Open exercise",
   "mobile.client.cardView.setOf": "Set {{current}} of {{total}}",
+  "mobile.client.cardView.partOfCircuit": "Runs with the circuit",
+  "mobile.client.cardView.partOfSuperset": "Runs with the superset",
   "mobile.client.tools.comingSoon": "Coming soon",
   "mobile.client.setNote.empty": "No note for this set",
   "mobile.client.comment.title": "Comment",

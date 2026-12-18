@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import type { SessionItem } from '../../../data/hooks/useTodaySession';
@@ -27,6 +27,26 @@ type ActiveDeckEntry = {
   group: SessionItem[];
   groupIndex: number;
 };
+
+export type ActiveCardActionMode =
+  | { kind: 'single' }
+  | { kind: 'group-start'; showEditLink: boolean }
+  | { kind: 'group-member'; showEditLink: boolean };
+
+export function resolveActiveCardActionMode(input: {
+  blockType: 'single' | 'superset' | 'circuit';
+  canRunGroup: boolean;
+  complete: boolean;
+  finished: boolean;
+  groupIndex: number;
+  hasLoggedSets: boolean;
+}): ActiveCardActionMode {
+  if (input.blockType === 'single' || input.finished || !input.canRunGroup) {
+    return { kind: 'single' };
+  }
+  const showEditLink = input.hasLoggedSets || input.complete;
+  return input.groupIndex === 0 ? { kind: 'group-start', showEditLink } : { kind: 'group-member', showEditLink };
+}
 
 export function buildActiveDayCardEntries(exercises: SessionItem[]): ActiveDeckEntry[] {
   const blocks = buildExerciseBlocks(exercises);
@@ -79,14 +99,15 @@ function ActiveDayExerciseCard(props: {
   const progress = countSessionItemProgress(exercise);
   const ratio = progress.total > 0 ? Math.min(1, progress.done / progress.total) : 0;
   const order = exercise.completionOrder;
-  const canRun = blockType !== 'single' && !props.finished && props.onRunBlock != null && canRunGroup(group);
-  const primaryLabel = props.t(
-    props.finished
-      ? 'mobile.client.exercise.view'
-      : props.complete
-        ? 'mobile.client.exercise.edit'
-        : 'mobile.client.cardView.openExercise',
-  );
+  const runnable = props.onRunBlock != null && canRunGroup(group);
+  const actionMode = resolveActiveCardActionMode({
+    blockType,
+    canRunGroup: runnable,
+    complete: props.complete,
+    finished: props.finished,
+    groupIndex,
+    hasLoggedSets: progress.done > 0,
+  });
 
   return (
     <View style={[styles.card, props.complete && styles.cardDone]} testID="active-day-card">
@@ -124,9 +145,65 @@ function ActiveDayExerciseCard(props: {
           <View style={[styles.progressFill, { width: `${Math.round(ratio * 100)}%` }]} />
         </View>
       </View>
-      <PrimaryButton label={primaryLabel} onPress={props.onSelect} variant={props.complete ? 'primary' : 'success'} />
-      {canRun && props.onRunBlock ? (
-        <PrimaryButton label={groupRunLabel(group, props.t)} onPress={() => props.onRunBlock!(group)} variant={'primary'} />
+      <ActiveDayCardActions
+        actionMode={actionMode}
+        blockType={blockType}
+        complete={props.complete}
+        finished={props.finished}
+        group={group}
+        onRunBlock={props.onRunBlock}
+        onSelect={props.onSelect}
+        t={props.t}
+      />
+    </View>
+  );
+}
+
+function ActiveDayCardActions(props: {
+  actionMode: ActiveCardActionMode;
+  blockType: 'single' | 'superset' | 'circuit';
+  complete: boolean;
+  finished: boolean;
+  group: SessionItem[];
+  onRunBlock?: (group: SessionItem[]) => void;
+  onSelect: () => void;
+  t: TFunction;
+}): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
+  if (props.actionMode.kind === 'single') {
+    const label = props.t(
+      props.finished
+        ? 'mobile.client.exercise.view'
+        : props.complete
+          ? 'mobile.client.exercise.edit'
+          : 'mobile.client.cardView.openExercise',
+    );
+    return <PrimaryButton label={label} onPress={props.onSelect} variant={props.complete ? 'primary' : 'success'} />;
+  }
+  const hintKey =
+    props.blockType === 'superset' ? 'mobile.client.cardView.partOfSuperset' : 'mobile.client.cardView.partOfCircuit';
+  return (
+    <View style={styles.actionsWrap}>
+      {props.actionMode.kind === 'group-start' && props.onRunBlock ? (
+        <PrimaryButton
+          label={groupRunLabel(props.group, props.t)}
+          onPress={() => props.onRunBlock!(props.group)}
+          variant={'success'}
+        />
+      ) : (
+        <Text style={styles.groupHint} testID="active-day-card-group-hint">
+          {props.t(hintKey)}
+        </Text>
+      )}
+      {props.actionMode.showEditLink ? (
+        <Pressable
+          accessibilityRole={'button'}
+          onPress={props.onSelect}
+          style={styles.editLink}
+          testID="active-day-card-edit-link"
+        >
+          <Text style={styles.editLinkText}>{props.t('mobile.client.exercise.edit')}</Text>
+        </Pressable>
       ) : null}
     </View>
   );
@@ -142,6 +219,7 @@ function groupRunLabel(group: SessionItem[], t: TFunction): string {
 
 function createStyles(t: MobileTheme) {
   return StyleSheet.create({
+    actionsWrap: { gap: 8 },
     card: {
       backgroundColor: t.bgCard,
       borderColor: t.border,
@@ -153,6 +231,8 @@ function createStyles(t: MobileTheme) {
     cardDone: { borderColor: t.emerald },
     donePill: { backgroundColor: t.emeraldSoft, borderRadius: t.radiusFull, paddingHorizontal: 10, paddingVertical: 4 },
     donePillText: { color: t.success, fontSize: 12, fontWeight: '700' },
+    editLink: { alignItems: 'center', paddingVertical: 6 },
+    editLinkText: { color: t.accentText, fontSize: 13, fontWeight: '700' },
     groupBadge: {
       alignSelf: 'flex-start',
       backgroundColor: t.bgNavy,
@@ -161,6 +241,7 @@ function createStyles(t: MobileTheme) {
       paddingVertical: 4,
     },
     groupBadgeText: { color: t.textOnNavy, fontSize: 11, fontWeight: '700' },
+    groupHint: { color: t.textMuted, fontSize: 13, fontWeight: '600', paddingVertical: 6, textAlign: 'center' },
     progressBlock: { gap: 6 },
     progressFill: { backgroundColor: t.accent, borderRadius: t.radiusFull, height: 6 },
     progressLabel: { color: t.textMuted, fontSize: 13, fontWeight: '700' },

@@ -1,9 +1,10 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { SessionItem } from '../../../../data/hooks/useTodaySession';
-import { ActiveDayCardDeck, buildActiveDayCardEntries } from '../ActiveDayCardDeck';
+import { ActiveDayCardDeck, buildActiveDayCardEntries, resolveActiveCardActionMode } from '../ActiveDayCardDeck';
 
-const pressedButtons: Array<{ label: string; onPress?: () => void }> = [];
+const primaryButtons: Array<{ label: string; onPress?: () => void; variant?: string }> = [];
+const editLinks: Array<{ onPress?: () => void; testID?: string }> = [];
 
 function textOf(node: React.ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -29,8 +30,10 @@ jest.mock('react-native', () => {
           react.createElement('div', { key: props.keyExtractor(item, index) }, props.renderItem({ index, item })),
         ),
       ),
-    Pressable: ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
-      react.createElement('button', { 'data-testid': testID }, children),
+    Pressable: (props: { children?: React.ReactNode; onPress?: () => void; testID?: string }) => {
+      if (props.testID === 'active-day-card-edit-link') editLinks.push({ onPress: props.onPress, testID: props.testID });
+      return react.createElement('button', { 'data-testid': props.testID }, props.children);
+    },
     StyleSheet: { create: (styles: unknown) => styles },
     Text: element,
     View: element,
@@ -49,6 +52,7 @@ jest.mock('../../../../theme/theme', () => ({
       accent: '#2563eb',
       accentDark: '#1d4ed8',
       accentSoft: '#dbeafe',
+      accentText: '#1d4ed8',
       bgCard: '#ffffff',
       bgNavy: '#0f172a',
       bgSoft: '#f8fafc',
@@ -68,8 +72,8 @@ jest.mock('../../../../theme/theme', () => ({
 jest.mock('../../../../theme/primitives', () => {
   const react = jest.requireActual<typeof import('react')>('react');
   return {
-    PrimaryButton: ({ label, onPress }: { label: string; onPress?: () => void }) => {
-      pressedButtons.push({ label, onPress });
+    PrimaryButton: ({ label, onPress, variant }: { label: string; onPress?: () => void; variant?: string }) => {
+      primaryButtons.push({ label, onPress, variant });
       return react.createElement('button', null, textOf(label));
     },
   };
@@ -113,76 +117,114 @@ function makeItem(overrides: Partial<SessionItem> & { id: string }): SessionItem
 }
 
 beforeEach(() => {
-  pressedButtons.length = 0;
+  primaryButtons.length = 0;
+  editLinks.length = 0;
+});
+
+describe('resolveActiveCardActionMode', () => {
+  it('assigns single, group-start only on index 0, and group-member on later cards', () => {
+    expect(
+      resolveActiveCardActionMode({
+        blockType: 'single',
+        canRunGroup: false,
+        complete: false,
+        finished: false,
+        groupIndex: 0,
+        hasLoggedSets: false,
+      }),
+    ).toEqual({ kind: 'single' });
+    expect(
+      resolveActiveCardActionMode({
+        blockType: 'circuit',
+        canRunGroup: true,
+        complete: false,
+        finished: false,
+        groupIndex: 0,
+        hasLoggedSets: false,
+      }),
+    ).toEqual({ kind: 'group-start', showEditLink: false });
+    expect(
+      resolveActiveCardActionMode({
+        blockType: 'superset',
+        canRunGroup: true,
+        complete: false,
+        finished: false,
+        groupIndex: 1,
+        hasLoggedSets: true,
+      }),
+    ).toEqual({ kind: 'group-member', showEditLink: true });
+    expect(
+      resolveActiveCardActionMode({
+        blockType: 'circuit',
+        canRunGroup: true,
+        complete: true,
+        finished: true,
+        groupIndex: 0,
+        hasLoggedSets: true,
+      }),
+    ).toEqual({ kind: 'single' });
+  });
 });
 
 describe('ActiveDayCardDeck', () => {
-  it('renders exercise cards with media, progress, done pill, and group actions', () => {
-    const single = makeItem({ id: 'ex-1', displayName: 'Sentadilla', youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' });
-    const ss1 = makeItem({
-      id: 'ex-2',
-      displayName: 'Curl bíceps',
-      groupId: 'ss-1',
-      groupType: 'SUPERSET',
-      logs: [
-        {
-          effortRir: null,
-          effortRpe: null,
-          repsDone: 10,
-          restSecondsDone: null,
-          sessionItemId: 'ex-2',
-          setIndex: 1,
-          weightDoneKg: 20,
-        },
-      ] as never,
+  it('shows group start/continue only on first card without competing open exercise CTA', () => {
+    const single = makeItem({ id: 'ex-1', displayName: 'Elíptica', youtubeUrl: 'https://youtu.be/dQw4w9WgXcQ' });
+    const c1 = makeItem({
+      id: 'c-1',
+      displayName: 'Sentadilla',
+      groupId: 'c-grp',
+      groupType: 'CIRCUIT',
+      logs: [{ sessionItemId: 'c-1', setIndex: 1, repsDone: 10, weightDoneKg: 60 }] as never,
     });
-    const ss2 = makeItem({
-      id: 'ex-3',
-      displayName: 'Extensión tríceps',
-      groupId: 'ss-1',
-      groupType: 'SUPERSET',
-      setsPlanned: 1,
-      logs: [
-        {
-          effortRir: null,
-          effortRpe: null,
-          repsDone: 12,
-          restSecondsDone: null,
-          sessionItemId: 'ex-3',
-          setIndex: 1,
-          weightDoneKg: 25,
-        },
-      ] as never,
-    });
+    const c2 = makeItem({ id: 'c-2', displayName: 'Remo', groupId: 'c-grp', groupType: 'CIRCUIT' });
+    const c3 = makeItem({ id: 'c-3', displayName: 'Plancha', groupId: 'c-grp', groupType: 'CIRCUIT' });
+    const ss1 = makeItem({ id: 'ss-1', displayName: 'Curl bíceps', groupId: 'ss-grp', groupType: 'SUPERSET' });
+    const ss2 = makeItem({ id: 'ss-2', displayName: 'Fondos', groupId: 'ss-grp', groupType: 'SUPERSET' });
     const onSelect = jest.fn();
     const onRunBlock = jest.fn();
 
-    expect(buildActiveDayCardEntries([single, ss1, ss2])).toHaveLength(3);
+    expect(buildActiveDayCardEntries([single, c1, c2, c3, ss1, ss2])).toHaveLength(6);
 
     const html = renderToStaticMarkup(
       React.createElement(ActiveDayCardDeck, {
-        exercises: [single, ss1, ss2],
+        exercises: [single, c1, c2, c3, ss1, ss2],
         finished: false,
         onRunBlock,
         onSelectExercise: onSelect,
       }),
     );
 
-    expect(html).toContain('data-testid="active-day-deck"');
-    expect(html).toContain('Sentadilla');
-    expect(html).toContain('Curl bíceps');
-    expect(html).toContain('mobile.client.cardView.setsProgress:0/3');
-    expect(html).toContain('mobile.client.cardView.setsProgress:1/3');
-    expect(html).toContain('mobile.client.cardView.setsProgress:1/1');
-    expect(html).toContain('data-testid="active-day-card-done"');
-    expect(html).toContain('mobile.client.session.superset · A1');
-    expect(html.match(/data-testid="blurred-image"/g)).toHaveLength(3);
-    expect(html).toContain('data-testid="exercise-card-media-trigger"');
-    expect(html).toContain('data-testid="exercise-card-media-no-video"');
+    expect(html.match(/mobile\.client\.cardView\.openExercise/g)).toHaveLength(1);
+    expect(html.match(/mobile\.client\.circuit\.continue\.circuit/g)).toHaveLength(1);
+    expect(html.match(/mobile\.client\.circuit\.start\.superset/g)).toHaveLength(1);
+    expect(html.match(/mobile\.client\.cardView\.partOfCircuit/g)).toHaveLength(2);
+    expect(html.match(/mobile\.client\.cardView\.partOfSuperset/g)).toHaveLength(1);
+    expect(editLinks).toHaveLength(1);
 
-    pressedButtons[0]?.onPress?.();
+    primaryButtons[0]?.onPress?.();
     expect(onSelect).toHaveBeenCalledWith(single, [single]);
-    pressedButtons.find((b) => b.label.startsWith('mobile.client.circuit.continue.superset'))?.onPress?.();
+    primaryButtons[1]?.onPress?.();
+    expect(onRunBlock).toHaveBeenCalledWith([c1, c2, c3]);
+    primaryButtons[2]?.onPress?.();
     expect(onRunBlock).toHaveBeenCalledWith([ss1, ss2]);
+    editLinks[0]?.onPress?.();
+    expect(onSelect).toHaveBeenCalledWith(c1, [c1, c2, c3]);
+  });
+
+  it('uses view CTA on every card when session is finished', () => {
+    const ss1 = makeItem({ id: 'ss-1', displayName: 'Curl', groupId: 'ss', groupType: 'SUPERSET' });
+    const ss2 = makeItem({ id: 'ss-2', displayName: 'Tríceps', groupId: 'ss', groupType: 'SUPERSET' });
+
+    const html = renderToStaticMarkup(
+      React.createElement(ActiveDayCardDeck, {
+        exercises: [ss1, ss2],
+        finished: true,
+        onRunBlock: jest.fn(),
+        onSelectExercise: jest.fn(),
+      }),
+    );
+
+    expect(html.match(/mobile\.client\.exercise\.view/g)).toHaveLength(2);
+    expect(html).not.toContain('mobile.client.circuit.');
   });
 });

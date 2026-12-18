@@ -21,10 +21,13 @@ export function TechniqueAnalysisButton(props: { attachmentId: string; exerciseN
     retry: false,
     mutationFn: async () => {
       if (!accessToken || activeRole !== 'coach') throw new Error('Missing authenticated context');
-      const result = await createApiClient({ accessToken, activeRole }).post<unknown>('/ai-evaluator/analyze-attachment', {
-        attachmentId: props.attachmentId,
-        exerciseName: props.exerciseName,
-      });
+      const result = await createApiClient({ accessToken, activeRole, timeoutMs: 60_000 }).post<unknown>(
+        '/ai-evaluator/analyze-attachment',
+        {
+          attachmentId: props.attachmentId,
+          exerciseName: props.exerciseName,
+        },
+      );
       if (!isTechniqueResult(result)) throw new Error(t('coach.chat.analyzeTechnique.incomplete'));
       return result;
     },

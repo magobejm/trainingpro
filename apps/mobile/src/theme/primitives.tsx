@@ -1,6 +1,8 @@
 import React from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type ViewStyle } from 'react-native';
 import type { MobileTheme } from './light';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { bottomNavPaddingBottom } from './safe-area';
 import { useMobileTheme, useThemedStyles } from './theme';
 
 const MODAL_ANIMATION = 'fade' as const;
@@ -150,10 +152,13 @@ export function BottomNav<T extends string = TabId>(props: {
 }): React.JSX.Element {
   const { theme } = useMobileTheme();
   const ps = useThemedStyles(createPrimitiveStyles);
+  const insets = useSafeAreaInsets();
   const activeColor = theme.accentText;
   const idleColor = theme.textMuted;
   return (
-    <View style={[ps.bottomNavWrap, props.items && ps.coachBottomNav]}>
+    <View
+      style={[ps.bottomNavWrap, props.items && ps.coachBottomNav, { paddingBottom: bottomNavPaddingBottom(insets.bottom) }]}
+    >
       <View style={ps.bottomNav}>
         {(
           props.items ?? [

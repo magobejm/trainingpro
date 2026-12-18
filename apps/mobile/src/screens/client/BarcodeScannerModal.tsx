@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 
@@ -38,7 +38,10 @@ export function BarcodeScannerModal(props: {
   };
   return (
     <Modal animationType={'slide'} onRequestClose={close} visible={props.visible}>
-      <View style={local.root}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+        style={local.root}
+      >
         {permission?.granted ? (
           <CameraView
             barcodeScannerSettings={{ barcodeTypes: [...BARCODE_TYPES] }}
@@ -79,7 +82,7 @@ export function BarcodeScannerModal(props: {
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

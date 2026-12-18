@@ -5,6 +5,7 @@ import { ActiveDayCardDeck, buildActiveDayCardEntries, resolveActiveCardActionMo
 
 const primaryButtons: Array<{ label: string; onPress?: () => void; variant?: string }> = [];
 const editLinks: Array<{ onPress?: () => void; testID?: string }> = [];
+const deckDots: Array<{ checked?: boolean; testID?: string }> = [];
 
 function textOf(node: React.ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -30,8 +31,16 @@ jest.mock('react-native', () => {
           react.createElement('div', { key: props.keyExtractor(item, index) }, props.renderItem({ index, item })),
         ),
       ),
-    Pressable: (props: { children?: React.ReactNode; onPress?: () => void; testID?: string }) => {
+    Pressable: (props: {
+      accessibilityState?: { checked?: boolean };
+      children?: React.ReactNode;
+      onPress?: () => void;
+      testID?: string;
+    }) => {
       if (props.testID === 'active-day-card-edit-link') editLinks.push({ onPress: props.onPress, testID: props.testID });
+      if (props.testID?.startsWith('card-deck-dot-')) {
+        deckDots.push({ checked: props.accessibilityState?.checked, testID: props.testID });
+      }
       return react.createElement('button', { 'data-testid': props.testID }, props.children);
     },
     StyleSheet: { create: (styles: unknown) => styles },
@@ -119,6 +128,7 @@ function makeItem(overrides: Partial<SessionItem> & { id: string }): SessionItem
 beforeEach(() => {
   primaryButtons.length = 0;
   editLinks.length = 0;
+  deckDots.length = 0;
 });
 
 describe('resolveActiveCardActionMode', () => {
@@ -226,5 +236,34 @@ describe('ActiveDayCardDeck', () => {
 
     expect(html.match(/mobile\.client\.exercise\.view/g)).toHaveLength(2);
     expect(html).not.toContain('mobile.client.circuit.');
+  });
+
+  it('paints a dot green only after the exercise is explicitly finished', () => {
+    const partial = makeItem({
+      id: 'partial',
+      logs: [{ sessionItemId: 'partial', setIndex: 1, repsDone: 8, weightDoneKg: 40 }] as never,
+    });
+    const logged = makeItem({
+      id: 'logged',
+      logs: [1, 2, 3].map((setIndex) => ({
+        sessionItemId: 'logged',
+        setIndex,
+        repsDone: 8,
+        weightDoneKg: 40,
+      })) as never,
+    });
+    const finished = makeItem({ id: 'finished' });
+    const ordered = makeItem({ completionOrder: 1, id: 'ordered' });
+
+    renderToStaticMarkup(
+      React.createElement(ActiveDayCardDeck, {
+        exercises: [partial, logged, finished, ordered],
+        finished: false,
+        finishedExerciseIds: new Set(['finished']),
+        onSelectExercise: jest.fn(),
+      }),
+    );
+
+    expect(deckDots.map((dot) => dot.checked)).toEqual([false, false, true, true]);
   });
 });

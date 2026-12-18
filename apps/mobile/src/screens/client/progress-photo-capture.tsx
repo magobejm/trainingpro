@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import * as DocumentPicker from 'expo-document-picker';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
@@ -41,7 +42,7 @@ function CameraStep(props: { onCapture: (uri: string) => void; pose: ProgressPos
 
 function Preview(props: { shot: ProgressShot }): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
-  return <Image resizeMode={'contain'} source={{ uri: props.shot.uri }} style={styles.preview} />;
+  return <Image contentFit={'contain'} source={{ uri: props.shot.uri }} style={styles.preview} />;
 }
 
 function PoseBar(props: {

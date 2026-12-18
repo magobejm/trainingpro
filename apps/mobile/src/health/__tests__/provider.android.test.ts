@@ -16,7 +16,7 @@ jest.mock(
   { virtual: true },
 );
 
-import { readHealthSnapshot } from '../provider.android';
+import { readHealthSnapshot, requestHealthAccess } from '../provider.android';
 
 describe('provider.android readHealthSnapshot', () => {
   beforeEach(() => {
@@ -107,5 +107,25 @@ describe('provider.android readHealthSnapshot', () => {
 
     await expect(readHealthSnapshot()).resolves.toBeNull();
     expect(readRecordsMock).not.toHaveBeenCalled();
+  });
+
+  it('returns null when Health Connect initialize rejects with Service not available', async () => {
+    initializeMock.mockRejectedValue(new Error('Service not available'));
+
+    await expect(readHealthSnapshot()).resolves.toBeNull();
+    expect(readRecordsMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('provider.android requestHealthAccess', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+  });
+
+  it('returns false when Health Connect initialize rejects with Service not available', async () => {
+    initializeMock.mockRejectedValue(new Error('Service not available'));
+
+    await expect(requestHealthAccess()).resolves.toBe(false);
+    expect(requestPermissionMock).not.toHaveBeenCalled();
   });
 });

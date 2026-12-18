@@ -22,7 +22,7 @@ export function ConfirmModal(props: ConfirmModalProps): React.JSX.Element {
       <Pressable style={styles.backdrop} onPress={props.onCancel}>
         <Pressable style={styles.sheet} onPress={(event) => event.stopPropagation()}>
           <Text style={styles.title}>{props.title}</Text>
-          <Text style={styles.message}>{props.message}</Text>
+          {props.message ? <Text style={styles.message}>{props.message}</Text> : null}
           {props.question ? <Text style={styles.question}>{props.question}</Text> : null}
           <View style={styles.actions}>
             <Pressable style={styles.cancelBtn} onPress={props.onCancel}>

@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { getCurrentLocale } from '../../i18n/locale';
 import '../../i18n';

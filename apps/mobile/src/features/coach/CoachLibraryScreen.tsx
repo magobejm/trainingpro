@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { FlatList, Image, Linking, RefreshControl, Text, View } from 'react-native';
+import { FlatList, Linking, RefreshControl, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { COACH_LIBRARY_PATHS, isHttpUrl, type CoachBlockKind } from '@trainerpro/shared';
 import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';

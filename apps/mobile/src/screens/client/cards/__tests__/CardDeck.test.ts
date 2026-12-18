@@ -6,7 +6,7 @@ const flatListCalls: Array<{
   data: unknown[];
   snapToInterval: number;
 }> = [];
-const dotPressables: Array<{ onPress?: () => void; selected?: boolean; testID?: string }> = [];
+const dotPressables: Array<{ checked?: boolean; onPress?: () => void; selected?: boolean; testID?: string }> = [];
 
 jest.mock('react-native', () => {
   const react = jest.requireActual<typeof import('react')>('react');
@@ -28,12 +28,13 @@ jest.mock('react-native', () => {
       );
     },
     Pressable: (props: {
-      accessibilityState?: { selected?: boolean };
+      accessibilityState?: { checked?: boolean; selected?: boolean };
       children?: React.ReactNode;
       onPress?: () => void;
       testID?: string;
     }) => {
       dotPressables.push({
+        checked: props.accessibilityState?.checked,
         onPress: props.onPress,
         selected: props.accessibilityState?.selected,
         testID: props.testID,
@@ -49,7 +50,7 @@ jest.mock('react-native', () => {
 });
 jest.mock('../../../../theme/theme', () => ({
   useThemedStyles: (factory: (theme: Record<string, unknown>) => unknown) =>
-    factory({ accent: '#2563eb', borderStrong: '#bfdbfe', radiusFull: 999, textMuted: '#475569' }),
+    factory({ accent: '#2563eb', borderStrong: '#bfdbfe', emerald: '#10b981', radiusFull: 999, textMuted: '#475569' }),
 }));
 
 beforeEach(() => {
@@ -91,7 +92,23 @@ describe('CardDeck component', () => {
     expect(dotPressables).toHaveLength(3);
     expect(dotPressables[0]?.selected).toBe(true);
     expect(dotPressables[1]?.selected).toBe(false);
+    expect(dotPressables.every((dot) => dot.checked === false)).toBe(true);
     expect(flatListCalls[0]?.snapToInterval).toBeGreaterThan(220);
+  });
+
+  it('marks completed exercise dots without changing the active one', () => {
+    renderToStaticMarkup(
+      React.createElement(CardDeck<string>, {
+        data: ['Alpha', 'Beta', 'Gamma'],
+        isItemComplete: (item) => item === 'Beta',
+        keyExtractor: (item) => item,
+        renderItem: (item) => React.createElement('span', null, item),
+      }),
+    );
+
+    expect(dotPressables.map((dot) => dot.checked)).toEqual([false, true, false]);
+    expect(dotPressables[0]?.selected).toBe(true);
+    expect(dotPressables[1]?.selected).toBe(false);
   });
 
   it('returns null when data is empty', () => {

@@ -18,6 +18,7 @@ import type {
   SessionView,
 } from '../../data/hooks/useTodaySession';
 import { useSessionStyles } from '../../theme/sessionStyles';
+import { ConfirmModal } from '../../theme/ConfirmModal';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { showError, showToast } from '../../shell/client/feedback';
 import { ActiveExerciseScreen } from './ActiveExerciseScreen';
@@ -31,6 +32,7 @@ import { SessionRpeModal } from './SessionRpeModal';
 import { SessionAdjustmentNote } from './SessionAdjustmentNote';
 import { SessionSyncBanner } from './SessionSyncBanner';
 import { useRecordExerciseOrder } from './exercise-order.queue';
+import { finishDayRemainderMessage } from './session-completion.utils';
 import { finishDayWithPendingRest } from './day-finish-rest';
 import { saveLoggedSet, useOfflineSessionActions, notifyFinishedSession, type FinishInput } from './today-session.sync';
 import { WorkoutSummaryScreen } from './WorkoutSummaryScreen';
@@ -69,7 +71,7 @@ type TodaySessionBodyProps = {
   onClose: () => void;
   onCloseExercise: () => void;
   onFinishDay: () => void;
-  onFinishExercise: (itemId: string) => void;
+  onFinishExercise: (itemId: string, complete?: boolean) => void;
   onRestFinish: () => void;
   onCollapseRest: () => void;
   onExpandRest: () => void;
@@ -208,6 +210,7 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
   const workoutElapsed = useWorkoutElapsed(session);
   useWorkoutKeepAwake(session?.status === 'IN_PROGRESS');
   const [finishedExerciseIds, setFinishedExerciseIds] = useState<Set<string>>(() => new Set());
+  const [finishConfirmOpen, setFinishConfirmOpen] = useState(false);
   const recordExerciseOrder = useRecordExerciseOrder(
     session,
     sessionQuery.data ?? session,
@@ -283,6 +286,14 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
     if (finishBusy || isCompleted) {
       return;
     }
+    setFinishConfirmOpen(true);
+  }, [finishBusy, isCompleted]);
+
+  const proceedFinishDay = useCallback(() => {
+    if (finishBusy || isCompleted) {
+      return;
+    }
+    setFinishConfirmOpen(false);
     const seconds = session ? freezeWorkoutDuration(session) : null;
     finishDurationSeconds.current = seconds;
     finishInstant.current = new Date().toISOString();
@@ -370,9 +381,11 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
   }, [actions.conflicts.length, actions.pendingCount, notifyCoach, session?.status, t]);
 
   const handleFinishExercise = useCallback(
-    (itemId: string) => {
-      setFinishedExerciseIds((current) => new Set(current).add(itemId));
-      recordExerciseOrder(itemId);
+    (itemId: string, complete = true) => {
+      if (complete) {
+        setFinishedExerciseIds((current) => new Set(current).add(itemId));
+        recordExerciseOrder(itemId);
+      }
       timers.leaveExercise();
     },
     [recordExerciseOrder, timers.leaveExercise],
@@ -449,6 +462,16 @@ export function TodaySessionScreen({ onClose, onFinishedDay, sessionId }: TodayS
         showActiveDay={showActiveDay}
         t={t}
         workoutElapsed={workoutElapsed}
+      />
+      <ConfirmModal
+        cancelLabel={t('mobile.client.session.finishDayCancel')}
+        confirmLabel={t('mobile.client.session.finishDay')}
+        confirmTone={'danger'}
+        message={finishDayRemainderMessage(t, session?.items ?? [])}
+        title={t('mobile.client.session.finishDayConfirmTitle')}
+        visible={finishConfirmOpen}
+        onCancel={() => setFinishConfirmOpen(false)}
+        onConfirm={proceedFinishDay}
       />
       <ShortWorkoutGuard
         busy={finishBusy}

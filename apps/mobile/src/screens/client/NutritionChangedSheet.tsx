@@ -1,6 +1,7 @@
 import { formatFoodAmount } from '@trainerpro/shared';
 import React, { useState } from 'react';
-import { Image, Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { Image } from 'expo-image';
 import {
   fetchFoodByBarcode,
   useNutritionApi,

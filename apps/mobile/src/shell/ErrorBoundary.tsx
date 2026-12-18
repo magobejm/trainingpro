@@ -1,5 +1,6 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
+import * as Sentry from '@sentry/react-native';
 import i18n from '../i18n';
 import { useThemedStyles, type MobileTheme } from '../theme/theme';
 
@@ -11,6 +12,10 @@ export class ErrorBoundary extends React.Component<{ children: React.ReactNode }
 
   static getDerivedStateFromError(): State {
     return { failed: true };
+  }
+
+  componentDidCatch(error: Error, info: React.ErrorInfo): void {
+    Sentry.captureException(error, { contexts: { react: { componentStack: info.componentStack ?? '' } } });
   }
 
   render(): React.ReactNode {

@@ -6,6 +6,7 @@ import type { SessionItem } from '../../data/hooks/useTodaySession';
 import { useUnitPreferences } from '../../store/client-preferences.store';
 import { showError, showToast } from '../../shell/client/feedback';
 import type { LogPayload, SetRowState } from './active-exercise.helpers';
+import { exerciseSetsCovered } from './session-completion.utils';
 import {
   dirtySetIndexes,
   nextFailedSets,
@@ -65,14 +66,16 @@ export function useActiveSetSave(item: SessionItem, drafts: Record<number, SetRo
   );
 
   const finishExercise = useCallback(
-    async (onDone: () => void) => {
+    async (onDone: (complete: boolean) => void) => {
       if (finishingRef.current) return;
       finishingRef.current = true;
       setFinishing(true);
       try {
         const indexes = dirtySetIndexes(item, draftsRef.current, setCount, restRef.current, units);
         const outcomes = await run(indexes);
-        if (!outcomes.includes('failed')) onDone();
+        if (outcomes.includes('failed')) return;
+        const saved = indexes.filter((_, index) => outcomes[index] === 'synced' || outcomes[index] === 'pending');
+        onDone(exerciseSetsCovered(item, saved));
       } finally {
         finishingRef.current = false;
         setFinishing(false);

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, SafeAreaView, View, Text, Platform, StatusBar, StyleSheet } from 'react-native';
+import { Modal, View, Text, StyleSheet } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { CoachClientsScreen } from '../../screens/coach/CoachClientsScreen';
 import { CoachButton, useCoachUi } from './CoachUi';
@@ -40,4 +41,4 @@ export function CoachClientCardsPicker({
     </>
   );
 }
-const styles = StyleSheet.create({ safe: { paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0 } });
+const styles = StyleSheet.create({ safe: { flex: 1 } });

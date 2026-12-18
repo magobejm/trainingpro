@@ -1,6 +1,7 @@
 import { ToastProvider } from '@trainerpro/ui';
 import React from 'react';
-import { Platform, SafeAreaView, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../store/auth.store';
 import { BottomNav } from '../../theme/primitives';
@@ -24,7 +25,7 @@ function AdminWorkspace(): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
   const [tab, setTab] = React.useState<AdminTab>('coaches');
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView edges={['top', 'right', 'left']} style={styles.root}>
       <View style={styles.body}>{tab === 'coaches' ? <AdminCoachesScreen /> : <AdminSubscriptionScreen />}</View>
       <BottomNav<AdminTab>
         active={tab}
@@ -46,7 +47,6 @@ function createStyles(t: MobileTheme) {
     root: {
       backgroundColor: t.bgSoft,
       flex: 1,
-      paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0,
     },
   });
 }

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { YouTubeVideoModal } from '../../components/YouTubeVideoModal';
@@ -43,7 +44,7 @@ export function LibraryItemDetail({ category, item, onClose }: Props): React.JSX
         </View>
         <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
           {imageUri ? (
-            <Image accessibilityLabel={item?.name} resizeMode={'contain'} source={{ uri: imageUri }} style={styles.photo} />
+            <Image accessibilityLabel={item?.name} contentFit={'contain'} source={{ uri: imageUri }} style={styles.photo} />
           ) : null}
           {typeLabel ? <Text style={styles.typeChip}>{typeLabel}</Text> : null}
 

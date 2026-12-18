@@ -64,7 +64,7 @@ export type ActiveExerciseScreenProps = {
   onClose: () => void;
   onCollapseRest: () => void;
   onExpandRest: () => void;
-  onFinishExercise: (itemId: string) => void;
+  onFinishExercise: (itemId: string, complete?: boolean) => void;
   onNavigateExercise: (item: SessionItem) => void;
   onRestFinish: () => void;
   onLogInterval: (input: LogIntervalMutationInput) => LogResult;
@@ -153,7 +153,7 @@ function ActiveExerciseFrame(props: {
         <ExerciseSessionFooter
           busy={props.save.busy}
           finishing={props.save.finishing}
-          onFinish={() => void props.save.finishExercise(() => screen.onFinishExercise(screen.item.id))}
+          onFinish={() => void props.save.finishExercise((complete) => screen.onFinishExercise(screen.item.id, complete))}
           onOpenHistory={screen.item.type === 'strength' ? () => setShowPrevious(true) : undefined}
           readOnly={screen.readOnly}
           t={t}

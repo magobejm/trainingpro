@@ -1,11 +1,11 @@
 /* eslint-disable @typescript-eslint/no-require-imports -- CommonJS config file */
 // Learn more https://docs.expo.dev/guides/customizing-metro
 const path = require('path');
-const { getDefaultConfig } = require('expo/metro-config');
+const { getSentryExpoConfig } = require('@sentry/react-native/metro');
 
 const exclusionList = require('metro-config/src/defaults/exclusionList');
 
-const config = getDefaultConfig(__dirname);
+const config = getSentryExpoConfig(__dirname);
 const workspaceRoot = path.resolve(__dirname, '../..');
 // Watch only the workspace packages this app imports. Watching the repo root
 // makes the Windows fallback watcher time out before Metro can bundle.

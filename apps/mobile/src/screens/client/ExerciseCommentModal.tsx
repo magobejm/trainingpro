@@ -1,5 +1,16 @@
 import React, { useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useCreateClientNoteMutation } from '../../data/hooks/useClientNotes';
 import { useCreateIncidentMutation } from '../../data/hooks/useIncidents';
@@ -41,7 +52,10 @@ export function ExerciseCommentModal(props: ExerciseCommentModalProps): React.JS
 
   return (
     <Modal animationType={'fade'} onRequestClose={vm.close} transparent visible={props.visible}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+        style={styles.backdrop}
+      >
         <View style={styles.sheet}>
           <View style={styles.header}>
             <Pressable onPress={vm.close} style={styles.backBtn}>
@@ -115,7 +129,7 @@ export function ExerciseCommentModal(props: ExerciseCommentModalProps): React.JS
           title={t('mobile.client.comment.reportTitle')}
           visible={vm.confirmReport}
         />
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

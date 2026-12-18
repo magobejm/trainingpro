@@ -64,9 +64,9 @@ export async function revokeHealthAccess(): Promise<HealthRevoke> {
 export async function requestHealthAccess(): Promise<boolean> {
   const module = await load();
   if (!module) return false;
-  const ready = await module.initialize();
-  if (!ready) return false;
   try {
+    const ready = await module.initialize();
+    if (!ready) return false;
     const granted = await module.requestPermission(READ_PERMISSIONS);
     return healthAccessFromGrants(true, granted.length) === 'connected';
   } catch {
@@ -81,7 +81,12 @@ type TimeRangeOptions = {
 export async function readHealthSnapshot(): Promise<HealthSnapshot | null> {
   const module = await load();
   if (!module) return null;
-  const ready = await module.initialize();
+  let ready = false;
+  try {
+    ready = await module.initialize();
+  } catch {
+    return null;
+  }
   if (!ready) return null;
   const end = new Date();
   const start = new Date(end);

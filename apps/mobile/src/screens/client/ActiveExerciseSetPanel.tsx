@@ -94,6 +94,7 @@ export function SetRestControl(props: {
 }
 
 export function ExerciseActionBar(props: {
+  inset?: boolean;
   onOpenComment: () => void;
   onOpenNotes: () => void;
   onOpenVideo: () => void;
@@ -102,7 +103,7 @@ export function ExerciseActionBar(props: {
   const { theme } = useMobileTheme();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.actionBar}>
+    <View style={[styles.actionBar, props.inset ? styles.actionBarInset : null]}>
       <ActionButton
         icon={<CommentGlyph color={theme.textOnNavy} />}
         iconBg={theme.accent}
@@ -334,7 +335,12 @@ function ActionButton(props: {
       style={[styles.actionCard, { backgroundColor: props.surface }]}
     >
       <View style={[styles.actionIcon, { backgroundColor: props.iconBg }]}>{props.icon}</View>
-      <Text numberOfLines={2} style={[styles.actionLabel, { color: props.tint }]}>
+      <Text
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
+        numberOfLines={1}
+        style={[styles.actionLabel, { color: props.tint }]}
+      >
         {props.label}
       </Text>
     </Pressable>
@@ -411,6 +417,7 @@ function createStyles(t: MobileTheme) {
     restBtnText: { color: t.success, fontSize: 14, fontWeight: '700' },
     restBtnTextDone: { color: t.textMuted },
     actionBar: { flexDirection: 'row', gap: 8, paddingBottom: 8, paddingHorizontal: 16 },
+    actionBarInset: { paddingHorizontal: 0 },
     actionCard: {
       alignItems: 'center',
       borderRadius: t.radiusLg,
@@ -422,7 +429,7 @@ function createStyles(t: MobileTheme) {
       paddingVertical: 10,
     },
     actionIcon: { alignItems: 'center', borderRadius: 14, height: 36, justifyContent: 'center', width: 36 },
-    actionLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center' },
+    actionLabel: { fontSize: 12, fontWeight: '800', textAlign: 'center', width: '100%' },
     footer: {
       alignItems: 'center',
       backgroundColor: t.bgCard,

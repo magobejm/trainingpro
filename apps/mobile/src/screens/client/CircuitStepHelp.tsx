@@ -20,6 +20,7 @@ export function CircuitStepHelp(props: { item: SessionItem; sessionId: string })
   return (
     <>
       <ExerciseActionBar
+        inset
         onOpenComment={() => setComment(true)}
         onOpenNotes={() => setNotes(true)}
         onOpenVideo={() => openVideo(youtubeUrl, setVideo, t)}

@@ -14,15 +14,16 @@ const CARD_MEDIA_HEIGHT = 175;
 const CHAIN_CONNECTOR = '─';
 const DONE_MARK = '✓';
 
-export function flattenCircuitSteps(rounds: readonly RunRound[]): RunStep[] {
-  return rounds.flatMap((round) => round.steps);
+export function stepsForCircuitRound(rounds: readonly RunRound[], roundNumber: number): RunStep[] {
+  return rounds[roundNumber - 1]?.steps ?? [];
 }
 
 export function activeCircuitStepIndex(steps: readonly RunStep[], open: RunStep | null): number {
   if (steps.length === 0) return 0;
   if (!open) return steps.length - 1;
   const idx = steps.findIndex((step) => step.key === open.key);
-  return idx >= 0 ? idx : 0;
+  if (idx >= 0) return idx;
+  return open.round > steps[0]!.round ? steps.length - 1 : 0;
 }
 
 export type CircuitCardDeckProps = {
@@ -43,9 +44,11 @@ export type CircuitCardDeckProps = {
 
 export function CircuitCardDeck(props: CircuitCardDeckProps): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
-  const steps = useMemo(() => flattenCircuitSteps(props.rounds), [props.rounds]);
-  const activeIndex = activeCircuitStepIndex(steps, props.open);
-  const roundSteps = props.rounds[props.currentRound - 1]?.steps ?? [];
+  const roundSteps = useMemo(
+    () => stepsForCircuitRound(props.rounds, props.currentRound),
+    [props.currentRound, props.rounds],
+  );
+  const activeIndex = activeCircuitStepIndex(roundSteps, props.open);
 
   return (
     <View style={styles.root}>
@@ -58,7 +61,8 @@ export function CircuitCardDeck(props: CircuitCardDeckProps): React.JSX.Element 
       />
       <CardDeck
         currentIndex={activeIndex}
-        data={steps}
+        data={roundSteps}
+        key={`round-${props.currentRound}`}
         keyExtractor={(step) => step.key}
         renderItem={(step) => (
           <CircuitStepDeckCard

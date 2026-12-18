@@ -524,6 +524,8 @@
   "mobile.client.cardView.partOfSuperset": "Runs with the superset",
   "mobile.client.cardView.stepCurrent": "Current",
   "mobile.client.cardView.stepPending": "Pending",
+  "mobile.client.cardView.showDetails": "View details",
+  "mobile.client.cardView.hideDetails": "Hide details",
   "mobile.client.tools.comingSoon": "Coming soon",
   "mobile.client.setNote.empty": "No note for this set",
   "mobile.client.comment.title": "Comment",

@@ -20,6 +20,7 @@ export type CardDeckProps<T> = {
   currentIndex?: number;
   data: readonly T[];
   gap?: number;
+  isItemComplete?: (item: T, index: number) => boolean;
   keyExtractor: (item: T, index: number) => string;
   onIndexChange?: (index: number) => void;
   peek?: number;
@@ -93,7 +94,12 @@ export function CardDeck<T>(props: CardDeckProps<T>): React.JSX.Element | null {
 
   return (
     <View onLayout={handleLayout} style={styles.container} testID={props.testID}>
-      <DeckPagination activeIndex={activeIndex} count={count} onSelect={selectDot} />
+      <DeckPagination
+        activeIndex={activeIndex}
+        completed={props.data.map((item, index) => props.isItemComplete?.(item, index) === true)}
+        count={count}
+        onSelect={selectDot}
+      />
       <FlatList
         contentContainerStyle={styles.listContent}
         data={props.data as T[]}
@@ -114,7 +120,12 @@ export function CardDeck<T>(props: CardDeckProps<T>): React.JSX.Element | null {
   );
 }
 
-type DeckPaginationProps = { activeIndex: number; count: number; onSelect: (index: number) => void };
+type DeckPaginationProps = {
+  activeIndex: number;
+  completed: readonly boolean[];
+  count: number;
+  onSelect: (index: number) => void;
+};
 
 function DeckPagination(props: DeckPaginationProps): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
@@ -123,13 +134,18 @@ function DeckPagination(props: DeckPaginationProps): React.JSX.Element {
       <View style={styles.dotsRow}>
         {Array.from({ length: props.count }, (_, index) => {
           const active = index === props.activeIndex;
+          const complete = props.completed[index] === true;
           return (
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ selected: active }}
+              accessibilityState={{ checked: complete, selected: active }}
               key={index}
               onPress={() => props.onSelect(index)}
-              style={[styles.dot, active && styles.dotActive]}
+              style={[
+                styles.dot,
+                complete && styles.dotComplete,
+                active && (complete ? styles.dotActiveComplete : styles.dotActive),
+              ]}
               testID={`card-deck-dot-${index}`}
             />
           );
@@ -160,6 +176,13 @@ function createStyles(t: MobileTheme) {
     dotActive: {
       backgroundColor: t.accent,
       width: 20,
+    },
+    dotActiveComplete: {
+      backgroundColor: t.emerald,
+      width: 20,
+    },
+    dotComplete: {
+      backgroundColor: t.emerald,
     },
     dotsRow: { alignItems: 'center', flexDirection: 'row', gap: 6 },
     headerRow: {

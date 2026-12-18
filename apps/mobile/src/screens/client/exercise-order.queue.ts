@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { SessionView } from '@trainerpro/shared';
 import type { EnqueueResult } from '../../data/hooks/useSessionDraft';
 import type { SessionOpInput } from '../../data/offline/session-draft';
-import { isSessionItemComplete } from './session-completion.utils';
 import { finishExerciseInput } from './today-session.sync';
 
 type Enqueue = (session: SessionView, input: SessionOpInput) => Promise<EnqueueResult>;
@@ -27,7 +26,7 @@ export function useRecordExerciseOrder(
 
   useEffect(() => {
     for (const item of view?.items ?? []) {
-      if (finishedIds.has(item.id) || isSessionItemComplete(item)) record(item.id);
+      if (finishedIds.has(item.id)) record(item.id);
     }
   }, [finishedIds, record, view]);
 

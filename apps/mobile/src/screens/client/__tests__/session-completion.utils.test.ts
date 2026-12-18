@@ -2,9 +2,13 @@
 import type { SportSessionItem, StrengthSessionItem } from '../../../data/hooks/useTodaySession';
 import {
   countSessionItemProgress,
+  exerciseSetsCovered,
+  finishDayRemainderMessage,
   formatRestLabel,
+  isExerciseDotDone,
   isListedExerciseDone,
   isSessionItemComplete,
+  remainingSessionWork,
 } from '../session-completion.utils';
 
 describe('session-completion.utils', () => {
@@ -77,6 +81,30 @@ describe('session-completion.utils', () => {
     expect(isListedExerciseDone(unfinished, new Set(['other']))).toBe(false);
     expect(isListedExerciseDone(unfinished, new Set(['s1']))).toBe(true);
     expect(isListedExerciseDone(strengthComplete, new Set())).toBe(true);
+    const partial = {
+      ...strengthComplete,
+      logs: [{ ...strengthComplete.logs[0]!, setIndex: 1 }],
+      setsPlanned: 3,
+    };
+    expect(isExerciseDotDone(partial, new Set())).toBe(false);
+    expect(isExerciseDotDone(partial, new Set(['s1']))).toBe(true);
+    expect(isExerciseDotDone({ ...partial, completionOrder: 2 }, new Set())).toBe(true);
+    expect(exerciseSetsCovered(partial, [])).toBe(false);
+    expect(exerciseSetsCovered(partial, [2, 3])).toBe(true);
+    expect(exerciseSetsCovered(strengthComplete, [])).toBe(true);
+    expect(remainingSessionWork([partial, { ...strengthComplete, id: 's2', logs: [], setsPlanned: 2 }])).toEqual({
+      exercises: 2,
+      sets: 4,
+    });
+    expect(remainingSessionWork([strengthComplete])).toEqual({ exercises: 0, sets: 0 });
+    const translate = (key: string, options?: Record<string, unknown>) =>
+      options ? `${key}:${JSON.stringify(options)}` : key;
+    expect(finishDayRemainderMessage(translate, [strengthComplete])).toBe('');
+    expect(
+      finishDayRemainderMessage(translate, [partial, { ...strengthComplete, id: 's2', logs: [], setsPlanned: 2 }]),
+    ).toBe(
+      'mobile.client.session.finishDayRemaining_other:{"exercises":2,"exercisesLabel":"mobile.client.session.finishDayExercise_other","sets":4}',
+    );
     expect(countSessionItemProgress(unfinished)).toEqual({ done: 0, total: 3 });
     expect(
       countSessionItemProgress({

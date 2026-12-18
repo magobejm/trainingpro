@@ -9,7 +9,7 @@ import { readSessionYoutubeUrl } from '../active-exercise.helpers';
 import { buildRounds, canRunGroup, findOpenStep, hasStartedBlock, loggedResolver } from '../circuit-rounds';
 import { buildExerciseBlocks } from '../exercise-group.utils';
 import { ExerciseOrderBadge } from '../ExerciseOrderBadge';
-import { countSessionItemProgress, isListedExerciseDone } from '../session-completion.utils';
+import { countSessionItemProgress, isExerciseDotDone, isListedExerciseDone } from '../session-completion.utils';
 import { CardDeck } from './CardDeck';
 import { ExerciseCardMedia } from './ExerciseCardMedia';
 
@@ -68,6 +68,7 @@ export function ActiveDayCardDeck(props: ActiveDayCardDeckProps): React.JSX.Elem
   return (
     <CardDeck
       data={entries}
+      isItemComplete={(entry) => isExerciseDotDone(entry.exercise, props.finishedExerciseIds)}
       keyExtractor={(entry) => entry.exercise.id}
       renderItem={(entry) => (
         <ActiveDayExerciseCard

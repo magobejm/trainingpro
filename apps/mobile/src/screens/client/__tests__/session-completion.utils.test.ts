@@ -1,6 +1,11 @@
 /* eslint-disable max-lines-per-function */
 import type { SportSessionItem, StrengthSessionItem } from '../../../data/hooks/useTodaySession';
-import { formatRestLabel, isListedExerciseDone, isSessionItemComplete } from '../session-completion.utils';
+import {
+  countSessionItemProgress,
+  formatRestLabel,
+  isListedExerciseDone,
+  isSessionItemComplete,
+} from '../session-completion.utils';
 
 describe('session-completion.utils', () => {
   const strengthComplete: StrengthSessionItem = {
@@ -72,6 +77,14 @@ describe('session-completion.utils', () => {
     expect(isListedExerciseDone(unfinished, new Set(['other']))).toBe(false);
     expect(isListedExerciseDone(unfinished, new Set(['s1']))).toBe(true);
     expect(isListedExerciseDone(strengthComplete, new Set())).toBe(true);
+    expect(countSessionItemProgress(unfinished)).toEqual({ done: 0, total: 3 });
+    expect(
+      countSessionItemProgress({
+        ...strengthComplete,
+        logs: [{ ...strengthComplete.logs[0]!, setIndex: 1 }],
+        setsPlanned: 3,
+      }),
+    ).toEqual({ done: 1, total: 3 });
   });
 
   it('formats rest labels in hours, minutes and seconds, never years', () => {

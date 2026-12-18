@@ -33,6 +33,17 @@ function loggedSetIndexes(item: SessionItem): Set<number> {
   }
 }
 
+export function countSessionItemProgress(item: SessionItem): { done: number; total: number } {
+  const total = plannedSetCount(item);
+  if (total <= 0) return { done: 0, total: 0 };
+  const logged = loggedSetIndexes(item);
+  let done = 0;
+  for (let setIndex = 1; setIndex <= total; setIndex += 1) {
+    if (logged.has(setIndex)) done += 1;
+  }
+  return { done, total };
+}
+
 export function isSessionItemComplete(item: SessionItem): boolean {
   const total = plannedSetCount(item);
   if (total <= 0) {

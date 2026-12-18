@@ -51,6 +51,16 @@ describe('saveSetAndMaybeRest', () => {
     await saveSetAndMaybeRest({ ...ready, enabled: false, restSeconds: 120, run: async () => ['synced'], start });
     expect(start).not.toHaveBeenCalled();
   });
+
+  it('calls onSaved only when the save succeeds and skips it on failure', async () => {
+    const onSaved = jest.fn();
+    const start = jest.fn();
+    await saveSetAndMaybeRest({ ...ready, onSaved, restSeconds: 60, run: async () => ['failed'], start });
+    expect(onSaved).not.toHaveBeenCalled();
+    await saveSetAndMaybeRest({ ...ready, enabled: false, onSaved, restSeconds: 60, run: async () => ['synced'], start });
+    expect(onSaved).toHaveBeenCalledTimes(1);
+    expect(start).not.toHaveBeenCalled();
+  });
 });
 
 describe('shouldAutoStartRest', () => {

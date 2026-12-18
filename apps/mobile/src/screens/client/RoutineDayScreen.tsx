@@ -19,6 +19,7 @@ import { sessionToRoutineDay } from './client-routine-pdf';
 import { WorkoutWarmups, RoutineBlock, warmupExerciseCount } from './WorkoutWarmups';
 import { useClientPreferencesStore } from '../../store/client-preferences.store';
 import { RoutineDayPreviewCards } from './cards/RoutineDayPreviewCards';
+import { ActiveDayCardDeck } from './cards/ActiveDayCardDeck';
 import type { ClientRoutineWarmup } from '@trainerpro/shared';
 import type { RestState } from './session-rest.types';
 
@@ -129,6 +130,7 @@ function ActiveDay(props: ActiveProps): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
   const styles = useThemedStyles(createStyles);
+  const cardView = useClientPreferencesStore((state) => state.cardView);
   const blocks = useMemo(() => buildExerciseBlocks(props.exercises), [props.exercises]);
   const pdfDay = useMemo(
     () =>
@@ -177,28 +179,24 @@ function ActiveDay(props: ActiveProps): React.JSX.Element {
         </View>
         <WorkoutWarmups warmups={props.warmups} active />
         <RoutineBlock warmups={props.warmups} count={props.exercises.length} active>
-          {blocks.map((block) => (
-            <ExerciseBlockContainer
-              block={block}
-              footer={
-                props.onRunBlock && !isFinished ? (
-                  <BlockRunButton group={block.exercises as SessionItem[]} onRun={props.onRunBlock} />
-                ) : null
-              }
-              key={block.exercises.map((e) => e.id).join('-')}
-            >
-              {block.exercises.map((exercise) => (
-                <ActiveExerciseRow
-                  complete={isListedExerciseDone(exercise, props.finishedExerciseIds)}
-                  exercise={exercise}
-                  finished={isFinished}
-                  key={exercise.id}
-                  onSelect={() => props.onSelectExercise(exercise, block.exercises)}
-                  total={props.exercises.length}
-                />
-              ))}
-            </ExerciseBlockContainer>
-          ))}
+          {cardView ? (
+            <ActiveDayCardDeck
+              exercises={props.exercises}
+              finished={isFinished}
+              finishedExerciseIds={props.finishedExerciseIds}
+              onRunBlock={props.onRunBlock}
+              onSelectExercise={props.onSelectExercise}
+            />
+          ) : (
+            <ActiveDayExerciseBlocks
+              blocks={blocks}
+              finished={isFinished}
+              finishedExerciseIds={props.finishedExerciseIds}
+              onRunBlock={props.onRunBlock}
+              onSelectExercise={props.onSelectExercise}
+              totalExercises={props.exercises.length}
+            />
+          )}
         </RoutineBlock>
         {!isFinished ? (
           <PrimaryButton label={t('mobile.client.session.finishDay')} onPress={props.onFinishDay} variant={'danger'} />
@@ -217,6 +215,42 @@ function ActiveDay(props: ActiveProps): React.JSX.Element {
         </View>
       ) : null}
     </View>
+  );
+}
+
+function ActiveDayExerciseBlocks(props: {
+  blocks: ReturnType<typeof buildExerciseBlocks<SessionItem>>;
+  finished: boolean;
+  finishedExerciseIds?: ReadonlySet<string>;
+  onRunBlock?: (group: SessionItem[]) => void;
+  onSelectExercise: (item: SessionItem, group: SessionItem[]) => void;
+  totalExercises: number;
+}): React.JSX.Element {
+  return (
+    <>
+      {props.blocks.map((block) => (
+        <ExerciseBlockContainer
+          block={block}
+          footer={
+            props.onRunBlock && !props.finished ? (
+              <BlockRunButton group={block.exercises as SessionItem[]} onRun={props.onRunBlock} />
+            ) : null
+          }
+          key={block.exercises.map((e) => e.id).join('-')}
+        >
+          {block.exercises.map((exercise) => (
+            <ActiveExerciseRow
+              complete={isListedExerciseDone(exercise, props.finishedExerciseIds)}
+              exercise={exercise}
+              finished={props.finished}
+              key={exercise.id}
+              onSelect={() => props.onSelectExercise(exercise, block.exercises)}
+              total={props.totalExercises}
+            />
+          ))}
+        </ExerciseBlockContainer>
+      ))}
+    </>
   );
 }
 

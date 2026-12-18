@@ -1,5 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { WellnessScoreRow } from './WellnessScoreRow';
@@ -51,38 +61,43 @@ export function SessionFinishCheckinSheet(props: Props): React.JSX.Element {
 
   return (
     <Modal animationType={'fade'} onRequestClose={props.onSkip} transparent visible={props.visible}>
-      <Pressable onPress={props.onSkip} style={styles.backdrop}>
-        <Pressable onPress={(event) => event.stopPropagation()} style={styles.sheet}>
-          <ScrollView keyboardShouldPersistTaps={'handled'}>
-            <Text style={styles.title}>{t('client.wellnessPost.title')}</Text>
-            <WellnessScoreRow label={t('client.wellnessPost.mood')} onChange={setMood} value={mood} />
-            <WellnessScoreRow label={t('client.wellnessPost.fatigue')} onChange={setFatigue} value={fatigue} />
-            <WellnessScoreRow label={t('client.wellnessPost.pain')} onChange={setPain} value={pain} />
-            <Text style={styles.fieldLabel}>{t('client.wellnessPost.comment')}</Text>
-            <TextInput
-              multiline
-              onChangeText={setComment}
-              placeholder={t('client.wellnessPost.commentPlaceholder')}
-              placeholderTextColor={theme.textMuted}
-              style={styles.input}
-              value={comment}
-            />
-            <Pressable onPress={() => setIsIncomplete((value) => !value)} style={styles.toggle}>
-              <Text style={styles.toggleText}>
-                {isIncomplete ? t('client.finish.incompleteOn') : t('client.finish.incompleteOff')}
-              </Text>
-            </Pressable>
-            <View style={styles.actions}>
-              <Pressable disabled={props.isSubmitting} onPress={props.onSkip} style={styles.skipBtn}>
-                <Text style={styles.skipText}>{t('client.wellnessPre.skip')}</Text>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+        style={styles.backdrop}
+      >
+        <Pressable onPress={props.onSkip} style={styles.backdrop}>
+          <Pressable onPress={(event) => event.stopPropagation()} style={styles.sheet}>
+            <ScrollView keyboardShouldPersistTaps={'handled'}>
+              <Text style={styles.title}>{t('client.wellnessPost.title')}</Text>
+              <WellnessScoreRow label={t('client.wellnessPost.mood')} onChange={setMood} value={mood} />
+              <WellnessScoreRow label={t('client.wellnessPost.fatigue')} onChange={setFatigue} value={fatigue} />
+              <WellnessScoreRow label={t('client.wellnessPost.pain')} onChange={setPain} value={pain} />
+              <Text style={styles.fieldLabel}>{t('client.wellnessPost.comment')}</Text>
+              <TextInput
+                multiline
+                onChangeText={setComment}
+                placeholder={t('client.wellnessPost.commentPlaceholder')}
+                placeholderTextColor={theme.textMuted}
+                style={styles.input}
+                value={comment}
+              />
+              <Pressable onPress={() => setIsIncomplete((value) => !value)} style={styles.toggle}>
+                <Text style={styles.toggleText}>
+                  {isIncomplete ? t('client.finish.incompleteOn') : t('client.finish.incompleteOff')}
+                </Text>
               </Pressable>
-              <Pressable disabled={props.isSubmitting} onPress={() => props.onSubmit(payload)} style={styles.saveBtn}>
-                <Text style={styles.saveText}>{t('client.wellnessPost.submit')}</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
+              <View style={styles.actions}>
+                <Pressable disabled={props.isSubmitting} onPress={props.onSkip} style={styles.skipBtn}>
+                  <Text style={styles.skipText}>{t('client.wellnessPre.skip')}</Text>
+                </Pressable>
+                <Pressable disabled={props.isSubmitting} onPress={() => props.onSubmit(payload)} style={styles.saveBtn}>
+                  <Text style={styles.saveText}>{t('client.wellnessPost.submit')}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
@@ -27,7 +27,10 @@ export function ClientProfileNoteSheet(props: Props): React.JSX.Element {
   }, [props.value, props.visible]);
   return (
     <Modal animationType={'fade'} onRequestClose={props.onClose} transparent visible={props.visible}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+        style={styles.backdrop}
+      >
         <View style={styles.card}>
           <Text style={styles.title}>{props.title}</Text>
           <TextInput
@@ -57,7 +60,7 @@ export function ClientProfileNoteSheet(props: Props): React.JSX.Element {
             </Pressable>
           </View>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

@@ -126,7 +126,10 @@ it('passes the optional cancellation signal through to fetch', async () => {
   try {
     const controller = new AbortController();
     await createApiClient({ activeRole: 'client', signal: controller.signal }).get('/clients/me');
-    expect(fetchMock.mock.calls[0]?.[1].signal).toBe(controller.signal);
+    const signal = fetchMock.mock.calls[0]?.[1].signal as AbortSignal;
+    expect(signal.aborted).toBe(false);
+    controller.abort();
+    expect(signal.aborted).toBe(true);
   } finally {
     global.fetch = originalFetch;
   }

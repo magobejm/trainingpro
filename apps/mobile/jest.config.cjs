@@ -10,5 +10,6 @@ module.exports = {
   },
   moduleNameMapper: {
     '^@trainerpro/shared$': '<rootDir>/../../packages/shared/src/index.ts',
+    '^expo-image$': '<rootDir>/src/test/expo-image.mock.ts',
   },
 };

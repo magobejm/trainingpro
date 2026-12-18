@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { readPlanSetup, type ClientObjective, type ClientView, type CoachNutritionPlan } from '@trainerpro/shared';
 import { useCoachAuth, useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { createApiClient } from '../../data/api-client';

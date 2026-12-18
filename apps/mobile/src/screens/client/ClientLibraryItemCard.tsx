@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { getFullMediaUrl } from '../../utils/library-media.helpers';
 import type { LibraryDisplayItem, LibraryTabId } from './client-library.helpers';
 import { getItemTypeChip, getLibraryTypeBadge } from './client-library.helpers';
@@ -22,7 +23,7 @@ function LibraryItemCardBase({ item, activeTab, onPress }: Props): React.JSX.Ele
   return (
     <Pressable onPress={onPress} style={styles.card}>
       {imageUri ? (
-        <Image accessibilityLabel={item.name} resizeMode={'cover'} source={{ uri: imageUri }} style={styles.thumb} />
+        <Image accessibilityLabel={item.name} contentFit={'cover'} source={{ uri: imageUri }} style={styles.thumb} />
       ) : null}
       <View style={styles.main}>
         <Text style={styles.name}>{item.name}</Text>

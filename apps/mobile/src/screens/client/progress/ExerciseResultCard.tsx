@@ -1,6 +1,7 @@
 import React from 'react';
 import { useTranslation } from 'react-i18next';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { formatMetric, type ProgressExerciseType } from '@trainerpro/shared';
 import { useUnitPreferences } from '../../../store/client-preferences.store';
 import { useThemedStyles, type MobileTheme } from '../../../theme/theme';

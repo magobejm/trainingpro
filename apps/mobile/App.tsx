@@ -10,6 +10,7 @@ import { usePushRegistration } from './src/data/use-push-registration';
 import { clearUserData, startSessionSync } from './src/data/session-sync';
 import { handleUnauthorized, setLogoutCleanup } from './src/data/auth-service';
 import { setUnauthorizedHandler } from './src/data/api-client';
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/shell/ErrorBoundary';
 import { startQueryPersistence } from './src/data/query-persistence';
 import { useRecoveryLinks } from './src/data/recovery-links';
@@ -36,12 +37,14 @@ export default function App(): React.JSX.Element {
   const [restoredUserId, setRestoredUserId] = React.useState<string | null | undefined>(undefined);
   return (
     <ErrorBoundary>
-      <MobileThemeProvider>
-        <QueryClientProvider client={queryClient}>
-          <PersistQueries onRestored={setRestoredUserId} />
-          <MobileRoot restoredUserId={restoredUserId} />
-        </QueryClientProvider>
-      </MobileThemeProvider>
+      <SafeAreaProvider>
+        <MobileThemeProvider>
+          <QueryClientProvider client={queryClient}>
+            <PersistQueries onRestored={setRestoredUserId} />
+            <MobileRoot restoredUserId={restoredUserId} />
+          </QueryClientProvider>
+        </MobileThemeProvider>
+      </SafeAreaProvider>
     </ErrorBoundary>
   );
 }
@@ -116,18 +119,38 @@ function MobileRoot(props: { restoredUserId: string | null | undefined }): React
     return <LoadingBody />;
   }
   if (recoveryPhase !== 'none') {
-    return <ResetPasswordScreen />;
+    return (
+      <AuthSafeArea>
+        <ResetPasswordScreen />
+      </AuthSafeArea>
+    );
   }
   if (!accessToken) {
-    return <LoginScreen />;
+    return (
+      <AuthSafeArea>
+        <LoginScreen />
+      </AuthSafeArea>
+    );
   }
   if (mustChangePassword(accessToken)) {
-    return <MustChangePasswordScreen />;
+    return (
+      <AuthSafeArea>
+        <MustChangePasswordScreen />
+      </AuthSafeArea>
+    );
   }
   if (!hasResolvedRole(activeRole, roles)) {
-    return <RoleSelectScreen />;
+    return (
+      <AuthSafeArea>
+        <RoleSelectScreen />
+      </AuthSafeArea>
+    );
   }
   return <RoleShell role={activeRole} />;
+}
+
+function AuthSafeArea(props: { children: React.ReactNode }): React.JSX.Element {
+  return <SafeAreaView style={{ flex: 1 }}>{props.children}</SafeAreaView>;
 }
 
 function hasResolvedRole(activeRole: AppRole | null, roles: AppRole[]): activeRole is AppRole {

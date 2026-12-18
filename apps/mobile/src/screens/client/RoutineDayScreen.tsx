@@ -17,6 +17,8 @@ import { MiniRestTimer } from './MiniRestTimer';
 import { ClientRoutinePdfButton } from './ClientRoutinePdfButton';
 import { sessionToRoutineDay } from './client-routine-pdf';
 import { WorkoutWarmups, RoutineBlock, warmupExerciseCount } from './WorkoutWarmups';
+import { useClientPreferencesStore } from '../../store/client-preferences.store';
+import { RoutineDayPreviewCards } from './cards/RoutineDayPreviewCards';
 import type { ClientRoutineWarmup } from '@trainerpro/shared';
 import type { RestState } from './session-rest.types';
 
@@ -64,6 +66,7 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
   const styles = useThemedStyles(createStyles);
+  const cardView = useClientPreferencesStore((state) => state.cardView);
 
   return (
     <View style={[s.sidePanel, styles.activeDay]}>
@@ -83,17 +86,23 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
             </Text>
           </View>
         ) : null}
-        <WorkoutWarmups warmups={props.day.warmups} />
-        <RoutineBlock warmups={props.day.warmups} count={props.day.exercises.length}>
-          <ClientRoutineDayContent
-            day={props.day}
-            showHeader={!warmupExerciseCount(props.day.warmups)}
-            t={t}
-            renderExercise={(exercise, expanded, onToggle) => (
-              <ExerciseCard exercise={exercise} expanded={expanded} onToggle={onToggle} />
-            )}
-          />
-        </RoutineBlock>
+        {cardView ? (
+          <RoutineDayPreviewCards day={props.day} />
+        ) : (
+          <>
+            <WorkoutWarmups warmups={props.day.warmups} />
+            <RoutineBlock warmups={props.day.warmups} count={props.day.exercises.length}>
+              <ClientRoutineDayContent
+                day={props.day}
+                showHeader={!warmupExerciseCount(props.day.warmups)}
+                t={t}
+                renderExercise={(exercise, expanded, onToggle) => (
+                  <ExerciseCard exercise={exercise} expanded={expanded} onToggle={onToggle} />
+                )}
+              />
+            </RoutineBlock>
+          </>
+        )}
         {props.day.notes ? (
           <View style={s.dayNotesCard}>
             <Text style={s.sectionLabel}>{t('mobile.client.day.notes')}</Text>

@@ -13,6 +13,29 @@ import { ExerciseCardMedia } from './ExerciseCardMedia';
 const CARD_MEDIA_HEIGHT = 175;
 const CHAIN_CONNECTOR = '─';
 const DONE_MARK = '✓';
+const SKIP_MARK = '–';
+
+export type CircuitChainNodeStatus = 'active' | 'done' | 'pending' | 'skipped';
+
+export function resolveChainNodeState(input: {
+  isActive: boolean;
+  isResolved: boolean;
+  isSkipped: boolean;
+  position: number;
+  superset: boolean;
+}): { baseLabel: string; displayLabel: string; status: CircuitChainNodeStatus } {
+  const baseLabel = input.superset ? `A${input.position + 1}` : `${input.position + 1}`;
+  if (input.isSkipped) {
+    return { baseLabel, displayLabel: `${SKIP_MARK} ${baseLabel}`, status: 'skipped' };
+  }
+  if (input.isResolved) {
+    return { baseLabel, displayLabel: `${DONE_MARK} ${baseLabel}`, status: 'done' };
+  }
+  if (input.isActive) {
+    return { baseLabel, displayLabel: baseLabel, status: 'active' };
+  }
+  return { baseLabel, displayLabel: baseLabel, status: 'pending' };
+}
 
 export function stepsForCircuitRound(rounds: readonly RunRound[], roundNumber: number): RunStep[] {
   return rounds[roundNumber - 1]?.steps ?? [];
@@ -58,6 +81,7 @@ export function CircuitCardDeck(props: CircuitCardDeckProps): React.JSX.Element 
         skipped={props.skipped}
         steps={roundSteps}
         superset={props.superset}
+        t={props.t}
       />
       <CardDeck
         currentIndex={activeIndex}
@@ -87,35 +111,57 @@ export function CircuitCardDeck(props: CircuitCardDeckProps): React.JSX.Element 
   );
 }
 
+const CHAIN_STATUS_KEY: Record<CircuitChainNodeStatus, string> = {
+  active: 'mobile.client.cardView.stepCurrent',
+  done: 'mobile.client.session.done',
+  pending: 'mobile.client.cardView.stepPending',
+  skipped: 'mobile.client.circuit.skipped',
+};
+
 function ChainProgressDots(props: {
   openKey: null | string;
   resolved: (step: RunStep) => boolean;
   skipped: ReadonlySet<string>;
   steps: RunStep[];
   superset: boolean;
+  t: TFunction;
 }): React.JSX.Element | null {
   const styles = useThemedStyles(createStyles);
   if (props.steps.length === 0) return null;
   return (
     <View style={styles.chainRow} testID="circuit-chain-dots">
       {props.steps.map((step, index) => {
-        const isActive = step.key === props.openKey;
-        const isDone = props.resolved(step) && !props.skipped.has(step.key);
-        const isSkipped = props.skipped.has(step.key);
-        const label = props.superset ? `A${step.position + 1}` : `${step.position + 1}`;
+        const node = resolveChainNodeState({
+          isActive: step.key === props.openKey,
+          isResolved: props.resolved(step),
+          isSkipped: props.skipped.has(step.key),
+          position: step.position,
+          superset: props.superset,
+        });
+        const onAccent = node.status === 'active' || node.status === 'done';
         return (
           <React.Fragment key={step.key}>
             {index > 0 ? <Text style={styles.chainConnector}>{CHAIN_CONNECTOR}</Text> : null}
             <View
+              accessibilityLabel={`${node.baseLabel} · ${props.t(CHAIN_STATUS_KEY[node.status])}`}
+              accessibilityState={{ selected: node.status === 'active' }}
               style={[
                 styles.chainNode,
-                isActive && styles.chainNodeActive,
-                isDone && styles.chainNodeDone,
-                isSkipped && styles.chainNodeSkipped,
+                node.status === 'active' && styles.chainNodeActive,
+                node.status === 'done' && styles.chainNodeDone,
+                node.status === 'skipped' && styles.chainNodeSkipped,
               ]}
               testID={`circuit-chain-node-${step.position}`}
             >
-              <Text style={[styles.chainNodeText, (isActive || isDone) && styles.chainNodeTextOnAccent]}>{label}</Text>
+              <Text
+                style={[
+                  styles.chainNodeText,
+                  onAccent && styles.chainNodeTextOnAccent,
+                  node.status === 'skipped' && styles.chainNodeTextSkipped,
+                ]}
+              >
+                {node.displayLabel}
+              </Text>
             </View>
           </React.Fragment>
         );
@@ -209,9 +255,10 @@ function createStyles(t: MobileTheme) {
     },
     chainNodeActive: { backgroundColor: t.accent, borderColor: t.accent },
     chainNodeDone: { backgroundColor: t.emeraldBg, borderColor: t.emeraldBg },
-    chainNodeSkipped: { backgroundColor: t.bgSoft, borderColor: t.border, opacity: 0.7 },
+    chainNodeSkipped: { backgroundColor: t.bgSoft, borderColor: t.borderStrong, borderStyle: 'dashed', opacity: 0.75 },
     chainNodeText: { color: t.textStrong, fontSize: 12, fontWeight: '800' },
     chainNodeTextOnAccent: { color: t.textOnNavy },
+    chainNodeTextSkipped: { color: t.textMuted, textDecorationLine: 'line-through' },
     chainRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'center' },
     doneMark: { color: t.success, fontSize: 14, fontWeight: '700' },
     metaRow: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },

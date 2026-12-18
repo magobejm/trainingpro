@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { SessionItem } from '../../../../data/hooks/useTodaySession';
 import { buildRounds } from '../../circuit-rounds';
 import { CircuitRunScreen } from '../../CircuitRunScreen';
-import { activeCircuitStepIndex, stepsForCircuitRound } from '../CircuitCardDeck';
+import { activeCircuitStepIndex, CircuitCardDeck, resolveChainNodeState, stepsForCircuitRound } from '../CircuitCardDeck';
 
 const mockPrefs = { cardView: false, distanceUnit: 'km' as const, language: 'es' as const, weightUnit: 'kg' as const };
 const capturedButtons: Array<{ label: string; onPress?: () => void }> = [];
@@ -36,8 +36,15 @@ jest.mock('../../../../store/rest-preferences.store', () => ({
 }));
 jest.mock('react-native', () => {
   const react = jest.requireActual<typeof import('react')>('react');
-  const element = ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
-    react.createElement('div', { 'data-testid': testID }, children);
+  const element = ({
+    accessibilityLabel,
+    children,
+    testID,
+  }: {
+    accessibilityLabel?: string;
+    children?: React.ReactNode;
+    testID?: string;
+  }) => react.createElement('div', { 'aria-label': accessibilityLabel, 'data-testid': testID }, children);
   return {
     FlatList: (props: {
       data: unknown[];
@@ -208,6 +215,24 @@ describe('CircuitCardDeck step helpers', () => {
     expect(activeCircuitStepIndex(round1, round2[0]!)).toBe(2);
     expect(activeCircuitStepIndex(round2, round1[0]!)).toBe(0);
     expect(activeCircuitStepIndex(round1, null)).toBe(2);
+  });
+
+  it('formats done, skipped, active, and pending chain nodes cleanly for circuits and supersets', () => {
+    expect(
+      resolveChainNodeState({ isActive: false, isResolved: true, isSkipped: false, position: 0, superset: false }),
+    ).toEqual({ baseLabel: '1', displayLabel: '✓ 1', status: 'done' });
+    expect(
+      resolveChainNodeState({ isActive: false, isResolved: true, isSkipped: true, position: 1, superset: false }),
+    ).toEqual({ baseLabel: '2', displayLabel: '– 2', status: 'skipped' });
+    expect(
+      resolveChainNodeState({ isActive: true, isResolved: false, isSkipped: false, position: 0, superset: true }),
+    ).toEqual({ baseLabel: 'A1', displayLabel: 'A1', status: 'active' });
+    expect(
+      resolveChainNodeState({ isActive: false, isResolved: true, isSkipped: false, position: 0, superset: true }),
+    ).toEqual({ baseLabel: 'A1', displayLabel: '✓ A1', status: 'done' });
+    expect(
+      resolveChainNodeState({ isActive: false, isResolved: false, isSkipped: false, position: 1, superset: true }),
+    ).toEqual({ baseLabel: 'A2', displayLabel: 'A2', status: 'pending' });
   });
 });
 
@@ -414,5 +439,75 @@ describe('CircuitRunScreen shared rest overlay (#178)', () => {
     miniCalls[0]!.onFinish();
     expect(onExpandRest).toHaveBeenCalledTimes(1);
     expect(onRestFinish).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('CircuitCardDeck chain progress status indicators (#202)', () => {
+  it('renders done checkmarks, skipped indicator, and accessible state labels on chain nodes', () => {
+    const fourStepGroup = [
+      ...circuitGroup,
+      groupItem({ groupType: 'CIRCUIT', id: 'cc-4', displayName: 'Hip thrust', sortOrder: 4 }),
+    ];
+    const rounds = buildRounds(fourStepGroup);
+    const steps = rounds[0]!.steps;
+    const html = renderToStaticMarkup(
+      React.createElement(CircuitCardDeck, {
+        busy: false,
+        currentRound: 1,
+        formatTargetSummary: () => '',
+        onDone: jest.fn(),
+        onSkip: jest.fn(),
+        open: steps[2]!,
+        resolved: (step) => step.position === 0 || step.position === 1,
+        rounds,
+        sessionId: 'session-1',
+        skipped: new Set([steps[1]!.key]),
+        superset: false,
+        t: ((key: string) => key) as never,
+        units: { distanceUnit: 'km', weightUnit: 'kg' },
+      }),
+    );
+
+    expect(html).toContain('aria-label="1 · mobile.client.session.done"');
+    expect(html).toContain('✓ 1');
+    expect(html).toContain('aria-label="2 · mobile.client.circuit.skipped"');
+    expect(html).toContain('– 2');
+    expect(html).toContain('aria-label="3 · mobile.client.cardView.stepCurrent"');
+    expect(html).toContain('aria-label="4 · mobile.client.cardView.stepPending"');
+  });
+
+  it('shows done checkmark on A1 in CircuitRunScreen when superset step 1 is logged', () => {
+    mockPrefs.cardView = true;
+    const loggedSuperset = [
+      groupItem({
+        displayName: 'Press banca',
+        id: 'ss-1',
+        logs: [{ setIndex: 1 }] as never,
+      }),
+      groupItem({ displayName: 'Remo con barra', id: 'ss-2', sortOrder: 2 }),
+    ];
+    const html = renderToStaticMarkup(
+      React.createElement(CircuitRunScreen, {
+        group: loggedSuperset,
+        onAdjustRest: jest.fn(),
+        onClose: jest.fn(),
+        onComplete: jest.fn(),
+        onLogInterval: jest.fn(),
+        onLogIsometricSet: jest.fn(),
+        onLogMobilitySet: jest.fn(),
+        onLogPlioSet: jest.fn(),
+        onLogSet: jest.fn(),
+        onLogSport: jest.fn(),
+        onRestFinish: jest.fn(),
+        onShiftRest: jest.fn(),
+        onStartRest: jest.fn(),
+        restState: null,
+        sessionId: 'session-1',
+      }),
+    );
+
+    expect(html).toContain('aria-label="A1 · mobile.client.session.done"');
+    expect(html).toContain('✓ A1');
+    expect(html).toContain('aria-label="A2 · mobile.client.cardView.stepCurrent"');
   });
 });

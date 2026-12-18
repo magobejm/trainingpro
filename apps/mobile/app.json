@@ -98,6 +98,14 @@
         }
       ],
       [
+        "@sentry/react-native/expo",
+        {
+          "url": "https://sentry.io/",
+          "organization": "trainerpro-lh",
+          "project": "trainerpro-mobile"
+        }
+      ],
+      [
         "expo-camera",
         {
           "cameraPermission": "TrainerPro usa la cámara para tus fotos de progreso.",

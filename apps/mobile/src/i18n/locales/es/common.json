@@ -522,6 +522,8 @@
   "mobile.client.cardView.setOf": "Serie {{current}} de {{total}}",
   "mobile.client.cardView.partOfCircuit": "Se ejecuta con el circuito",
   "mobile.client.cardView.partOfSuperset": "Se ejecuta con la superserie",
+  "mobile.client.cardView.stepCurrent": "Actual",
+  "mobile.client.cardView.stepPending": "Pendiente",
   "mobile.client.tools.comingSoon": "Próximamente",
   "mobile.client.setNote.empty": "Sin nota para esta serie",
   "mobile.client.comment.title": "Comentario",

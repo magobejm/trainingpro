@@ -1,6 +1,6 @@
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ClientRoutineDay } from '@trainerpro/shared';
+import type { ClientRoutineDay, SessionItem, SessionView } from '@trainerpro/shared';
 import { RoutineDayScreen } from '../RoutineDayScreen';
 
 const mockPrefs = { cardView: false, distanceUnit: 'km' as const, weightUnit: 'kg' as const };
@@ -185,5 +185,104 @@ describe('RoutineDayScreen preview cardView toggle', () => {
     expect(html).toContain('Deshacer salto');
     expect(html).toContain('data-disabled="true"');
     expect(html).toContain('Día completado');
+  });
+});
+
+const activeSessionItem: SessionItem = {
+  coachInstructions: null,
+  completionOrder: null,
+  displayName: 'Sentadilla frontal',
+  groupId: null,
+  groupType: null,
+  id: 'item-active-1',
+  lockedFields: [],
+  logs: [
+    {
+      effortRir: null,
+      effortRpe: null,
+      repsDone: 8,
+      restSecondsDone: null,
+      sessionItemId: 'item-active-1',
+      setIndex: 1,
+      weightDoneKg: 80,
+    },
+  ],
+  mediaUrl: '/assets/front-squat.jpg',
+  notes: null,
+  plannedSets: [],
+  repsMax: 8,
+  repsMin: 6,
+  restSeconds: 120,
+  setsPlanned: 3,
+  sortOrder: 1,
+  sourceExerciseId: null,
+  targetRir: null,
+  targetRpe: null,
+  type: 'strength',
+  weightRangeMaxKg: null,
+  weightRangeMinKg: null,
+  youtubeUrl: null,
+};
+
+const activeSession: SessionView = {
+  clientId: 'client-1',
+  finishComment: null,
+  finishedAt: null,
+  id: 'session-1',
+  isCompleted: false,
+  isIncomplete: false,
+  items: [activeSessionItem],
+  postFatigue: null,
+  postMood: null,
+  postPain: null,
+  preFatigue: null,
+  preMotivation: null,
+  preRecovery: null,
+  sessionDate: '2026-12-18',
+  sessionRpe: null,
+  startMode: 'INTERACTIVE',
+  startedAt: '2026-12-18T08:00:00Z',
+  status: 'IN_PROGRESS',
+  templateId: 'tpl-1',
+  templateVersion: 1,
+};
+
+describe('RoutineDayScreen active cardView toggle', () => {
+  it('keeps legacy exercise list in active mode when cardView is false', () => {
+    mockPrefs.cardView = false;
+    const html = renderToStaticMarkup(
+      React.createElement(RoutineDayScreen, {
+        dayTitle: 'Pierna',
+        exercises: [activeSessionItem],
+        mode: 'active',
+        onClose: jest.fn(),
+        onFinishDay: jest.fn(),
+        onSelectExercise: jest.fn(),
+        session: activeSession,
+      }),
+    );
+
+    expect(html).toContain('Sentadilla frontal');
+    expect(html).not.toContain('data-testid="active-day-deck"');
+    expect(html).toContain('mobile.client.session.finishDay');
+  });
+
+  it('renders ActiveDayCardDeck in active mode when cardView is true', () => {
+    mockPrefs.cardView = true;
+    const html = renderToStaticMarkup(
+      React.createElement(RoutineDayScreen, {
+        dayTitle: 'Pierna',
+        exercises: [activeSessionItem],
+        mode: 'active',
+        onClose: jest.fn(),
+        onFinishDay: jest.fn(),
+        onSelectExercise: jest.fn(),
+        session: activeSession,
+      }),
+    );
+
+    expect(html).toContain('data-testid="active-day-deck"');
+    expect(html).toContain('Sentadilla frontal');
+    expect(html).toContain('mobile.client.session.finishDay');
   });
 });

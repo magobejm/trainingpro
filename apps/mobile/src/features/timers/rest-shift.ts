@@ -36,6 +36,7 @@ type SaveRun = () => Promise<readonly string[] | void> | readonly string[] | voi
 
 export async function saveSetAndMaybeRest(input: {
   enabled: boolean;
+  onSaved?: () => void;
   readOnly: boolean;
   restActive: boolean;
   restDone: boolean;
@@ -45,5 +46,6 @@ export async function saveSetAndMaybeRest(input: {
 }): Promise<void> {
   const outcomes = await input.run();
   if (!outcomes || outcomes.includes('failed')) return;
+  input.onSaved?.();
   if (shouldAutoStartRest(input)) input.start();
 }

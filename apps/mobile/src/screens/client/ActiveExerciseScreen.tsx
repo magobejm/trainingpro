@@ -43,6 +43,8 @@ import { RestAutoStartToggle } from './RestAutoStartToggle';
 import { RomScaleModal } from './RomScaleModal';
 import type { RestState } from './session-rest.types';
 import { ExerciseActionBar, ExerciseSessionFooter } from './ActiveExerciseSetPanel';
+import { useClientPreferencesStore } from '../../store/client-preferences.store';
+import { ActiveExerciseSetDeck } from './cards/ActiveExerciseSetDeck';
 
 type LogResult = Promise<EnqueueResult | 'missing' | void> | void;
 
@@ -96,6 +98,7 @@ function ActiveExerciseFrame(props: {
 }): React.JSX.Element {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
+  const cardView = useClientPreferencesStore((state) => state.cardView);
   const screen = props.screen;
   const fieldScroll = useFieldScroll();
   const finishedRestKey = useRef<string | null>(null);
@@ -136,19 +139,16 @@ function ActiveExerciseFrame(props: {
             location={'exercise'}
             onOpenComment={() => setShowComment(true)}
           />
-          {Array.from({ length: props.draft.setCount }, (_, index) => (
-            <ExerciseSetCard
-              draft={props.draft}
-              history={history.data ?? []}
-              key={`${screen.item.id}:${index + 1}`}
-              onFocus={fieldScroll.onFocus}
-              remaining={remaining}
-              save={props.save}
-              screen={screen}
-              setIndex={index + 1}
-              t={t}
-            />
-          ))}
+          <ExerciseSetSection
+            cardView={cardView}
+            draft={props.draft}
+            history={history.data ?? []}
+            onFocus={fieldScroll.onFocus}
+            remaining={remaining}
+            save={props.save}
+            screen={screen}
+            t={t}
+          />
         </ScrollView>
         <ExerciseSessionFooter
           busy={props.save.busy}
@@ -184,6 +184,49 @@ function ActiveExerciseFrame(props: {
         ) : null}
       </KeyboardAvoidingView>
     </Modal>
+  );
+}
+
+function ExerciseSetSection(props: {
+  cardView: boolean;
+  draft: ReturnType<typeof useActiveSetDraft>;
+  history: ReturnType<typeof useExerciseHistoryQuery>['data'];
+  onFocus: (node: number) => void;
+  remaining: number | null;
+  save: ReturnType<typeof useActiveSetSave>;
+  screen: ActiveExerciseScreenProps;
+  t: TFunction;
+}): React.JSX.Element {
+  const history = props.history ?? [];
+  if (props.cardView) {
+    return (
+      <ActiveExerciseSetDeck
+        draft={props.draft}
+        history={history}
+        onFocus={props.onFocus}
+        remaining={props.remaining}
+        save={props.save}
+        screen={props.screen}
+        t={props.t}
+      />
+    );
+  }
+  return (
+    <>
+      {Array.from({ length: props.draft.setCount }, (_, index) => (
+        <ExerciseSetCard
+          draft={props.draft}
+          history={history}
+          key={`${props.screen.item.id}:${index + 1}`}
+          onFocus={props.onFocus}
+          remaining={props.remaining}
+          save={props.save}
+          screen={props.screen}
+          setIndex={index + 1}
+          t={props.t}
+        />
+      ))}
+    </>
   );
 }
 

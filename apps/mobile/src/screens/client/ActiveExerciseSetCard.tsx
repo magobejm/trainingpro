@@ -43,6 +43,7 @@ export function ExerciseSetCard(props: {
   draft: ReturnType<typeof useActiveSetDraft>;
   history: ExerciseHistoryEntry[];
   onFocus: (node: number) => void;
+  onSetSaved?: (setIndex: number) => void;
   remaining: number | null;
   save: ReturnType<typeof useActiveSetSave>;
   screen: SetCardScreen;
@@ -207,7 +208,12 @@ function useSetRest(props: { screen: SetCardScreen; setIndex: number }, setKey: 
 }
 
 function saveCurrentSet(
-  props: { save: ReturnType<typeof useActiveSetSave>; screen: SetCardScreen; setIndex: number },
+  props: {
+    onSetSaved?: (setIndex: number) => void;
+    save: ReturnType<typeof useActiveSetSave>;
+    screen: SetCardScreen;
+    setIndex: number;
+  },
   restDone: boolean,
   restSeconds: number,
   setKey: string,
@@ -216,6 +222,7 @@ function saveCurrentSet(
   unlockRestAudio();
   void saveSetAndMaybeRest({
     enabled: autoStart,
+    onSaved: () => props.onSetSaved?.(props.setIndex),
     readOnly: props.screen.readOnly === true,
     restActive: props.screen.restState != null,
     restDone,

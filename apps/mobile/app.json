@@ -3,7 +3,7 @@
     "name": "TrainerPro",
     "slug": "trainer-pro-mobile",
     "scheme": "trainerpro",
-    "version": "1.3.7",
+    "version": "1.3.8",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "platforms": ["ios", "android", "web"],
@@ -24,7 +24,7 @@
         "android.permission.health.READ_EXERCISE",
         "android.permission.health.READ_ACTIVE_CALORIES_BURNED"
       ],
-      "versionCode": 13,
+      "versionCode": 14,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#2563eb"
@@ -50,7 +50,7 @@
     },
     "ios": {
       "bundleIdentifier": "com.trainerpro.mobile",
-      "buildNumber": "13",
+      "buildNumber": "14",
       "supportsTablet": false,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,

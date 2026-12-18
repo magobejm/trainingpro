@@ -131,10 +131,12 @@ function TodaySessionBody(props: TodaySessionBodyProps): React.JSX.Element {
           sessionId={props.sessionId}
           onAdjustRest={props.onAdjustRest}
           onClose={() => setRunIds(null)}
+          onCollapseRest={props.onCollapseRest}
           onComplete={() => {
             runGroup.forEach((item) => props.onFinishExercise(item.id));
             setRunIds(null);
           }}
+          onExpandRest={props.onExpandRest}
           onLogInterval={props.onLogInterval}
           onLogIsometricSet={props.onLogIsometricSet}
           onLogMobilitySet={props.onLogMobilitySet}

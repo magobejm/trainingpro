@@ -51,6 +51,7 @@ export type SessionStrengthItem = {
   targetRpe: null | number;
   weightRangeMaxKg: null | number;
   weightRangeMinKg: null | number;
+  mediaUrl?: null | string;
   youtubeUrl: null | string;
 };
 
@@ -130,6 +131,7 @@ export type SessionPlioItem = {
   sortOrder: number;
   targetRpe: null | number;
   workSeconds: number;
+  mediaUrl?: null | string;
   youtubeUrl: null | string;
 };
 
@@ -150,6 +152,7 @@ export type SessionMobilityItem = {
   sortOrder: number;
   targetRpe: null | number;
   workSeconds: number;
+  mediaUrl?: null | string;
   youtubeUrl: null | string;
 };
 
@@ -169,6 +172,7 @@ export type SessionIsometricItem = {
   setsPlanned: null | number;
   sortOrder: number;
   targetRpe: null | number;
+  mediaUrl?: null | string;
   youtubeUrl: null | string;
 };
 
@@ -188,6 +192,7 @@ export type SessionSportItem = {
   setLogs: SessionSportSetLog[];
   sortOrder: number;
   targetRpe: null | number;
+  mediaUrl?: null | string;
   youtubeUrl: null | string;
 };
 
@@ -233,6 +238,7 @@ export type CardioSessionItem = {
   targetDistanceMeters: null | number;
   targetRpe: null | number;
   workSeconds: number;
+  mediaUrl?: null | string;
   youtubeUrl: null | string;
 };
 

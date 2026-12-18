@@ -65,6 +65,7 @@ const strengthItemSchema = z
     type: z.literal('strength'),
     weightRangeMaxKg: nullableNumber,
     weightRangeMinKg: nullableNumber,
+    mediaUrl: nullableString.optional(),
     youtubeUrl: nullableString,
   })
   .strict();
@@ -100,6 +101,7 @@ const plioItemSchema = z
     type: z.literal('plio'),
     sourceExerciseId: nullableString.optional(),
     workSeconds: z.number(),
+    mediaUrl: nullableString.optional(),
     youtubeUrl: nullableString,
   })
   .strict();
@@ -135,6 +137,7 @@ const mobilityItemSchema = z
     type: z.literal('mobility'),
     sourceExerciseId: nullableString.optional(),
     workSeconds: z.number(),
+    mediaUrl: nullableString.optional(),
     youtubeUrl: nullableString,
   })
   .strict();
@@ -168,6 +171,7 @@ const isometricItemSchema = z
     targetRpe: nullableNumber,
     type: z.literal('isometric'),
     sourceExerciseId: nullableString.optional(),
+    mediaUrl: nullableString.optional(),
     youtubeUrl: nullableString,
   })
   .strict();
@@ -220,6 +224,7 @@ const sportItemSchema = z
     targetRpe: nullableNumber,
     type: z.literal('sport'),
     sourceExerciseId: nullableString.optional(),
+    mediaUrl: nullableString.optional(),
     youtubeUrl: nullableString,
   })
   .strict();
@@ -262,6 +267,7 @@ const cardioItemSchema = z
     type: z.literal('cardio'),
     sourceExerciseId: nullableString.optional(),
     workSeconds: z.number(),
+    mediaUrl: nullableString.optional(),
     youtubeUrl: nullableString,
   })
   .strict();

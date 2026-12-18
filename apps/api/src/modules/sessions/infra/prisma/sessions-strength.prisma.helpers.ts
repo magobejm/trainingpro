@@ -14,7 +14,11 @@ import type { PlannedSetSnapshot } from '../../../../common/notes/planned-set.ma
 import { readPlannedSetsJson } from '../../../../common/notes/session-note-snapshot';
 import { stampCompletionOrder } from '../../domain/exercise-order';
 import { resolveClientDay } from '../../../plans/infra/prisma/client-routine.prisma';
-import { attachSessionYoutubeUrls, buildSessionYoutubeLookup } from '../../domain/session-youtube.mapper';
+import {
+  attachSessionYoutubeUrls,
+  buildSessionMediaLookup,
+  buildSessionYoutubeLookup,
+} from '../../domain/session-youtube.mapper';
 import type {
   CardioSessionItem,
   SessionInstance,
@@ -544,7 +548,7 @@ export async function mapSessionWithGroups(
   row: Prisma.SessionInstanceGetPayload<{ include: ReturnType<typeof sessionInclude> }>,
 ): Promise<SessionInstance> {
   // Estas lecturas no dependen entre sí; en serie cada una espera a la anterior.
-  const [library, copyPlanDayId, origins, youtubeLookup] = await Promise.all([
+  const [library, copyPlanDayId, origins, urlLookups] = await Promise.all([
     loadPlanDayLookups(prisma, row.planDayId, row.sourceTemplateVersion),
     clientCopyPlanDayId(prisma, row),
     readSessionOrigins(prisma, [row]),
@@ -562,7 +566,7 @@ export async function mapSessionWithGroups(
   session.warmups = diverged && copy ? copy.warmups : frozen;
   const dayTitle = lookups.dayTitle ?? row.planDayTitle;
   if (dayTitle) session.dayTitle = dayTitle;
-  return attachSessionYoutubeUrls(session, youtubeLookup);
+  return attachSessionYoutubeUrls(session, urlLookups.youtube, urlLookups.media);
 }
 
 function uniqueIds(values: Array<null | string | undefined>): string[] {
@@ -572,7 +576,7 @@ function uniqueIds(values: Array<null | string | undefined>): string[] {
 async function loadSessionYoutubeLookup(
   prisma: Prisma.TransactionClient,
   row: Prisma.SessionInstanceGetPayload<{ include: ReturnType<typeof sessionInclude> }>,
-): Promise<Map<string, string>> {
+): Promise<{ media: Map<string, string>; youtube: Map<string, string> }> {
   const exerciseIds = uniqueIds(row.items.map((item) => item.sourceExerciseId));
   const cardioIds = uniqueIds(row.cardioBlocks.map((item) => item.sourceCardioMethodId));
   const plioIds = uniqueIds(row.plioBlocks.map((item) => item.sourcePlioExerciseId));
@@ -587,34 +591,46 @@ async function loadSessionYoutubeLookup(
     isometricIds.length === 0 &&
     sportIds.length === 0
   ) {
-    return new Map();
+    return { media: new Map(), youtube: new Map() };
   }
 
   const [exercises, cardioMethods, plioExercises, mobilityExercises, isometricExercises, sports] = await Promise.all([
     exerciseIds.length
-      ? prisma.exercise.findMany({ select: { id: true, youtubeUrl: true }, where: { id: { in: exerciseIds } } })
+      ? prisma.exercise.findMany({
+          select: { id: true, mediaUrl: true, youtubeUrl: true },
+          where: { id: { in: exerciseIds } },
+        })
       : Promise.resolve([]),
     cardioIds.length
-      ? prisma.cardioMethod.findMany({ select: { id: true, youtubeUrl: true }, where: { id: { in: cardioIds } } })
+      ? prisma.cardioMethod.findMany({
+          select: { id: true, mediaUrl: true, youtubeUrl: true },
+          where: { id: { in: cardioIds } },
+        })
       : Promise.resolve([]),
     plioIds.length
-      ? prisma.plioExercise.findMany({ select: { id: true, youtubeUrl: true }, where: { id: { in: plioIds } } })
+      ? prisma.plioExercise.findMany({
+          select: { id: true, mediaUrl: true, youtubeUrl: true },
+          where: { id: { in: plioIds } },
+        })
       : Promise.resolve([]),
     mobilityIds.length
-      ? prisma.mobilityExercise.findMany({ select: { id: true, youtubeUrl: true }, where: { id: { in: mobilityIds } } })
+      ? prisma.mobilityExercise.findMany({
+          select: { id: true, mediaUrl: true, youtubeUrl: true },
+          where: { id: { in: mobilityIds } },
+        })
       : Promise.resolve([]),
     isometricIds.length
       ? prisma.isometricExercise.findMany({
-          select: { id: true, youtubeUrl: true },
+          select: { id: true, mediaUrl: true, youtubeUrl: true },
           where: { id: { in: isometricIds } },
         })
       : Promise.resolve([]),
     sportIds.length
-      ? prisma.sport.findMany({ select: { id: true, youtubeUrl: true }, where: { id: { in: sportIds } } })
+      ? prisma.sport.findMany({ select: { id: true, mediaUrl: true, youtubeUrl: true }, where: { id: { in: sportIds } } })
       : Promise.resolve([]),
   ]);
 
-  return buildSessionYoutubeLookup({
+  const input = {
     cardio: row.cardioBlocks,
     isometric: row.isometricBlocks,
     library: { cardioMethods, exercises, isometricExercises, mobilityExercises, plioExercises, sports },
@@ -622,5 +638,6 @@ async function loadSessionYoutubeLookup(
     plio: row.plioBlocks,
     sport: row.sportBlocks,
     strength: row.items,
-  });
+  };
+  return { media: buildSessionMediaLookup(input), youtube: buildSessionYoutubeLookup(input) };
 }

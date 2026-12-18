@@ -2,8 +2,11 @@ import type { SessionInstance } from './session.entity';
 
 export type LibraryYoutubeRow = {
   id: string;
+  mediaUrl?: null | string;
   youtubeUrl: null | string;
 };
+
+type LibraryUrlField = 'mediaUrl' | 'youtubeUrl';
 
 export type SessionYoutubeLookupInput = {
   cardio: Array<{ id: string; sourceCardioMethodId: null | string }>;
@@ -22,10 +25,10 @@ export type SessionYoutubeLookupInput = {
   strength: Array<{ id: string; sourceExerciseId: null | string }>;
 };
 
-function indexYoutubeUrls(rows: LibraryYoutubeRow[]): Map<string, string> {
+function indexYoutubeUrls(rows: LibraryYoutubeRow[], field: LibraryUrlField): Map<string, string> {
   const lookup = new Map<string, string>();
   for (const row of rows) {
-    const url = row.youtubeUrl?.trim();
+    const url = row[field]?.trim();
     if (url) lookup.set(row.id, url);
   }
   return lookup;
@@ -42,13 +45,13 @@ function assignYoutubeUrl(
   if (url) lookup.set(itemId, url);
 }
 
-export function buildSessionYoutubeLookup(input: SessionYoutubeLookupInput): Map<string, string> {
-  const exercises = indexYoutubeUrls(input.library.exercises);
-  const cardioMethods = indexYoutubeUrls(input.library.cardioMethods);
-  const plioExercises = indexYoutubeUrls(input.library.plioExercises);
-  const mobilityExercises = indexYoutubeUrls(input.library.mobilityExercises);
-  const isometricExercises = indexYoutubeUrls(input.library.isometricExercises);
-  const sports = indexYoutubeUrls(input.library.sports);
+function buildUrlLookup(input: SessionYoutubeLookupInput, field: LibraryUrlField): Map<string, string> {
+  const exercises = indexYoutubeUrls(input.library.exercises, field);
+  const cardioMethods = indexYoutubeUrls(input.library.cardioMethods, field);
+  const plioExercises = indexYoutubeUrls(input.library.plioExercises, field);
+  const mobilityExercises = indexYoutubeUrls(input.library.mobilityExercises, field);
+  const isometricExercises = indexYoutubeUrls(input.library.isometricExercises, field);
+  const sports = indexYoutubeUrls(input.library.sports, field);
   const lookup = new Map<string, string>();
 
   for (const item of input.strength) {
@@ -73,11 +76,25 @@ export function buildSessionYoutubeLookup(input: SessionYoutubeLookupInput): Map
   return lookup;
 }
 
-export function attachSessionYoutubeUrls(session: SessionInstance, lookup: Map<string, string>): SessionInstance {
+export function buildSessionYoutubeLookup(input: SessionYoutubeLookupInput): Map<string, string> {
+  return buildUrlLookup(input, 'youtubeUrl');
+}
+
+/** Imagen del ejercicio en la biblioteca, por item de sesion. */
+export function buildSessionMediaLookup(input: SessionYoutubeLookupInput): Map<string, string> {
+  return buildUrlLookup(input, 'mediaUrl');
+}
+
+export function attachSessionYoutubeUrls(
+  session: SessionInstance,
+  lookup: Map<string, string>,
+  mediaLookup: Map<string, string> = new Map(),
+): SessionInstance {
   return {
     ...session,
     items: session.items.map((item) => ({
       ...item,
+      mediaUrl: mediaLookup.get(item.id) ?? item.mediaUrl ?? null,
       youtubeUrl: lookup.get(item.id) ?? item.youtubeUrl ?? null,
     })),
   };

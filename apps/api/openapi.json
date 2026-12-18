@@ -1193,6 +1193,16 @@
                       },
                       "type": "array"
                     },
+                    "mediaUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "notes": {
                       "anyOf": [
                         {
@@ -1584,6 +1594,16 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "mediaUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "notes": {
                       "anyOf": [
@@ -1987,6 +2007,16 @@
                       },
                       "type": "array"
                     },
+                    "mediaUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "notes": {
                       "anyOf": [
                         {
@@ -2379,6 +2409,16 @@
                       },
                       "type": "array"
                     },
+                    "mediaUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
                     "notes": {
                       "anyOf": [
                         {
@@ -2741,6 +2781,16 @@
                           },
                           "required": ["avgHeartRate", "durationMinutesDone", "effortRpe", "sessionSportBlockId"],
                           "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "mediaUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
                         },
                         {
                           "type": "null"
@@ -3297,6 +3347,16 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "mediaUrl": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
                     },
                     "notes": {
                       "anyOf": [

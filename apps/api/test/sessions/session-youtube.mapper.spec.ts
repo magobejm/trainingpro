@@ -1,5 +1,6 @@
 import {
   attachSessionYoutubeUrls,
+  buildSessionMediaLookup,
   buildSessionYoutubeLookup,
 } from '../../src/modules/sessions/domain/session-youtube.mapper';
 import type { SessionInstance, SessionStrengthItem } from '../../src/modules/sessions/domain/session.entity';
@@ -83,5 +84,62 @@ describe('attachSessionYoutubeUrls', () => {
     const next = attachSessionYoutubeUrls(session, new Map([['str-1', 'https://youtu.be/strength']]));
 
     expect(next.items[0]?.youtubeUrl).toBe('https://youtu.be/strength');
+  });
+});
+
+describe('session media (image) lookup', () => {
+  const empty = { cardio: [], isometric: [], mobility: [], plio: [], sport: [] };
+  const libraryOf = (exercises: Array<{ id: string; mediaUrl?: null | string; youtubeUrl: null | string }>) => ({
+    cardioMethods: [],
+    exercises,
+    isometricExercises: [],
+    mobilityExercises: [],
+    plioExercises: [],
+    sports: [],
+  });
+
+  it('maps the library image onto the session item', () => {
+    const lookup = buildSessionMediaLookup({
+      ...empty,
+      library: libraryOf([{ id: 'ex-lib', mediaUrl: '/files/ex.png', youtubeUrl: null }]),
+      strength: [{ id: 'str-1', sourceExerciseId: 'ex-lib' }],
+    });
+    expect(lookup.get('str-1')).toBe('/files/ex.png');
+  });
+
+  it('skips exercises without image and items without library origin', () => {
+    const lookup = buildSessionMediaLookup({
+      ...empty,
+      library: libraryOf([
+        { id: 'ex-lib', mediaUrl: null, youtubeUrl: 'https://youtu.be/x' },
+        { id: 'ex-blank', mediaUrl: '  ', youtubeUrl: null },
+      ]),
+      strength: [
+        { id: 'str-1', sourceExerciseId: 'ex-lib' },
+        { id: 'str-2', sourceExerciseId: 'ex-blank' },
+        { id: 'str-3', sourceExerciseId: null },
+      ],
+    });
+    expect(lookup.size).toBe(0);
+  });
+
+  it('keeps the youtube lookup independent from the image', () => {
+    const input = {
+      ...empty,
+      library: libraryOf([{ id: 'ex-lib', mediaUrl: '/files/ex.png', youtubeUrl: 'https://youtu.be/x' }]),
+      strength: [{ id: 'str-1', sourceExerciseId: 'ex-lib' }],
+    };
+    expect(buildSessionYoutubeLookup(input).get('str-1')).toBe('https://youtu.be/x');
+  });
+
+  it('attaches mediaUrl, defaulting to null when the library has none', () => {
+    const items = [
+      { id: 'str-1', type: 'strength', youtubeUrl: null },
+      { id: 'str-2', type: 'strength', youtubeUrl: null },
+    ] as unknown as SessionStrengthItem[];
+    const session = { items } as unknown as SessionInstance;
+    const next = attachSessionYoutubeUrls(session, new Map(), new Map([['str-1', '/files/ex.png']]));
+    expect(next.items[0]?.mediaUrl).toBe('/files/ex.png');
+    expect(next.items[1]?.mediaUrl).toBeNull();
   });
 });

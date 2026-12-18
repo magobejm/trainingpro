@@ -47,6 +47,7 @@ jest.mock('../ClientRoutinePdfButton', () => {
   };
 });
 jest.mock('../ExerciseCard', () => ({ ExerciseCard: () => null }));
+jest.mock('../cards/RoutineDayPreviewCards', () => ({ RoutineDayPreviewCards: () => null }));
 jest.mock('../ExerciseOrderBadge', () => ({ ExerciseOrderBadge: () => null }));
 jest.mock('../MiniRestTimer', () => ({ MiniRestTimer: () => null }));
 jest.mock('../WorkoutWarmups', () => ({

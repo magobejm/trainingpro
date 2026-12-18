@@ -1,6 +1,7 @@
 import { formatFoodAmount } from '@trainerpro/shared';
 import React, { useState } from 'react';
-import { Image, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import { useMobileTheme, type MobileTheme } from '../../theme/theme';
 
 type Translate = (key: string, options?: Record<string, number | string>) => string;

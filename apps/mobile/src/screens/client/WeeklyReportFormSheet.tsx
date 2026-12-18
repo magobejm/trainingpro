@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { UpsertWeeklyReportInput, WeeklyReportView } from '../../data/hooks/useWeeklyReport';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
@@ -41,53 +41,58 @@ export function WeeklyReportFormSheet(props: Props): React.JSX.Element {
 
   return (
     <Modal animationType={'fade'} onRequestClose={props.onClose} transparent visible={props.visible}>
-      <Pressable onPress={props.onClose} style={styles.backdrop}>
-        <Pressable onPress={(event) => event.stopPropagation()} style={styles.sheet}>
-          <ScrollView keyboardShouldPersistTaps={TAPS_HANDLED}>
-            <Text style={styles.title}>{t('client.report.title')}</Text>
-            <Text style={styles.subtitle}>{t('client.report.subtitle')}</Text>
-            <WellnessScoreRow label={t('client.report.mood')} onChange={setMood} value={mood} />
-            <WellnessScoreRow label={t('client.report.energy')} onChange={setEnergy} value={energy} />
-            <Text style={styles.fieldLabel}>{t('client.report.sleepHours')}</Text>
-            <TextInput
-              keyboardType={KEYBOARD_DECIMAL}
-              onChangeText={setSleepHours}
-              placeholderTextColor={theme.textMuted}
-              style={styles.input}
-              value={sleepHours}
-            />
-            <Text style={styles.fieldLabel}>{t('client.report.adherence')}</Text>
-            <TextInput
-              keyboardType={KEYBOARD_NUMBER}
-              onChangeText={setAdherence}
-              placeholderTextColor={theme.textMuted}
-              style={styles.input}
-              value={adherence}
-            />
-            <Text style={styles.fieldLabel}>{t('client.report.notes')}</Text>
-            <TextInput
-              multiline
-              onChangeText={setNotes}
-              placeholder={t('client.report.notesPlaceholder')}
-              placeholderTextColor={theme.textMuted}
-              style={[styles.input, styles.notes]}
-              value={notes}
-            />
-            <View style={styles.actions}>
-              <Pressable disabled={props.isSubmitting} onPress={props.onClose} style={styles.skipBtn}>
-                <Text style={styles.skipText}>{t('client.report.close')}</Text>
-              </Pressable>
-              <Pressable
-                disabled={props.isSubmitting}
-                onPress={() => props.onSubmit(buildPayload(props, mood, energy, sleepHours, adherence, notes))}
-                style={styles.saveBtn}
-              >
-                <Text style={styles.saveText}>{t('client.report.submit')}</Text>
-              </Pressable>
-            </View>
-          </ScrollView>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}
+        style={styles.backdrop}
+      >
+        <Pressable onPress={props.onClose} style={styles.backdrop}>
+          <Pressable onPress={(event) => event.stopPropagation()} style={styles.sheet}>
+            <ScrollView keyboardShouldPersistTaps={TAPS_HANDLED}>
+              <Text style={styles.title}>{t('client.report.title')}</Text>
+              <Text style={styles.subtitle}>{t('client.report.subtitle')}</Text>
+              <WellnessScoreRow label={t('client.report.mood')} onChange={setMood} value={mood} />
+              <WellnessScoreRow label={t('client.report.energy')} onChange={setEnergy} value={energy} />
+              <Text style={styles.fieldLabel}>{t('client.report.sleepHours')}</Text>
+              <TextInput
+                keyboardType={KEYBOARD_DECIMAL}
+                onChangeText={setSleepHours}
+                placeholderTextColor={theme.textMuted}
+                style={styles.input}
+                value={sleepHours}
+              />
+              <Text style={styles.fieldLabel}>{t('client.report.adherence')}</Text>
+              <TextInput
+                keyboardType={KEYBOARD_NUMBER}
+                onChangeText={setAdherence}
+                placeholderTextColor={theme.textMuted}
+                style={styles.input}
+                value={adherence}
+              />
+              <Text style={styles.fieldLabel}>{t('client.report.notes')}</Text>
+              <TextInput
+                multiline
+                onChangeText={setNotes}
+                placeholder={t('client.report.notesPlaceholder')}
+                placeholderTextColor={theme.textMuted}
+                style={[styles.input, styles.notes]}
+                value={notes}
+              />
+              <View style={styles.actions}>
+                <Pressable disabled={props.isSubmitting} onPress={props.onClose} style={styles.skipBtn}>
+                  <Text style={styles.skipText}>{t('client.report.close')}</Text>
+                </Pressable>
+                <Pressable
+                  disabled={props.isSubmitting}
+                  onPress={() => props.onSubmit(buildPayload(props, mood, energy, sleepHours, adherence, notes))}
+                  style={styles.saveBtn}
+                >
+                  <Text style={styles.saveText}>{t('client.report.submit')}</Text>
+                </Pressable>
+              </View>
+            </ScrollView>
+          </Pressable>
         </Pressable>
-      </Pressable>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

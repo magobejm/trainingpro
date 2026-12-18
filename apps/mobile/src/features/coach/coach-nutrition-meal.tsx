@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, SafeAreaView, Text, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MEAL_CATEGORIES, type CoachNutritionMeal as NutritionMeal } from '@trainerpro/shared';
 import { useCoachAuth, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useCoachDraft } from '../../data/hooks/useCoachDraft';

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Modal, SafeAreaView, Text, View } from 'react-native';
+import { Modal, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type {
   CoachNutritionMeal as NutritionMeal,
   CoachStructuredWeek as StructuredWeek,

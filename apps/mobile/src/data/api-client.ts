@@ -1,5 +1,7 @@
 export type ActiveRole = 'admin' | 'coach' | 'client';
 
+export const DEFAULT_API_TIMEOUT_MS = 15_000;
+
 export type ApiClientOptions = {
   signal?: AbortSignal;
   activeRole: ActiveRole;
@@ -7,6 +9,8 @@ export type ApiClientOptions = {
   baseUrl?: string;
   /** El 401 de esta llamada lo gestiona quien llama (p. ej. al probar roles). */
   skipUnauthorizedHandler?: boolean;
+  /** Milisegundos antes de abortar. 0 desactiva el timeout. Por defecto, 15 s. */
+  timeoutMs?: number;
 };
 
 type ResponseSchema<T> = {
@@ -51,6 +55,11 @@ export class ApiClientError extends Error {
 
 export class UnauthorizedApiError extends ApiClientError {}
 export class ForbiddenApiError extends ApiClientError {}
+export class ApiTimeoutError extends ApiClientError {
+  constructor() {
+    super('Request timed out', 0);
+  }
+}
 
 type UnauthorizedHandler = (requestToken: string | undefined) => void;
 let unauthorizedHandler: UnauthorizedHandler | null = null;
@@ -93,20 +102,71 @@ export function createApiClient(config: ApiClientOptions) {
 
 async function executeRequest<T>(baseUrl: string, config: ApiClientOptions, request: RequestOptions): Promise<T> {
   const headers = buildHeaders(config, request.body, request.headers);
-  const response = await fetch(`${baseUrl}${request.path}`, {
-    body: serializeBody(request.body),
-    headers,
-    method: request.method,
-    ...(config.signal ? { signal: config.signal } : {}),
-  });
+  const timeout = startTimeout(config);
+  try {
+    const response = await fetch(`${baseUrl}${request.path}`, {
+      body: serializeBody(request.body),
+      headers,
+      method: request.method,
+      ...(timeout.signal ? { signal: timeout.signal } : {}),
+    });
+    return await readResponse<T>(response, config, request, headers['X-Request-Id']);
+  } catch (error) {
+    if (timeout.timedOut() && !config.signal?.aborted) {
+      throw new ApiTimeoutError();
+    }
+    throw error;
+  } finally {
+    timeout.clear();
+  }
+}
+
+async function readResponse<T>(
+  response: Response,
+  config: ApiClientOptions,
+  request: RequestOptions,
+  requestId: string | undefined,
+): Promise<T> {
   if (!response.ok) {
-    const failure = await rejectResponse(response, request.method, request.path, headers['X-Request-Id']);
+    const failure = await rejectResponse(response, request.method, request.path, requestId);
     if (failure instanceof UnauthorizedApiError && !config.skipUnauthorizedHandler) {
       unauthorizedHandler?.(config.accessToken);
     }
     throw failure;
   }
   return parseBody<T>(response);
+}
+
+function startTimeout(config: ApiClientOptions): {
+  clear: () => void;
+  signal?: AbortSignal;
+  timedOut: () => boolean;
+} {
+  const timeoutMs = config.timeoutMs ?? DEFAULT_API_TIMEOUT_MS;
+  if (timeoutMs <= 0) {
+    return { clear: () => undefined, signal: config.signal, timedOut: () => false };
+  }
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const signal = mergeAbortSignals(config.signal, controller.signal);
+  return {
+    clear: () => clearTimeout(timer),
+    signal,
+    timedOut: () => controller.signal.aborted,
+  };
+}
+
+function mergeAbortSignals(caller: AbortSignal | undefined, timeout: AbortSignal): AbortSignal {
+  if (!caller) return timeout;
+  const controller = new AbortController();
+  const abort = (): void => controller.abort();
+  if (caller.aborted || timeout.aborted) {
+    controller.abort();
+    return controller.signal;
+  }
+  caller.addEventListener('abort', abort);
+  timeout.addEventListener('abort', abort);
+  return controller.signal;
 }
 
 function resolveBaseUrl(baseUrl?: string): string {

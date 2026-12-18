@@ -1,15 +1,7 @@
 import { ToastProvider } from '@trainerpro/ui';
 import React from 'react';
-import {
-  Animated,
-  BackHandler,
-  KeyboardAvoidingView,
-  Platform,
-  StyleSheet,
-  View,
-  SafeAreaView,
-  StatusBar,
-} from 'react-native';
+import { Animated, BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import type { ClientView } from '@trainerpro/shared';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { usePresenceHeartbeat } from '../../data/hooks/useChatPresence';
@@ -99,7 +91,7 @@ function CoachWorkspace(): React.JSX.Element {
       <CoachMore onOpen={onOpen} />
     );
   return (
-    <SafeAreaView style={styles.root}>
+    <SafeAreaView edges={['top', 'right', 'left']} style={styles.root}>
       <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {route ? <BackHeader title={c('back')} onBack={back} /> : null}
         <Animated.View style={[styles.body, { opacity: fade }]}>
@@ -270,7 +262,6 @@ function createStyles(t: MobileTheme) {
     root: {
       flex: 1,
       backgroundColor: t.bgSoft,
-      paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0,
     },
     hidden: { display: 'none' },
     body: { flex: 1, minHeight: 0 },

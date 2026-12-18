@@ -4,7 +4,8 @@ import { WorkoutHelpScreen } from '../../screens/client/WorkoutHelpScreen';
 import { ClientGlossaryScreen } from '../../screens/client/ClientGlossaryScreen';
 import { ClientToolsScreen } from '../../screens/client/tools/ClientToolsScreen';
 import { useGlobalRestWatcher } from '../../features/timers/useGlobalRestWatcher';
-import { Animated, Dimensions, Easing, Platform, SafeAreaView, StatusBar, View } from 'react-native';
+import { Animated, Dimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import { ClientCalendarScreen } from '../../screens/client/ClientCalendarScreen';
@@ -27,7 +28,8 @@ import { ScheduledTestScreen } from '../../screens/client/ScheduledTestScreen';
 import { RoutineDayPreviewPanel } from './RoutineDayPreviewPanel';
 import type { PlanDayView } from '../../screens/client/client-calendar.helpers';
 import { BottomNav, type TabId } from '../../theme/primitives';
-import { SLIDE_MS, type MoreMenuId, type OverlayId, type ProgressMode } from './client-shell.constants';
+import { type MoreMenuId, type OverlayId, type ProgressMode } from './client-shell.constants';
+import { overlaySlideAnimation } from './overlay-slide';
 import { useClientShellStyles } from './client-shell.styles';
 import { HomeHub } from './ClientShellHome';
 import { ProfilePanel } from './ClientShellPanels';
@@ -74,12 +76,7 @@ function slideDistance(): number {
 }
 
 function slideTo(value: Animated.Value, toValue: number, onEnd?: (finished: boolean) => void): void {
-  Animated.timing(value, {
-    duration: SLIDE_MS,
-    easing: Easing.out(Easing.cubic),
-    toValue,
-    useNativeDriver: false,
-  }).start(({ finished }) => onEnd?.(finished));
+  Animated.timing(value, overlaySlideAnimation(toValue)).start(({ finished }) => onEnd?.(finished));
 }
 
 /* eslint-disable max-lines-per-function -- overlay stack plus session/day back navigation. */
@@ -287,8 +284,6 @@ function dispatchMoreMenu(
   else if (id === 'volume') openProgress('volume');
 }
 
-const ANDROID_INSET = { paddingTop: Platform.OS === 'android' ? (StatusBar.currentHeight ?? 0) : 0 };
-
 export function ClientShell(): React.JSX.Element {
   return (
     <WorkoutGuideProvider>
@@ -310,7 +305,7 @@ function ClientShellBody(): React.JSX.Element {
   const showBottomNav = st.overlay === null;
 
   return (
-    <SafeAreaView style={[s.root, ANDROID_INSET]}>
+    <SafeAreaView edges={showBottomNav ? ['top', 'right', 'left'] : ['top', 'right', 'bottom', 'left']} style={s.root}>
       {st.activeTab === 'home' && (
         <HomeHub
           onOpenLoad={() => {

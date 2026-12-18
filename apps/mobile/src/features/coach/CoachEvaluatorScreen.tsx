@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
+import { Image } from 'expo-image';
 import { useMutation } from '@tanstack/react-query';
 import { useToast } from '@trainerpro/ui';
 import { useTranslation } from 'react-i18next';

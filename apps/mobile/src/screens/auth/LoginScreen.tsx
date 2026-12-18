@@ -4,7 +4,6 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
-  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -14,6 +13,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { Image } from 'expo-image';
 import '../../i18n';
 import logo from '../../../assets/logo.png';
 import { useLoginMutation, usePasswordResetMutation } from '../../data/hooks/useAuthMutations';

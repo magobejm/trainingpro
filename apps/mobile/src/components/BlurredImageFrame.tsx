@@ -1,5 +1,6 @@
 import React from 'react';
-import { Image, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { Image } from 'expo-image';
 
 const IMAGE_BLUR_RADIUS = 16;
 
@@ -13,9 +14,9 @@ function BlurredImageFrameBase({ imageUri, style }: BlurredImageFrameProps): Rea
 
   return (
     <View style={[styles.frame, style]}>
-      <Image blurRadius={IMAGE_BLUR_RADIUS} resizeMode={'cover'} source={source} style={styles.backdrop} />
+      <Image blurRadius={IMAGE_BLUR_RADIUS} contentFit={'cover'} source={source} style={styles.backdrop} />
       <View style={styles.shade} />
-      <Image resizeMode={'contain'} source={source} style={styles.foreground} />
+      <Image contentFit={'contain'} source={source} style={styles.foreground} />
     </View>
   );
 }

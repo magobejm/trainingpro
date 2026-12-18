@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Image, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
+import { Image } from 'expo-image';
 import type { ClientProgressPhoto, ClientView } from '@trainerpro/shared';
 import { useTranslation } from 'react-i18next';
 import { getCurrentLocale } from '../../i18n/locale';

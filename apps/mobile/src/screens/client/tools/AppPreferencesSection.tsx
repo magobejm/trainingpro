@@ -93,8 +93,29 @@ export function AppPreferencesSection(): React.JSX.Element {
           testID="theme-preference"
         />
         <View style={ts.divider} />
+        <CardViewRow enabled={prefs.cardView} onToggle={prefs.setCardView} />
+        <View style={ts.divider} />
         <ChatPresenceRow />
       </View>
+    </View>
+  );
+}
+
+function CardViewRow(props: { enabled: boolean; onToggle: (next: boolean) => void }): React.JSX.Element {
+  const { t } = useTranslation();
+  const ts = useToolsStyles();
+  return (
+    <View style={ts.settingRow}>
+      <View style={ts.settingMeta}>
+        <Text style={ts.settingLabel}>{t('mobile.client.tools.cardViewLabel')}</Text>
+        <Text style={ts.hint}>{t('mobile.client.tools.cardViewHint')}</Text>
+      </View>
+      <Switch
+        accessibilityLabel={t('mobile.client.tools.cardViewLabel')}
+        onValueChange={props.onToggle}
+        testID="card-view-preference"
+        value={props.enabled}
+      />
     </View>
   );
 }

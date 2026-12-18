@@ -27,6 +27,7 @@ describe('client-preferences.store', () => {
     const store = createClientPreferencesStore(makeMemoryStorage());
     expect(store.getState()).toMatchObject(DEFAULT_CLIENT_PREFERENCES);
     expect(store.getState().themeMode).toBe('system');
+    expect(store.getState().cardView).toBe(false);
   });
 
   it('clamps volume between 0 and 1 and updates setters including themeMode', () => {
@@ -49,6 +50,7 @@ describe('client-preferences.store', () => {
     store.getState().setWeightUnit('lb');
     store.getState().setDistanceUnit('mi');
     store.getState().setThemeMode('dark');
+    store.getState().setCardView(true);
 
     expect(store.getState().restSound).toBe('gong');
     expect(store.getState().restShiftSeconds).toBe(30);
@@ -60,6 +62,7 @@ describe('client-preferences.store', () => {
     expect(store.getState().weightUnit).toBe('lb');
     expect(store.getState().distanceUnit).toBe('mi');
     expect(store.getState().themeMode).toBe('dark');
+    expect(store.getState().cardView).toBe(true);
 
     store.getState().setThemeMode('system');
     expect(store.getState().themeMode).toBe('system');
@@ -89,31 +92,16 @@ describe('client-preferences.store', () => {
     expect(store.getState().distanceUnit).toBe('km');
     expect(store.getState().themeMode).toBe('system');
     expect(store.getState().language).toBe('en');
+    expect(store.getState().cardView).toBe(false);
 
     const merged = mergePersistedPreferences(
-      { distanceUnit: 'yards', themeMode: 'neon', weightUnit: 'stones' },
+      { cardView: 'yes' as unknown as boolean, distanceUnit: 'yards', themeMode: 'neon', weightUnit: 'stones' },
       store.getState(),
     );
     expect(merged.weightUnit).toBe('kg');
     expect(merged.distanceUnit).toBe('km');
     expect(merged.themeMode).toBe('system');
-  });
-
-  it('persists and rehydrates imperial unit and themeMode selections', () => {
-    const storage = makeMemoryStorage();
-    const first = createClientPreferencesStore(storage);
-    first.getState().setWeightUnit('lb');
-    first.getState().setDistanceUnit('mi');
-    first.getState().setThemeMode('dark');
-
-    const second = createClientPreferencesStore(storage);
-    expect(second.getState().weightUnit).toBe('lb');
-    expect(second.getState().distanceUnit).toBe('mi');
-    expect(second.getState().themeMode).toBe('dark');
-
-    second.getState().setThemeMode('system');
-    const third = createClientPreferencesStore(storage);
-    expect(third.getState().themeMode).toBe('system');
+    expect(merged.cardView).toBe(false);
   });
 
   it('migrates legacy autoStartRest preference once and removes the old key', async () => {
@@ -144,5 +132,24 @@ describe('client-preferences.store theme default', () => {
       [CLIENT_PREFERENCES_STORAGE_KEY]: JSON.stringify({ state: { themeMode: 'light', themeModeChosen: true }, version: 1 }),
     });
     expect(createClientPreferencesStore(storage).getState().themeMode).toBe('light');
+  });
+
+  it('persists and rehydrates imperial unit, themeMode and cardView selections', () => {
+    const storage = makeMemoryStorage();
+    const first = createClientPreferencesStore(storage);
+    first.getState().setWeightUnit('lb');
+    first.getState().setDistanceUnit('mi');
+    first.getState().setThemeMode('dark');
+    first.getState().setCardView(true);
+
+    const second = createClientPreferencesStore(storage);
+    expect(second.getState().weightUnit).toBe('lb');
+    expect(second.getState().distanceUnit).toBe('mi');
+    expect(second.getState().themeMode).toBe('dark');
+    expect(second.getState().cardView).toBe(true);
+
+    second.getState().setThemeMode('system');
+    const third = createClientPreferencesStore(storage);
+    expect(third.getState().themeMode).toBe('system');
   });
 });

@@ -44,10 +44,12 @@ export type ClientPreferencesValues = {
   themeMode: ThemeMode;
   /** True cuando la persona eligio el tema en Herramientas; sin eso se sigue el del sistema. */
   themeModeChosen: boolean;
+  cardView: boolean;
 };
 
 export type ClientPreferencesState = ClientPreferencesValues & {
   setAutoStartRest: (value: boolean) => void;
+  setCardView: (value: boolean) => void;
   setRestSound: (value: RestSoundId) => void;
   setRestSoundVolume: (value: number) => void;
   setRestMixWithMusic: (value: boolean) => void;
@@ -67,6 +69,7 @@ export type ClientPreferencesState = ClientPreferencesValues & {
 
 export const DEFAULT_CLIENT_PREFERENCES: ClientPreferencesValues = {
   autoStartRest: true,
+  cardView: false,
   defaultRestSeconds: 0,
   distanceUnit: METRIC_UNITS.distanceUnit,
   keepScreenAwake: true,
@@ -96,6 +99,7 @@ export function createClientPreferencesStore(storage: StateStorage) {
       (set) => ({
         ...DEFAULT_CLIENT_PREFERENCES,
         setAutoStartRest: (value) => set({ autoStartRest: value }),
+        setCardView: (value) => set({ cardView: Boolean(value) }),
         setDefaultRestSeconds: (value) => set({ defaultRestSeconds: value }),
         setDistanceUnit: (value) => set({ distanceUnit: isDistanceUnit(value) ? value : METRIC_UNITS.distanceUnit }),
         setKeepScreenAwake: (value) => set({ keepScreenAwake: value }),
@@ -117,6 +121,7 @@ export function createClientPreferencesStore(storage: StateStorage) {
         name: CLIENT_PREFERENCES_STORAGE_KEY,
         partialize: (state): ClientPreferencesValues => ({
           autoStartRest: state.autoStartRest,
+          cardView: state.cardView,
           defaultRestSeconds: state.defaultRestSeconds,
           distanceUnit: state.distanceUnit,
           keepScreenAwake: state.keepScreenAwake,
@@ -174,6 +179,7 @@ export function mergePersistedPreferences(persisted: unknown, current: ClientPre
   return {
     ...current,
     ...saved,
+    cardView: saved.cardView === true,
     distanceUnit: isDistanceUnit(saved.distanceUnit) ? saved.distanceUnit : current.distanceUnit,
     themeMode: mergeThemeMode(saved, current),
     themeModeChosen: saved.themeModeChosen === true,

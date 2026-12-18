@@ -10,6 +10,7 @@ type ButtonProps = {
 };
 
 const buttons: Array<{ label: string; onPress?: () => void; selected?: boolean }> = [];
+const switches: Array<{ onValueChange?: (value: boolean) => void; testID?: string; value?: boolean }> = [];
 
 function extractText(node: React.ReactNode): string {
   if (typeof node === 'string' || typeof node === 'number') return String(node);
@@ -33,7 +34,10 @@ jest.mock('react-native', () => {
       return react.createElement('button', null, props.children);
     },
     StyleSheet: { create: (styles: unknown) => styles },
-    Switch: element,
+    Switch: (props: { onValueChange?: (value: boolean) => void; testID?: string; value?: boolean }) => {
+      switches.push(props);
+      return react.createElement('input', { type: 'checkbox' });
+    },
     Text: element,
     View: element,
   };
@@ -54,9 +58,11 @@ jest.mock('../../../../store/auth.store', () => ({
 
 beforeEach(() => {
   buttons.length = 0;
+  switches.length = 0;
   useClientPreferencesStore.getState().setWeightUnit('kg');
   useClientPreferencesStore.getState().setDistanceUnit('km');
   useClientPreferencesStore.getState().setThemeMode('light');
+  useClientPreferencesStore.getState().setCardView(false);
 });
 
 describe('AppPreferencesSection', () => {
@@ -74,6 +80,8 @@ describe('AppPreferencesSection', () => {
     expect(html).toContain('mobile.client.tools.themeLight');
     expect(html).toContain('mobile.client.tools.themeDark');
     expect(html).toContain('mobile.client.tools.themeSystem');
+    expect(html).toContain('mobile.client.tools.cardViewLabel');
+    expect(html).toContain('mobile.client.tools.cardViewHint');
     expect(html).toContain('chat.presence.privacyToggleLabel');
     expect(html).not.toContain('mobile.client.tools.comingSoon');
 
@@ -93,5 +101,10 @@ describe('AppPreferencesSection', () => {
 
     buttons.find((b) => b.label === 'mobile.client.tools.themeSystem')?.onPress?.();
     expect(useClientPreferencesStore.getState().themeMode).toBe('system');
+
+    const cardSwitch = switches.find((s) => s.testID === 'card-view-preference');
+    expect(cardSwitch?.value).toBe(false);
+    cardSwitch?.onValueChange?.(true);
+    expect(useClientPreferencesStore.getState().cardView).toBe(true);
   });
 });

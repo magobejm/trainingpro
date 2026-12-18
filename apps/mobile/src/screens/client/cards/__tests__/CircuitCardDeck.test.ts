@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import type { SessionItem } from '../../../../data/hooks/useTodaySession';
 import { buildRounds } from '../../circuit-rounds';
 import { CircuitRunScreen } from '../../CircuitRunScreen';
-import { activeCircuitStepIndex, flattenCircuitSteps } from '../CircuitCardDeck';
+import { activeCircuitStepIndex, stepsForCircuitRound } from '../CircuitCardDeck';
 
 const mockPrefs = { cardView: false, distanceUnit: 'km' as const, language: 'es' as const, weightUnit: 'kg' as const };
 const capturedButtons: Array<{ label: string; onPress?: () => void }> = [];
@@ -187,16 +187,27 @@ beforeEach(() => {
 });
 
 describe('CircuitCardDeck step helpers', () => {
-  it('flattens rounds and resolves active step index for supersets and circuits', () => {
+  it('returns only active round steps and resolves step index within the active round', () => {
     const ssRounds = buildRounds(supersetGroup);
-    const ssSteps = flattenCircuitSteps(ssRounds);
-    expect(ssSteps.map((s) => s.key)).toEqual(['ss-1:1', 'ss-2:1', 'ss-1:2', 'ss-2:2']);
-    expect(activeCircuitStepIndex(ssSteps, ssSteps[2]!)).toBe(2);
-    expect(activeCircuitStepIndex(ssSteps, null)).toBe(3);
+    expect(stepsForCircuitRound(ssRounds, 1).map((s) => s.key)).toEqual(['ss-1:1', 'ss-2:1']);
+    expect(stepsForCircuitRound(ssRounds, 2).map((s) => s.key)).toEqual(['ss-1:2', 'ss-2:2']);
 
-    const ccSteps = flattenCircuitSteps(buildRounds(circuitGroup));
-    expect(ccSteps).toHaveLength(6);
-    expect(activeCircuitStepIndex(ccSteps, ccSteps[4]!)).toBe(4);
+    const unequalCircuit = [
+      groupItem({ groupType: 'CIRCUIT', id: 'cc-1', displayName: 'Sentadilla', setsPlanned: 3, sortOrder: 1 }),
+      groupItem({ groupType: 'CIRCUIT', id: 'cc-2', displayName: 'Zancadas', setsPlanned: 2, sortOrder: 2 }),
+      groupItem({ groupType: 'CIRCUIT', id: 'cc-3', displayName: 'Gemelos', setsPlanned: 2, sortOrder: 3 }),
+    ];
+    const ccRounds = buildRounds(unequalCircuit);
+    expect(stepsForCircuitRound(ccRounds, 1)).toHaveLength(3);
+    expect(stepsForCircuitRound(ccRounds, 2)).toHaveLength(3);
+    expect(stepsForCircuitRound(ccRounds, 3).map((s) => s.key)).toEqual(['cc-1:3']);
+
+    const round1 = stepsForCircuitRound(ccRounds, 1);
+    const round2 = stepsForCircuitRound(ccRounds, 2);
+    expect(activeCircuitStepIndex(round1, round1[1]!)).toBe(1);
+    expect(activeCircuitStepIndex(round1, round2[0]!)).toBe(2);
+    expect(activeCircuitStepIndex(round2, round1[0]!)).toBe(0);
+    expect(activeCircuitStepIndex(round1, null)).toBe(2);
   });
 });
 
@@ -263,6 +274,78 @@ describe('CircuitRunScreen cardView & shared rest overlay', () => {
     expect(doneButton).toBeDefined();
     await doneButton!.onPress!();
     expect(onLogSet).toHaveBeenCalledWith(expect.objectContaining({ sessionItemId: 'cc-1', setIndex: 1 }));
+  });
+});
+
+describe('CircuitRunScreen round-aligned counter (#201)', () => {
+  it('matches CardDeck counter to active round for superset and unequal-set circuit (#201)', () => {
+    mockPrefs.cardView = true;
+    const unequalCircuit = [
+      groupItem({ groupType: 'CIRCUIT', id: 'u-1', displayName: 'Sentadilla', setsPlanned: 3, sortOrder: 1 }),
+      groupItem({ groupType: 'CIRCUIT', id: 'u-2', displayName: 'Zancadas', setsPlanned: 2, sortOrder: 2 }),
+      groupItem({ groupType: 'CIRCUIT', id: 'u-3', displayName: 'Gemelos', setsPlanned: 2, sortOrder: 3 }),
+    ];
+
+    const renderGroup = (group: SessionItem[]) =>
+      renderToStaticMarkup(
+        React.createElement(CircuitRunScreen, {
+          group,
+          onAdjustRest: jest.fn(),
+          onClose: jest.fn(),
+          onComplete: jest.fn(),
+          onLogInterval: jest.fn(),
+          onLogIsometricSet: jest.fn(),
+          onLogMobilitySet: jest.fn(),
+          onLogPlioSet: jest.fn(),
+          onLogSet: jest.fn(),
+          onLogSport: jest.fn(),
+          onRestFinish: jest.fn(),
+          onShiftRest: jest.fn(),
+          onStartRest: jest.fn(),
+          restState: null,
+          sessionId: 'session-1',
+        }),
+      );
+
+    const supersetHtml = renderGroup(supersetGroup);
+    expect(supersetHtml).toContain('1 / 2');
+    expect(supersetHtml).not.toContain('1 / 4');
+
+    const round1Html = renderGroup(unequalCircuit);
+    expect(round1Html).toContain('1 / 3');
+    expect(round1Html).not.toContain('1 / 7');
+
+    const round3Circuit = [
+      groupItem({
+        displayName: 'Sentadilla',
+        groupType: 'CIRCUIT',
+        id: 'u-1',
+        logs: [{ setIndex: 1 }, { setIndex: 2 }] as never,
+        setsPlanned: 3,
+        sortOrder: 1,
+      }),
+      groupItem({
+        displayName: 'Zancadas',
+        groupType: 'CIRCUIT',
+        id: 'u-2',
+        logs: [{ setIndex: 1 }, { setIndex: 2 }] as never,
+        setsPlanned: 2,
+        sortOrder: 2,
+      }),
+      groupItem({
+        displayName: 'Gemelos',
+        groupType: 'CIRCUIT',
+        id: 'u-3',
+        logs: [{ setIndex: 1 }, { setIndex: 2 }] as never,
+        setsPlanned: 2,
+        sortOrder: 3,
+      }),
+    ];
+    const round3Html = renderGroup(round3Circuit);
+    expect(round3Html).toContain('1 / 1');
+    expect(round3Html).toContain('Sentadilla');
+    expect(round3Html).not.toContain('Zancadas');
+    expect(round3Html).not.toContain('Gemelos');
   });
 });
 

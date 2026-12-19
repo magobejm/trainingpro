@@ -65,6 +65,7 @@ jest.mock('react-native', () => {
       return react.createElement('button', { 'data-testid': props.testID }, props.children);
     },
     ScrollView: element,
+    StatusBar: { currentHeight: 0 },
     StyleSheet: { create: (styles: unknown) => styles },
     Text: element,
     View: element,
@@ -72,6 +73,9 @@ jest.mock('react-native', () => {
   };
 });
 jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('react-native-safe-area-context', () => ({
+  useSafeAreaInsets: () => ({ bottom: 0, left: 0, right: 0, top: 0 }),
+}));
 jest.mock('@trainerpro/ui', () => ({ useToast: () => ({ show: jest.fn() }) }), { virtual: true });
 jest.mock('react-native-svg', () => ({ __esModule: true, default: () => null, Path: () => null }));
 jest.mock('../../ExerciseCommentModal', () => ({ ExerciseCommentModal: () => null }));

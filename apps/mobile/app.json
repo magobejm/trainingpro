@@ -9,6 +9,7 @@
     "platforms": ["ios", "android", "web"],
     "android": {
       "package": "com.trainerpro.mobile",
+      "edgeToEdgeEnabled": true,
       "permissions": [
         "CAMERA",
         "RECORD_AUDIO",

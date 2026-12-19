@@ -1,6 +1,6 @@
 import React, { useCallback, useMemo, useRef, useState } from 'react';
 import { WorkoutGuideCard } from './WorkoutGuideCard';
-import { SafeAreaView, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import { ApiClientError } from '../../data/api-client';
@@ -96,7 +96,7 @@ function TodaySessionBody(props: TodaySessionBodyProps): React.JSX.Element {
   const [runIds, setRunIds] = useState<string[] | null>(null);
   const runGroup = runIds ? props.session.items.filter((item) => runIds.includes(item.id)) : [];
   return (
-    <SafeAreaView style={sessionStyles.safeArea}>
+    <View style={sessionStyles.safeArea}>
       <View style={sessionStyles.container}>
         {props.banner}
         {props.isPending ? (
@@ -183,7 +183,7 @@ function TodaySessionBody(props: TodaySessionBodyProps): React.JSX.Element {
           onLogInterval={props.onLogInterval}
         />
       ) : null}
-    </SafeAreaView>
+    </View>
   );
 }
 

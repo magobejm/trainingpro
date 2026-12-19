@@ -147,6 +147,7 @@ export type TabId = 'chat' | 'home' | 'more' | 'nutrition' | 'routine';
 export function BottomNav<T extends string = TabId>(props: {
   active: T;
   onChange: (tab: T) => void;
+  onPressIn?: (tab: T) => void;
   labels: Record<T, string>;
   items?: Array<{ id: T; icon: React.ReactNode }>;
 }): React.JSX.Element {
@@ -175,6 +176,7 @@ export function BottomNav<T extends string = TabId>(props: {
             icon={item.icon}
             label={props.labels[item.id]}
             onPress={() => props.onChange(item.id)}
+            onPressIn={props.onPressIn ? () => props.onPressIn?.(item.id) : undefined}
           />
         ))}
       </View>
@@ -182,13 +184,20 @@ export function BottomNav<T extends string = TabId>(props: {
   );
 }
 
-function NavItem(props: { icon: React.ReactNode; label: string; active: boolean; onPress: () => void }): React.JSX.Element {
+function NavItem(props: {
+  icon: React.ReactNode;
+  label: string;
+  active: boolean;
+  onPress: () => void;
+  onPressIn?: () => void;
+}): React.JSX.Element {
   const ps = useThemedStyles(createPrimitiveStyles);
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityState={{ selected: props.active }}
       onPress={props.onPress}
+      onPressIn={props.onPressIn}
       style={ps.navItem}
     >
       {props.icon}

@@ -58,8 +58,18 @@ export type ClientPhysicalTestSchedule = {
   scheduledDate: string;
 };
 
+export const PHYSICAL_TEST_SCHEDULES_STALE_MS = 2 * 60_000;
 const PHYSICAL_TESTS_KEY = ['clients', 'me', 'physical-tests'] as const;
 const SCHEDULES_KEY = ['clients', 'me', 'physical-test-schedules'] as const;
+
+export function physicalTestSchedulesQueryOptions(auth: ReturnType<typeof useAuth>, dateFrom: string, dateTo: string) {
+  return {
+    enabled: Boolean(auth) && Boolean(dateFrom) && Boolean(dateTo),
+    queryFn: () => fetchSchedules(auth, dateFrom, dateTo),
+    queryKey: [...SCHEDULES_KEY, dateFrom, dateTo] as const,
+    staleTime: PHYSICAL_TEST_SCHEDULES_STALE_MS,
+  };
+}
 
 export function useClientPhysicalTestsQuery(): UseQueryResult<ClientPhysicalTestAssignment[], Error> {
   const auth = useAuth();
@@ -72,11 +82,7 @@ export function useClientPhysicalTestsQuery(): UseQueryResult<ClientPhysicalTest
 
 export function usePhysicalTestSchedulesQuery(dateFrom: string, dateTo: string) {
   const auth = useAuth();
-  return useQuery({
-    enabled: Boolean(auth) && Boolean(dateFrom) && Boolean(dateTo),
-    queryFn: () => fetchSchedules(auth, dateFrom, dateTo),
-    queryKey: [...SCHEDULES_KEY, dateFrom, dateTo],
-  });
+  return useQuery(physicalTestSchedulesQueryOptions(auth, dateFrom, dateTo));
 }
 
 export function useRecordPhysicalTestResultMutation() {

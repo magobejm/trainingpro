@@ -6,7 +6,16 @@ import { useClientCalendarEventsQuery } from '../../data/hooks/useClientCalendar
 import { useClientMeQuery, resolveDisplayName } from '../../data/hooks/useClientMeQuery';
 import { useClientRoutineQuery } from '../../data/hooks/useClientRoutineQuery';
 import { seedTodayPlanDaysFromRoutine } from '../../data/query-options/client-startup.options';
+import {
+  prefetchNutritionTarget,
+  prefetchProgressTarget,
+  prefetchRoutineTarget,
+  prefetchWellnessTarget,
+  scheduleClientIdlePrefetch,
+  type SecondaryPrefetchAuth,
+} from '../../data/secondary-prefetch';
 import { finishStartupTrace, resolveStartupCacheHit } from '../../data/startup-metrics';
+import { useAuthStore } from '../../store/auth.store';
 import { todayAttentionCount } from '../../screens/client/client-calendar.helpers';
 import { useTodayKey } from '../../screens/client/useTodayKey';
 import { getMoveWindowRange, resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
@@ -58,6 +67,17 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
   }, [todayKey]);
   const calendarWindow = useMemo(() => getMoveWindowRange(today), [today]);
   const calendarQuery = useClientCalendarEventsQuery(calendarWindow.from, calendarWindow.to);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const userId = useAuthStore((state) => state.userId);
+  const prefetchAuth = useMemo<SecondaryPrefetchAuth | null>(
+    () => (accessToken && activeRole === 'client' ? { accessToken, activeRole, userId } : null),
+    [accessToken, activeRole, userId],
+  );
+  useEffect(() => {
+    if (!routine || !calendarQuery.data || !prefetchAuth) return undefined;
+    return scheduleClientIdlePrefetch(queryClient, prefetchAuth, todayKey);
+  }, [calendarQuery.data, prefetchAuth, queryClient, routine, todayKey]);
   useEffect(() => {
     if (!routine) return;
     seedTodayPlanDaysFromRoutine(queryClient, routine, todayKey);
@@ -114,7 +134,7 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
       <DailyCheckinSyncNotice />
       <WeeklyLoadReminderCard onWrite={props.onOpenLoad} />
       <HomeNeatCard neats={routine?.neats} />
-      <HomeShortcutsGrid {...props} focusLabel={focusLabel} />
+      <HomeShortcutsGrid {...props} focusLabel={focusLabel} prefetchAuth={prefetchAuth} todayKey={todayKey} />
     </ScrollView>
   );
 }
@@ -212,34 +232,41 @@ function TodayCardBody(props: {
   );
 }
 
-function HomeShortcutsGrid(props: HomeHubProps & { focusLabel: string }): React.JSX.Element {
+function HomeShortcutsGrid(
+  props: HomeHubProps & { focusLabel: string; prefetchAuth: SecondaryPrefetchAuth | null; todayKey: string },
+): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
   const gridStyles = useThemedStyles(createGridStyles);
+  const queryClient = useQueryClient();
   return (
     <View style={s.homeContent}>
       <View style={gridStyles.grid}>
         <HomeTile
           icon={'🏋️'}
           onPress={props.onOpenRoutine}
+          onPressIn={() => prefetchRoutineTarget(queryClient, props.prefetchAuth, props.todayKey)}
           subtitle={props.focusLabel}
           title={t('mobile.client.home.routine')}
         />
         <HomeTile
           icon={'🍽️'}
           onPress={props.onOpenNutrition}
+          onPressIn={() => prefetchNutritionTarget(queryClient, props.prefetchAuth, props.todayKey)}
           subtitle={t('mobile.client.home.nutritionSubtitle')}
           title={t('mobile.client.home.nutrition')}
         />
         <HomeTile
           icon={'📈'}
           onPress={props.onOpenProgress}
+          onPressIn={() => prefetchProgressTarget(queryClient, props.prefetchAuth)}
           subtitle={t('mobile.client.home.progressSubtitle')}
           title={t('mobile.client.home.progress')}
         />
         <HomeTile
           icon={'😊'}
           onPress={props.onOpenMood}
+          onPressIn={() => prefetchWellnessTarget(queryClient, props.prefetchAuth)}
           subtitle={t('mobile.client.home.moodSubtitle')}
           title={t('mobile.client.home.mood')}
         />
@@ -248,10 +275,20 @@ function HomeShortcutsGrid(props: HomeHubProps & { focusLabel: string }): React.
   );
 }
 
-function HomeTile(props: { icon: string; onPress: () => void; subtitle: string; title: string }): React.JSX.Element {
+function HomeTile(props: {
+  icon: string;
+  onPress: () => void;
+  onPressIn?: () => void;
+  subtitle: string;
+  title: string;
+}): React.JSX.Element {
   const gridStyles = useThemedStyles(createGridStyles);
   return (
-    <Pressable onPress={props.onPress} style={({ pressed }) => [gridStyles.tile, pressed && gridStyles.tilePressed]}>
+    <Pressable
+      onPress={props.onPress}
+      onPressIn={props.onPressIn}
+      style={({ pressed }) => [gridStyles.tile, pressed && gridStyles.tilePressed]}
+    >
       <View style={gridStyles.iconWrap}>
         <Text style={{ fontSize: 22 }}>{props.icon}</Text>
       </View>

@@ -49,13 +49,20 @@ export type ClientWellnessResponse = {
   weeklyReports: ClientWellnessWeeklyReport[];
 };
 
-export function useClientWellnessQuery(dateFrom: string, dateTo: string) {
-  const auth = useAuth();
-  return useQuery({
+export const CLIENT_WELLNESS_STALE_MS = 2 * 60_000;
+
+export function clientWellnessQueryOptions(auth: ReturnType<typeof useAuth>, dateFrom: string, dateTo: string) {
+  return {
     enabled: Boolean(auth),
     queryFn: () => fetchWellness(auth, dateFrom, dateTo),
-    queryKey: ['clients', 'me', 'wellness', dateFrom, dateTo],
-  });
+    queryKey: ['clients', 'me', 'wellness', dateFrom, dateTo] as const,
+    staleTime: CLIENT_WELLNESS_STALE_MS,
+  };
+}
+
+export function useClientWellnessQuery(dateFrom: string, dateTo: string) {
+  const auth = useAuth();
+  return useQuery(clientWellnessQueryOptions(auth, dateFrom, dateTo));
 }
 
 async function fetchWellness(

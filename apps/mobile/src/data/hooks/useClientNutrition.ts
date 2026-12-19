@@ -74,17 +74,23 @@ export type ClientNutrition = {
   }>;
 };
 
+export const CLIENT_NUTRITION_STALE_MS = 5 * 60_000;
 const NUTRITION_KEY = ['clients', 'me', 'nutrition'] as const;
+
+export function clientNutritionQueryOptions(auth: ReturnType<typeof useAuth>) {
+  return {
+    enabled: Boolean(auth),
+    gcTime: QUERY_CACHE_MS,
+    networkMode: 'offlineFirst' as const,
+    queryFn: () => fetchClientNutrition(auth),
+    queryKey: NUTRITION_KEY,
+    staleTime: CLIENT_NUTRITION_STALE_MS,
+  };
+}
 
 export function useClientNutritionQuery(): UseQueryResult<ClientNutrition, Error> {
   const auth = useAuth();
-  return useQuery({
-    enabled: Boolean(auth),
-    queryFn: () => fetchClientNutrition(auth),
-    gcTime: QUERY_CACHE_MS,
-    networkMode: 'offlineFirst',
-    queryKey: NUTRITION_KEY,
-  });
+  return useQuery(clientNutritionQueryOptions(auth));
 }
 
 async function fetchClientNutrition(auth: ReturnType<typeof useAuth>): Promise<ClientNutrition> {

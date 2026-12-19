@@ -58,20 +58,27 @@ type LogInput = {
   status: NutritionMealLog['status'];
 };
 
+export const NUTRITION_LOGS_STALE_MS = 60_000;
 const LOGS_KEY = ['clients', 'me', 'nutrition', 'logs'] as const;
 
-export function useNutritionLogs(date: string): UseQueryResult<NutritionMealLog[], Error> {
-  const auth = useLogAuth();
-  return useQuery({
+export function nutritionLogsQueryOptions(auth: { accessToken: string; activeRole: 'client' } | null, date: string) {
+  return {
     enabled: Boolean(auth),
     queryFn: async () => {
-      const response = await createApiClient(auth!).get<{ items: NutritionMealLog[] }>(
+      if (!auth) throw new Error('Missing authenticated context');
+      const response = await createApiClient(auth).get<{ items: NutritionMealLog[] }>(
         `/clients/me/nutrition/logs?from=${date}&to=${date}`,
       );
       return response.items;
     },
-    queryKey: [...LOGS_KEY, date, auth?.accessToken],
-  });
+    queryKey: [...LOGS_KEY, date, auth?.accessToken] as const,
+    staleTime: NUTRITION_LOGS_STALE_MS,
+  };
+}
+
+export function useNutritionLogs(date: string): UseQueryResult<NutritionMealLog[], Error> {
+  const auth = useLogAuth();
+  return useQuery(nutritionLogsQueryOptions(auth, date));
 }
 
 export function useSaveNutritionLog(date: string) {

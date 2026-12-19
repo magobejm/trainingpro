@@ -14,12 +14,14 @@ import {
   formatLocalDate,
   formatScheduledDateLabel,
   getMoveWindowRange,
+  isPlaceholderRoutineDay,
   resolveDayStartGate,
   resolveRoutineWeekSchedule,
 } from '../../screens/client/routine-schedule.utils';
 import type { PlanDayView } from '../../screens/client/client-calendar.helpers';
 import { ConfirmModal } from '../../theme/ConfirmModal';
 import { useMobileTheme } from '../../theme/theme';
+import { OverlayBackHeader } from './client-shell.primitives';
 import { useClientShellStyles } from './client-shell.styles';
 
 type RoutineDayPreviewPanelProps = {
@@ -43,9 +45,11 @@ export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): Reac
   const calendarQuery = useClientCalendarEventsQuery(moveWindow.from, moveWindow.to);
   const routineQuery = useClientRoutineQuery();
   const sessionsQuery = useClientCalendarSessionsQuery(todayStr, todayStr);
-  // Sin fecha concreta el día ya viene completo en la rutina; solo se pide para revisar otra fecha.
-  const planDayQuery = useClientPlanDayQuery(props.view ? props.day.id : null, props.view?.on);
-  const resolvedDay = planDayQuery.data ?? props.day;
+  const cachedRoutineDay = routineQuery.data?.planDays.find((entry) => entry.id === props.day.id) ?? null;
+  const fallbackDay = isPlaceholderRoutineDay(props.day) && cachedRoutineDay ? cachedRoutineDay : props.day;
+  const needsPlanDayFetch = Boolean(props.view) || (isPlaceholderRoutineDay(fallbackDay) && Boolean(fallbackDay.id));
+  const planDayQuery = useClientPlanDayQuery(needsPlanDayFetch ? fallbackDay.id : null, props.view?.on);
+  const resolvedDay = planDayQuery.data ?? fallbackDay;
   const [dayChangeOpen, setDayChangeOpen] = useState(false);
 
   const schedule = useMemo(() => {
@@ -133,7 +137,8 @@ export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): Reac
 
   if (planDayQuery.isLoading && !planDayQuery.data) {
     return (
-      <View style={s.sidePanel}>
+      <View style={s.sidePanel} testID="routine-day-loading">
+        <OverlayBackHeader onClose={props.onClose} />
         <View style={s.centered}>
           <ActivityIndicator color={theme.accent} />
         </View>

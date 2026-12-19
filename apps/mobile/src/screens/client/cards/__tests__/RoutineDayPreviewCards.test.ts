@@ -9,6 +9,7 @@ jest.mock('react-native', () => {
   const element = ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
     react.createElement('div', { 'data-testid': testID }, children);
   return {
+    ActivityIndicator: element,
     FlatList: (props: {
       data: unknown[];
       keyExtractor: (item: unknown, index: number) => string;
@@ -35,6 +36,7 @@ jest.mock('../../../../shell/client/client-shell.styles', () => ({
   useClientShellStyles: () => ({ dayExPill: {}, dayExPillText: {} }),
 }));
 jest.mock('../../../../theme/theme', () => ({
+  useMobileTheme: () => ({ theme: { accent: '#2563eb', accentText: '#1d4ed8' } }),
   useThemedStyles: (factory: (theme: Record<string, unknown>) => unknown) =>
     factory({
       accent: '#2563eb',
@@ -200,5 +202,25 @@ describe('RoutineDayPreviewCards (#192, #203)', () => {
     expect(html).toContain('Sin dolor lumbar');
     expect(html).toContain('Última pesada');
     expect(html).toContain('topSet');
+  });
+
+  it('shows a loading indicator instead of empty copy while an uncached day loads (#211)', () => {
+    const emptyDay: ClientRoutineDay = {
+      dayIndex: 0,
+      exercises: [],
+      id: 'legacy-day',
+      notes: null,
+      title: 'Pierna',
+    };
+    const loadingHtml = renderToStaticMarkup(React.createElement(RoutineDayPreviewCards, { day: emptyDay, loading: true }));
+    expect(loadingHtml).toContain('data-testid="preview-routine-loading"');
+    expect(loadingHtml).not.toContain('client.today.empty');
+    expect(loadingHtml).not.toContain('client.planning.exercisesCount');
+
+    const loadedHtml = renderToStaticMarkup(
+      React.createElement(RoutineDayPreviewCards, { day: { ...emptyDay, dayIndex: 1 }, loading: false }),
+    );
+    expect(loadedHtml).toContain('client.today.empty');
+    expect(loadedHtml).not.toContain('data-testid="preview-routine-loading"');
   });
 });

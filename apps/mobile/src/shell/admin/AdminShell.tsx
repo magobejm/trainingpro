@@ -1,10 +1,11 @@
 import { ToastProvider } from '@trainerpro/ui';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import { useAuthStore } from '../../store/auth.store';
 import { BottomNav } from '../../theme/primitives';
+import { shellSafeAreaPadding } from '../../theme/safe-area';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { AdminCoachesScreen } from './AdminCoachesScreen';
 import { AdminSubscriptionScreen } from './AdminSubscriptionScreen';
@@ -24,8 +25,9 @@ function AdminWorkspace(): React.JSX.Element {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
   const [tab, setTab] = React.useState<AdminTab>('coaches');
+  const rootPadding = shellSafeAreaPadding(useSafeAreaInsets(), Platform.OS, StatusBar.currentHeight);
   return (
-    <SafeAreaView edges={['top', 'right', 'left']} style={styles.root}>
+    <View style={[styles.root, rootPadding]}>
       <View style={styles.body}>{tab === 'coaches' ? <AdminCoachesScreen /> : <AdminSubscriptionScreen />}</View>
       <BottomNav<AdminTab>
         active={tab}
@@ -36,7 +38,7 @@ function AdminWorkspace(): React.JSX.Element {
         labels={{ coaches: t('mobile.admin.tab.coaches'), subscription: t('mobile.admin.tab.subscription') }}
         onChange={setTab}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 

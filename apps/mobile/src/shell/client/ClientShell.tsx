@@ -4,8 +4,8 @@ import { WorkoutHelpScreen } from '../../screens/client/WorkoutHelpScreen';
 import { ClientGlossaryScreen } from '../../screens/client/ClientGlossaryScreen';
 import { ClientToolsScreen } from '../../screens/client/tools/ClientToolsScreen';
 import { useGlobalRestWatcher } from '../../features/timers/useGlobalRestWatcher';
-import { Animated, Dimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Animated, Dimensions, Platform, StatusBar, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import { ClientCalendarScreen } from '../../screens/client/ClientCalendarScreen';
@@ -28,6 +28,7 @@ import { ScheduledTestScreen } from '../../screens/client/ScheduledTestScreen';
 import { RoutineDayPreviewPanel } from './RoutineDayPreviewPanel';
 import type { PlanDayView } from '../../screens/client/client-calendar.helpers';
 import { BottomNav, type TabId } from '../../theme/primitives';
+import { overlaySafeAreaPadding, shellSafeAreaPadding } from '../../theme/safe-area';
 import { type MoreMenuId, type OverlayId, type ProgressMode } from './client-shell.constants';
 import {
   overlaySlideAnimation,
@@ -297,10 +298,17 @@ function ClientShellBody(): React.JSX.Element {
   usePendingDraftFlush();
   usePresenceHeartbeat();
   useGlobalRestWatcher(st.overlay === 'session');
+  const insets = useSafeAreaInsets();
+  const shellPadding = shellSafeAreaPadding(insets, Platform.OS, StatusBar.currentHeight);
+  const overlayStyle = [
+    s.fullOverlay,
+    overlaySafeAreaPadding(insets, Platform.OS, StatusBar.currentHeight),
+    { transform: [{ translateX: st.slideX }] },
+  ];
   const showBottomNav = st.overlay === null;
 
   return (
-    <SafeAreaView edges={showBottomNav ? ['top', 'right', 'left'] : ['top', 'right', 'bottom', 'left']} style={s.root}>
+    <View style={[s.root, shellPadding]}>
       {st.activeTab === 'home' && (
         <HomeHub
           onOpenLoad={() => {
@@ -340,17 +348,17 @@ function ClientShellBody(): React.JSX.Element {
       <ClientIntakeGate />
       <MorningCheckinGate />
       {st.overlay === 'help' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <WorkoutHelpScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
       {st.overlay === 'glossary' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ClientGlossaryScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
       {st.overlay === 'tools' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ClientToolsScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
@@ -370,12 +378,12 @@ function ClientShellBody(): React.JSX.Element {
       ) : null}
 
       {st.overlay === 'profile' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ProfilePanel onClose={st.closeOverlay} onOpenMeasures={() => st.openOverlay('measures')} />
         </Animated.View>
       )}
       {st.overlay === 'routine' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <RoutineScreen
             onClose={st.closeOverlay}
             onOpenSession={st.openSession}
@@ -385,7 +393,7 @@ function ClientShellBody(): React.JSX.Element {
         </Animated.View>
       )}
       {st.overlay === 'routineDay' && st.selectedDay !== null && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <RoutineDayPreviewPanel
             day={st.selectedDay}
             onClose={st.closeOverlay}
@@ -395,7 +403,7 @@ function ClientShellBody(): React.JSX.Element {
         </Animated.View>
       )}
       {st.overlay === 'session' && st.activeSessionId !== null && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <TodaySessionScreen
             onClose={st.closeOverlay}
             onFinishedDay={st.finishSessionToList}
@@ -404,7 +412,7 @@ function ClientShellBody(): React.JSX.Element {
         </Animated.View>
       )}
       {st.overlay === 'progress' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           {st.progressMode === 'volume' ? (
             <ProgressScreen mode={st.progressMode} onClose={st.closeOverlay} />
           ) : (
@@ -413,22 +421,22 @@ function ClientShellBody(): React.JSX.Element {
         </Animated.View>
       )}
       {st.overlay === 'measures' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ClientMeasuresScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
       {st.overlay === 'mood' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ClientMoodScreen initialTab={moodTab} onClose={st.closeOverlay} />
         </Animated.View>
       )}
       {st.overlay === 'incidents' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <IncidentsScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
       {st.overlay === 'calendar' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ClientCalendarScreen
             onClose={st.closeOverlay}
             onOpenPlanDay={st.openDay}
@@ -438,32 +446,32 @@ function ClientShellBody(): React.JSX.Element {
         </Animated.View>
       )}
       {st.overlay === 'planning' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ClientPlanningScreen onClose={st.closeOverlay} onSelectDay={st.openDay} />
         </Animated.View>
       )}
       {st.overlay === 'library' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ClientLibraryScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
       {st.overlay === 'notes' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ClientNotesScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
       {st.overlay === 'nutrition' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <NutritionPlanScreen onClose={st.closeOverlay} onOpenShopping={() => st.openOverlay('shopping')} />
         </Animated.View>
       )}
       {st.overlay === 'shopping' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ShoppingListScreen onClose={() => st.openOverlay('nutrition')} />
         </Animated.View>
       )}
       {st.overlay === 'scheduledTest' && st.selectedScheduleId !== null && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <ScheduledTestScreen
             onClose={st.closeOverlay}
             onOpenHistory={() => st.openOverlay('physicalTests')}
@@ -472,10 +480,10 @@ function ClientShellBody(): React.JSX.Element {
         </Animated.View>
       )}
       {st.overlay === 'physicalTests' && (
-        <Animated.View style={[s.fullOverlay, { transform: [{ translateX: st.slideX }] }]}>
+        <Animated.View style={overlayStyle}>
           <PhysicalTestsScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
-    </SafeAreaView>
+    </View>
   );
 }

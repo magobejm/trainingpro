@@ -12,6 +12,7 @@ import { CoachProgressScreen } from './CoachProgressScreen';
 import { CoachClientHealthScreen } from './CoachClientHealthScreen';
 import { CoachTestsScreen } from './CoachTestsScreen';
 import { CoachPreferencesScreen, CoachAccountScreen } from './CoachSettingsScreen';
+import { ChangePasswordScreen } from '../../screens/auth/ChangePasswordScreen';
 import { CoachNutritionScreen } from './CoachNutritionScreen';
 import { CoachEvaluatorScreen } from './CoachEvaluatorScreen';
 import { CoachGlossaryScreen } from './CoachGlossaryScreen';
@@ -71,6 +72,7 @@ export function CoachFeatureScreen(props: Props) {
   if (props.feature === 'tests') return <CoachTestsScreen key={id} clientId={id} />;
   if (props.feature === 'preferences') return <CoachPreferencesScreen />;
   if (props.feature === 'account') return <CoachAccountScreen />;
+  if (props.feature === 'passwordChange') return <ChangePasswordScreen />;
   if (props.feature === 'evaluator') return <CoachEvaluatorScreen />;
   if (props.feature === 'glossary') return <CoachGlossaryScreen />;
   if (props.feature === 'nutrition') return <CoachNutritionScreen clientId={props.clientId} />;

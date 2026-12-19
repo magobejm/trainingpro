@@ -8,6 +8,7 @@ import { Animated, Dimensions, Platform, StatusBar, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
+import { ChangePasswordScreen } from '../../screens/auth/ChangePasswordScreen';
 import { ClientCalendarScreen } from '../../screens/client/ClientCalendarScreen';
 import { ClientLibraryScreen } from '../../screens/client/ClientLibraryScreen';
 import { ClientNotesScreen } from '../../screens/client/ClientNotesScreen';
@@ -29,7 +30,7 @@ import { RoutineDayPreviewPanel } from './RoutineDayPreviewPanel';
 import type { PlanDayView } from '../../screens/client/client-calendar.helpers';
 import { BottomNav, type TabId } from '../../theme/primitives';
 import { overlaySafeAreaPadding, shellSafeAreaPadding } from '../../theme/safe-area';
-import { type MoreMenuId, type OverlayId, type ProgressMode } from './client-shell.constants';
+import { dispatchMoreMenu, type OverlayId, type ProgressMode } from './client-shell.constants';
 import {
   overlaySlideAnimation,
   resolveOverlayCloseAction,
@@ -263,24 +264,6 @@ function useClientNotification(openSession: (sessionId: string) => void): void {
   }, [clear, openSession, target]);
 }
 
-function dispatchMoreMenu(
-  id: MoreMenuId,
-  openOverlay: (id: OverlayId) => void,
-  openProgress: (mode: ProgressMode) => void,
-): void {
-  if (id === 'help') openOverlay('help');
-  else if (id === 'glossary') openOverlay('glossary');
-  else if (id === 'incidents') openOverlay('incidents');
-  else if (id === 'calendar') openOverlay('calendar');
-  else if (id === 'measures') openOverlay('measures');
-  else if (id === 'physicalTests') openOverlay('physicalTests');
-  else if (id === 'planning') openOverlay('planning');
-  else if (id === 'library') openOverlay('library');
-  else if (id === 'notes') openOverlay('notes');
-  else if (id === 'tools') openOverlay('tools');
-  else if (id === 'volume') openProgress('volume');
-}
-
 export function ClientShell(): React.JSX.Element {
   return (
     <WorkoutGuideProvider>
@@ -383,6 +366,11 @@ function ClientShellBody(): React.JSX.Element {
       {st.overlay === 'profile' && (
         <Animated.View style={overlayStyle}>
           <ProfilePanel onClose={st.closeOverlay} onOpenMeasures={() => st.openOverlay('measures')} />
+        </Animated.View>
+      )}
+      {st.overlay === 'password' && (
+        <Animated.View style={overlayStyle}>
+          <ChangePasswordScreen onClose={st.closeOverlay} />
         </Animated.View>
       )}
       {st.overlay === 'routine' && (

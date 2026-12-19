@@ -10,7 +10,6 @@ import { useAuthStore } from '../../store/auth.store';
 import { useClientPreferencesStore } from '../../store/client-preferences.store';
 import { getSupabaseClient } from '../../data/supabase-client';
 import { CoachButton, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
-import { PasswordChangeForm } from '../../screens/auth/PasswordChangeForm';
 
 export function CoachPreferencesScreen() {
   const { t } = useTranslation();
@@ -99,7 +98,6 @@ export function CoachAccountScreen() {
       {roles.includes('client') ? (
         <CoachButton label={t('coachWorkspace.switchClient')} onPress={() => setRole('client')} />
       ) : null}
-      <PasswordChangeForm />
       <CoachButton label={t('mobile.shell.logout')} onPress={logout} danger />
     </CoachPage>
   );

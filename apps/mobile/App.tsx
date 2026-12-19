@@ -10,6 +10,7 @@ import { usePushRegistration } from './src/data/use-push-registration';
 import { clearUserData, startSessionSync } from './src/data/session-sync';
 import { handleUnauthorized, setLogoutCleanup } from './src/data/auth-service';
 import { setUnauthorizedHandler } from './src/data/api-client';
+import { warmupApi } from './src/data/api-warmup';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/shell/ErrorBoundary';
 import { startQueryPersistence } from './src/data/query-persistence';
@@ -36,6 +37,9 @@ const queryClient = createQueryClient();
 
 export default function App(): React.JSX.Element {
   useSessionSync();
+  React.useEffect(() => {
+    void warmupApi();
+  }, []);
   const [restoredUserId, setRestoredUserId] = React.useState<string | null | undefined>(undefined);
   return (
     <ErrorBoundary>

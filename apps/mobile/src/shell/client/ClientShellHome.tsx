@@ -1,13 +1,15 @@
 import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useClientCalendarEventsQuery } from '../../data/hooks/useClientCalendar';
 import { useClientMeQuery, resolveDisplayName } from '../../data/hooks/useClientMeQuery';
 import { useClientRoutineQuery } from '../../data/hooks/useClientRoutineQuery';
+import { seedTodayPlanDaysFromRoutine } from '../../data/query-options/client-startup.options';
 import { finishStartupTrace, resolveStartupCacheHit } from '../../data/startup-metrics';
 import { todayAttentionCount } from '../../screens/client/client-calendar.helpers';
 import { useTodayKey } from '../../screens/client/useTodayKey';
-import { getWeekDateRange, resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
+import { getMoveWindowRange, resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
 import { IconUser } from '../../theme/primitives';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { formatClientHomeDate, resolveTodayPrimaryTarget, type TodayPrimaryTarget } from './client-home.helpers';
@@ -45,6 +47,7 @@ type HomeHubProps = {
 export function HomeHub(props: HomeHubProps): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
+  const queryClient = useQueryClient();
   const { data: client } = useClientMeQuery();
   const routineQuery = useClientRoutineQuery();
   const routine = routineQuery.data;
@@ -53,8 +56,12 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
     const [year, monthIndex, day] = todayKey.split('-').map(Number);
     return new Date(year ?? 1970, (monthIndex ?? 1) - 1, day ?? 1);
   }, [todayKey]);
-  const weekRange = useMemo(() => getWeekDateRange(today), [today]);
-  const calendarQuery = useClientCalendarEventsQuery(weekRange.from, weekRange.to);
+  const calendarWindow = useMemo(() => getMoveWindowRange(today), [today]);
+  const calendarQuery = useClientCalendarEventsQuery(calendarWindow.from, calendarWindow.to);
+  useEffect(() => {
+    if (!routine) return;
+    seedTodayPlanDaysFromRoutine(queryClient, routine, todayKey);
+  }, [queryClient, routine, todayKey]);
   useEffect(() => {
     if (!routine || !calendarQuery.data) return;
     finishStartupTrace({

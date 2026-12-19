@@ -46,8 +46,14 @@ export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): Reac
   const routineQuery = useClientRoutineQuery();
   const sessionsQuery = useClientCalendarSessionsQuery(todayStr, todayStr);
   const cachedRoutineDay = routineQuery.data?.planDays.find((entry) => entry.id === props.day.id) ?? null;
-  const fallbackDay = isPlaceholderRoutineDay(props.day) && cachedRoutineDay ? cachedRoutineDay : props.day;
-  const needsPlanDayFetch = Boolean(props.view) || (isPlaceholderRoutineDay(fallbackDay) && Boolean(fallbackDay.id));
+  const isTodayView = Boolean(props.view?.on && props.view.on === todayStr);
+  const canReuseRoutineDay = cachedRoutineDay !== null && (!props.view || isTodayView);
+  const fallbackDay =
+    (isPlaceholderRoutineDay(props.day) && cachedRoutineDay) || (isTodayView && cachedRoutineDay)
+      ? cachedRoutineDay
+      : props.day;
+  const needsPlanDayFetch =
+    (Boolean(props.view) && !canReuseRoutineDay) || (isPlaceholderRoutineDay(fallbackDay) && Boolean(fallbackDay.id));
   const planDayQuery = useClientPlanDayQuery(needsPlanDayFetch ? fallbackDay.id : null, props.view?.on);
   const resolvedDay = planDayQuery.data ?? fallbackDay;
   const [dayChangeOpen, setDayChangeOpen] = useState(false);

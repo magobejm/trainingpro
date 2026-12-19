@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { usableRoles } from '@trainerpro/shared';
-import { createApiClient, ForbiddenApiError, type ActiveRole } from '../api-client';
+import { createApiClient, type ActiveRole } from '../api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { decodeUserKey } from '../../theme/appearance.logic';
 
@@ -20,18 +20,16 @@ const ALL_ROLES: ActiveRole[] = ['admin', 'coach', 'client'];
 
 export function useMeQuery(): UseQueryResult<MeQueryData, Error> {
   const accessToken = useAuthStore((state) => state.accessToken);
-  const activeRole = useAuthStore((state) => state.activeRole);
   const setAvailableRoles = useAuthStore((state) => state.setAvailableRoles);
   const query = useQuery({
     enabled: Boolean(accessToken),
-    queryFn: () => fetchMeWithFallback(accessToken ?? '', activeRole),
-    queryKey: ['users', 'me', activeRole, decodeUserKey(accessToken)],
+    queryFn: () => fetchMeProfile(accessToken ?? ''),
+    queryKey: ['users', 'me', decodeUserKey(accessToken)],
   });
   useSyncAuthState(query.data, setAvailableRoles);
   return query;
 }
 
-/** The probed role only proves the profile loads; the role to work with is the person's choice. */
 function useSyncAuthState(data: MeQueryData | undefined, setAvailableRoles: (roles: ActiveRole[]) => void): void {
   useEffect(() => {
     if (!data) {
@@ -41,51 +39,14 @@ function useSyncAuthState(data: MeQueryData | undefined, setAvailableRoles: (rol
   }, [data, setAvailableRoles]);
 }
 
-export async function fetchMeWithFallback(accessToken: string, preferredRole: ActiveRole | null): Promise<MeQueryData> {
-  let lastError: Error | null = null;
-  for (const role of buildRoleCandidates(preferredRole)) {
-    try {
-      const profile = await fetchMe(accessToken, role);
-      return {
-        activeRole: role,
-        email: profile.email,
-        roles: normalizeRoles(profile.roles, role),
-      };
-    } catch (caught) {
-      if (!isRoleError(caught)) {
-        throw asError(caught);
-      }
-      lastError = asError(caught);
-    }
-  }
-  throw lastError ?? new Error('Unable to load authenticated profile');
-}
-
-function buildRoleCandidates(preferredRole: ActiveRole | null): ActiveRole[] {
-  if (!preferredRole) {
-    return ALL_ROLES;
-  }
-  return [preferredRole, ...ALL_ROLES.filter((role) => role !== preferredRole)];
-}
-
-function normalizeRoles(input: string[], activeRole: ActiveRole): ActiveRole[] {
-  const detected = input.filter(isActiveRole);
-  if (detected.includes(activeRole)) {
-    return detected;
-  }
-  return [activeRole, ...detected];
-}
-
-function fetchMe(accessToken: string, activeRole: ActiveRole): Promise<MeApiResponse> {
-  return createApiClient({ accessToken, activeRole }).get<MeApiResponse>('/users/me');
-}
-
-function isRoleError(error: unknown): boolean {
-  return error instanceof ForbiddenApiError;
-}
-
-function asError(error: unknown): Error {
-  return error instanceof Error ? error : new Error('Unexpected profile error');
+export async function fetchMeProfile(accessToken: string): Promise<MeQueryData> {
+  const profile = await createApiClient({ accessToken }).get<MeApiResponse>('/users/me');
+  const roles = profile.roles.filter(isActiveRole);
+  return {
+    activeRole: roles[0] ?? 'client',
+    email: profile.email,
+    roles,
+  };
 }
 
 function isActiveRole(role: string): role is ActiveRole {

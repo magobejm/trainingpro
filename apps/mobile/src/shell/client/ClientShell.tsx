@@ -29,7 +29,12 @@ import { RoutineDayPreviewPanel } from './RoutineDayPreviewPanel';
 import type { PlanDayView } from '../../screens/client/client-calendar.helpers';
 import { BottomNav, type TabId } from '../../theme/primitives';
 import { type MoreMenuId, type OverlayId, type ProgressMode } from './client-shell.constants';
-import { overlaySlideAnimation } from './overlay-slide';
+import {
+  overlaySlideAnimation,
+  resolveOverlayCloseAction,
+  shouldCommitOverlayClose,
+  type ListOverlay,
+} from './overlay-slide';
 import { useClientShellStyles } from './client-shell.styles';
 import { HomeHub } from './ClientShellHome';
 import { ProfilePanel } from './ClientShellPanels';
@@ -40,7 +45,6 @@ import { usePendingDraftFlush } from '../../data/hooks/usePendingDraftFlush';
 import { usePresenceHeartbeat } from '../../data/hooks/useChatPresence';
 import { useHardwareBack } from './use-hardware-back';
 import { useNotificationTargetStore } from '../../store/notification-target.store';
-type ListOverlay = Extract<OverlayId, 'calendar' | 'planning' | 'routine'>;
 
 type ShellState = {
   activeTab: TabId;
@@ -93,25 +97,33 @@ function useShellState(): ShellState {
   const listOriginRef = useRef<ListOverlay | null>(null);
   const overlayRef = useRef<OverlayId>(null);
   const selectedDayRef = useRef<ClientRoutineDay | null>(null);
+  const transitionRef = useRef(0);
   overlayRef.current = overlay;
   selectedDayRef.current = selectedDay;
 
+  const resetToBase = useCallback(() => {
+    setOverlay(null);
+    setProgressMode('progress');
+    setSelectedDay(null);
+    setSelectedDayView(null);
+    setSelectedScheduleId(null);
+    setActiveSessionId(null);
+    listOriginRef.current = null;
+  }, []);
+
   const animateHome = useCallback(() => {
-    slideTo(slideX, slideDistance(), (finished) => {
-      if (!finished) {
+    transitionRef.current += 1;
+    const closeToken = transitionRef.current;
+    slideTo(slideX, slideDistance(), () => {
+      if (!shouldCommitOverlayClose(transitionRef.current, closeToken)) {
         return;
       }
-      setOverlay(null);
-      setProgressMode('progress');
-      setSelectedDay(null);
-      setSelectedDayView(null);
-      setSelectedScheduleId(null);
-      setActiveSessionId(null);
-      listOriginRef.current = null;
+      resetToBase();
     });
-  }, [slideX]);
+  }, [resetToBase, slideX]);
 
   const slideIn = useCallback(() => {
+    transitionRef.current += 1;
     if (overlayRef.current === null) {
       slideX.setValue(slideDistance());
     }
@@ -128,47 +140,30 @@ function useShellState(): ShellState {
   );
 
   const closeOverlay = useCallback(() => {
-    const current = overlayRef.current;
-    if (current === 'session') {
-      setActiveSessionId(null);
-      if (selectedDayRef.current) {
-        setOverlay('routineDay');
-        return;
-      }
-      if (listOriginRef.current) {
-        setOverlay(listOriginRef.current);
-        return;
-      }
+    const action = resolveOverlayCloseAction({
+      current: overlayRef.current,
+      hasSelectedDay: selectedDayRef.current !== null,
+      listOrigin: listOriginRef.current,
+    });
+    if (action.kind === 'animate-home') {
       animateHome();
       return;
     }
-    if (current === 'routineDay') {
+    transitionRef.current += 1;
+    if (action.clear === 'session') setActiveSessionId(null);
+    else if (action.clear === 'day') {
       setSelectedDay(null);
       setSelectedDayView(null);
-      if (listOriginRef.current) {
-        setOverlay(listOriginRef.current);
-        return;
-      }
-      animateHome();
-      return;
-    }
-    if (current === 'scheduledTest') {
-      setSelectedScheduleId(null);
-      if (listOriginRef.current) {
-        setOverlay(listOriginRef.current);
-        return;
-      }
-      animateHome();
-      return;
-    }
-    animateHome();
+    } else if (action.clear === 'scheduledTest') setSelectedScheduleId(null);
+    setOverlay(action.nextOverlay);
   }, [animateHome]);
 
   const finishSessionToList = useCallback(() => {
-    setActiveSessionId(null);
-    setSelectedDay(null);
-    setSelectedDayView(null);
     if (listOriginRef.current) {
+      transitionRef.current += 1;
+      setActiveSessionId(null);
+      setSelectedDay(null);
+      setSelectedDayView(null);
       setOverlay(listOriginRef.current);
       return;
     }

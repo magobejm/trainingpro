@@ -181,4 +181,21 @@ describe('RoutineDayPreviewPanel cached and dated days (#211)', () => {
     expect(html).toContain('data-testid="routine-day-loading"');
     expect(html).toContain('data-testid="overlay-back-header"');
   });
+
+  it('reuses the routine day for today view without firing a redundant plan-days fetch (#220)', () => {
+    const today = new Date();
+    const todayStr = [
+      today.getFullYear(),
+      String(today.getMonth() + 1).padStart(2, '0'),
+      String(today.getDate()).padStart(2, '0'),
+    ].join('-');
+    (useClientRoutineQuery as jest.Mock).mockReturnValue({ data: { planDays: [loadedDay] } });
+    const view = { on: todayStr, outcome: 'pending' as const, performed: false, sessionId: null, skipReason: null };
+
+    const html = renderPanel({ ...emptyLoadedDay, id: loadedDay.id }, view);
+
+    expect(useClientPlanDayQuery).toHaveBeenCalledWith(null, todayStr);
+    expect(html).toContain('data-testid="routine-day-screen"');
+    expect(html).toContain('Pata:Sentadilla');
+  });
 });

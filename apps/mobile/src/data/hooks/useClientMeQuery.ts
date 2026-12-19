@@ -1,10 +1,6 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/auth.store';
-import { createApiClient } from '../api-client';
-
-// Signed private media URLs expire after an hour. Remount refetches immediately;
-// this interval refreshes a screen that stays open.
-const PRIVATE_MEDIA_REFRESH_MS = 30 * 60 * 1000;
+import { clientProfileQueryOptions } from '../query-options/client-startup.options';
 
 export type ProgressPose = 'back' | 'front' | 'side';
 
@@ -49,13 +45,7 @@ export type ClientMe = {
 
 export function useClientMeQuery(): UseQueryResult<ClientMe, Error> {
   const accessToken = useAuthStore((state) => state.accessToken);
-  return useQuery({
-    enabled: Boolean(accessToken),
-    queryFn: () => createApiClient({ accessToken: accessToken ?? '', activeRole: 'client' }).get<ClientMe>('/clients/me'),
-    queryKey: ['clients', 'me', 'profile'],
-    refetchInterval: PRIVATE_MEDIA_REFRESH_MS,
-    refetchIntervalInBackground: false,
-  });
+  return useQuery(clientProfileQueryOptions(accessToken));
 }
 
 export function resolveDisplayName(client: ClientMe | undefined): string {

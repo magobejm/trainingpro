@@ -44,6 +44,7 @@ import { ClientIntakeGate } from '../../screens/client/ClientIntakeGate';
 import { MorningCheckinGate } from '../../screens/client/MorningCheckinGate';
 import { usePendingDraftFlush } from '../../data/hooks/usePendingDraftFlush';
 import { usePresenceHeartbeat } from '../../data/hooks/useChatPresence';
+import { useClientTabPrefetch } from '../../data/secondary-prefetch';
 import { useHardwareBack } from './use-hardware-back';
 import { useNotificationTargetStore } from '../../store/notification-target.store';
 
@@ -298,6 +299,7 @@ function ClientShellBody(): React.JSX.Element {
   usePendingDraftFlush();
   usePresenceHeartbeat();
   useGlobalRestWatcher(st.overlay === 'session');
+  const onPrefetchTab = useClientTabPrefetch();
   const insets = useSafeAreaInsets();
   const shellPadding = shellSafeAreaPadding(insets, Platform.OS, StatusBar.currentHeight);
   const overlayStyle = [
@@ -374,6 +376,7 @@ function ClientShellBody(): React.JSX.Element {
             routine: t('mobile.client.tab.routine'),
           }}
           onChange={st.setActiveTab}
+          onPressIn={onPrefetchTab}
         />
       ) : null}
 

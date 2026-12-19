@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   CHAT_HISTORY_PAGE_SIZE,
   emptyChatHistory,
@@ -9,8 +9,38 @@ import {
   type ChatHistory,
   type ChatMessage,
 } from '@trainerpro/shared';
-import { createApiClient } from '../api-client';
+import { createApiClient, type ActiveRole } from '../api-client';
 import { useAuthStore } from '../../store/auth.store';
+
+export const CHAT_MESSAGES_STALE_MS = 30_000;
+
+export type ChatHistoryAuth = {
+  accessToken: string;
+  activeRole: ActiveRole;
+};
+
+function fetchChatMessagesPage(auth: ChatHistoryAuth | null, threadId: string, beforeId?: string): Promise<ChatMessage[]> {
+  if (!auth || !threadId) throw new Error('Missing authenticated context');
+  const params = new URLSearchParams({ threadId });
+  if (beforeId) params.set('beforeId', beforeId);
+  return createApiClient(auth).getParsed('/chat/messages?' + params, chatMessageListSchema) as Promise<ChatMessage[]>;
+}
+
+export function chatMessagesQueryOptions(queryClient: QueryClient, auth: ChatHistoryAuth | null, threadId: string) {
+  const queryKey = ['chat-messages', auth?.activeRole, threadId] as const;
+  return {
+    enabled: Boolean(auth && threadId),
+    queryFn: () =>
+      fetchChatRecent(
+        (beforeId) => fetchChatMessagesPage(auth, threadId, beforeId),
+        queryClient.getQueryData<ChatHistory>(queryKey)?.messages ?? [],
+      ),
+    queryKey,
+    staleTime: CHAT_MESSAGES_STALE_MS,
+    structuralSharing: (previous: unknown, incoming: unknown) =>
+      mergeChatHistory(previous as ChatHistory | undefined, incoming as ChatHistory),
+  };
+}
 
 export function useChatHistoryQuery(threadId: string, options: { polling?: boolean } = {}) {
   const polling = options.polling ?? true;
@@ -18,24 +48,14 @@ export function useChatHistoryQuery(threadId: string, options: { polling?: boole
   const activeRole = useAuthStore((state) => state.activeRole);
   const client = useQueryClient();
   const locks = useRef(new Set<string>());
+  const auth = accessToken && activeRole ? { accessToken, activeRole } : null;
+  const base = chatMessagesQueryOptions(client, auth, threadId);
+  const enabled = base.enabled;
   const queryKey = ['chat-messages', activeRole, threadId] as string[];
-  const enabled = Boolean(accessToken && activeRole && threadId);
-  const pollMs = enabled && polling ? 10_000 : false;
-  const fetchPage = async (beforeId?: string) => {
-    if (!accessToken || !activeRole || !threadId) throw new Error('Missing authenticated context');
-    const params = new URLSearchParams({ threadId });
-    if (beforeId) params.set('beforeId', beforeId);
-    return createApiClient({ accessToken, activeRole }).getParsed(
-      '/chat/messages?' + params,
-      chatMessageListSchema,
-    ) as Promise<ChatMessage[]>;
-  };
+  const pollMs = base.enabled && polling ? 10_000 : false;
+  const fetchPage = (beforeId?: string) => fetchChatMessagesPage(auth, threadId, beforeId);
   const query = useQuery<ChatHistory>({
-    enabled,
-    queryKey,
-    queryFn: () => fetchChatRecent(fetchPage, client.getQueryData<ChatHistory>(queryKey)?.messages ?? []),
-    structuralSharing: (previous, incoming) =>
-      mergeChatHistory(previous as ChatHistory | undefined, incoming as ChatHistory),
+    ...base,
     refetchInterval: pollMs,
     refetchIntervalInBackground: false,
   });

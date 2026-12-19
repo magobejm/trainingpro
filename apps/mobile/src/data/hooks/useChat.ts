@@ -25,6 +25,34 @@ type SendChatInput = {
   threadId: string;
 };
 
+export const CHAT_THREAD_STALE_MS = 60_000;
+
+export type ChatThreadResponse = {
+  coachPresence?: ChatPeerPresence;
+  id: string;
+  peerPresence?: ChatPeerPresence;
+};
+
+export type ChatAuth = {
+  accessToken: string;
+  activeRole: 'admin' | 'coach' | 'client';
+  userId: string | null;
+};
+
+export function chatThreadQueryOptions(auth: ChatAuth | null, clientId?: string) {
+  const path = clientId ? `/chat/thread?clientId=${encodeURIComponent(clientId)}` : '/chat/thread';
+  const enabled = Boolean(auth) && (auth?.activeRole !== 'coach' || Boolean(clientId));
+  return {
+    enabled,
+    queryFn: () => {
+      if (!auth) throw new Error('Missing authenticated context');
+      return createApiClient(auth).get<ChatThreadResponse>(path);
+    },
+    queryKey: ['chat-thread', auth?.activeRole, auth?.userId, clientId ?? 'self'] as const,
+    staleTime: CHAT_THREAD_STALE_MS,
+  };
+}
+
 export function useClientThreadQuery() {
   return useThreadQuery();
 }
@@ -32,18 +60,10 @@ export function useClientThreadQuery() {
 export function useThreadQuery(clientId?: string, options: { polling?: boolean } = {}) {
   const polling = options.polling ?? true;
   const auth = useAuth();
-  const path = clientId ? `/chat/thread?clientId=${encodeURIComponent(clientId)}` : '/chat/thread';
-  const enabled = Boolean(auth) && (auth?.activeRole !== 'coach' || Boolean(clientId));
+  const base = chatThreadQueryOptions(auth, clientId);
   return useQuery({
-    enabled,
-    queryFn: () =>
-      createApiClient(auth!).get<{
-        coachPresence?: ChatPeerPresence;
-        id: string;
-        peerPresence?: ChatPeerPresence;
-      }>(path),
-    queryKey: ['chat-thread', auth?.activeRole, auth?.userId, clientId ?? 'self'],
-    refetchInterval: enabled && polling ? CHAT_PRESENCE_POLL_MS : false,
+    ...base,
+    refetchInterval: base.enabled && polling ? CHAT_PRESENCE_POLL_MS : false,
     refetchIntervalInBackground: false,
   });
 }

@@ -293,6 +293,7 @@ a {
   background: var(--ok);
 }
 .phone {
+  width: var(--phone-w, 150px);
   background: var(--t);
   border-radius: 26px;
   padding: 7px;
@@ -846,30 +847,88 @@ a {
   }
   .hero-in {
     grid-template-columns: minmax(0, 1fr);
-    padding: 40px 0 48px;
+    gap: 16px;
+    padding: 20px 18px 24px;
+  }
+  .hero .eyebrow {
+    margin-bottom: 8px;
   }
   .hero h1 {
-    font-size: 36px;
+    font-size: 30px;
+    margin-bottom: 10px;
+  }
+  .hero .sub {
+    font-size: 15px;
+    line-height: 1.45;
+    margin-bottom: 14px;
+  }
+  .trust {
+    margin-top: 10px;
+    font-size: 12px;
   }
   .ctas {
-    flex-direction: column;
+    flex-direction: row;
+    gap: 8px;
   }
   .ctas .btn {
-    width: 100%;
+    flex: 1;
+    padding: 10px 12px;
   }
   .visual {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 18px;
-    padding: 0;
+    position: relative;
+    display: block;
+    padding: 0 28px 18px 0;
   }
   .visual-phone {
-    position: static;
+    position: absolute;
+    right: 0;
+    bottom: 0;
   }
   .panel {
     width: 100%;
-    padding: 14px;
+    padding: 10px 108px 10px 10px;
+  }
+  .panel-h {
+    font-size: 12px;
+    margin-bottom: 6px;
+  }
+  .row {
+    grid-template-columns: 22px minmax(0, 1fr) 36px;
+    gap: 6px;
+    padding: 5px 0;
+    font-size: 11px;
+  }
+  .av {
+    width: 22px;
+    height: 22px;
+    font-size: 9px;
+  }
+  .visual-phone .phone {
+    width: 128px;
+    border-radius: 20px;
+    padding: 5px;
+  }
+  .visual-phone .phone-screen {
+    min-height: 0;
+    border-radius: 15px;
+    padding: 9px 8px;
+  }
+  .visual-phone .phone-screen small {
+    font-size: 9px;
+  }
+  .visual-phone .phone-screen strong {
+    font-size: 12px;
+    margin: 1px 0 6px;
+  }
+  .visual-phone .set {
+    font-size: 9px;
+    padding: 4px 6px;
+    margin-bottom: 4px;
+  }
+  .visual-phone .mini {
+    margin-top: 6px;
+    padding: 5px;
+    font-size: 10px;
   }
   .facts,
   .feats,

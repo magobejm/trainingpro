@@ -1,6 +1,6 @@
 import { mapLoginError } from '@trainerpro/shared';
 import Constants from 'expo-constants';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
@@ -16,6 +16,7 @@ import {
 import { Image } from 'expo-image';
 import '../../i18n';
 import logo from '../../../assets/logo.png';
+import { warmupApi } from '../../data/api-warmup';
 import { useLoginMutation, usePasswordResetMutation } from '../../data/hooks/useAuthMutations';
 import { usePasswordRecoveryStore } from '../../store/password-recovery.store';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
@@ -45,6 +46,9 @@ function useLoginViewModel() {
   const resetMutation = usePasswordResetMutation();
   const captcha = useLoginCaptcha(email, loginMutation.failureCount, recoveryArmed);
   const passwordUpdated = usePasswordRecoveryStore((state) => state.passwordUpdated);
+  useEffect(() => {
+    void warmupApi();
+  }, []);
   const onLogin = (): void => {
     if (captcha.required && !captcha.token) return;
     loginMutation.mutate({ captchaToken: captcha.token, email, password });

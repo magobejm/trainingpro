@@ -169,6 +169,10 @@ function mergeAbortSignals(caller: AbortSignal | undefined, timeout: AbortSignal
   return controller.signal;
 }
 
+export function resolveApiBaseUrl(baseUrl?: string): string {
+  return resolveBaseUrl(baseUrl);
+}
+
 function resolveBaseUrl(baseUrl?: string): string {
   if (baseUrl) {
     return baseUrl;

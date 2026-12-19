@@ -120,6 +120,7 @@
   "auth.roleSelect.subtitle": "This role will define your current permissions",
   "mobile.admin.tab.coaches": "Coaches",
   "mobile.admin.tab.subscription": "Subscription",
+  "mobile.admin.tab.password": "Password",
   "mobile.admin.coaches.title": "Coach management",
   "mobile.admin.coaches.active": "Active",
   "mobile.admin.coaches.archived": "Archived",

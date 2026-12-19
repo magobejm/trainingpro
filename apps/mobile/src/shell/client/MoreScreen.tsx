@@ -10,8 +10,9 @@ type MoreScreenProps = {
   onNavigate: (id: MoreMenuId) => void;
 };
 
-const MORE_ITEMS: { emoji: string; id: MoreMenuId; labelKey: string }[] = [
+export const MORE_ITEMS: { emoji: string; id: MoreMenuId; labelKey: string }[] = [
   { emoji: '🛠️', id: 'tools', labelKey: 'mobile.client.more.tools' },
+  { emoji: '🔒', id: 'password', labelKey: 'auth.password.title' },
   { emoji: '❔', id: 'help', labelKey: 'mobile.guide.helpTitle' },
   { emoji: '📖', id: 'glossary', labelKey: 'mobile.client.more.glossary' },
   { emoji: '⚠️', id: 'incidents', labelKey: 'mobile.client.more.incidents' },

@@ -8,7 +8,6 @@ import {
   useUpdateClientLimitMutation,
 } from '../../data/hooks/useOrgSubscription';
 import { useLogout } from '../../data/hooks/useAuthMutations';
-import { PasswordChangeForm } from '../../screens/auth/PasswordChangeForm';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 export function AdminSubscriptionScreen(): React.JSX.Element {
@@ -18,7 +17,6 @@ export function AdminSubscriptionScreen(): React.JSX.Element {
     <CoachPage title={t('mobile.admin.subscription.title')}>
       <OccupancyCard />
       <BillingCard />
-      <PasswordChangeForm />
       <CoachButton danger label={t('mobile.admin.logout')} onPress={logout} />
     </CoachPage>
   );

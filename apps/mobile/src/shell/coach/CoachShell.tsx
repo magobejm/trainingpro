@@ -236,7 +236,7 @@ const MORE_GROUPS = [
   { label: 'moreLibrary' as const, items: ['library', 'foods', 'routines'] as const },
   {
     label: 'moreAccount' as const,
-    items: ['help', 'notifications', 'evaluator', 'glossary', 'preferences', 'account'] as const,
+    items: ['help', 'notifications', 'evaluator', 'glossary', 'preferences', 'account', 'passwordChange'] as const,
   },
 ];
 

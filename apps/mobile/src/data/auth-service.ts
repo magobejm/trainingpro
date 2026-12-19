@@ -13,6 +13,7 @@ import { useAuthStore } from '../store/auth.store';
 import { createApiClient } from './api-client';
 import { captchaConfigured, verifyLoginCaptcha } from './login-captcha';
 import { resolvePasswordResetRedirect } from './password-reset-redirect';
+import { beginStartupTrace, markStartupStep } from './startup-metrics';
 import { getSupabaseClient } from './supabase-client';
 
 export type PasswordRecoveryInput = {
@@ -26,11 +27,14 @@ let refreshTask: Promise<boolean> | null = null;
 
 export async function loginWithPassword(email: string, password: string, captchaToken?: string): Promise<void> {
   await assertCaptcha(email, captchaToken);
+  beginStartupTrace('fresh_login');
+  const startedAt = Date.now();
   const { data, error } = await getSupabaseClient().auth.signInWithPassword({ email, password });
   if (error || !data.session?.access_token) {
     recordLoginFailure(email);
     throw new Error(error?.message ?? 'Missing access token');
   }
+  markStartupStep('supabase_token', { durationMs: Math.max(0, Date.now() - startedAt) });
   clearLoginFailures(email);
 }
 

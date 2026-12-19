@@ -1,7 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ClientListResponse } from '@trainerpro/shared';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
+import { finishStartupTrace, resolveStartupCacheHit } from '../../data/startup-metrics';
 import { CalendarEditor, CalendarEventCard, type CoachCalendarEvent } from '../../features/coach/CoachCalendarScreen';
 import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
 import type { Triage } from '../../features/coach/coach-triage-model';
@@ -34,6 +35,14 @@ export function CoachHomeScreen(props: Props): React.JSX.Element {
   );
   const clients = useCoachQuery<ClientListResponse>('/clients');
   const triage = useCoachQuery<Triage>('/coach/triage');
+  useEffect(() => {
+    if (!agenda.data || !clients.data || !triage.data) return;
+    finishStartupTrace({
+      cacheHit: resolveStartupCacheHit([agenda, clients, triage]),
+      role: 'coach',
+      screen: 'coach_home',
+    });
+  }, [agenda, clients, triage]);
   const { otherEvents, sessions } = useMemo(
     () => buildTodaySessions(agenda.data?.data ?? [], clients.data?.items ?? []),
     [agenda.data?.data, clients.data?.items],

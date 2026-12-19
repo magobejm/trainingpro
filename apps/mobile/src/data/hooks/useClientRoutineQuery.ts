@@ -2,6 +2,7 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/auth.store';
 import { createApiClient } from '../api-client';
 import { QUERY_CACHE_MS } from '../query-persistence';
+import { markStartupStep } from '../startup-metrics';
 
 import { clientPlanDayBatchResponseSchema, type ClientRoutine, type ClientRoutineDay } from '@trainerpro/shared';
 export type {
@@ -19,8 +20,19 @@ export function useClientRoutineQuery(): UseQueryResult<ClientRoutine, Error> {
   const accessToken = useAuthStore((state) => state.accessToken);
   return useQuery({
     enabled: Boolean(accessToken),
-    queryFn: () =>
-      createApiClient({ accessToken: accessToken ?? '', activeRole: 'client' }).get<ClientRoutine>('/clients/me/routine'),
+    queryFn: async () => {
+      const routine = await createApiClient({ accessToken: accessToken ?? '', activeRole: 'client' }).get<ClientRoutine>(
+        '/clients/me/routine',
+      );
+      const dayCount = routine.planDays.length;
+      const exerciseCount = routine.planDays.reduce((sum, day) => sum + day.exercises.length, 0);
+      markStartupStep('routine_network_loaded', {
+        bytes: JSON.stringify(routine).length,
+        dayCount,
+        exerciseCount,
+      });
+      return routine;
+    },
     gcTime: QUERY_CACHE_MS,
     networkMode: 'offlineFirst',
     queryKey: ['clients', 'me', 'routine'],

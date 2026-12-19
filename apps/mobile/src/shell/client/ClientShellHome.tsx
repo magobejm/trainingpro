@@ -1,9 +1,10 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useClientCalendarEventsQuery } from '../../data/hooks/useClientCalendar';
 import { useClientMeQuery, resolveDisplayName } from '../../data/hooks/useClientMeQuery';
 import { useClientRoutineQuery } from '../../data/hooks/useClientRoutineQuery';
+import { finishStartupTrace, resolveStartupCacheHit } from '../../data/startup-metrics';
 import { todayAttentionCount } from '../../screens/client/client-calendar.helpers';
 import { useTodayKey } from '../../screens/client/useTodayKey';
 import { getWeekDateRange, resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
@@ -45,7 +46,8 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
   const { data: client } = useClientMeQuery();
-  const { data: routine } = useClientRoutineQuery();
+  const routineQuery = useClientRoutineQuery();
+  const routine = routineQuery.data;
   const todayKey = useTodayKey();
   const today = useMemo(() => {
     const [year, monthIndex, day] = todayKey.split('-').map(Number);
@@ -53,6 +55,14 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
   }, [todayKey]);
   const weekRange = useMemo(() => getWeekDateRange(today), [today]);
   const calendarQuery = useClientCalendarEventsQuery(weekRange.from, weekRange.to);
+  useEffect(() => {
+    if (!routine || !calendarQuery.data) return;
+    finishStartupTrace({
+      cacheHit: resolveStartupCacheHit([routineQuery, calendarQuery]),
+      role: 'client',
+      screen: 'client_home',
+    });
+  }, [calendarQuery, routine, routineQuery]);
   const attention = useMemo(
     () => todayAttentionCount(calendarQuery.data?.data ?? [], today),
     [calendarQuery.data?.data, today],

@@ -13,6 +13,7 @@ import { setUnauthorizedHandler } from './src/data/api-client';
 import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/shell/ErrorBoundary';
 import { startQueryPersistence } from './src/data/query-persistence';
+import { ensureStartupTrace, markStartupStep } from './src/data/startup-metrics';
 import { useRecoveryLinks } from './src/data/recovery-links';
 import { useRefreshOnForeground } from './src/data/use-refresh-on-foreground';
 import { mustChangePassword } from '@trainerpro/shared';
@@ -59,6 +60,8 @@ function PersistQueries(props: { onRestored: (userId: string | null) => void }):
       onRestored(null);
       return undefined;
     }
+    ensureStartupTrace('warm_reopen');
+    markStartupStep('cache_restore_start');
     const persistence = startQueryPersistence(queryClient, userId);
     let active = true;
     void persistence.restored.then(() => {
@@ -164,6 +167,9 @@ function hasResolvedRole(activeRole: AppRole | null, roles: AppRole[]): activeRo
 }
 
 function RoleShell(props: { role: AppRole }): React.JSX.Element {
+  React.useEffect(() => {
+    markStartupStep('shell_mount', { role: props.role });
+  }, [props.role]);
   if (props.role === 'client') {
     return <ClientShell />;
   }

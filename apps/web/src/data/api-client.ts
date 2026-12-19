@@ -5,7 +5,7 @@ import { useAuthStore } from '../store/auth.store';
 export type ActiveRole = 'admin' | 'coach' | 'client';
 
 export type ApiClientOptions = {
-  activeRole: ActiveRole;
+  activeRole?: ActiveRole;
   accessToken?: string;
   baseUrl?: string;
   suppressUnauthorizedEvent?: boolean;
@@ -248,10 +248,12 @@ function buildHeaders(
   overrideToken?: string,
 ): Record<string, string> {
   const headers: Record<string, string> = {
-    'X-Active-Role': config.activeRole,
     'X-Request-Id': createRequestId(),
     ...(extra ?? {}),
   };
+  if (config.activeRole) {
+    headers['X-Active-Role'] = config.activeRole;
+  }
   const accessToken = resolveAccessToken(config, overrideToken);
   if (accessToken) {
     headers.Authorization = `Bearer ${accessToken}`;

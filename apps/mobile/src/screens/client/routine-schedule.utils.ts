@@ -174,6 +174,11 @@ export function scheduledWorkoutToRoutineDay(workout: ScheduledWorkout): ClientR
   };
 }
 
+/** Scheduled workout opened before its plan day has loaded from cache or API. */
+export function isPlaceholderRoutineDay(day: ClientRoutineDay): boolean {
+  return day.dayIndex === 0 && day.exercises.length === 0 && (day.warmups?.length ?? 0) === 0;
+}
+
 export function formatScheduledDateLabel(dateStr: string, locale = getCurrentLocale()): string {
   const parts = dateStr.split('-').map(Number);
   const year = parts[0] ?? 0;

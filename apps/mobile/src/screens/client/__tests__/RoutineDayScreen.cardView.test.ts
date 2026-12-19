@@ -14,6 +14,7 @@ jest.mock('react-native', () => {
   const element = ({ children, testID }: { children?: React.ReactNode; testID?: string }) =>
     react.createElement('div', { 'data-testid': testID }, children);
   return {
+    ActivityIndicator: element,
     FlatList: (props: {
       data: unknown[];
       keyExtractor: (item: unknown, index: number) => string;
@@ -55,6 +56,7 @@ jest.mock('../../../shell/client/client-shell.primitives', () => {
 });
 jest.mock('../../../shell/client/client-shell.styles', () => ({ useClientShellStyles: () => ({}) }));
 jest.mock('../../../theme/theme', () => ({
+  useMobileTheme: () => ({ theme: { accent: '#2563eb', accentText: '#1d4ed8' } }),
   useThemedStyles: (factory: (theme: Record<string, unknown>) => unknown) =>
     factory({
       accent: '#2563eb',

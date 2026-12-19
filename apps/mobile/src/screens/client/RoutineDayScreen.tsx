@@ -25,6 +25,7 @@ import type { RestState } from './session-rest.types';
 
 type PreviewProps = {
   day: ClientRoutineDay;
+  loading?: boolean;
   mode: 'preview';
   notice?: string | null;
   onClose: () => void;
@@ -88,7 +89,7 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
           </View>
         ) : null}
         {cardView ? (
-          <RoutineDayPreviewCards day={props.day} />
+          <RoutineDayPreviewCards day={props.day} loading={props.loading} />
         ) : (
           <>
             <WorkoutWarmups warmups={props.day.warmups} />

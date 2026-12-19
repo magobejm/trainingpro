@@ -1,6 +1,7 @@
 import { persistQueryClient, type PersistedClient, type Persister } from '@tanstack/react-query-persist-client';
 import type { QueryClient } from '@tanstack/react-query';
 import { createAppStateStorage } from './app-storage';
+import { markStartupStep } from './startup-metrics';
 import { useAuthStore } from '../store/auth.store';
 
 export const QUERY_CACHE_MS = 7 * 24 * 60 * 60 * 1000;
@@ -63,12 +64,36 @@ function createQueryPersister(userId: string): Persister {
       await storage.removeItem(key);
     },
     restoreClient: async () => {
+      const startedAt = Date.now();
       const raw = await storage.getItem(key);
-      if (!raw) return undefined;
+      if (!raw) {
+        markStartupStep('cache_restore_done', {
+          bytes: 0,
+          durationMs: Math.max(0, Date.now() - startedAt),
+          planDaysCount: 0,
+          queryCount: 0,
+        });
+        return undefined;
+      }
       try {
-        return JSON.parse(raw) as PersistedClient;
+        const parsed = JSON.parse(raw) as PersistedClient;
+        const queries = parsed.clientState?.queries ?? [];
+        const planDaysCount = queries.filter((entry) => entry.queryKey[2] === 'plan-days').length;
+        markStartupStep('cache_restore_done', {
+          bytes: raw.length,
+          durationMs: Math.max(0, Date.now() - startedAt),
+          planDaysCount,
+          queryCount: queries.length,
+        });
+        return parsed;
       } catch {
         await storage.removeItem(key);
+        markStartupStep('cache_restore_done', {
+          bytes: raw.length,
+          durationMs: Math.max(0, Date.now() - startedAt),
+          planDaysCount: 0,
+          queryCount: 0,
+        });
         return undefined;
       }
     },

@@ -4,6 +4,7 @@ import { usableRoles } from '@trainerpro/shared';
 import { useAuthStore } from '../../store/auth.store';
 import { createApiClient, ForbiddenApiError, type ActiveRole, UnauthorizedApiError } from '../api-client';
 import { handleUnauthorized } from '../auth-service';
+import { markStartupStep } from '../startup-metrics';
 
 type MeApiResponse = {
   email: string;
@@ -56,13 +57,17 @@ function useSyncAuthState(data: MeQueryData | undefined, setAvailableRoles: (rol
 
 async function fetchMeWithFallback(accessToken: string, preferredRole: ActiveRole | null): Promise<MeQueryData> {
   let lastError: Error | null = null;
+  let probes = 0;
   for (const role of buildRoleCandidates(preferredRole)) {
+    probes += 1;
     try {
       const profile = await fetchMe(accessToken, role);
+      const roles = normalizeRoles(profile.roles, role);
+      markStartupStep('role_resolved', { probes, roleCount: roles.length });
       return {
         activeRole: role,
         email: profile.email,
-        roles: normalizeRoles(profile.roles, role),
+        roles,
       };
     } catch (caught) {
       if (!isRoleError(caught)) {

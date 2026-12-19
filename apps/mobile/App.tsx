@@ -1,5 +1,5 @@
 import React from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
 import { ActivityIndicator, Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import './src/i18n';
@@ -15,6 +15,7 @@ import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react
 import { ErrorBoundary } from './src/shell/ErrorBoundary';
 import { startQueryPersistence } from './src/data/query-persistence';
 import { ensureStartupTrace, markStartupStep } from './src/data/startup-metrics';
+import { shouldHoldStartupSplash, useStartupPrefetch } from './src/data/startup-prefetch';
 import { useRecoveryLinks } from './src/data/recovery-links';
 import { useRefreshOnForeground } from './src/data/use-refresh-on-foreground';
 import { mustChangePassword } from '@trainerpro/shared';
@@ -118,6 +119,9 @@ function MobileRoot(props: { restoredUserId: string | null | undefined }): React
   const status = useAuthStore((state) => state.status);
   const userId = useAuthStore((state) => state.userId);
   const recoveryPhase = usePasswordRecoveryStore((state) => state.phase);
+  const queryClient = useQueryClient();
+  const readyForPrefetch = Boolean(accessToken) && status !== 'restoring' && (!userId || props.restoredUserId === userId);
+  const prefetchState = useStartupPrefetch(queryClient, readyForPrefetch);
   useRecoveryLinks();
   useRefreshOnForeground();
   useMeQuery();
@@ -153,6 +157,17 @@ function MobileRoot(props: { restoredUserId: string | null | undefined }): React
         <RoleSelectScreen />
       </AuthSafeArea>
     );
+  }
+  const hasRoutineCache = activeRole === 'client' && Boolean(queryClient.getQueryData(['clients', 'me', 'routine']));
+  if (
+    shouldHoldStartupSplash({
+      activeRole,
+      hasRoutineCache,
+      routineSettled: prefetchState.routineSettled,
+      timedOut: prefetchState.timedOut,
+    })
+  ) {
+    return <LoadingBody />;
   }
   return <RoleShell role={activeRole} />;
 }

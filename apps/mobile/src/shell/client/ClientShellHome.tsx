@@ -83,9 +83,16 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
   const focusLabel = resolveFocusLabel(schedule, t);
   const target = resolveTodayPrimaryTarget(schedule);
   const todayCta = todayCardCta(target, schedule, t);
+  const todayError = (!routine && routineQuery.isError) || (!calendarQuery.data && calendarQuery.isError);
+  const todayLoading =
+    !todayError && ((!routine && routineQuery.isPending) || (!calendarQuery.data && calendarQuery.isPending));
   const onTodayPress = () => {
     if (target.kind === 'session') props.onOpenSession(target.sessionId);
     else props.onOpenToday();
+  };
+  const onRetryToday = () => {
+    void routineQuery.refetch();
+    void calendarQuery.refetch();
   };
 
   return (
@@ -98,8 +105,11 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
         focusLabel={focusLabel}
         onOpenProfile={props.onOpenProfile}
         onOpenToday={onTodayPress}
+        onRetryToday={onRetryToday}
         t={t}
         todayCta={todayCta}
+        todayError={todayError}
+        todayLoading={todayLoading}
       />
       <DailyCheckinSyncNotice />
       <WeeklyLoadReminderCard onWrite={props.onOpenLoad} />
@@ -117,8 +127,11 @@ function HomeTopCards(props: {
   focusLabel: string;
   onOpenProfile: () => void;
   onOpenToday: () => void;
+  onRetryToday: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
   todayCta: string | null;
+  todayError: boolean;
+  todayLoading: boolean;
 }): React.JSX.Element {
   const s = useClientShellStyles();
   return (
@@ -134,11 +147,15 @@ function HomeTopCards(props: {
       </Pressable>
       <Pressable accessibilityLabel={props.t('mobile.client.routine.today')} onPress={props.onOpenToday} style={s.todayCard}>
         <View style={s.todayCardHeader}>
-          <View style={{ flex: 1, paddingRight: 8 }}>
-            <Text style={s.todayCardDate}>{props.dateLabel}</Text>
-            <Text style={s.todayCardFocus}>{props.focusLabel}</Text>
-            {props.todayCta ? <Text style={s.todayCardCta}>{props.todayCta}</Text> : null}
-          </View>
+          <TodayCardBody
+            dateLabel={props.dateLabel}
+            focusLabel={props.focusLabel}
+            onRetry={props.onRetryToday}
+            t={props.t}
+            todayCta={props.todayCta}
+            todayError={props.todayError}
+            todayLoading={props.todayLoading}
+          />
           <View style={s.todayCardIconWrap}>
             <Text style={s.todayCardIcon}>{'📅'}</Text>
             {props.attention > 0 ? (
@@ -152,6 +169,45 @@ function HomeTopCards(props: {
           </View>
         </View>
       </Pressable>
+    </View>
+  );
+}
+
+function TodayCardBody(props: {
+  dateLabel: string;
+  focusLabel: string;
+  onRetry: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+  todayCta: string | null;
+  todayError: boolean;
+  todayLoading: boolean;
+}): React.JSX.Element {
+  const s = useClientShellStyles();
+  const gridStyles = useThemedStyles(createGridStyles);
+  if (props.todayLoading) {
+    return (
+      <View style={gridStyles.skeletonWrap} testID="today-card-skeleton">
+        <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+        <View style={gridStyles.skeletonBarLong} />
+        <View style={gridStyles.skeletonBarShort} />
+      </View>
+    );
+  }
+  if (props.todayError) {
+    return (
+      <View style={gridStyles.skeletonWrap}>
+        <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+        <Pressable accessibilityRole="button" onPress={props.onRetry} style={gridStyles.retryBtn} testID="today-card-retry">
+          <Text style={gridStyles.retryText}>{props.t('mobile.client.sync.retry')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={{ flex: 1, paddingRight: 8 }}>
+      <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+      <Text style={s.todayCardFocus}>{props.focusLabel}</Text>
+      {props.todayCta ? <Text style={s.todayCardCta}>{props.todayCta}</Text> : null}
     </View>
   );
 }
@@ -248,6 +304,30 @@ function createGridStyles(t: MobileTheme) {
       justifyContent: 'center',
       width: 44,
     },
+    retryBtn: {
+      alignSelf: 'flex-start',
+      backgroundColor: t.bgNavySoft,
+      borderRadius: t.radiusSm,
+      marginTop: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+    },
+    retryText: { color: t.textOnNavy, fontSize: 12, fontWeight: '700' },
+    skeletonBarLong: {
+      backgroundColor: t.bgNavySoft,
+      borderRadius: 6,
+      height: 18,
+      opacity: 0.75,
+      width: '82%',
+    },
+    skeletonBarShort: {
+      backgroundColor: t.bgNavySoft,
+      borderRadius: 5,
+      height: 12,
+      opacity: 0.55,
+      width: '50%',
+    },
+    skeletonWrap: { flex: 1, gap: 6, paddingRight: 8 },
     sub: { color: t.textMuted, fontSize: 12, lineHeight: 16 },
     tile: {
       alignItems: 'center',

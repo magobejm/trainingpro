@@ -140,4 +140,15 @@ describe('landing smoke suite', () => {
       false,
     );
   });
+
+  it('keeps the hero phone mockup compact and positioned on mobile viewports', () => {
+    const css = readFileSync(resolve(landingDir, 'src/styles.css'), 'utf8');
+    assert.match(css, /\.phone\s*\{[^}]*width:\s*var\(--phone-w,\s*150px\);/);
+    const mobileIdx = css.indexOf('@media (max-width: 900px)');
+    assert.ok(mobileIdx > -1, 'mobile media query must exist');
+    const mobileCss = css.slice(mobileIdx);
+    assert.doesNotMatch(mobileCss, /\.visual-phone\s*\{[^}]*position:\s*static/);
+    assert.match(mobileCss, /\.visual-phone\s*\{[^}]*position:\s*absolute/);
+    assert.match(mobileCss, /\.visual-phone\s+\.phone-screen\s*\{[^}]*min-height:\s*0/);
+  });
 });

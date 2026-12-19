@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { brand } from '../config';
 
 export type SetRow = { name: string; value: string; done?: boolean };
@@ -38,7 +39,12 @@ type PhoneProps = { caption: string; title: string; rows: SetRow[]; action: stri
 
 export function Phone({ caption, title, rows, action, width = 150 }: PhoneProps) {
   return (
-    <div className="phone" style={{ width }} role="img" aria-label={`App del cliente: ${title}`}>
+    <div
+      className="phone"
+      style={{ '--phone-w': `${width}px` } as CSSProperties}
+      role="img"
+      aria-label={`App del cliente: ${title}`}
+    >
       <div className="phone-screen">
         <small>{caption}</small>
         <strong>{title}</strong>

@@ -10,20 +10,69 @@ type MoreScreenProps = {
   onNavigate: (id: MoreMenuId) => void;
 };
 
-export const MORE_ITEMS: { emoji: string; id: MoreMenuId; labelKey: string }[] = [
-  { emoji: '🛠️', id: 'tools', labelKey: 'mobile.client.more.tools' },
-  { emoji: '🔒', id: 'password', labelKey: 'auth.password.title' },
-  { emoji: '❔', id: 'help', labelKey: 'mobile.guide.helpTitle' },
-  { emoji: '📖', id: 'glossary', labelKey: 'mobile.client.more.glossary' },
-  { emoji: '⚠️', id: 'incidents', labelKey: 'mobile.client.more.incidents' },
-  { emoji: '📝', id: 'notes', labelKey: 'mobile.client.more.notes' },
-  { emoji: '📐', id: 'measures', labelKey: 'mobile.client.more.measures' },
-  { emoji: '🏃', id: 'physicalTests', labelKey: 'mobile.client.more.physicalTests' },
-  { emoji: '📋', id: 'planning', labelKey: 'mobile.client.more.planning' },
-  { emoji: '🎬', id: 'library', labelKey: 'mobile.client.more.library' },
-  { emoji: '📅', id: 'calendar', labelKey: 'mobile.client.more.calendar' },
-  { emoji: '📊', id: 'volume', labelKey: 'mobile.client.more.volume' },
+type MoreItem = { emoji: string; id: MoreMenuId; labelKey: string };
+
+export const MORE_SECTIONS: {
+  id: 'training' | 'health' | 'account';
+  items: MoreItem[];
+  labelKey: string;
+}[] = [
+  {
+    id: 'training',
+    labelKey: 'mobile.client.more.training',
+    items: [
+      { emoji: '📅', id: 'calendar', labelKey: 'mobile.client.more.calendar' },
+      { emoji: '📋', id: 'planning', labelKey: 'mobile.client.more.planning' },
+      { emoji: '🎬', id: 'library', labelKey: 'mobile.client.more.library' },
+      { emoji: '📊', id: 'volume', labelKey: 'mobile.client.more.volume' },
+    ],
+  },
+  {
+    id: 'health',
+    labelKey: 'mobile.client.more.health',
+    items: [
+      { emoji: '📐', id: 'measures', labelKey: 'mobile.client.more.measures' },
+      { emoji: '🏃', id: 'physicalTests', labelKey: 'mobile.client.more.physicalTests' },
+      { emoji: '⚠️', id: 'incidents', labelKey: 'mobile.client.more.incidents' },
+    ],
+  },
+  {
+    id: 'account',
+    labelKey: 'mobile.client.more.account',
+    items: [
+      { emoji: '🛠️', id: 'tools', labelKey: 'mobile.client.more.tools' },
+      { emoji: '🔒', id: 'password', labelKey: 'auth.password.title' },
+      { emoji: '❔', id: 'help', labelKey: 'mobile.guide.helpTitle' },
+      { emoji: '📖', id: 'glossary', labelKey: 'mobile.client.more.glossary' },
+      { emoji: '📝', id: 'notes', labelKey: 'mobile.client.more.notes' },
+    ],
+  },
 ];
+
+export const MORE_ITEMS: MoreItem[] = MORE_SECTIONS.flatMap((section) => section.items);
+
+function MoreMenuRow(props: { item: MoreItem; onNavigate: (id: MoreMenuId) => void }): React.JSX.Element {
+  const { t } = useTranslation();
+  const s = useClientShellStyles();
+  return (
+    <Pressable
+      accessibilityLabel={t(props.item.labelKey)}
+      accessibilityRole="button"
+      onPress={() => props.onNavigate(props.item.id)}
+      style={({ pressed }) => [s.moreItem, pressed && { opacity: 0.9 }]}
+    >
+      <View style={s.moreItemLeft}>
+        <View accessible={false} style={s.moreItemIcon}>
+          <Text style={{ fontSize: 22 }}>{props.item.emoji}</Text>
+        </View>
+        <Text style={s.moreItemLabel}>{t(props.item.labelKey)}</Text>
+      </View>
+      <Text accessible={false} style={s.moreChevron}>
+        {'›'}
+      </Text>
+    </Pressable>
+  );
+}
 
 export function MoreScreen(props: MoreScreenProps): React.JSX.Element {
   const { t } = useTranslation();
@@ -35,27 +84,20 @@ export function MoreScreen(props: MoreScreenProps): React.JSX.Element {
         <Text style={s.moreHeaderSub}>{t('mobile.client.more.subtitle')}</Text>
       </View>
       <View style={s.moreList}>
-        {MORE_ITEMS.map((item) => (
-          <Pressable
-            accessibilityLabel={t(item.labelKey)}
-            accessibilityRole="button"
-            key={item.id}
-            onPress={() => props.onNavigate(item.id)}
-            style={({ pressed }) => [s.moreItem, pressed && { opacity: 0.9 }]}
-          >
-            <View style={s.moreItemLeft}>
-              <View accessible={false} style={s.moreItemIcon}>
-                <Text style={{ fontSize: 22 }}>{item.emoji}</Text>
-              </View>
-              <Text style={s.moreItemLabel}>{t(item.labelKey)}</Text>
-            </View>
-            <Text accessible={false} style={s.moreChevron}>
-              {'›'}
-            </Text>
-          </Pressable>
+        {MORE_SECTIONS.map((section) => (
+          <React.Fragment key={section.id}>
+            <Text style={s.sectionLabel}>{t(section.labelKey)}</Text>
+            {section.items.map((item) => (
+              <MoreMenuRow item={item} key={item.id} onNavigate={props.onNavigate} />
+            ))}
+            {section.id === 'health' ? (
+              <>
+                <HealthConnectRow />
+                <WearablesSection />
+              </>
+            ) : null}
+          </React.Fragment>
         ))}
-        <HealthConnectRow />
-        <WearablesSection />
       </View>
     </ScrollView>
   );

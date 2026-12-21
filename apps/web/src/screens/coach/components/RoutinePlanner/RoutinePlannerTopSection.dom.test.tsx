@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { useHelpPanelStore } from '../../../../features/help/help-panel.store';
 import esLocale from '../../../../i18n/locales/es/common.json';
 import type { DraftState } from '../../RoutinePlanner.types';
 import { ROUTINE_LABELS } from './planner-labels';
@@ -25,16 +26,13 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ i18n: { language: 'es' }, t: translateEs }),
 }));
 
-vi.mock('../../../../features/help/HelpLinks', () => ({
-  HelpTopicLink: () => React.createElement('span', { 'data-testid': 'help-topic-link' }, 'Leer guía'),
-}));
-
 vi.mock('../../../../features/client-preview/RoutineDraftPreview', () => ({
   RoutineDraftPreview: () => React.createElement('div', { 'data-testid': 'draft-preview' }),
 }));
 
 afterEach(() => {
   cleanup();
+  useHelpPanelStore.getState().reset();
 });
 
 function makeDraft(overrides: Partial<DraftState> = {}): DraftState {
@@ -50,54 +48,74 @@ function makeDraft(overrides: Partial<DraftState> = {}): DraftState {
   };
 }
 
-describe('RoutinePlannerTopSection', () => {
-  it('shows template context, visible guidance & client preview, and plain duration labels ahead of microcycle/mesocycle', () => {
-    render(
-      <RoutinePlannerTopSection
-        draft={makeDraft()}
-        editingId={'tpl-1'}
-        isClientPlan={false}
-        isDraft={false}
-        isReadOnly={false}
-        labels={ROUTINE_LABELS}
-        objectiveOptions={[]}
-        saveSuccess={false}
-        setDraft={() => undefined}
-        showAssign={false}
-        t={translateEs}
-      />,
-    );
+function renderTemplatePlanner(): void {
+  render(
+    <RoutinePlannerTopSection
+      draft={makeDraft()}
+      isDraft={false}
+      isReadOnly={false}
+      labels={ROUTINE_LABELS}
+      objectiveOptions={[]}
+      saveSuccess={false}
+      setDraft={() => undefined}
+      showAssign={false}
+      t={translateEs}
+    />,
+  );
+}
 
-    expect(screen.getByText('Plantilla')).toBeTruthy();
-    expect(screen.getByText('Hipertrofia 4 días')).toBeTruthy();
-    expect(screen.getByText('¿Qué ocurre al guardar?')).toBeTruthy();
-    expect(screen.getByText(esLocale['help.planning.saveBody'])).toBeTruthy();
-    expect(screen.getAllByText('Cómo lo verá tu cliente').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByText('La semana dura (microciclo):')).toBeTruthy();
+function renderClientPlanner(): void {
+  render(
+    <RoutinePlannerTopSection
+      draft={makeDraft({ name: 'rutina_1' })}
+      isDraft={false}
+      isReadOnly
+      labels={ROUTINE_LABELS}
+      objectiveOptions={[]}
+      saveSuccess={false}
+      setDraft={() => undefined}
+      showAssign
+      t={translateEs}
+    />,
+  );
+}
+
+describe('RoutinePlannerTopSection', () => {
+  it('opens with objectives and duration before any long planner help', () => {
+    renderTemplatePlanner();
+
+    const objectives = screen.getByText('Objetivos de la Rutina');
+    const duration = screen.getByText('La semana dura (microciclo):');
+    expect(objectives.compareDocumentPosition(duration) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.getByText('El bloque dura (mesociclo):')).toBeTruthy();
+    expect(screen.queryByTestId('planner-context-banner')).toBeNull();
+    expect(screen.queryByTestId('planner-guidance-card')).toBeNull();
+    expect(screen.queryByText(esLocale['coach.routine.context.templateHint'])).toBeNull();
+    expect(screen.queryByText('¿Qué ocurre al guardar?')).toBeNull();
+    expect(screen.queryByText(esLocale['help.planning.saveBody'])).toBeNull();
+    expect(screen.queryByText(esLocale['coach.routine.previewCard.hint'])).toBeNull();
   });
 
-  it('identifies client plans with the client name and assign guidance', () => {
-    render(
-      <RoutinePlannerTopSection
-        clientName={'Ana Pérez'}
-        draft={makeDraft({ name: 'rutina_1' })}
-        editingId={'tpl-1'}
-        isClientPlan
-        isDraft={false}
-        isReadOnly
-        labels={ROUTINE_LABELS}
-        objectiveOptions={[]}
-        saveSuccess={false}
-        setDraft={() => undefined}
-        showAssign
-        t={translateEs}
-      />,
-    );
+  it('keeps Leer guía and the client preview available on a template', () => {
+    renderTemplatePlanner();
 
-    expect(screen.getByText('Plan de cliente')).toBeTruthy();
-    expect(screen.getByText('Plan de Ana Pérez · Rutina 1')).toBeTruthy();
-    expect(screen.getByText('¿Qué ocurre al asignar?')).toBeTruthy();
-    expect(screen.getByText(esLocale['help.planning.assignBody'])).toBeTruthy();
+    expect(screen.getByText('Leer guía')).toBeTruthy();
+    expect(screen.getByText('Cómo lo verá tu cliente')).toBeTruthy();
+    fireEvent.click(screen.getByText('Leer guía'));
+    expect(useHelpPanelStore.getState().visible).toBe(true);
+    expect(useHelpPanelStore.getState().topicId).toBe('routines');
+  });
+
+  it('keeps assign help behind Leer guía on a client plan', () => {
+    renderClientPlanner();
+
+    expect(screen.getByText('Objetivos de la Rutina')).toBeTruthy();
+    expect(screen.queryByText('Plan de cliente')).toBeNull();
+    expect(screen.queryByText('¿Qué ocurre al asignar?')).toBeNull();
+    expect(screen.queryByText(esLocale['help.planning.assignBody'])).toBeNull();
+    expect(screen.getByText('Cómo lo verá tu cliente')).toBeTruthy();
+    fireEvent.click(screen.getByText('Leer guía'));
+    expect(useHelpPanelStore.getState().visible).toBe(true);
+    expect(useHelpPanelStore.getState().topicId).toBe('assignment');
   });
 });

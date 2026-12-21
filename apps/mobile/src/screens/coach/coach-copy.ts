@@ -67,6 +67,7 @@ const copy = {
   glossary: ['Glosario', 'Glossary'],
   preferences: ['Preferencias', 'Preferences'],
   account: ['Cuenta', 'Account'],
+  passwordChange: ['Cambiar contraseña', 'Change password'],
   logout: ['Cerrar sesión', 'Sign out'],
   today: ['Tu jornada', 'Your day'],
   agendaToday: ['Agenda de hoy', 'Today’s agenda'],

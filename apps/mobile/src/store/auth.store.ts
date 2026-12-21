@@ -14,6 +14,7 @@ type AuthState = {
   activeRole: ActiveRole | null;
   applySession: (accessToken: string, userId: string, options?: ApplySessionOptions) => void;
   availableRoles: ActiveRole[];
+  lastRoleHint: ActiveRole | null;
   resetSession: () => void;
   setActiveRole: (role: ActiveRole) => void;
   setAvailableRoles: (roles: ActiveRole[]) => void;
@@ -24,6 +25,7 @@ type AuthState = {
 type PersistedAuth = {
   activeRole: ActiveRole | null;
   availableRoles: ActiveRole[];
+  lastRoleHint: ActiveRole | null;
   userId: null | string;
 };
 
@@ -46,6 +48,7 @@ export const useAuthStore = create<AuthState>()(
       accessToken: null,
       activeRole: DEFAULT_ROLE,
       availableRoles: [],
+      lastRoleHint: null,
       status: 'restoring',
       userId: null,
       applySession: (accessToken, userId, options) =>
@@ -56,13 +59,17 @@ export const useAuthStore = create<AuthState>()(
           status: 'signedIn',
           userId,
         })),
-      resetSession: () => set(signedOutState()),
-      setActiveRole: (role) => set({ activeRole: role }),
+      resetSession: () => set((state) => ({ ...signedOutState(), lastRoleHint: state.lastRoleHint })),
+      setActiveRole: (role) => set({ activeRole: role, lastRoleHint: role }),
       setAvailableRoles: (roles) =>
-        set((state) => ({
-          activeRole: selectActiveRole(state.activeRole, roles),
-          availableRoles: roles,
-        })),
+        set((state) => {
+          const nextRole = selectActiveRole(state.activeRole, roles);
+          return {
+            activeRole: nextRole,
+            availableRoles: roles,
+            lastRoleHint: nextRole ?? state.lastRoleHint,
+          };
+        }),
     }),
     authPersistOptions,
   ),
@@ -82,18 +89,25 @@ function selectPersistedState(state: AuthState): PersistedAuth {
   return {
     activeRole: state.activeRole,
     availableRoles: state.availableRoles,
+    lastRoleHint: state.lastRoleHint,
     userId: state.userId,
   };
 }
 
 function readPersistedAuth(persisted: unknown): PersistedAuth {
   if (!persisted || typeof persisted !== 'object') {
-    return { activeRole: DEFAULT_ROLE, availableRoles: [], userId: null };
+    return { activeRole: DEFAULT_ROLE, availableRoles: [], lastRoleHint: null, userId: null };
   }
-  const record = persisted as { activeRole?: unknown; availableRoles?: unknown; userId?: unknown };
+  const record = persisted as {
+    activeRole?: unknown;
+    availableRoles?: unknown;
+    lastRoleHint?: unknown;
+    userId?: unknown;
+  };
   return {
     activeRole: isActiveRole(record.activeRole) ? record.activeRole : DEFAULT_ROLE,
     availableRoles: readRoles(record.availableRoles),
+    lastRoleHint: isActiveRole(record.lastRoleHint) ? record.lastRoleHint : null,
     userId: typeof record.userId === 'string' ? record.userId : null,
   };
 }

@@ -2,6 +2,11 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/auth.store';
 import { createApiClient } from '../api-client';
 import { QUERY_CACHE_MS } from '../query-persistence';
+import {
+  CLIENT_ROUTINE_STALE_MS,
+  clientPlanDayQueryOptions,
+  clientRoutineQueryOptions,
+} from '../query-options/client-startup.options';
 
 import { clientPlanDayBatchResponseSchema, type ClientRoutine, type ClientRoutineDay } from '@trainerpro/shared';
 export type {
@@ -13,19 +18,11 @@ export type {
 } from '@trainerpro/shared';
 
 /** Rutina y días: se refrescan al volver a la app, al terminar una sesión y con los avisos del coach. */
-export const ROUTINE_STALE_MS = 5 * 60_000;
+export const ROUTINE_STALE_MS = CLIENT_ROUTINE_STALE_MS;
 
 export function useClientRoutineQuery(): UseQueryResult<ClientRoutine, Error> {
   const accessToken = useAuthStore((state) => state.accessToken);
-  return useQuery({
-    enabled: Boolean(accessToken),
-    queryFn: () =>
-      createApiClient({ accessToken: accessToken ?? '', activeRole: 'client' }).get<ClientRoutine>('/clients/me/routine'),
-    gcTime: QUERY_CACHE_MS,
-    networkMode: 'offlineFirst',
-    queryKey: ['clients', 'me', 'routine'],
-    staleTime: ROUTINE_STALE_MS,
-  });
+  return useQuery(clientRoutineQueryOptions(accessToken));
 }
 
 export function useClientPlanDayQuery(
@@ -33,19 +30,7 @@ export function useClientPlanDayQuery(
   on?: string | null,
 ): UseQueryResult<ClientRoutineDay, Error> {
   const accessToken = useAuthStore((state) => state.accessToken);
-  return useQuery({
-    enabled: Boolean(accessToken && planDayId),
-    queryFn: () => {
-      const date = on ? `?on=${on}` : '';
-      return createApiClient({ accessToken: accessToken ?? '', activeRole: 'client' }).get<ClientRoutineDay>(
-        `/clients/me/plan-days/${planDayId}${date}`,
-      );
-    },
-    gcTime: QUERY_CACHE_MS,
-    networkMode: 'offlineFirst',
-    queryKey: ['clients', 'me', 'plan-days', planDayId, on ?? 'today'],
-    staleTime: ROUTINE_STALE_MS,
-  });
+  return useQuery(clientPlanDayQueryOptions(accessToken, planDayId, on));
 }
 
 type PlanDayRequest = { id: string; on: string };

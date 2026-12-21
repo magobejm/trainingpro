@@ -1,5 +1,8 @@
 import type { ExerciseHistoryEntry } from '@trainerpro/shared';
-import { QUERY_CACHE_MS } from '../query-persistence';
+import { createApiClient } from '../api-client';
+import { sessionWritePath } from '../offline/session-draft';
+import { PREFETCH_SESSION_STALE_MS, sessionQueryOptions } from '../query-options/client-startup.options';
+import { useAuth } from './use-api-auth';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import type {
@@ -20,9 +23,6 @@ import type {
   SportSetLog,
   StrengthSessionItem,
 } from '@trainerpro/shared';
-import { ApiClientError, createApiClient } from '../api-client';
-import { readSessionDraft, rememberSession, sessionWritePath } from '../offline/session-draft';
-import { useAuth } from './use-api-auth';
 
 export { sessionWritePath };
 
@@ -122,16 +122,8 @@ export type LogSetMutationInput = {
 
 export function useSessionQuery(sessionId: string) {
   const auth = useAuth();
-  return useQuery({
-    enabled: Boolean(auth) && sessionId.length > 0,
-    queryFn: () => readSessionOrDraft(auth, sessionId),
-    gcTime: QUERY_CACHE_MS,
-    networkMode: 'offlineFirst',
-    queryKey: ['session', sessionId, auth?.activeRole],
-  });
+  return useQuery(sessionQueryOptions(auth, sessionId));
 }
-
-const PREFETCH_SESSION_STALE_MS = 60_000;
 
 /** Pide la sesión en segundo plano para que "Ver sesión" abra con los datos ya en caché. */
 export function usePrefetchSession(sessionId: null | string | undefined): void {
@@ -143,10 +135,7 @@ export function usePrefetchSession(sessionId: null | string | undefined): void {
     if (!enabled || !sessionId) return;
     void queryClient
       .prefetchQuery({
-        gcTime: QUERY_CACHE_MS,
-        networkMode: 'offlineFirst',
-        queryFn: () => readSessionOrDraft(auth, sessionId),
-        queryKey: ['session', sessionId, role],
+        ...sessionQueryOptions(auth, sessionId),
         staleTime: PREFETCH_SESSION_STALE_MS,
       })
       .catch(() => undefined);
@@ -336,26 +325,6 @@ async function finishSession(
     throw new Error('Missing authenticated context');
   }
   return createApiClient(auth).post(`/sessions/${sessionId}/finish`, payload);
-}
-
-async function readSessionOrDraft(auth: ReturnType<typeof useAuth>, sessionId: string): Promise<SessionView> {
-  try {
-    const session = await readSession(auth, sessionId);
-    await rememberSession(session);
-    return session;
-  } catch (error) {
-    if (error instanceof ApiClientError) throw error;
-    const draft = await readSessionDraft(sessionId);
-    if (draft?.session) return draft.session;
-    throw error;
-  }
-}
-
-async function readSession(auth: ReturnType<typeof useAuth>, sessionId: string): Promise<SessionView> {
-  if (!auth) {
-    throw new Error('Missing authenticated context');
-  }
-  return createApiClient(auth).get<SessionView>(`/sessions/${sessionId}?includeOutcome=true`);
 }
 
 async function fetchExerciseHistory(

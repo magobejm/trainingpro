@@ -4,7 +4,7 @@ export const DEFAULT_API_TIMEOUT_MS = 15_000;
 
 export type ApiClientOptions = {
   signal?: AbortSignal;
-  activeRole: ActiveRole;
+  activeRole?: ActiveRole;
   accessToken?: string;
   baseUrl?: string;
   /** El 401 de esta llamada lo gestiona quien llama (p. ej. al probar roles). */
@@ -169,6 +169,10 @@ function mergeAbortSignals(caller: AbortSignal | undefined, timeout: AbortSignal
   return controller.signal;
 }
 
+export function resolveApiBaseUrl(baseUrl?: string): string {
+  return resolveBaseUrl(baseUrl);
+}
+
 function resolveBaseUrl(baseUrl?: string): string {
   if (baseUrl) {
     return baseUrl;
@@ -236,10 +240,12 @@ export function deviceTimezoneOffsetMinutes(): number {
 
 function buildHeaders(config: ApiClientOptions, body?: unknown, extra?: Record<string, string>): Record<string, string> {
   const headers: Record<string, string> = {
-    'X-Active-Role': config.activeRole,
     'X-Request-Id': createRequestId(),
     'X-Timezone-Offset': String(deviceTimezoneOffsetMinutes()),
   };
+  if (config.activeRole) {
+    headers['X-Active-Role'] = config.activeRole;
+  }
   for (const [name, value] of Object.entries(extra ?? {})) {
     const existing = Object.keys(headers).find((key) => key.toLowerCase() === name.toLowerCase());
     headers[existing ?? name] = value;

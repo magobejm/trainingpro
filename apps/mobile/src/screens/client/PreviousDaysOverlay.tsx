@@ -4,17 +4,20 @@ import {
   ActivityIndicator,
   FlatList,
   Modal,
+  Platform,
   Pressable,
-  SafeAreaView,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import type { ExerciseHistoryEntry } from '../../data/hooks/useTodaySession';
 import { useExerciseHistoryQuery } from '../../data/hooks/useTodaySession';
 import { useUnitPreferences } from '../../store/client-preferences.store';
+import { overlaySafeAreaPadding } from '../../theme/safe-area';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useSessionStyles } from '../../theme/sessionStyles';
 import { historyCell, historyColumns, historyDate } from './exercise-history.utils';
@@ -34,9 +37,10 @@ export function PreviousDaysOverlay(props: PreviousDaysOverlayProps): React.JSX.
   const session = useSessionStyles();
   const styles = useThemedStyles(createStyles);
   const query = useExerciseHistoryQuery(props.sourceExerciseId, props.sessionId, props.visible);
+  const safePadding = overlaySafeAreaPadding(useSafeAreaInsets(), Platform.OS, StatusBar.currentHeight);
   return (
     <Modal visible={props.visible} animationType={'slide'} onRequestClose={props.onClose}>
-      <SafeAreaView style={styles.container}>
+      <View style={[styles.container, safePadding]}>
         <View style={styles.header}>
           <Pressable
             accessibilityLabel={t('mobile.client.history.close')}
@@ -72,7 +76,7 @@ export function PreviousDaysOverlay(props: PreviousDaysOverlayProps): React.JSX.
             renderItem={({ item }) => <HistoryCard entry={item} exerciseType={props.exerciseType} />}
           />
         )}
-      </SafeAreaView>
+      </View>
     </Modal>
   );
 }

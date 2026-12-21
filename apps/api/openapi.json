@@ -24013,16 +24013,7 @@
     "/users/me": {
       "get": {
         "operationId": "get_users_me",
-        "parameters": [
-          {
-            "in": "header",
-            "name": "header",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "Respuesta correcta"
@@ -24057,9 +24048,9 @@
         "summary": "GET /users/me",
         "x-controller": "UsersController",
         "x-filters": [],
-        "x-guards": ["AuthGuard", "RolesGuard"],
+        "x-guards": ["AuthGuard"],
         "x-pagination": [],
-        "x-roles": ["admin", "coach", "client"]
+        "x-roles": []
       }
     }
   }

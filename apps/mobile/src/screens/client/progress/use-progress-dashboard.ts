@@ -40,13 +40,20 @@ function qs(params: Record<string, string>): string {
   return new URLSearchParams(params).toString();
 }
 
-export function useProgressRoutines() {
-  const auth = useAuth();
-  return useQuery({
+export const PROGRESS_ROUTINES_STALE_MS = 2 * 60_000;
+
+export function progressRoutinesQueryOptions(auth: Auth | null) {
+  return {
     enabled: Boolean(auth),
     queryFn: () => createApiClient(auth as Auth).get<ProgressRoutineCatalog>('/progress/routines'),
-    queryKey: ['client-progress', 'routines', auth?.activeRole],
-  });
+    queryKey: ['client-progress', 'routines', auth?.activeRole] as const,
+    staleTime: PROGRESS_ROUTINES_STALE_MS,
+  };
+}
+
+export function useProgressRoutines() {
+  const auth = useAuth();
+  return useQuery(progressRoutinesQueryOptions(auth));
 }
 
 export function useProgressRoutine(assignmentId: string | null) {

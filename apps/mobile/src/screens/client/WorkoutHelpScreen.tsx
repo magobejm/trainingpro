@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { SafeAreaView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useWorkoutGuide } from './WorkoutGuideContext';
@@ -12,7 +12,7 @@ export function WorkoutHelpScreen({ onClose }: { onClose: () => void }): React.J
   const guide = useWorkoutGuide();
   const [chatOpen, setChatOpen] = useState(false);
   return (
-    <SafeAreaView style={styles.container}>
+    <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.content}>
         <GuideButton label={'back'} secondary onPress={onClose} />
         <Text accessibilityRole={'header'} style={styles.title}>
@@ -45,7 +45,7 @@ export function WorkoutHelpScreen({ onClose }: { onClose: () => void }): React.J
         <GuideButton label={'chat'} secondary onPress={() => setChatOpen(true)} />
       </ScrollView>
       <WorkoutGuideChat visible={chatOpen} onClose={() => setChatOpen(false)} />
-    </SafeAreaView>
+    </View>
   );
 }
 function createStyles(t: MobileTheme) {

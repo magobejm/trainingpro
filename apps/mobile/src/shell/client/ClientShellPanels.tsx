@@ -13,7 +13,6 @@ import { OverlayBackHeader } from './client-shell.primitives';
 import { ProfileAvatarButton, ProfileIdentityFields, ProfileMeasureStat } from './InlineProfileField';
 import { ClientProfileNoteSheet } from './ClientProfileNoteSheet';
 import { useClientShellStyles } from './client-shell.styles';
-import { PasswordChangeForm } from '../../screens/auth/PasswordChangeForm';
 import { useUpdateOwnProfileMutation } from './use-client-profile';
 
 type NoteKey = 'allergies' | 'considerations' | 'injuries';
@@ -97,7 +96,6 @@ export function ProfilePanel(props: { onClose: () => void; onOpenMeasures: () =>
         </View>
         <MedicalSection client={client} />
         {client.notes ? <NotesSection notes={client.notes} t={t} /> : null}
-        <PasswordChangeForm />
         <Pressable onPress={logout} style={s.logoutBtn}>
           <Text style={s.logoutBtnText}>{t('mobile.shell.logout')}</Text>
         </Pressable>

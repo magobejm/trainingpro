@@ -1,6 +1,6 @@
 import React from 'react';
-import { QueryClientProvider } from '@tanstack/react-query';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { ActivityIndicator, Platform, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import './src/i18n';
 import { useMeQuery } from './src/data/hooks/useMeQuery';
@@ -10,9 +10,12 @@ import { usePushRegistration } from './src/data/use-push-registration';
 import { clearUserData, startSessionSync } from './src/data/session-sync';
 import { handleUnauthorized, setLogoutCleanup } from './src/data/auth-service';
 import { setUnauthorizedHandler } from './src/data/api-client';
-import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import { warmupApi } from './src/data/api-warmup';
+import { initialWindowMetrics, SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { ErrorBoundary } from './src/shell/ErrorBoundary';
 import { startQueryPersistence } from './src/data/query-persistence';
+import { ensureStartupTrace, markStartupStep } from './src/data/startup-metrics';
+import { shouldHoldStartupSplash, useStartupPrefetch } from './src/data/startup-prefetch';
 import { useRecoveryLinks } from './src/data/recovery-links';
 import { useRefreshOnForeground } from './src/data/use-refresh-on-foreground';
 import { mustChangePassword } from '@trainerpro/shared';
@@ -26,6 +29,7 @@ import { AdminShell } from './src/shell/admin/AdminShell';
 import { ClientShell } from './src/shell/client/ClientShell';
 import { CoachShell } from './src/shell/coach/CoachShell';
 import type { MobileTheme } from './src/theme/light';
+import { overlaySafeAreaPadding } from './src/theme/safe-area';
 import { MobileThemeProvider, useMobileTheme, useThemedStyles } from './src/theme/theme';
 
 type AppRole = 'admin' | 'client' | 'coach';
@@ -34,10 +38,13 @@ const queryClient = createQueryClient();
 
 export default function App(): React.JSX.Element {
   useSessionSync();
+  React.useEffect(() => {
+    void warmupApi();
+  }, []);
   const [restoredUserId, setRestoredUserId] = React.useState<string | null | undefined>(undefined);
   return (
     <ErrorBoundary>
-      <SafeAreaProvider>
+      <SafeAreaProvider initialMetrics={initialWindowMetrics}>
         <MobileThemeProvider>
           <QueryClientProvider client={queryClient}>
             <PersistQueries onRestored={setRestoredUserId} />
@@ -58,6 +65,8 @@ function PersistQueries(props: { onRestored: (userId: string | null) => void }):
       onRestored(null);
       return undefined;
     }
+    ensureStartupTrace('warm_reopen');
+    markStartupStep('cache_restore_start');
     const persistence = startQueryPersistence(queryClient, userId);
     let active = true;
     void persistence.restored.then(() => {
@@ -110,6 +119,9 @@ function MobileRoot(props: { restoredUserId: string | null | undefined }): React
   const status = useAuthStore((state) => state.status);
   const userId = useAuthStore((state) => state.userId);
   const recoveryPhase = usePasswordRecoveryStore((state) => state.phase);
+  const queryClient = useQueryClient();
+  const readyForPrefetch = Boolean(accessToken) && status !== 'restoring' && (!userId || props.restoredUserId === userId);
+  const prefetchState = useStartupPrefetch(queryClient, readyForPrefetch);
   useRecoveryLinks();
   useRefreshOnForeground();
   useMeQuery();
@@ -146,11 +158,24 @@ function MobileRoot(props: { restoredUserId: string | null | undefined }): React
       </AuthSafeArea>
     );
   }
+  const hasRoutineCache = activeRole === 'client' && Boolean(queryClient.getQueryData(['clients', 'me', 'routine']));
+  if (
+    shouldHoldStartupSplash({
+      activeRole,
+      hasRoutineCache,
+      routineSettled: prefetchState.routineSettled,
+      timedOut: prefetchState.timedOut,
+    })
+  ) {
+    return <LoadingBody />;
+  }
   return <RoleShell role={activeRole} />;
 }
 
 function AuthSafeArea(props: { children: React.ReactNode }): React.JSX.Element {
-  return <SafeAreaView style={{ flex: 1 }}>{props.children}</SafeAreaView>;
+  const insets = useSafeAreaInsets();
+  const padding = overlaySafeAreaPadding(insets, Platform.OS, StatusBar.currentHeight);
+  return <View style={[{ flex: 1 }, padding]}>{props.children}</View>;
 }
 
 function hasResolvedRole(activeRole: AppRole | null, roles: AppRole[]): activeRole is AppRole {
@@ -161,6 +186,9 @@ function hasResolvedRole(activeRole: AppRole | null, roles: AppRole[]): activeRo
 }
 
 function RoleShell(props: { role: AppRole }): React.JSX.Element {
+  React.useEffect(() => {
+    markStartupStep('shell_mount', { role: props.role });
+  }, [props.role]);
   if (props.role === 'client') {
     return <ClientShell />;
   }

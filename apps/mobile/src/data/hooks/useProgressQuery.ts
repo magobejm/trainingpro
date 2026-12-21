@@ -36,13 +36,28 @@ type QueryInput = {
   to: string;
 };
 
-export function useProgressOverviewQuery(input: QueryInput): UseQueryResult<ProgressOverviewView, Error> {
-  const auth = useAuth();
-  return useQuery({
+export const PROGRESS_OVERVIEW_STALE_MS = 2 * 60_000;
+
+export function buildDefaultProgressRange(mode: 'progress' | 'volume' = 'progress', today: Date = new Date()): QueryInput {
+  const to = new Date(today);
+  const from = new Date(to);
+  const days = mode === 'volume' ? 28 : 56;
+  from.setDate(from.getDate() - days);
+  return { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) };
+}
+
+export function progressOverviewQueryOptions(auth: ReturnType<typeof useAuth>, input: QueryInput) {
+  return {
     enabled: Boolean(auth),
     queryFn: () => fetchProgressOverview(auth, input),
-    queryKey: ['progress', 'overview', input.from, input.to, auth?.activeRole],
-  });
+    queryKey: ['progress', 'overview', input.from, input.to, auth?.activeRole] as const,
+    staleTime: PROGRESS_OVERVIEW_STALE_MS,
+  };
+}
+
+export function useProgressOverviewQuery(input: QueryInput): UseQueryResult<ProgressOverviewView, Error> {
+  const auth = useAuth();
+  return useQuery(progressOverviewQueryOptions(auth, input));
 }
 
 async function fetchProgressOverview(auth: ReturnType<typeof useAuth>, input: QueryInput): Promise<ProgressOverviewView> {

@@ -1,10 +1,10 @@
 import React, { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { buildExerciseBlocks, type ClientRoutineExercise } from '@trainerpro/shared';
 import type { ClientRoutineDay } from '../../../data/hooks/useClientRoutineQuery';
 import { useClientShellStyles } from '../../../shell/client/client-shell.styles';
-import { useThemedStyles, type MobileTheme } from '../../../theme/theme';
+import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { RoutineBlock, WorkoutSection, warmupExerciseCount } from '../WorkoutWarmups';
 import { CardDeck } from './CardDeck';
 import { PreviewExerciseCard } from './PreviewExerciseCard';
@@ -28,8 +28,15 @@ export function buildPreviewCardItems(exercises: readonly ClientRoutineExercise[
   return items;
 }
 
-export function RoutineDayPreviewCards({ day }: { day: ClientRoutineDay }): React.JSX.Element {
+export function RoutineDayPreviewCards({
+  day,
+  loading = false,
+}: {
+  day: ClientRoutineDay;
+  loading?: boolean;
+}): React.JSX.Element {
   const { t } = useTranslation();
+  const { theme } = useMobileTheme();
   const s = useClientShellStyles();
   const styles = useThemedStyles(createStyles);
   const warmups = day.warmups ?? [];
@@ -43,9 +50,11 @@ export function RoutineDayPreviewCards({ day }: { day: ClientRoutineDay }): Reac
       {!warmupCount ? (
         <View style={styles.headerRow}>
           <Text style={styles.dayTitle}>{day.title}</Text>
-          <View style={s.dayExPill}>
-            <Text style={s.dayExPillText}>{t('client.planning.exercisesCount', { count: day.exercises.length })}</Text>
-          </View>
+          {!loading || day.exercises.length > 0 ? (
+            <View style={s.dayExPill}>
+              <Text style={s.dayExPillText}>{t('client.planning.exercisesCount', { count: day.exercises.length })}</Text>
+            </View>
+          ) : null}
         </View>
       ) : null}
 
@@ -75,6 +84,10 @@ export function RoutineDayPreviewCards({ day }: { day: ClientRoutineDay }): Reac
             renderItem={(entry) => <PreviewExerciseCard {...entry} />}
             testID="preview-routine-deck"
           />
+        ) : loading ? (
+          <View style={styles.loadingState} testID="preview-routine-loading">
+            <ActivityIndicator color={theme.accentText} />
+          </View>
         ) : (
           <Text style={styles.emptyText}>{t('client.today.empty')}</Text>
         )}
@@ -88,6 +101,7 @@ function createStyles(t: MobileTheme) {
     dayTitle: { color: t.textStrong, flex: 1, fontSize: 24, fontWeight: '800' },
     emptyText: { color: t.textMuted, fontSize: 14, paddingVertical: 12 },
     headerRow: { alignItems: 'center', flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+    loadingState: { alignItems: 'center', justifyContent: 'center', paddingVertical: 24 },
     root: { gap: 12 },
     warmupNotice: {
       backgroundColor: t.accentSoft,

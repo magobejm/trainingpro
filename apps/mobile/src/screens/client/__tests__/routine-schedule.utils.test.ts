@@ -6,6 +6,7 @@ import {
   formatLocalDate,
   formatScheduledDateLabel,
   getWeekDateRange,
+  isPlaceholderRoutineDay,
   isSelectedPlanDayScheduledForToday,
   resolveDayStartGate,
   resolveRoutineWeekSchedule,
@@ -377,5 +378,30 @@ describe('several workouts on one day', () => {
     );
     expect(moved).toEqual({ fromDate: '2026-08-30', kind: 'move' });
     expect(describePendingMove([], days, 'day-2', new Date(2026, 8, 1))).toEqual({ fromDate: null, kind: 'unplanned' });
+  });
+});
+
+describe('isPlaceholderRoutineDay', () => {
+  it('distinguishes uncached scheduled placeholders from real empty or populated days', () => {
+    const placeholder = scheduledWorkoutToRoutineDay({
+      completed: false,
+      date: '2026-09-01',
+      planDayId: 'legacy-day',
+      routineDay: null,
+      sessionId: null,
+      title: 'Legacy Day 2',
+    });
+    const emptyLoaded: ClientRoutineDay = { dayIndex: 1, exercises: [], id: 'day-empty', notes: null, title: 'Vacío' };
+    const populated: ClientRoutineDay = {
+      dayIndex: 1,
+      exercises: [{ displayName: 'Squat', id: 'ex-1', sortOrder: 0 } as ClientRoutineDay['exercises'][number]],
+      id: 'day-1',
+      notes: null,
+      title: 'Pierna',
+    };
+
+    expect(isPlaceholderRoutineDay(placeholder)).toBe(true);
+    expect(isPlaceholderRoutineDay(emptyLoaded)).toBe(false);
+    expect(isPlaceholderRoutineDay(populated)).toBe(false);
   });
 });

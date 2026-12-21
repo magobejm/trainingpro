@@ -2,7 +2,10 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient, type QueryClie
 import { useAuth } from './use-api-auth';
 import { createApiClient } from '../api-client';
 import { refreshCalendarOnSkipConflict } from '../client-session-skip-error';
-import { QUERY_CACHE_MS } from '../query-persistence';
+import {
+  clientCalendarEventsQueryOptions,
+  clientCalendarSessionsQueryOptions,
+} from '../query-options/client-startup.options';
 
 export type ClientCalendarEvent = {
   id: string;
@@ -53,24 +56,12 @@ export type ClientCalendarSummary = {
 
 export function useClientCalendarEventsQuery(dateFrom: string, dateTo: string) {
   const auth = useAuth();
-  return useQuery({
-    enabled: Boolean(auth),
-    queryFn: () => fetchCalendarEvents(auth, dateFrom, dateTo),
-    gcTime: QUERY_CACHE_MS,
-    networkMode: 'offlineFirst',
-    queryKey: ['clients', 'me', 'calendar', dateFrom, dateTo],
-  });
+  return useQuery(clientCalendarEventsQueryOptions(auth, dateFrom, dateTo));
 }
 
 export function useClientCalendarSessionsQuery(dateFrom: string, dateTo: string) {
   const auth = useAuth();
-  return useQuery({
-    enabled: Boolean(auth),
-    queryFn: () => fetchCalendarSessions(auth, dateFrom, dateTo),
-    gcTime: QUERY_CACHE_MS,
-    networkMode: 'offlineFirst',
-    queryKey: ['clients', 'me', 'sessions', dateFrom, dateTo],
-  });
+  return useQuery(clientCalendarSessionsQueryOptions(auth, dateFrom, dateTo));
 }
 
 export function useClientCalendarSummaryQuery(dateFrom: string, dateTo: string) {
@@ -195,26 +186,6 @@ async function fetchClientDayNotes(
   if (before) params.set('before', before);
   const queryText = params.toString();
   return createApiClient(auth).get<ClientDayNotesPage>(`/clients/me/notes${queryText ? `?${queryText}` : ''}`);
-}
-
-async function fetchCalendarEvents(
-  auth: ReturnType<typeof useAuth>,
-  dateFrom: string,
-  dateTo: string,
-): Promise<{ data: ClientCalendarEvent[] }> {
-  if (!auth) throw new Error('Missing authenticated context');
-  return createApiClient(auth).get<{ data: ClientCalendarEvent[] }>(
-    `/clients/me/calendar?dateFrom=${dateFrom}&dateTo=${dateTo}`,
-  );
-}
-
-async function fetchCalendarSessions(
-  auth: ReturnType<typeof useAuth>,
-  dateFrom: string,
-  dateTo: string,
-): Promise<ClientSessionSummary[]> {
-  if (!auth) throw new Error('Missing authenticated context');
-  return createApiClient(auth).get<ClientSessionSummary[]>(`/clients/me/sessions?dateFrom=${dateFrom}&dateTo=${dateTo}`);
 }
 
 async function fetchCalendarSummary(

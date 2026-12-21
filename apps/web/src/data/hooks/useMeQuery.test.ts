@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const captured = vi.hoisted(() => ({ options: {} as Record<string, unknown> }));
 const getMock = vi.hoisted(() => vi.fn());
+const createApiClientMock = vi.hoisted(() => vi.fn(() => ({ get: getMock })));
 const authState = vi.hoisted(() => ({
   accessToken: null as string | null,
   activeRole: 'coach' as 'admin' | 'coach' | 'client' | null,
@@ -25,14 +26,12 @@ vi.mock('../api-client', async () => {
   const actual = await vi.importActual<typeof import('../api-client')>('../api-client');
   return {
     ...actual,
-    createApiClient: () => ({
-      get: getMock,
-    }),
+    createApiClient: createApiClientMock,
   };
 });
 
-const { ForbiddenApiError, UnauthorizedApiError } = await import('../api-client');
-const { fetchMeWithFallback, useMeQuery } = await import('./useMeQuery');
+const { UnauthorizedApiError } = await import('../api-client');
+const { fetchMeProfile, useMeQuery } = await import('./useMeQuery');
 
 function createJwt(sub: string): string {
   const header = Buffer.from(JSON.stringify({ alg: 'HS256', typ: 'JWT' })).toString('base64url');
@@ -45,9 +44,10 @@ function Probe() {
   return null;
 }
 
-describe('useMeQuery and fetchMeWithFallback', () => {
+describe('useMeQuery and fetchMeProfile (#219)', () => {
   beforeEach(() => {
     getMock.mockReset();
+    createApiClientMock.mockClear();
     authState.accessToken = null;
     authState.activeRole = 'coach';
   });
@@ -58,32 +58,33 @@ describe('useMeQuery and fetchMeWithFallback', () => {
     vi.clearAllMocks();
   });
 
-  it('probes next role on ForbiddenApiError (403)', async () => {
-    getMock
-      .mockRejectedValueOnce(new ForbiddenApiError('Forbidden', 403))
-      .mockResolvedValueOnce({ email: 'coach@example.com', roles: ['coach'] });
+  it('fetches /users/me in a single call without activeRole', async () => {
+    getMock.mockResolvedValueOnce({ email: 'coach@example.com', roles: ['coach'] });
 
-    const result = await fetchMeWithFallback('token', 'admin');
+    const result = await fetchMeProfile('token');
 
+    expect(createApiClientMock).toHaveBeenCalledTimes(1);
+    expect(createApiClientMock).toHaveBeenCalledWith({ accessToken: 'token' });
+    expect(getMock).toHaveBeenCalledTimes(1);
+    expect(getMock).toHaveBeenCalledWith('/users/me');
     expect(result).toEqual({ activeRole: 'coach', email: 'coach@example.com', roles: ['coach'] });
-    expect(getMock).toHaveBeenCalledTimes(2);
   });
 
-  it('does NOT probe other roles on UnauthorizedApiError (401)', async () => {
+  it('propagates UnauthorizedApiError (401) without retrying', async () => {
     getMock.mockRejectedValueOnce(new UnauthorizedApiError('Unauthorized', 401));
 
-    await expect(fetchMeWithFallback('token', 'coach')).rejects.toBeInstanceOf(UnauthorizedApiError);
+    await expect(fetchMeProfile('token')).rejects.toBeInstanceOf(UnauthorizedApiError);
     expect(getMock).toHaveBeenCalledTimes(1);
   });
 
-  it('uses decoded userId instead of raw JWT in queryKey', () => {
+  it('uses decoded userId without activeRole or raw JWT in queryKey', () => {
     const jwt = createJwt('user-42');
     authState.accessToken = jwt;
     authState.activeRole = 'coach';
 
     renderToStaticMarkup(React.createElement(Probe));
 
-    expect(captured.options.queryKey).toEqual(['users', 'me', 'coach', 'user-42']);
+    expect(captured.options.queryKey).toEqual(['users', 'me', 'user-42']);
     expect(JSON.stringify(captured.options.queryKey)).not.toContain(jwt);
   });
 });

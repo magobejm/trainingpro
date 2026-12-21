@@ -1,7 +1,7 @@
 import { ToastProvider } from '@trainerpro/ui';
 import React from 'react';
-import { Animated, BackHandler, KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Animated, BackHandler, KeyboardAvoidingView, Platform, StatusBar, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { ClientView } from '@trainerpro/shared';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { usePresenceHeartbeat } from '../../data/hooks/useChatPresence';
@@ -21,6 +21,7 @@ import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
 import { CoachPage, CoachButton } from '../../features/coach/CoachUi';
 import { CoachRouteVisibleContext } from './route-visibility';
 import { BottomNav, BackHeader, IconCalendar, IconChat, IconHome, IconMenu, IconUsers } from '../../theme/primitives';
+import { overlaySafeAreaPadding, shellSafeAreaPadding } from '../../theme/safe-area';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import {
   backCoachRoute,
@@ -90,8 +91,12 @@ function CoachWorkspace(): React.JSX.Element {
     ) : (
       <CoachMore onOpen={onOpen} />
     );
+  const insets = useSafeAreaInsets();
+  const rootPadding = route
+    ? overlaySafeAreaPadding(insets, Platform.OS, StatusBar.currentHeight)
+    : shellSafeAreaPadding(insets, Platform.OS, StatusBar.currentHeight);
   return (
-    <SafeAreaView edges={['top', 'right', 'left']} style={styles.root}>
+    <View style={[styles.root, rootPadding]}>
       <KeyboardAvoidingView style={styles.body} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         {route ? <BackHeader title={c('back')} onBack={back} /> : null}
         <Animated.View style={[styles.body, { opacity: fade }]}>
@@ -116,7 +121,7 @@ function CoachWorkspace(): React.JSX.Element {
         </Animated.View>
         {!route ? <CoachBottomNav active={navigation.tab} onChange={select} c={c} theme={theme} /> : null}
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </View>
   );
 }
 function CoachBottomNav({
@@ -231,7 +236,7 @@ const MORE_GROUPS = [
   { label: 'moreLibrary' as const, items: ['library', 'foods', 'routines'] as const },
   {
     label: 'moreAccount' as const,
-    items: ['help', 'notifications', 'evaluator', 'glossary', 'preferences', 'account'] as const,
+    items: ['help', 'notifications', 'evaluator', 'glossary', 'preferences', 'account', 'passwordChange'] as const,
   },
 ];
 

@@ -1,12 +1,24 @@
-import React, { useMemo } from 'react';
+import React, { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useClientCalendarEventsQuery } from '../../data/hooks/useClientCalendar';
 import { useClientMeQuery, resolveDisplayName } from '../../data/hooks/useClientMeQuery';
 import { useClientRoutineQuery } from '../../data/hooks/useClientRoutineQuery';
+import { seedTodayPlanDaysFromRoutine } from '../../data/query-options/client-startup.options';
+import {
+  prefetchNutritionTarget,
+  prefetchProgressTarget,
+  prefetchRoutineTarget,
+  prefetchWellnessTarget,
+  scheduleClientIdlePrefetch,
+  type SecondaryPrefetchAuth,
+} from '../../data/secondary-prefetch';
+import { finishStartupTrace, resolveStartupCacheHit } from '../../data/startup-metrics';
+import { useAuthStore } from '../../store/auth.store';
 import { todayAttentionCount } from '../../screens/client/client-calendar.helpers';
 import { useTodayKey } from '../../screens/client/useTodayKey';
-import { getWeekDateRange, resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
+import { getMoveWindowRange, resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
 import { IconUser } from '../../theme/primitives';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { formatClientHomeDate, resolveTodayPrimaryTarget, type TodayPrimaryTarget } from './client-home.helpers';
@@ -44,15 +56,40 @@ type HomeHubProps = {
 export function HomeHub(props: HomeHubProps): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
+  const queryClient = useQueryClient();
   const { data: client } = useClientMeQuery();
-  const { data: routine } = useClientRoutineQuery();
+  const routineQuery = useClientRoutineQuery();
+  const routine = routineQuery.data;
   const todayKey = useTodayKey();
   const today = useMemo(() => {
     const [year, monthIndex, day] = todayKey.split('-').map(Number);
     return new Date(year ?? 1970, (monthIndex ?? 1) - 1, day ?? 1);
   }, [todayKey]);
-  const weekRange = useMemo(() => getWeekDateRange(today), [today]);
-  const calendarQuery = useClientCalendarEventsQuery(weekRange.from, weekRange.to);
+  const calendarWindow = useMemo(() => getMoveWindowRange(today), [today]);
+  const calendarQuery = useClientCalendarEventsQuery(calendarWindow.from, calendarWindow.to);
+  const accessToken = useAuthStore((state) => state.accessToken);
+  const activeRole = useAuthStore((state) => state.activeRole);
+  const userId = useAuthStore((state) => state.userId);
+  const prefetchAuth = useMemo<SecondaryPrefetchAuth | null>(
+    () => (accessToken && activeRole === 'client' ? { accessToken, activeRole, userId } : null),
+    [accessToken, activeRole, userId],
+  );
+  useEffect(() => {
+    if (!routine || !calendarQuery.data || !prefetchAuth) return undefined;
+    return scheduleClientIdlePrefetch(queryClient, prefetchAuth, todayKey);
+  }, [calendarQuery.data, prefetchAuth, queryClient, routine, todayKey]);
+  useEffect(() => {
+    if (!routine) return;
+    seedTodayPlanDaysFromRoutine(queryClient, routine, todayKey);
+  }, [queryClient, routine, todayKey]);
+  useEffect(() => {
+    if (!routine || !calendarQuery.data) return;
+    finishStartupTrace({
+      cacheHit: resolveStartupCacheHit([routineQuery, calendarQuery]),
+      role: 'client',
+      screen: 'client_home',
+    });
+  }, [calendarQuery, routine, routineQuery]);
   const attention = useMemo(
     () => todayAttentionCount(calendarQuery.data?.data ?? [], today),
     [calendarQuery.data?.data, today],
@@ -66,9 +103,16 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
   const focusLabel = resolveFocusLabel(schedule, t);
   const target = resolveTodayPrimaryTarget(schedule);
   const todayCta = todayCardCta(target, schedule, t);
+  const todayError = (!routine && routineQuery.isError) || (!calendarQuery.data && calendarQuery.isError);
+  const todayLoading =
+    !todayError && ((!routine && routineQuery.isPending) || (!calendarQuery.data && calendarQuery.isPending));
   const onTodayPress = () => {
     if (target.kind === 'session') props.onOpenSession(target.sessionId);
     else props.onOpenToday();
+  };
+  const onRetryToday = () => {
+    void routineQuery.refetch();
+    void calendarQuery.refetch();
   };
 
   return (
@@ -81,13 +125,16 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
         focusLabel={focusLabel}
         onOpenProfile={props.onOpenProfile}
         onOpenToday={onTodayPress}
+        onRetryToday={onRetryToday}
         t={t}
         todayCta={todayCta}
+        todayError={todayError}
+        todayLoading={todayLoading}
       />
       <DailyCheckinSyncNotice />
       <WeeklyLoadReminderCard onWrite={props.onOpenLoad} />
       <HomeNeatCard neats={routine?.neats} />
-      <HomeShortcutsGrid {...props} focusLabel={focusLabel} />
+      <HomeShortcutsGrid {...props} focusLabel={focusLabel} prefetchAuth={prefetchAuth} todayKey={todayKey} />
     </ScrollView>
   );
 }
@@ -100,8 +147,11 @@ function HomeTopCards(props: {
   focusLabel: string;
   onOpenProfile: () => void;
   onOpenToday: () => void;
+  onRetryToday: () => void;
   t: (key: string, options?: Record<string, unknown>) => string;
   todayCta: string | null;
+  todayError: boolean;
+  todayLoading: boolean;
 }): React.JSX.Element {
   const s = useClientShellStyles();
   return (
@@ -117,11 +167,15 @@ function HomeTopCards(props: {
       </Pressable>
       <Pressable accessibilityLabel={props.t('mobile.client.routine.today')} onPress={props.onOpenToday} style={s.todayCard}>
         <View style={s.todayCardHeader}>
-          <View style={{ flex: 1, paddingRight: 8 }}>
-            <Text style={s.todayCardDate}>{props.dateLabel}</Text>
-            <Text style={s.todayCardFocus}>{props.focusLabel}</Text>
-            {props.todayCta ? <Text style={s.todayCardCta}>{props.todayCta}</Text> : null}
-          </View>
+          <TodayCardBody
+            dateLabel={props.dateLabel}
+            focusLabel={props.focusLabel}
+            onRetry={props.onRetryToday}
+            t={props.t}
+            todayCta={props.todayCta}
+            todayError={props.todayError}
+            todayLoading={props.todayLoading}
+          />
           <View style={s.todayCardIconWrap}>
             <Text style={s.todayCardIcon}>{'📅'}</Text>
             {props.attention > 0 ? (
@@ -139,34 +193,80 @@ function HomeTopCards(props: {
   );
 }
 
-function HomeShortcutsGrid(props: HomeHubProps & { focusLabel: string }): React.JSX.Element {
+function TodayCardBody(props: {
+  dateLabel: string;
+  focusLabel: string;
+  onRetry: () => void;
+  t: (key: string, options?: Record<string, unknown>) => string;
+  todayCta: string | null;
+  todayError: boolean;
+  todayLoading: boolean;
+}): React.JSX.Element {
+  const s = useClientShellStyles();
+  const gridStyles = useThemedStyles(createGridStyles);
+  if (props.todayLoading) {
+    return (
+      <View style={gridStyles.skeletonWrap} testID="today-card-skeleton">
+        <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+        <View style={gridStyles.skeletonBarLong} />
+        <View style={gridStyles.skeletonBarShort} />
+      </View>
+    );
+  }
+  if (props.todayError) {
+    return (
+      <View style={gridStyles.skeletonWrap}>
+        <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+        <Pressable accessibilityRole="button" onPress={props.onRetry} style={gridStyles.retryBtn} testID="today-card-retry">
+          <Text style={gridStyles.retryText}>{props.t('mobile.client.sync.retry')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
+  return (
+    <View style={{ flex: 1, paddingRight: 8 }}>
+      <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+      <Text style={s.todayCardFocus}>{props.focusLabel}</Text>
+      {props.todayCta ? <Text style={s.todayCardCta}>{props.todayCta}</Text> : null}
+    </View>
+  );
+}
+
+function HomeShortcutsGrid(
+  props: HomeHubProps & { focusLabel: string; prefetchAuth: SecondaryPrefetchAuth | null; todayKey: string },
+): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
   const gridStyles = useThemedStyles(createGridStyles);
+  const queryClient = useQueryClient();
   return (
     <View style={s.homeContent}>
       <View style={gridStyles.grid}>
         <HomeTile
           icon={'🏋️'}
           onPress={props.onOpenRoutine}
+          onPressIn={() => prefetchRoutineTarget(queryClient, props.prefetchAuth, props.todayKey)}
           subtitle={props.focusLabel}
           title={t('mobile.client.home.routine')}
         />
         <HomeTile
           icon={'🍽️'}
           onPress={props.onOpenNutrition}
+          onPressIn={() => prefetchNutritionTarget(queryClient, props.prefetchAuth, props.todayKey)}
           subtitle={t('mobile.client.home.nutritionSubtitle')}
           title={t('mobile.client.home.nutrition')}
         />
         <HomeTile
           icon={'📈'}
           onPress={props.onOpenProgress}
+          onPressIn={() => prefetchProgressTarget(queryClient, props.prefetchAuth)}
           subtitle={t('mobile.client.home.progressSubtitle')}
           title={t('mobile.client.home.progress')}
         />
         <HomeTile
           icon={'😊'}
           onPress={props.onOpenMood}
+          onPressIn={() => prefetchWellnessTarget(queryClient, props.prefetchAuth)}
           subtitle={t('mobile.client.home.moodSubtitle')}
           title={t('mobile.client.home.mood')}
         />
@@ -175,10 +275,20 @@ function HomeShortcutsGrid(props: HomeHubProps & { focusLabel: string }): React.
   );
 }
 
-function HomeTile(props: { icon: string; onPress: () => void; subtitle: string; title: string }): React.JSX.Element {
+function HomeTile(props: {
+  icon: string;
+  onPress: () => void;
+  onPressIn?: () => void;
+  subtitle: string;
+  title: string;
+}): React.JSX.Element {
   const gridStyles = useThemedStyles(createGridStyles);
   return (
-    <Pressable onPress={props.onPress} style={({ pressed }) => [gridStyles.tile, pressed && gridStyles.tilePressed]}>
+    <Pressable
+      onPress={props.onPress}
+      onPressIn={props.onPressIn}
+      style={({ pressed }) => [gridStyles.tile, pressed && gridStyles.tilePressed]}
+    >
       <View style={gridStyles.iconWrap}>
         <Text style={{ fontSize: 22 }}>{props.icon}</Text>
       </View>
@@ -231,6 +341,30 @@ function createGridStyles(t: MobileTheme) {
       justifyContent: 'center',
       width: 44,
     },
+    retryBtn: {
+      alignSelf: 'flex-start',
+      backgroundColor: t.bgNavySoft,
+      borderRadius: t.radiusSm,
+      marginTop: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 5,
+    },
+    retryText: { color: t.textOnNavy, fontSize: 12, fontWeight: '700' },
+    skeletonBarLong: {
+      backgroundColor: t.bgNavySoft,
+      borderRadius: 6,
+      height: 18,
+      opacity: 0.75,
+      width: '82%',
+    },
+    skeletonBarShort: {
+      backgroundColor: t.bgNavySoft,
+      borderRadius: 5,
+      height: 12,
+      opacity: 0.55,
+      width: '50%',
+    },
+    skeletonWrap: { flex: 1, gap: 6, paddingRight: 8 },
     sub: { color: t.textMuted, fontSize: 12, lineHeight: 16 },
     tile: {
       alignItems: 'center',

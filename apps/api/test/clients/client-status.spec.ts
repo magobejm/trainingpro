@@ -30,16 +30,25 @@ describe('computeClientStatus', () => {
     expect(computeClientStatus(healthy)).toEqual({ level: 'green', reasons: [] });
   });
 
-  it('turns red for a severe incident or a long gap (low adherence stays amber)', () => {
+  it('turns red only for a severe incident or adherence below 50% with at least two planned sessions', () => {
     expect(computeClientStatus({ ...healthy, openIncidents: 1, severeOpenIncidents: 1 }).level).toBe('red');
-    const lowAdherence = computeClientStatus({ ...healthy, completedSessions: 1, plannedSessions: 4 });
-    expect(lowAdherence.level).toBe('amber');
-    expect(lowAdherence.reasons).toContainEqual({ adherencePercent: 25, code: 'adherence_low' });
-    expect(computeClientStatus({ ...healthy, daysSinceActivity: 20 }).level).toBe('red');
-    expect(computeClientStatus({ ...healthy, daysSinceActivity: null }).reasons).toContainEqual({ code: 'inactive' });
+    const sharpDrop = computeClientStatus({ ...healthy, completedSessions: 1, plannedSessions: 4 });
+    expect(sharpDrop.level).toBe('red');
+    expect(sharpDrop.reasons).toContainEqual({ adherencePercent: 25, code: 'adherence_low' });
+    expect(computeClientStatus({ ...healthy, completedSessions: 0, plannedSessions: 1 }).level).toBe('green');
+  });
+
+  it('keeps a long gap or never training as attention and still reports the reason', () => {
+    const longGap = computeClientStatus({ ...healthy, daysSinceActivity: 20 });
+    expect(longGap.level).toBe('amber');
+    expect(longGap.reasons).toContainEqual({ code: 'inactive', days: 20 });
+    const neverTrained = computeClientStatus({ ...healthy, daysSinceActivity: null, hasAnySession: false });
+    expect(neverTrained.level).toBe('amber');
+    expect(neverTrained.reasons).toContainEqual({ code: 'inactive' });
   });
 
   it('turns amber for moderate adherence, low mood, an open incident or a week away', () => {
+    expect(computeClientStatus({ ...healthy, completedSessions: 2, plannedSessions: 4 }).level).toBe('amber');
     expect(computeClientStatus({ ...healthy, completedSessions: 3, plannedSessions: 4 }).level).toBe('amber');
     expect(computeClientStatus({ ...healthy, latestMood: 4 }).reasons).toContainEqual({ code: 'mood_low', mood: 4 });
     expect(computeClientStatus({ ...healthy, openIncidents: 1 }).level).toBe('amber');

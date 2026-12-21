@@ -66,14 +66,14 @@ export function CoachClientsScreen(props: {
         ListHeaderComponent={
           <View style={styles.header}>
             {props.onCreate ? <CoachButton label={c('newClient')} onPress={props.onCreate} /> : null}
-            <CoachNavRow
-              title={filtersOpen ? c('hideFilters') : c('filters')}
-              onPress={() => setFiltersOpen((open) => !open)}
-            />
-            {filtersOpen ? (
+            <CoachField label={c('search')} value={search} onChange={setSearch} />
+            {!props.selecting ? (
               <>
-                <CoachField label={c('search')} value={search} onChange={setSearch} />
-                {!props.selecting ? (
+                <CoachNavRow
+                  title={filtersOpen ? c('hideFilters') : c('filters')}
+                  onPress={() => setFiltersOpen((open) => !open)}
+                />
+                {filtersOpen ? (
                   <>
                     <CoachSelect
                       label={c('sort')}

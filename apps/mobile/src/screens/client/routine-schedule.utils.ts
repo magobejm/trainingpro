@@ -188,6 +188,60 @@ export function formatScheduledDateLabel(dateStr: string, locale = getCurrentLoc
   return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/,/g, '');
 }
 
+export function formatNextWorkoutDateLabel(dateStr: string, locale = getCurrentLocale()): string {
+  const parts = dateStr.split('-').map(Number);
+  const year = parts[0] ?? 0;
+  const month = parts[1] ?? 1;
+  const day = parts[2] ?? 1;
+  const date = new Date(year, month - 1, day);
+  return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric' }).replace(/,/g, '');
+}
+
+export function resolveNextScheduledWorkout(
+  planDays: ClientRoutineDay[],
+  calendarEvents: ClientCalendarEvent[],
+  date: Date,
+): ScheduledWorkout | null {
+  const todayStr = formatLocalDate(date);
+  const seen = new Set<string>();
+  const workouts: ScheduledWorkout[] = [];
+
+  for (const event of calendarEvents) {
+    if (event.type !== 'workout') continue;
+    const eventDate = event.date.slice(0, 10);
+    if (eventDate <= todayStr) continue;
+    const key = `${eventDate}|${event.planDayId ?? event.id}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    workouts.push(buildScheduledWorkout(event, planDays));
+  }
+
+  workouts.sort((left, right) => left.date.localeCompare(right.date));
+  const first = workouts[0];
+  if (!first) return null;
+  const sameDay = workouts.filter((workout) => workout.date === first.date);
+  if (sameDay.length === 1) return first;
+  return {
+    ...first,
+    title: sameDay
+      .map((workout) => workout.title)
+      .filter(Boolean)
+      .join(' · '),
+  };
+}
+
+export function restDayCardSubtitle(
+  next: ScheduledWorkout | null,
+  t: (key: string, options?: Record<string, unknown>) => string,
+  locale = getCurrentLocale(),
+): string {
+  if (!next) return t('mobile.client.routine.restDayHint');
+  return t('mobile.client.routine.nextWorkout', {
+    date: formatNextWorkoutDateLabel(next.date, locale),
+    title: next.title,
+  });
+}
+
 export function isSelectedPlanDayScheduledForToday(
   selectedPlanDayId: string,
   schedule: RoutineWeekSchedule | null,

@@ -23,7 +23,16 @@ jest.mock('react-native', () => {
     View: element,
   };
 });
-jest.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+jest.mock('react-i18next', () => ({
+  useTranslation: () => ({
+    t: (key: string, options?: Record<string, unknown>) => {
+      if (key === 'mobile.client.routine.nextWorkout') {
+        return `Próximo: ${String(options?.title)}, ${String(options?.date)}`;
+      }
+      return key;
+    },
+  }),
+}));
 jest.mock('../../../data/hooks/useClientCalendar', () => ({
   useClientCalendarEventsQuery: jest.fn(),
   useClientCalendarSessionsQuery: jest.fn(),
@@ -129,4 +138,40 @@ it('shows the assigned routine once when no workouts are scheduled', () => {
   const { html } = renderRoutine();
   expect(html.match(/Pierna actual/g)).toHaveLength(1);
   expect(html.match(/Empuje actual/g)).toHaveLength(1);
+});
+
+it('shows the next workout and date on a rest day, and keeps other days listed', () => {
+  jest.useFakeTimers().setSystemTime(new Date(2026, 11, 21, 12));
+  (useClientCalendarEventsQuery as jest.Mock).mockReturnValue({
+    data: {
+      data: [
+        { ...event, date: '2026-12-18', id: 'past-pata', planDayId: days[0]!.id, planDayTitle: 'Pata', title: 'Pata' },
+        { ...event, date: '2026-12-23', id: 'next-day-2', planDayId: days[1]!.id, planDayTitle: 'Día 2', title: 'Día 2' },
+      ],
+    },
+    isLoading: false,
+  });
+  const { html } = renderRoutine();
+  expect(html).toContain('mobile.client.routine.restDay');
+  expect(html).toContain('Próximo: Día 2, miércoles 23');
+  expect(html).toContain('mobile.client.routine.otherDays');
+  expect(html).toContain('Día 2');
+});
+
+it('keeps the rest-day hint when no later workout remains', () => {
+  jest.useFakeTimers().setSystemTime(new Date(2026, 11, 24, 12));
+  (useClientCalendarEventsQuery as jest.Mock).mockReturnValue({
+    data: {
+      data: [
+        { ...event, date: '2026-12-23', id: 'past-day-2', planDayId: days[1]!.id, planDayTitle: 'Día 2', title: 'Día 2' },
+      ],
+    },
+    isLoading: false,
+  });
+  const { html } = renderRoutine();
+  expect(html).toContain('mobile.client.routine.restDay');
+  expect(html).toContain('mobile.client.routine.restDayHint');
+  expect(html).not.toContain('Próximo:');
+  expect(html).toContain('mobile.client.routine.otherDays');
+  expect(html).toContain('Día 2');
 });

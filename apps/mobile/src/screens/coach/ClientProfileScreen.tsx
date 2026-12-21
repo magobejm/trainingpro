@@ -21,7 +21,13 @@ import {
   emptyClientForm,
   type CoachClientForm,
 } from './coach-client-model';
-import { pickProfileSession, profileChatWhen, profileMenuFeatures, profileRoutineLabel } from './coach-client-profile';
+import {
+  pickProfileSession,
+  profileChatWhen,
+  profileMenuFeatures,
+  profileRoutineLabel,
+  profileSessionSubtitle,
+} from './coach-client-profile';
 import { useClientAvatarUpload } from './coach-client-upload';
 type Props = {
   clientId: string;
@@ -201,12 +207,6 @@ function ClientProfileActions(props: {
       <CoachNavRow title={props.photoBusy ? c('avatar') : c('avatar')} onPress={props.onPhoto} />
     </>
   );
-}
-
-function profileSessionSubtitle(session: ReturnType<typeof pickProfileSession>, c: ReturnType<typeof useCoachCopy>): string {
-  if (session.kind === 'none') return c('noSession');
-  const when = session.date;
-  return session.title ? `${session.title} · ${when}` : when;
 }
 
 function nutritionLine(

@@ -1,4 +1,10 @@
-import { pickProfileSession, profileChatWhen, profileMenuFeatures, profileRoutineLabel } from '../coach-client-profile';
+import {
+  pickProfileSession,
+  profileChatWhen,
+  profileMenuFeatures,
+  profileRoutineLabel,
+  profileSessionSubtitle,
+} from '../coach-client-profile';
 
 describe('coach client profile', () => {
   it('formats a pending chat time with the shared 24-hour formatter', () => {
@@ -61,6 +67,18 @@ describe('coach client profile', () => {
       sessionId: 'last-session',
       title: '',
     });
+  });
+
+  it('shows the last session date in Spanish on the profile row', () => {
+    const subtitle = profileSessionSubtitle(
+      { date: '2026-12-18', kind: 'last', sessionId: 'last-session', title: '' },
+      (key: 'noSession') => key,
+      'es-ES',
+    );
+    expect(subtitle).not.toBe('2026-12-18');
+    expect(subtitle).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(subtitle).toContain('18');
+    expect(subtitle.toLowerCase()).toContain('dic');
   });
 
   it('returns none when there is no today workout and no recorded session', () => {

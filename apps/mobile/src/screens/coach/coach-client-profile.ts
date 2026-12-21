@@ -29,6 +29,35 @@ export function profileRoutineLabel(name?: string | null): string | null {
   return trimmed ? trimmed : null;
 }
 
+/** Filas de la lista inferior. La rutina activa vive arriba, junto al chat y la sesión. */
+export function profileMenuFeatures(): readonly [
+  'progress',
+  'sessions',
+  'wellness',
+  'tests',
+  'measures',
+  'photos',
+  'routineHistory',
+  'timeline',
+  'nutrition',
+  'notes',
+  'incidents',
+] {
+  return [
+    'progress',
+    'sessions',
+    'wellness',
+    'tests',
+    'measures',
+    'photos',
+    'routineHistory',
+    'timeline',
+    'nutrition',
+    'notes',
+    'incidents',
+  ];
+}
+
 /** Sesión de hoy en la agenda del cliente; si no hay, la última registrada. */
 export function pickProfileSession(input: {
   clientId: string;

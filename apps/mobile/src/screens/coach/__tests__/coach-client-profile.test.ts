@@ -1,4 +1,4 @@
-import { pickProfileSession, profileChatWhen, profileRoutineLabel } from '../coach-client-profile';
+import { pickProfileSession, profileChatWhen, profileMenuFeatures, profileRoutineLabel } from '../coach-client-profile';
 
 describe('coach client profile', () => {
   it('formats a pending chat time with the shared 24-hour formatter', () => {
@@ -13,6 +13,13 @@ describe('coach client profile', () => {
     expect(profileRoutineLabel('Fuerza 3 días')).toBe('Fuerza 3 días');
     expect(profileRoutineLabel(undefined)).toBeNull();
     expect(profileRoutineLabel('  ')).toBeNull();
+  });
+
+  it('keeps routine history in the lower menu and does not repeat the active routine row', () => {
+    const features = profileMenuFeatures();
+    expect(features).not.toContain('clientRoutine');
+    expect(features).toContain('routineHistory');
+    expect(features.filter((feature) => feature === 'routineHistory')).toHaveLength(1);
   });
 
   it('prefers today calendar workout with a session over the last recorded session', () => {

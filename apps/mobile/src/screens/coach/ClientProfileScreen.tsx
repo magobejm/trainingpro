@@ -21,7 +21,7 @@ import {
   emptyClientForm,
   type CoachClientForm,
 } from './coach-client-model';
-import { pickProfileSession, profileChatWhen, profileRoutineLabel } from './coach-client-profile';
+import { pickProfileSession, profileChatWhen, profileMenuFeatures, profileRoutineLabel } from './coach-client-profile';
 import { useClientAvatarUpload } from './coach-client-upload';
 type Props = {
   clientId: string;
@@ -159,20 +159,15 @@ function ClientProfileActions(props: {
     today,
     todayEvents: calendar.data?.data ?? [],
   });
-  const rows = [
-    ['progress', undefined],
-    ['sessions', undefined],
-    ['wellness', undefined],
-    ['tests', undefined],
-    ['measures', undefined],
-    ['photos', undefined],
-    ['clientRoutine', routine ? c('routineNow', { name: routine }) : c('noRoutine')],
-    ['routineHistory', undefined],
-    ['timeline', undefined],
-    ['nutrition', nutrition],
-    ['notes', undefined],
-    ['incidents', incident ? c('incidentNow', { severity: severityLabel(t, incident.severity) }) : c('noIncident')],
-  ] as const;
+  const rows = profileMenuFeatures().map((feature) => {
+    if (feature === 'nutrition') return [feature, nutrition] as const;
+    if (feature === 'incidents')
+      return [
+        feature,
+        incident ? c('incidentNow', { severity: severityLabel(t, incident.severity) }) : c('noIncident'),
+      ] as const;
+    return [feature, undefined] as const;
+  });
   return (
     <>
       <CoachSectionLabel>{c('today')}</CoachSectionLabel>
@@ -197,9 +192,9 @@ function ClientProfileActions(props: {
       {rows.map(([feature, subtitle]) => (
         <CoachNavRow
           key={feature}
-          onPress={() => props.onOpen(feature === 'clientRoutine' ? 'clientRoutine' : feature, props.clientId)}
+          onPress={() => props.onOpen(feature, props.clientId)}
           subtitle={subtitle}
-          title={c(feature === 'clientRoutine' ? 'routines' : feature)}
+          title={c(feature)}
         />
       ))}
       <CoachNavRow title={c('edit')} onPress={props.onEdit} />

@@ -13,6 +13,7 @@ import {
   readRoutineAlerts,
   readUnreadChats,
 } from './coach-home-signals.prisma';
+import { triageIncidentView } from './triage-incident-view';
 
 export const TRIAGE_CATEGORIES = [
   'chat',
@@ -93,13 +94,7 @@ export class CoachTriageService {
       })),
       chat: chat.map((row) => ({ ...row, name: nameOf(row.clientId) })).sort((a, b) => a.since.localeCompare(b.since)),
       collapsed: member?.coachHomeCollapsed ?? [],
-      incidents: incidents.map((incident) => ({
-        clientId: incident.clientId,
-        createdAt: incident.createdAt.toISOString(),
-        id: incident.id,
-        name: nameOf(incident.clientId),
-        severity: incident.severity,
-      })),
+      incidents: incidents.map((incident) => triageIncidentView(incident, nameOf(incident.clientId))),
       mood: checkins.flatMap((row) => {
         const fields = lowCheckinFields(row);
         return fields.length

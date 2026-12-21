@@ -124,6 +124,8 @@ const copy = {
   queueMotivation: ['Motivación', 'Motivation'],
   queuePlan: ['Rutina y nutrición', 'Routine and nutrition'],
   queueFollowups: ['Seguimientos y llamadas', 'Follow-ups and calls'],
+  viewMotivation: ['Ver motivación', 'See motivation'],
+  viewPlans: ['Ver planes', 'See plans'],
   reasonAdherence: ['{{percent}} % de adherencia', '{{percent}}% adherence'],
   reasonMood: ['Ánimo reciente {{mood}}/10', 'Recent mood {{mood}}/10'],
   reasonIncident: ['Incidencia abierta', 'Open incident'],

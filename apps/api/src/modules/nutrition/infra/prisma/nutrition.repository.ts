@@ -16,6 +16,7 @@ import { LibraryBaseRepository } from '../../../library/infra/prisma/library-bas
 import { LibraryEditPolicy } from '../../../library/domain/policies/library-edit.policy';
 import { toDomainScope } from '../../../library/infra/prisma/library.repository.prisma.helpers';
 import { assertMealNotInUse, nutritionInUse } from '../../../../common/nutrition/nutrition-usage';
+import { attachLegacyAssignedClients } from './nutrition-assigned-clients';
 
 export type FoodSnapshotRow = {
   caloriesKcal: number | null;
@@ -242,7 +243,7 @@ export class NutritionRepository extends LibraryBaseRepository {
 
   async listPlans(context: AuthContext): Promise<LibraryPlanRow[]> {
     const membership = await this.resolveCoachMembership(context);
-    return this.prisma.nutritionPlan.findMany({
+    const rows = await this.prisma.nutritionPlan.findMany({
       include: libraryPlanInclude(membership.id),
       orderBy: [{ updatedAt: 'desc' }],
       where: {
@@ -252,6 +253,21 @@ export class NutritionRepository extends LibraryBaseRepository {
         scope: LibraryItemScope.COACH,
       },
     });
+    const clientPlans = await this.prisma.nutritionPlan.findMany({
+      select: {
+        client: { select: { firstName: true, id: true, lastName: true } },
+        name: true,
+        sourcePlanId: true,
+        type: true,
+      },
+      where: {
+        archivedAt: null,
+        client: { is: { archivedAt: null } },
+        clientId: { not: null },
+        coachMembershipId: membership.id,
+      },
+    });
+    return attachLegacyAssignedClients(rows, clientPlans);
   }
 
   async createPlan(context: AuthContext, input: PlanWriteInput): Promise<PlanRow> {

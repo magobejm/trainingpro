@@ -1,83 +1,126 @@
 import { QueryResult } from '../../../components/AsyncStatus';
-import { HelpTopicLink } from '../../../features/help/HelpLinks';
 import { colors } from '@trainerpro/ui';
-import React from 'react';
+import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { SearchBar } from '@trainerpro/ui';
-import { Apple, ClipboardList } from 'lucide-react';
-import { useLibraryFoodsQuery } from '../../../data/hooks/useLibraryQuery';
+import { useNavigate } from 'react-router';
+import { Apple, ClipboardList, Search } from 'lucide-react';
+import { useClientsQuery } from '../../../data/hooks/useClientsQuery';
+import { useClientsNutritionPlansQuery, useNutritionPlansQuery } from '../../../data/hooks/useNutrition';
+import { clientPath } from '../../../layout/shell-routes';
+import { AssignNutritionPlanModal } from './AssignNutritionPlanModal';
+import { clientPlanRows } from './nutrition-hub.model';
 import { styles } from './nutrition.styles';
+import type { NutritionPlan } from './nutrition.types';
 
 type Props = {
   onOpenCreatePlan: () => void;
-  onOpenFoodDetail: (foodId: string) => void;
+  onOpenFoodSearch: () => void;
   onOpenMeals: () => void;
-  onQueryChange: (query: string) => void;
-  query: string;
 };
 
 export function NutritionHubView(props: Props): React.JSX.Element {
   const { t } = useTranslation();
-  const foodsQuery = useLibraryFoodsQuery({ query: props.query });
-  const foods = foodsQuery.data ?? [];
-
+  const navigate = useNavigate();
+  const clientsQuery = useClientsQuery();
+  const plansQuery = useNutritionPlansQuery();
+  const clients = clientsQuery.data ?? [];
+  const clientPlansQuery = useClientsNutritionPlansQuery(clients.map((client) => client.id));
+  const [assignPlanId, setAssignPlanId] = useState<string | null>(null);
+  const plans = plansQuery.data ?? [];
+  const rows = clientPlanRows(clients, clientPlansQuery.data);
+  const assignPlan = plans.find((plan) => plan.id === assignPlanId) ?? null;
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.header}>
         <Text style={styles.headerTitle}>{t('coach.nutrition.title')}</Text>
         <Text style={styles.headerSubtitle}>{t('coach.nutrition.subtitle')}</Text>
       </View>
-      <View style={styles.actionRow}>
-        <Pressable onPress={props.onOpenMeals} style={styles.actionCircle}>
-          <View style={styles.iconCircle}>
-            <Apple color={colors.primary} size={24} />
-          </View>
-          <Text style={styles.actionCircleLabel}>{t('coach.nutrition.hub.createdMeals')}</Text>
+      <HubActions
+        onOpenCreatePlan={props.onOpenCreatePlan}
+        onOpenFoodSearch={props.onOpenFoodSearch}
+        onOpenMeals={props.onOpenMeals}
+        t={t}
+      />
+      <Text style={styles.sectionTitle}>{t('coach.nutrition.hub.clientsTitle')}</Text>
+      <QueryResult
+        emptyIllustration={'clients'}
+        emptyTitle={t('coach.nutrition.hub.noClients')}
+        itemCount={rows.length}
+        isLoading={clientsQuery.isLoading || plansQuery.isLoading || clientPlansQuery.isLoading}
+        isError={clientsQuery.isError || plansQuery.isError || clientPlansQuery.isError}
+        error={clientsQuery.error ?? plansQuery.error}
+        onRetry={() => {
+          void clientsQuery.refetch();
+          void plansQuery.refetch();
+        }}
+        skeleton={'rows'}
+      />
+      {rows.map((row) => (
+        <Pressable key={row.id} onPress={() => navigate(clientPath(row.id, 'nutrition'))} style={styles.listItem}>
+          <Text style={styles.cardTitle}>{row.name}</Text>
+          <Text style={styles.cardMuted}>{row.planName ?? t('coach.nutrition.hub.noPlan')}</Text>
         </Pressable>
-        <Pressable onPress={props.onOpenCreatePlan} style={styles.actionCircle}>
-          <View style={styles.iconCircle}>
-            <ClipboardList color={colors.primary} size={24} />
-          </View>
-          <Text style={styles.actionCircleLabel}>{t('coach.nutrition.hub.createPlan')}</Text>
-        </Pressable>
-      </View>
-      <View style={styles.searchCard}>
-        {!foodsQuery.isLoading && !foodsQuery.isError && foods.length === 0 ? <HelpTopicLink topicId={'nutrition'} /> : null}
-        <Text style={styles.sectionTitle}>{t('coach.nutrition.hub.foodSearch')}</Text>
-        <SearchBar
-          onChangeText={props.onQueryChange}
-          placeholder={t('coach.nutrition.hub.foodSearchPlaceholder')}
-          value={props.query}
-        />
-        <QueryResult
-          emptyIllustration={'library'}
-          emptyTitle={t('coach.nutrition.hub.noFoods')}
-          hasActiveFilter={Boolean(props.query.trim())}
-          itemCount={foods.length}
-          isLoading={foodsQuery.isLoading}
-          isError={foodsQuery.isError}
-          error={foodsQuery.error}
-          onRetry={() => void foodsQuery.refetch()}
-          onClearFilters={() => props.onQueryChange('')}
-          skeleton={'rows'}
-        />
-        {foods.slice(0, 12).map((food) => (
-          <Pressable key={food.id} onPress={() => props.onOpenFoodDetail(food.id)} style={styles.listItem}>
-            <Text style={styles.cardTitle}>{food.name}</Text>
-            <Text style={styles.cardMuted}>
-              {[
-                food.caloriesKcal != null ? `${food.caloriesKcal} kcal` : null,
-                food.proteinG != null ? `P ${food.proteinG}g` : null,
-                food.carbsG != null ? `C ${food.carbsG}g` : null,
-                food.fatG != null ? `F ${food.fatG}g` : null,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
-          </Pressable>
-        ))}
-      </View>
+      ))}
+      <PlanAssignList onAssign={setAssignPlanId} plans={plans} t={t} />
+      <AssignNutritionPlanModal onClose={() => setAssignPlanId(null)} plan={assignPlan} t={t} />
     </ScrollView>
+  );
+}
+
+function HubActions(props: {
+  onOpenCreatePlan: () => void;
+  onOpenFoodSearch: () => void;
+  onOpenMeals: () => void;
+  t: (key: string) => string;
+}): React.JSX.Element {
+  return (
+    <View style={styles.actionRow}>
+      <HubAction
+        icon={<Apple color={colors.primary} size={24} />}
+        label={props.t('coach.nutrition.hub.createdMeals')}
+        onPress={props.onOpenMeals}
+      />
+      <HubAction
+        icon={<ClipboardList color={colors.primary} size={24} />}
+        label={props.t('coach.nutrition.hub.createPlan')}
+        onPress={props.onOpenCreatePlan}
+      />
+      <HubAction
+        icon={<Search color={colors.primary} size={24} />}
+        label={props.t('coach.nutrition.hub.foodSearch')}
+        onPress={props.onOpenFoodSearch}
+      />
+    </View>
+  );
+}
+
+function HubAction(props: { icon: React.JSX.Element; label: string; onPress: () => void }): React.JSX.Element {
+  return (
+    <Pressable onPress={props.onPress} style={styles.actionCircle}>
+      <View style={styles.iconCircle}>{props.icon}</View>
+      <Text style={styles.actionCircleLabel}>{props.label}</Text>
+    </Pressable>
+  );
+}
+
+function PlanAssignList(props: {
+  onAssign: (planId: string) => void;
+  plans: NutritionPlan[];
+  t: (key: string, options?: Record<string, unknown>) => string;
+}): React.JSX.Element {
+  return (
+    <View>
+      <Text style={styles.sectionTitle}>{props.t('coach.nutrition.hub.plansTitle')}</Text>
+      {props.plans.length === 0 ? <Text style={styles.cardMuted}>{props.t('coach.nutrition.plans.empty')}</Text> : null}
+      {props.plans.map((plan) => (
+        <View key={plan.id} style={styles.listItem}>
+          <Text style={styles.cardTitle}>{plan.name}</Text>
+          <Pressable onPress={() => props.onAssign(plan.id)} style={styles.addButton}>
+            <Text style={styles.cardTitle}>{props.t('common.assign')}</Text>
+          </Pressable>
+        </View>
+      ))}
+    </View>
   );
 }

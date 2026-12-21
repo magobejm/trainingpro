@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { createApiClient } from '../api-client';
 import { useAuth } from './use-api-auth';
 import type {
@@ -117,6 +117,35 @@ export function useUnassignNutritionPlansMutation(clientId: string) {
       void queryClient.invalidateQueries({ queryKey: ['nutrition', 'client-plans', clientId] });
     },
   });
+}
+
+export function useClientsNutritionPlansQuery(clientIds: string[]): {
+  data: Record<string, string>;
+  isError: boolean;
+  isLoading: boolean;
+} {
+  const auth = useAuth();
+  const results = useQueries({
+    queries: clientIds.map((clientId) => ({
+      enabled: Boolean(auth) && Boolean(clientId),
+      queryFn: async () => {
+        const path = `/nutrition/clients/${clientId}/plans`;
+        const response = await createApiClient(auth!).get<ListResponse<NutritionPlan>>(path);
+        return response.items;
+      },
+      queryKey: ['nutrition', 'client-plans', clientId, auth?.activeRole, auth?.userId],
+    })),
+  });
+  const data: Record<string, string> = {};
+  clientIds.forEach((clientId, index) => {
+    const name = results[index]?.data?.[0]?.name;
+    if (name) data[clientId] = name;
+  });
+  return {
+    data,
+    isError: results.some((result) => result.isError),
+    isLoading: results.some((result) => result.isLoading),
+  };
 }
 
 export function useClientNutritionPlansQuery(clientId: string): UseQueryResult<NutritionPlan[], Error> {

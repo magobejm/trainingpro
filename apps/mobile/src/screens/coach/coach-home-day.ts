@@ -18,6 +18,28 @@ export function formatCoachChatWhen(iso: string, locale = getCurrentLocale()): s
   });
 }
 
+/** Día de calendario en español, por ejemplo «18 dic 2026». */
+export function formatCoachShortDate(value: string, locale = getCurrentLocale()): string {
+  const day = value.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return value;
+  const [year, month, date] = day.split('-').map(Number);
+  const parsed = new Date(year ?? 1970, (month ?? 1) - 1, date ?? 1);
+  if (Number.isNaN(parsed.getTime())) return value;
+  return parsed.toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }).replace(/\./g, '');
+}
+
+/** Fechas de la sesión abierta: día de la sesión y, si existe, fecha original. */
+export function formatCoachSessionDates(
+  sessionDate: string,
+  originDate?: string | null,
+  locale?: string,
+): { origin: string | null; session: string } {
+  return {
+    origin: originDate ? (locale ? formatCoachShortDate(originDate, locale) : formatCoachShortDate(originDate)) : null,
+    session: locale ? formatCoachShortDate(sessionDate, locale) : formatCoachShortDate(sessionDate),
+  };
+}
+
 /** Gravedad y motivo de una incidencia abierta, en una sola línea. */
 export function incidentQueueDetail(severity: string, description?: string | null): string {
   const reason = description?.trim() ?? '';
@@ -73,7 +95,7 @@ export function namedCoachHomeQueues(triage: Triage | undefined, c: Copy) {
       ...(triage?.adherence ?? []).map((item) =>
         row(item.clientId, adherenceLine(item, c), 'adherence-' + item.clientId, item.name),
       ),
-      ...(triage?.reports ?? []).map((item) => row(item.clientId, item.weekStart, item.id, item.name)),
+      ...(triage?.reports ?? []).map((item) => row(item.clientId, formatCoachShortDate(item.weekStart), item.id, item.name)),
       ...(triage?.wearableSignals ?? []).map((item) =>
         row(item.clientId, wearableLine(item), 'wearable-' + item.clientId, item.name),
       ),

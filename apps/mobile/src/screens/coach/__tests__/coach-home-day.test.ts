@@ -2,6 +2,8 @@ import {
   coachHomeDaySections,
   coachHomePendingCount,
   formatCoachChatWhen,
+  formatCoachSessionDates,
+  formatCoachShortDate,
   incidentQueueDetail,
   namedCoachHomeQueues,
 } from '../coach-home-day';
@@ -134,5 +136,43 @@ describe('coach home day', () => {
     );
     expect(groups.motivation.map((row) => row.name)).toEqual(['Cliente Tres', 'Pepito Grillo']);
     expect(groups.plan.map((row) => row.detail)).toEqual(['Sin menú asignado']);
+  });
+});
+
+describe('coach home dates', () => {
+  it('formats a calendar day in Spanish instead of AAAA-MM-DD', () => {
+    const formatted = formatCoachShortDate('2026-12-18', 'es-ES');
+    expect(formatted).not.toBe('2026-12-18');
+    expect(formatted).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(formatted).toContain('18');
+    expect(formatted.toLowerCase()).toContain('dic');
+    expect(formatted).toContain('2026');
+    expect(formatCoachShortDate('2026-12-18T00:00:00.000Z', 'es-ES')).toBe(formatted);
+    expect(formatCoachShortDate('no-es-fecha', 'es-ES')).toBe('no-es-fecha');
+  });
+
+  it('shows motivation report weeks in Spanish instead of the ISO date', () => {
+    const groups = namedCoachHomeQueues(
+      triage({
+        reports: [{ clientId: 'c5', id: 'rep-1', name: 'Cliente Cinco', weekStart: '2026-09-21' }],
+      }),
+      copy,
+    );
+    expect(groups.motivation).toHaveLength(1);
+    expect(groups.motivation[0]?.detail).not.toBe('2026-09-21');
+    expect(groups.motivation[0]?.detail).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(groups.motivation[0]?.detail).toContain('21');
+    expect(groups.motivation[0]?.detail.toLowerCase()).toContain('sept');
+  });
+
+  it('formats the opened session date and original date in Spanish', () => {
+    const dates = formatCoachSessionDates('2026-12-18', '2026-12-22', 'es-ES');
+    expect(dates.session).not.toBe('2026-12-18');
+    expect(dates.session).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(dates.session.toLowerCase()).toContain('dic');
+    expect(dates.origin).not.toBe('2026-12-22');
+    expect(dates.origin).not.toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(dates.origin?.toLowerCase()).toContain('dic');
+    expect(formatCoachSessionDates('2026-12-18', null, 'es-ES').origin).toBeNull();
   });
 });

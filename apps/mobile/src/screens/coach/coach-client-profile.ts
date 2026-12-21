@@ -1,4 +1,4 @@
-import { formatCoachChatWhen } from './coach-home-day';
+import { formatCoachChatWhen, formatCoachShortDate } from './coach-home-day';
 
 export type ProfileCalendarEvent = {
   clientId: string | null;
@@ -85,4 +85,15 @@ export function pickProfileSession(input: {
     sessionId: last.sessionId,
     title: '',
   };
+}
+
+/** Subtítulo de la fila de sesión, con la fecha en el mismo formato que el resto de la ficha. */
+export function profileSessionSubtitle(
+  session: ProfileSessionPick,
+  c: (key: 'noSession') => string,
+  locale?: string,
+): string {
+  if (session.kind === 'none') return c('noSession');
+  const when = locale ? formatCoachShortDate(session.date, locale) : formatCoachShortDate(session.date);
+  return session.title ? `${session.title} · ${when}` : when;
 }

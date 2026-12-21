@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
 import { coachRange, isCoachDate } from './coach-calendar';
+import { formatCoachSessionDates } from '../../screens/coach/coach-home-day';
 import { coachProgressParams } from './coach-progress-query';
 import {
   adherenceText,
@@ -131,7 +132,7 @@ export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId:
           {
             title: t('training.sessions'),
             lines: (sessions.data ?? []).flatMap((s) => [
-              `${s.sessionDate.slice(0, 10)} · ${sessionResultText(s, t)}${s.originDate ? ' · ' + t('training.originDate') + ': ' + s.originDate.slice(0, 10) : ''}`,
+              `${formatCoachSessionDates(s.sessionDate, s.originDate).session} · ${sessionResultText(s, t)}${s.originDate ? ' · ' + t('training.originDate') + ': ' + formatCoachSessionDates(s.sessionDate, s.originDate).origin : ''}`,
               ...coverageText(s.metricCoverage, t),
             ]),
           },
@@ -276,7 +277,7 @@ export function CoachSessionView({ sessionId, onBack }: { sessionId: string; onB
       {query.data ? (
         <>
           <Text style={ui.label}>
-            {query.data.sessionDate.slice(0, 10)}
+            {formatCoachSessionDates(query.data.sessionDate, query.data.originDate).session}
             {' · '}
             {t('training.outcome.' + (query.data.outcome ?? sessionOutcome(query.data)))}
           </Text>
@@ -284,7 +285,7 @@ export function CoachSessionView({ sessionId, onBack }: { sessionId: string; onB
             <Text style={ui.muted}>
               {t('training.originDate')}
               {': '}
-              {query.data.originDate.slice(0, 10)}
+              {formatCoachSessionDates(query.data.sessionDate, query.data.originDate).origin}
             </Text>
           ) : null}
           {query.data.skipReason ? <Text style={ui.muted}>{query.data.skipReason}</Text> : null}
@@ -361,7 +362,7 @@ function SessionSummaryCard({ session, onOpen }: { session: Session; onOpen: () 
   return (
     <View style={ui.card} key={session.sessionId}>
       <Text style={ui.label}>
-        {session.sessionDate.slice(0, 10)}
+        {formatCoachSessionDates(session.sessionDate, session.originDate).session}
         {' · '}
         {session.outcome ? t('training.outcome.' + session.outcome) : '—'}
       </Text>
@@ -376,7 +377,7 @@ function SessionSummaryCard({ session, onOpen }: { session: Session; onOpen: () 
         <Text style={ui.muted}>
           {t('training.originDate')}
           {': '}
-          {session.originDate.slice(0, 10)}
+          {formatCoachSessionDates(session.sessionDate, session.originDate).origin}
         </Text>
       ) : null}
       {session.skipReason ? <Text style={ui.muted}>{session.skipReason}</Text> : null}

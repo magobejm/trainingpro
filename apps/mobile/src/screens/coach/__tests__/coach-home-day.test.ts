@@ -1,4 +1,10 @@
-import { coachHomeDaySections, formatCoachChatWhen, incidentQueueDetail, namedCoachHomeQueues } from '../coach-home-day';
+import {
+  coachHomeDaySections,
+  coachHomePendingCount,
+  formatCoachChatWhen,
+  incidentQueueDetail,
+  namedCoachHomeQueues,
+} from '../coach-home-day';
 import type { Triage } from '../../../features/coach/coach-triage-model';
 
 const copy = (key: string, values?: Record<string, number | string>) => {
@@ -55,6 +61,56 @@ describe('coach home day', () => {
       primary: ['sessions', 'chat', 'incidents', 'followups'],
       behind: ['motivation', 'plan'],
     });
+  });
+
+  it('counts motivation rows in the pending total with chat, incidents, follow-ups, calls and plans', () => {
+    const incidents = Array.from({ length: 4 }, (_, index) => ({
+      clientId: `i${index}`,
+      id: `inc-${index}`,
+      name: `Incidencia ${index}`,
+      severity: 'Media',
+    }));
+    const mood = Array.from({ length: 16 }, (_, index) => ({
+      clientId: `m${index}`,
+      fields: ['motivation'],
+      motivation: 3,
+      name: `Motivación ${index}`,
+      pain: null,
+      recovery: null,
+      sleep: null,
+    }));
+    const routines = Array.from({ length: 20 }, (_, index) => ({
+      clientId: `r${index}`,
+      kind: 'noRoutine' as const,
+      name: `Rutina ${index}`,
+    }));
+    const nutrition = Array.from({ length: 11 }, (_, index) => ({
+      clientId: `n${index}`,
+      name: `Nutrición ${index}`,
+    }));
+    expect(
+      coachHomePendingCount(
+        triage({
+          incidents,
+          mood,
+          nutrition,
+          routines,
+        }),
+      ),
+    ).toBe(51);
+    expect(
+      coachHomePendingCount(
+        triage({
+          adherence: [{ clientId: 'a1', daysWithoutWorkout: 10, name: 'Adherencia', weekAdherence: 0.2 }],
+          calls: [{ clientId: 'c1', id: 'call-1', name: 'Llamada', status: 'due', time: '10:00' }],
+          chat: [{ clientId: 'h1', name: 'Chat', since: '2026-12-21T10:00:00.000Z' }],
+          followups: [{ clientId: 'f1', dueDate: '2026-12-21', id: 'fu-1', name: 'Seguimiento', note: '' }],
+          reports: [{ clientId: 'p1', id: 'rep-1', name: 'Informe', weekStart: '2026-09-21' }],
+          wearableSignals: [{ clientId: 'w1', hrvMs: 40, name: 'Wearable', sleepMinutes: 360 }],
+        }),
+      ),
+    ).toBe(6);
+    expect(coachHomePendingCount(undefined)).toBe(0);
   });
 
   it('groups motivation and plan rows without mixing them into the primary queues', () => {

@@ -26,6 +26,23 @@ export function incidentQueueDetail(severity: string, description?: string | nul
   return `${severity} · ${short}`;
 }
 
+/** Pendientes de Inicio: chat, incidencias, seguimientos, llamadas, motivación y planes. */
+export function coachHomePendingCount(triage: Triage | undefined): number {
+  if (!triage) return 0;
+  return (
+    triage.chat.length +
+    triage.incidents.length +
+    (triage.followups?.length ?? 0) +
+    triage.calls.length +
+    triage.mood.length +
+    triage.adherence.length +
+    triage.reports.length +
+    triage.wearableSignals.length +
+    triage.routines.length +
+    triage.nutrition.length
+  );
+}
+
 /** Lo que se ve al abrir Inicio, y lo que queda detrás de un acceso. */
 export function coachHomeDaySections(): {
   behind: readonly ['motivation', 'plan'];

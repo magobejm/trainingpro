@@ -160,6 +160,7 @@ export {
   type FetchChatPage,
 } from './chat-history';
 export { chatMessageDayKey, formatChatDayLabel, formatChatMessageTime, type ChatDayLabels } from './chat-timestamps';
+export { groupChatTimeline, isAppChatNotice, type ChatTimelineItem } from './chat-notices';
 
 export * from './coach-routine-contract';
 export * from './coach-warmup-contract';

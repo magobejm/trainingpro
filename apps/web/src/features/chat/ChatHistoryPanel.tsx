@@ -1,10 +1,11 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { chatMessageDayKey, formatChatDayLabel } from '@trainerpro/shared';
+import { chatMessageDayKey, formatChatDayLabel, groupChatTimeline, type ChatTimelineItem } from '@trainerpro/shared';
 import { Button, colors, fontSize, radius, shadow, space } from '@trainerpro/ui';
-import type { ChatMessage, useChatMessagesQuery } from '../../data/hooks/useChat';
+import type { useChatMessagesQuery } from '../../data/hooks/useChat';
 import { ChatMessageBubble } from '../../screens/coach/components/ChatMessageBubble';
+import { ChatNoticeGroup } from './ChatNoticeGroup';
 import {
   captureChatAnchor,
   newChatMessageIds,
@@ -25,8 +26,9 @@ type Props = {
 export function ChatHistoryPanel(props: Props): React.JSX.Element {
   const { i18n } = useTranslation();
   const scroll = useRef<ScrollView>(null);
-  const floating = useFloatingChatDay(props.query.data, i18n.language, props.t);
-  const reading = useChatReading(scroll, props, floating.syncVisibleDay);
+  const timeline = useMemo(() => groupChatTimeline(props.query.data), [props.query.data]);
+  const floating = useFloatingChatDay(timeline, i18n.language, props.t);
+  const reading = useChatReading(scroll, props, timeline, floating.syncVisibleDay);
   return (
     <>
       {props.query.refreshError ? (
@@ -53,7 +55,7 @@ export function ChatHistoryPanel(props: Props): React.JSX.Element {
         >
           <HistoryHeader query={props.query} onLoadOlder={reading.loadOlder} t={props.t} />
           {props.query.data.length === 0 ? <Text style={styles.statusText}>{props.t('chat.history.empty')}</Text> : null}
-          <ChatMessagesList data={props.query.data} locale={i18n.language} t={props.t} />
+          <ChatMessagesList data={timeline} locale={i18n.language} t={props.t} />
         </ScrollView>
         <FloatingDayPill label={floating.label} visible={floating.visible} />
       </View>
@@ -91,25 +93,29 @@ function HistoryHeader(props: { onLoadOlder: () => void; query: Props['query']; 
   );
 }
 
-function ChatMessagesList(props: { data: ChatMessage[]; locale: string; t: Props['t'] }): React.JSX.Element {
+function ChatMessagesList(props: { data: ChatTimelineItem[]; locale: string; t: Props['t'] }): React.JSX.Element {
   const labels = { today: props.t('chat.history.today'), yesterday: props.t('chat.history.yesterday') };
   return (
     <>
-      {props.data.map((message, index) => {
-        const dayKey = chatMessageDayKey(message.createdAt);
-        const previousMessage = index > 0 ? props.data[index - 1] : undefined;
-        const previousDayKey = previousMessage ? chatMessageDayKey(previousMessage.createdAt) : '';
+      {props.data.map((item, index) => {
+        const dayKey = chatMessageDayKey(item.createdAt);
+        const previousItem = index > 0 ? props.data[index - 1] : undefined;
+        const previousDayKey = previousItem ? chatMessageDayKey(previousItem.createdAt) : '';
         const showDaySeparator = Boolean(dayKey) && (index === 0 || previousDayKey !== dayKey);
-        const dayLabel = showDaySeparator ? formatChatDayLabel(message.createdAt, props.locale, labels) : '';
+        const dayLabel = showDaySeparator ? formatChatDayLabel(item.createdAt, props.locale, labels) : '';
         return (
-          <React.Fragment key={message.id}>
+          <React.Fragment key={item.id}>
             {showDaySeparator && dayLabel ? (
               <View nativeID={`chat-day-${dayKey}`} style={styles.datePill}>
                 <Text style={styles.datePillText}>{dayLabel}</Text>
               </View>
             ) : null}
-            <View nativeID={`chat-message-${message.id}`}>
-              <ChatMessageBubble message={message} />
+            <View nativeID={`chat-message-${item.id}`}>
+              {item.kind === 'message' ? (
+                <ChatMessageBubble message={item.message} />
+              ) : (
+                <ChatNoticeGroup messages={item.messages} />
+              )}
             </View>
           </React.Fragment>
         );
@@ -132,8 +138,8 @@ function FloatingDayPill(props: { label: string; visible: boolean }): React.JSX.
   );
 }
 
-function useFloatingChatDay(data: ChatMessage[], locale: string, t: Props['t']) {
-  const createdAtById = useMemo(() => new Map(data.map((message) => [message.id, message.createdAt])), [data]);
+function useFloatingChatDay(data: ChatTimelineItem[], locale: string, t: Props['t']) {
+  const createdAtById = useMemo(() => new Map(data.map((item) => [item.id, item.createdAt])), [data]);
   const [visibleDay, setVisibleDay] = useState<VisibleChatDay | null>(null);
   const [scrollActive, setScrollActive] = useState(false);
   const fadeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -178,9 +184,10 @@ function useFloatingChatDay(data: ChatMessage[], locale: string, t: Props['t']) 
 function useChatReading(
   scroll: React.RefObject<ScrollView | null>,
   props: Props,
+  timeline: ChatTimelineItem[],
   syncVisibleDay: (viewport: HTMLElement, fromScroll: boolean) => void,
 ) {
-  const previous = useRef(props.query.data.slice(0, 0));
+  const previous = useRef(timeline.slice(0, 0));
   const initial = useRef(true);
   const following = useRef(true);
   const anchor = useRef<ChatAnchor>(null);
@@ -205,16 +212,16 @@ function useChatReading(
     const own = sent.current !== props.sentVersion;
     if (initial.current || following.current || own) scrollToEnd();
     else {
-      for (const id of newChatMessageIds(previous.current, props.query.data)) unseen.current.add(id);
+      for (const id of newChatMessageIds(previous.current, timeline)) unseen.current.add(id);
       setUnread(unseen.current.size);
       restoreChatAnchor(viewport, anchor.current);
     }
     initial.current = false;
     sent.current = props.sentVersion;
-    previous.current = props.query.data;
+    previous.current = timeline;
     anchor.current = captureChatAnchor(viewport);
     syncVisibleDay(viewport, false);
-  }, [props.query.data, props.sentVersion, syncVisibleDay]);
+  }, [props.sentVersion, syncVisibleDay, timeline]);
   const loadOlder = async () => {
     if (loading.current || props.query.isLoadingOlder || !props.query.hasOlder) return;
     const viewport = node();

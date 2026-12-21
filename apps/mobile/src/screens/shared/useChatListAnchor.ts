@@ -1,11 +1,11 @@
 import { useEffect, useRef } from 'react';
 import { Platform } from 'react-native';
 import type { FlatList, View, ViewToken } from 'react-native';
-import type { ChatMessage } from '../../data/hooks/useChat';
 import { anchorHasSettled, restoredAnchorOffset } from './chat-history-list-state';
 
+type ChatRow = { id: string };
 type Anchor = { id: string; y: number; oldestId: string | undefined };
-export function useChatListAnchor(list: React.RefObject<FlatList<ChatMessage> | null>) {
+export function useChatListAnchor<T extends ChatRow>(list: React.RefObject<FlatList<T> | null>) {
   const rows = useRef(new Map<string, View>());
   const firstVisible = useRef<string | undefined>(undefined);
   const anchor = useRef<Anchor | undefined>(undefined);
@@ -22,7 +22,7 @@ export function useChatListAnchor(list: React.RefObject<FlatList<ChatMessage> | 
       node.style.overflowAnchor = previous;
     };
   }, []);
-  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken<ChatMessage>[] }) => {
+  const onViewableItemsChanged = useRef(({ viewableItems }: { viewableItems: ViewToken<T>[] }) => {
     firstVisible.current = viewableItems.find((item) => item.isViewable)?.item.id;
   }).current;
   const capture = (oldestId: string | undefined): Promise<void> =>

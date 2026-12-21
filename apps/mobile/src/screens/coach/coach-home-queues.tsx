@@ -1,11 +1,12 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { Triage } from '../../features/coach/coach-triage-model';
 import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
 import { CoachStatus } from '../../features/coach/CoachUi';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
-import type { useCoachCopy } from './coach-copy';
+import type { CoachCopyKey, useCoachCopy } from './coach-copy';
+import { formatCoachChatWhen, incidentQueueDetail, namedCoachHomeQueues, type CoachHomeQueueRow } from './coach-home-day';
 import type { TodaySessionItem } from './coach-home.helpers';
 
 type Copy = ReturnType<typeof useCoachCopy>;
@@ -24,29 +25,11 @@ export function CoachHomeQueues(props: {
   const styles = useThemedStyles(createStyles);
   const { t } = useTranslation();
   const { c, triage } = props;
-  const groups = namedQueues(triage, c);
+  const groups = namedCoachHomeQueues(triage, (key, values) => c(key as CoachCopyKey, values));
+  const [motivationOpen, setMotivationOpen] = useState(false);
+  const [plansOpen, setPlansOpen] = useState(false);
   return (
     <View style={styles.stack}>
-      <Queue
-        title={c('queueChat')}
-        empty={c('queueEmpty')}
-        rows={(triage?.chat ?? []).map((row) => ({
-          detail: c('unreadSince', { date: shortDate(row.since) }),
-          id: row.clientId,
-          name: row.name,
-          onPress: () => props.onChat(row.clientId),
-        }))}
-      />
-      <Queue
-        title={c('queueIncidents')}
-        empty={c('queueEmpty')}
-        rows={(triage?.incidents ?? []).map((row) => ({
-          detail: t('coachWorkspace.severity.' + row.severity, { defaultValue: row.severity }),
-          id: row.id,
-          name: row.name,
-          onPress: () => props.onIncident(row.id),
-        }))}
-      />
       <CoachSectionLabel>{c('todaySessions')}</CoachSectionLabel>
       <CoachStatus query={props.agenda} />
       {props.agenda.isLoading ? <Text style={styles.note}>{c('calendarLoading')}</Text> : null}
@@ -66,52 +49,79 @@ export function CoachHomeQueues(props: {
         />
       ))}
       <Queue
+        title={c('queueChat')}
         empty={c('queueEmpty')}
-        rows={groups.motivation.map((row) => ({ ...row, onPress: () => props.onClient(row.clientId) }))}
+        rows={(triage?.chat ?? []).map((row) => ({
+          detail: c('unreadSince', { date: formatCoachChatWhen(row.since) }),
+          id: row.clientId,
+          name: row.name,
+          onPress: () => props.onChat(row.clientId),
+        }))}
+      />
+      <Queue
+        title={c('queueIncidents')}
+        empty={c('queueEmpty')}
+        rows={(triage?.incidents ?? []).map((row) => ({
+          detail: incidentQueueDetail(
+            t('coachWorkspace.severity.' + row.severity, { defaultValue: row.severity }),
+            row.description,
+          ),
+          id: row.id,
+          name: row.name,
+          onPress: () => props.onIncident(row.id),
+        }))}
+      />
+      {groups.followups.length > 0 ? (
+        <Queue
+          empty={c('queueEmpty')}
+          rows={groups.followups.map((row) => ({ ...row, onPress: () => props.onClient(row.clientId) }))}
+          title={c('queueFollowups')}
+        />
+      ) : null}
+      <BehindQueue
+        empty={c('queueEmpty')}
+        onClient={props.onClient}
+        onToggle={() => setMotivationOpen((open) => !open)}
+        open={motivationOpen}
+        rows={groups.motivation}
         title={c('queueMotivation')}
+        toggle={c('viewMotivation')}
       />
-      <Queue
+      <BehindQueue
         empty={c('queueEmpty')}
-        rows={groups.plan.map((row) => ({ ...row, onPress: () => props.onClient(row.clientId) }))}
+        onClient={props.onClient}
+        onToggle={() => setPlansOpen((open) => !open)}
+        open={plansOpen}
+        rows={groups.plan}
         title={c('queuePlan')}
-      />
-      <Queue
-        empty={c('queueEmpty')}
-        rows={groups.followups.map((row) => ({ ...row, onPress: () => props.onClient(row.clientId) }))}
-        title={c('queueFollowups')}
+        toggle={c('viewPlans')}
       />
     </View>
   );
 }
 
-function namedQueues(triage: Triage | undefined, c: Copy) {
-  const row = (clientId: string, detail: string, id: string, name: string) => ({ clientId, detail, id, name });
-  return {
-    followups: [
-      ...(triage?.followups ?? []).map((item) =>
-        row(item.clientId, [item.dueDate, item.note].filter(Boolean).join(' · '), item.id, item.name),
-      ),
-      ...(triage?.calls ?? []).map((item) => row(item.clientId, item.time, item.id, item.name)),
-    ],
-    motivation: [
-      ...(triage?.mood ?? []).map((item) => row(item.clientId, moodLine(item, c), 'mood-' + item.clientId, item.name)),
-      ...(triage?.adherence ?? []).map((item) =>
-        row(item.clientId, adherenceLine(item, c), 'adherence-' + item.clientId, item.name),
-      ),
-      ...(triage?.reports ?? []).map((item) => row(item.clientId, item.weekStart, item.id, item.name)),
-      ...(triage?.wearableSignals ?? []).map((item) =>
-        row(item.clientId, wearableLine(item), 'wearable-' + item.clientId, item.name),
-      ),
-    ],
-    plan: [
-      ...(triage?.routines ?? []).map((item) =>
-        row(item.clientId, routineDetail(item, c), 'routine-' + item.clientId, item.name),
-      ),
-      ...(triage?.nutrition ?? []).map((item) =>
-        row(item.clientId, c('noNutrition'), 'nutrition-' + item.clientId, item.name),
-      ),
-    ],
-  };
+function BehindQueue(props: {
+  empty: string;
+  onClient: (clientId: string) => void;
+  onToggle: () => void;
+  open: boolean;
+  rows: CoachHomeQueueRow[];
+  title: string;
+  toggle: string;
+}) {
+  if (!props.open) {
+    return <CoachNavRow onPress={props.onToggle} subtitle={String(props.rows.length)} title={props.toggle} />;
+  }
+  return (
+    <View>
+      <CoachNavRow onPress={props.onToggle} title={props.title} />
+      <Queue
+        empty={props.empty}
+        rows={props.rows.map((row) => ({ ...row, onPress: () => props.onClient(row.clientId) }))}
+        title={props.title}
+      />
+    </View>
+  );
 }
 
 function Queue(props: {
@@ -129,41 +139,6 @@ function Queue(props: {
       ))}
     </View>
   );
-}
-
-function routineDetail(row: Triage['routines'][number], c: Copy): string {
-  if (row.kind === 'noRoutine') return c('noRoutine');
-  if (row.kind === 'noCalendar') return c('noCalendar');
-  if (row.kind === 'ending') return c('daysLeft', { count: row.daysLeft ?? 0 });
-  return row.kind;
-}
-
-function shortDate(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(undefined, { day: 'numeric', hour: '2-digit', minute: '2-digit', month: 'short' });
-}
-
-function moodLine(row: Triage['mood'][number], c: Copy): string {
-  return row.motivation == null ? c('queueMotivation') : c('reasonMood', { mood: row.motivation });
-}
-
-function adherenceLine(row: Triage['adherence'][number], c: Copy): string {
-  const ratio = row.weekAdherence;
-  const percent = ratio == null ? null : Math.round(ratio <= 1 ? ratio * 100 : ratio);
-  const parts = [
-    percent == null ? '' : c('reasonAdherence', { percent }),
-    row.daysWithoutWorkout == null ? '' : c('reasonInactive', { days: row.daysWithoutWorkout }),
-  ].filter(Boolean);
-  return parts.join(' · ');
-}
-
-function wearableLine(row: { hrvMs: number | null; sleepMinutes: number | null }): string {
-  const parts = [
-    row.sleepMinutes != null ? (row.sleepMinutes / 60).toFixed(1) + ' h' : '',
-    row.hrvMs != null ? Math.round(row.hrvMs) + ' ms' : '',
-  ].filter(Boolean);
-  return parts.join(' · ');
 }
 
 function createStyles(t: MobileTheme) {

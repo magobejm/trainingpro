@@ -10,6 +10,8 @@ import type { Triage } from '../../features/coach/coach-triage-model';
 import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
 import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus } from '../../features/coach/CoachUi';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { type CoachCalendarEvent } from '../../features/coach/CoachCalendarScreen';
+import { localCoachDate } from '../../features/coach/coach-calendar';
 import { useCoachCopy, type CoachCopyKey } from './coach-copy';
 import {
   clientFitnessLevelValues,
@@ -19,11 +21,13 @@ import {
   emptyClientForm,
   type CoachClientForm,
 } from './coach-client-model';
+import { pickProfileSession, profileChatWhen, profileRoutineLabel } from './coach-client-profile';
 import { useClientAvatarUpload } from './coach-client-upload';
 type Props = {
   clientId: string;
   onOpen: (feature: string, clientId?: string) => void;
   onChat: (id: string) => void;
+  onSession: (sessionId: string) => void;
   onArchived: () => void;
 };
 export function ClientProfileScreen(props: Props): React.JSX.Element {
@@ -85,6 +89,7 @@ function ClientProfileBody(props: Props & { client: ClientView; onEdit: () => vo
         onChat={() => props.onChat(props.clientId)}
         onEdit={props.onEdit}
         onOpen={props.onOpen}
+        onSession={props.onSession}
         photoBusy={avatar.isPending}
         onPhoto={() => avatar.mutate()}
       />
@@ -120,19 +125,40 @@ function ClientProfileActions(props: {
   onChat: () => void;
   onEdit: () => void;
   onOpen: (feature: string, clientId?: string) => void;
+  onSession: (sessionId: string) => void;
   onPhoto: () => void;
   photoBusy: boolean;
 }): React.JSX.Element {
   const c = useCoachCopy();
   const { t } = useTranslation();
+  const today = localCoachDate();
+  const from = localCoachDate(new Date(Date.now() - 399 * 86_400_000));
   const triage = useCoachQuery<Triage>('/coach/triage');
   const plans = useCoachQuery<{ items: CoachNutritionPlan[] }>('/nutrition/clients/' + props.clientId + '/plans');
+  const calendar = useCoachQuery<{ data: CoachCalendarEvent[] }>(
+    '/calendar?' + new URLSearchParams({ clientId: props.clientId, dateFrom: today, dateTo: today }),
+  );
+  const sessions = useCoachQuery<Array<{ sessionDate: string; sessionId: string }>>(
+    '/progress/sessions?' +
+      new URLSearchParams({
+        clientId: props.clientId,
+        from,
+        limit: '1',
+        to: today,
+      }),
+  );
   const plan = plans.data?.items[0];
   const kcal = readPlanSetup(plan?.setupData)?.targetCalories;
   const incident = triage.data?.incidents.find((row) => row.clientId === props.clientId);
   const unread = triage.data?.chat.find((row) => row.clientId === props.clientId);
-  const routine = props.client.trainingPlan?.name;
+  const routine = profileRoutineLabel(props.client.trainingPlan?.name);
   const nutrition = nutritionLine(plan, kcal, c);
+  const session = pickProfileSession({
+    clientId: props.clientId,
+    lastSessions: sessions.data ?? [],
+    today,
+    todayEvents: calendar.data?.data ?? [],
+  });
   const rows = [
     ['progress', undefined],
     ['sessions', undefined],
@@ -150,10 +176,24 @@ function ClientProfileActions(props: {
   return (
     <>
       <CoachSectionLabel>{c('today')}</CoachSectionLabel>
-      <CoachButton label={c('chat')} onPress={props.onChat} />
-      <Text style={useMuted()}>
-        {unread ? c('unreadSince', { date: unread.since.slice(0, 16).replace('T', ' ') }) : c('noMessage')}
-      </Text>
+      <CoachNavRow
+        onPress={props.onChat}
+        subtitle={unread ? c('unreadSince', { date: profileChatWhen(unread.since) }) : c('noMessage')}
+        title={c('chat')}
+      />
+      <CoachNavRow
+        onPress={() => props.onOpen('clientRoutine', props.clientId)}
+        subtitle={routine ?? c('noRoutine')}
+        title={c('routines')}
+      />
+      <CoachNavRow
+        onPress={() => {
+          if (session.kind !== 'none' && session.sessionId) props.onSession(session.sessionId);
+          else props.onOpen('sessions', props.clientId);
+        }}
+        subtitle={profileSessionSubtitle(session, c)}
+        title={session.kind === 'last' ? c('sessionLast') : c('sessionToday')}
+      />
       {rows.map(([feature, subtitle]) => (
         <CoachNavRow
           key={feature}
@@ -168,6 +208,12 @@ function ClientProfileActions(props: {
   );
 }
 
+function profileSessionSubtitle(session: ReturnType<typeof pickProfileSession>, c: ReturnType<typeof useCoachCopy>): string {
+  if (session.kind === 'none') return c('noSession');
+  const when = session.date;
+  return session.title ? `${session.title} · ${when}` : when;
+}
+
 function nutritionLine(
   plan: { name: string } | undefined,
   kcal: number | undefined,
@@ -180,11 +226,6 @@ function nutritionLine(
 
 function severityLabel(t: (key: string, options: { defaultValue: string }) => string, severity: string): string {
   return t('coachWorkspace.severity.' + severity, { defaultValue: severity });
-}
-
-function useMuted(): { color: string; fontSize: number } {
-  const styles = useThemedStyles(createStyles);
-  return styles.text;
 }
 
 function ClientProfileDetails({ client }: { client: ClientView }) {

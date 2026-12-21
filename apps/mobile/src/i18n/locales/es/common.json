@@ -619,6 +619,7 @@
   "mobile.client.routine.noWorkoutToday": "No hay entrenamiento programado para hoy en tu calendario.",
   "mobile.client.routine.restDay": "Día de descanso",
   "mobile.client.routine.restDayHint": "Hoy no tienes entrenamiento programado en tu calendario.",
+  "mobile.client.routine.nextWorkout": "Próximo: {{title}}, {{date}}",
   "mobile.client.routine.assignedDays": "Rutina asignada",
   "mobile.client.routine.otherDays": "Otros días de entrenamiento",
   "mobile.client.neat.title": "NEAT",

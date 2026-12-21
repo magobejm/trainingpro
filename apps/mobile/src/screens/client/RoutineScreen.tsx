@@ -1,23 +1,20 @@
-import React, { useMemo } from 'react';
+import React from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { useClientCalendarEventsQuery, useClientCalendarSessionsQuery } from '../../data/hooks/useClientCalendar';
-import { usePhysicalTestSchedulesQuery, type ClientPhysicalTestSchedule } from '../../data/hooks/usePhysicalTests';
-import { useClientRoutineQuery, type ClientRoutine, type ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
+import { type ClientPhysicalTestSchedule } from '../../data/hooks/usePhysicalTests';
+import { type ClientRoutine, type ClientRoutineDay } from '../../data/hooks/useClientRoutineQuery';
 import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
 import { useClientShellStyles } from '../../shell/client/client-shell.styles';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { ClientNeatSection } from './ClientNeatSection';
 import { WarmupBadge, warmupStyles } from './WorkoutWarmups';
-import { useScheduledPlanDays } from '../../data/hooks/useClientRoutineQuery';
 import { humanizeRoutineName } from './routine-name.utils';
+import { useRoutineScreenData } from './useRoutineScreenData';
 import {
-  currentMicrocycleRange,
-  formatLocalDate,
   finishedSessionId,
   formatScheduledDateLabel,
-  getWeekDateRange,
   resolveRoutineWeekSchedule,
+  restDayCardSubtitle,
   scheduledWorkoutToRoutineDay,
   type ScheduledWorkout,
 } from './routine-schedule.utils';
@@ -33,45 +30,7 @@ export function RoutineScreen({ onClose, onOpenSession, onOpenTest, onSelectDay 
   const { t } = useTranslation();
   const { theme } = useMobileTheme();
   const s = useClientShellStyles();
-  const { data: routine, isLoading } = useClientRoutineQuery();
-  const today = useMemo(() => new Date(), []);
-  const todayStr = formatLocalDate(today);
-  const weekRange = useMemo(
-    () =>
-      routine?.cycleStartsOn && routine.cycleDays
-        ? currentMicrocycleRange(routine.cycleStartsOn, routine.cycleDays, todayStr)
-        : getWeekDateRange(today),
-    [routine?.cycleDays, routine?.cycleStartsOn, today, todayStr],
-  );
-  const calendarQuery = useClientCalendarEventsQuery(weekRange.from, weekRange.to);
-  const sessionsQuery = useClientCalendarSessionsQuery(todayStr, todayStr);
-  const schedulesQuery = usePhysicalTestSchedulesQuery(todayStr, todayStr);
-  const historicalDays = useScheduledPlanDays(
-    (calendarQuery.data?.data ?? []).flatMap((event) =>
-      event.planDayId && !routine?.planDays.some((day) => day.id === event.planDayId) ? [event.planDayId] : [],
-    ),
-  );
-  const todayTest = schedulesQuery.data?.[0] ?? null;
-
-  const schedule = useMemo(() => {
-    if (!routine) return null;
-    return resolveRoutineWeekSchedule(
-      [...routine.planDays, ...historicalDays],
-      calendarQuery.data?.data ?? [],
-      today,
-      weekRange,
-    );
-  }, [calendarQuery.data?.data, historicalDays, routine, today, weekRange]);
-
-  const completedPlanDayIds = useMemo(() => {
-    const ids = new Set<string>();
-    for (const session of sessionsQuery.data ?? []) {
-      if (session.status === 'COMPLETED' && session.planDayId) {
-        ids.add(session.planDayId);
-      }
-    }
-    return ids;
-  }, [sessionsQuery.data]);
+  const { completedPlanDayIds, isLoading, nextWorkout, routine, schedule, todayTest } = useRoutineScreenData();
 
   if (isLoading) {
     return (
@@ -106,6 +65,7 @@ export function RoutineScreen({ onClose, onOpenSession, onOpenTest, onSelectDay 
               onOpenSession={onOpenSession}
               onOpenTest={onOpenTest}
               onSelectDay={onSelectDay}
+              nextWorkout={nextWorkout}
               schedule={schedule}
               t={t}
               todayTest={todayTest}
@@ -141,11 +101,12 @@ function openScheduledWorkout(
 }
 
 function CalendarScheduleSections(props: {
+  nextWorkout: ScheduledWorkout | null;
   onOpenSession: (sessionId: string) => void;
   onOpenTest: (scheduleId: string) => void;
   onSelectDay: (day: ClientRoutineDay) => void;
   schedule: Extract<ReturnType<typeof resolveRoutineWeekSchedule>, { mode: 'calendar' }>;
-  t: (key: string) => string;
+  t: (key: string, options?: Record<string, unknown>) => string;
   todayTest: ClientPhysicalTestSchedule | null;
 }): React.JSX.Element {
   const s = useClientShellStyles();
@@ -172,7 +133,7 @@ function CalendarScheduleSections(props: {
         {schedule.todayWorkouts.length === 0 && schedule.isRestDay ? (
           <View style={styles.restDayCard}>
             <Text style={styles.restDayTitle}>{t('mobile.client.routine.restDay')}</Text>
-            <Text style={styles.restDaySubtitle}>{t('mobile.client.routine.restDayHint')}</Text>
+            <Text style={styles.restDaySubtitle}>{restDayCardSubtitle(props.nextWorkout, t)}</Text>
           </View>
         ) : null}
       </View>

@@ -12,7 +12,13 @@ export type TriageCategoryId =
 
 export type Triage = {
   followups?: DueClientFollowup[];
-  adherence: Array<{ clientId: string; daysWithoutWorkout: null | number; name: string; weekAdherence: null | number }>;
+  adherence: Array<{
+    clientId: string;
+    daysWithoutWorkout: null | number;
+    lastSessionId?: null | string;
+    name: string;
+    weekAdherence: null | number;
+  }>;
   calls: Array<{ clientId: string; id: string; name: string; status: string; time: string }>;
   chat: Array<{ clientId: string; name: string; since: string }>;
   collapsed: string[];
@@ -22,6 +28,7 @@ export type Triage = {
     description?: string;
     id: string;
     name: string;
+    sessionId?: null | string;
     severity: string;
   }>;
   mood: Array<{

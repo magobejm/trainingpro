@@ -9,6 +9,7 @@ describe('triageIncidentView', () => {
           createdAt: new Date('2026-10-27T10:00:00.000Z'),
           description: 'Me duele la rodilla al bajar',
           id: 'inc-1',
+          sessionId: 'session-9',
           severity: 'MEDIUM',
         },
         'Cliente Uno',
@@ -19,6 +20,7 @@ describe('triageIncidentView', () => {
       description: 'Me duele la rodilla al bajar',
       id: 'inc-1',
       name: 'Cliente Uno',
+      sessionId: 'session-9',
       severity: 'MEDIUM',
     });
   });

@@ -5,6 +5,7 @@ export function triageIncidentView(
     createdAt: Date;
     description: string;
     id: string;
+    sessionId?: null | string;
     severity: string;
   },
   name: string,
@@ -15,6 +16,7 @@ export function triageIncidentView(
     description: incident.description,
     id: incident.id,
     name,
+    sessionId: incident.sessionId ?? null,
     severity: incident.severity,
   };
 }

@@ -1,6 +1,7 @@
 import { routineAlert } from '@trainerpro/shared';
 import { readWorkoutAdherenceBatch } from '../../common/plan/workout-adherence.prisma';
 import type { PrismaService } from '../../common/prisma/prisma.service';
+import { latestCompletedSession } from './latest-completed-session';
 
 type ClientRef = { activeRoutineAssignmentId: null | string; id: string; trainingPlanId: null | string };
 
@@ -55,15 +56,14 @@ export async function readAdherenceSignals(prisma: PrismaService, clients: Clien
   const yesterday = new Date(today.getTime() - DAY_MS);
   const withRoutine = clients.filter((client) => client.activeRoutineAssignmentId || client.trainingPlanId);
   const ids = withRoutine.map((client) => client.id);
-  const [week, lastDone] = await Promise.all([
+  const [week, sessions] = await Promise.all([
     readWorkoutAdherenceBatch(prisma, ids, { from: monday, to: yesterday }, now),
-    prisma.sessionInstance.groupBy({
-      _max: { finishedAt: true },
-      by: ['clientId'],
-      where: { archivedAt: null, clientId: { in: ids }, isCompleted: true },
+    prisma.sessionInstance.findMany({
+      select: { clientId: true, finishedAt: true, id: true },
+      where: { archivedAt: null, clientId: { in: ids }, finishedAt: { not: null }, isCompleted: true },
     }),
   ]);
-  const last = new Map(lastDone.map((row) => [row.clientId, row._max.finishedAt]));
+  const last = latestCompletedSession(sessions);
   return new Map(
     ids.map((id) => {
       const finished = last.get(id);
@@ -71,7 +71,10 @@ export async function readAdherenceSignals(prisma: PrismaService, clients: Clien
       return [
         id,
         {
-          daysWithoutWorkout: finished ? Math.floor((today.getTime() - dateOnly(finished).getTime()) / DAY_MS) : null,
+          daysWithoutWorkout: finished
+            ? Math.floor((today.getTime() - dateOnly(finished.finishedAt).getTime()) / DAY_MS)
+            : null,
+          lastSessionId: finished?.id ?? null,
           weekAdherence: percent == null ? null : percent / 100,
         },
       ];

@@ -29,7 +29,13 @@ function triage(overrides: Partial<Triage> = {}): Triage {
 
 describe('coach home day', () => {
   it('formats an unread chat time in Spanish with a 24-hour clock', () => {
-    expect(formatCoachChatWhen('2026-12-14T16:39:00.000Z', 'es-ES')).toBe('14 dic, 17:39');
+    const iso = '2026-12-14T16:39:00.000Z';
+    const date = new Date(iso);
+    const hour = String(date.getHours()).padStart(2, '0');
+    const minute = String(date.getMinutes()).padStart(2, '0');
+    const formatted = formatCoachChatWhen(iso, 'es-ES');
+    expect(formatted).toBe(`${date.getDate()} dic, ${hour}:${minute}`);
+    expect(formatted).not.toMatch(/a\.?\s*m\.?|p\.?\s*m\.?/i);
   });
 
   it('keeps an invalid chat timestamp unchanged', () => {

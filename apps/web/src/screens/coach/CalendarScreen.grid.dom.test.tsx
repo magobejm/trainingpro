@@ -3,6 +3,7 @@ import React from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CalendarDayCell } from './CalendarScreen.grid';
+import { getLayoutStyle13 } from './CalendarScreen.grid.layout-styles';
 
 const t = (key: string) => key;
 
@@ -69,5 +70,10 @@ describe('CalendarDayCell accessibility and copy/paste actions', () => {
     expect(onPasteDay).toHaveBeenNthCalledWith(1, '2026-04-15');
     expect(onPasteDay).toHaveBeenNthCalledWith(2, '2026-04-15');
     expect(onDayClick).not.toHaveBeenCalled();
+  });
+
+  it('lets the month status line wrap instead of cutting the label', () => {
+    expect(getLayoutStyle13.whiteSpace).not.toBe('nowrap');
+    expect(getLayoutStyle13.textOverflow).not.toBe('ellipsis');
   });
 });

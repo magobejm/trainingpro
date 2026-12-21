@@ -3,6 +3,7 @@ import React from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import type { CalendarEventData } from './calendar-screen.types';
 import { callStatusLabelKey } from './calendar-fixed-colors';
+import { workoutStatusLines } from './calendar-workout-label';
 
 type TFunc = (key: string, options?: Record<string, unknown>) => string;
 
@@ -73,6 +74,11 @@ export function CalendarAgenda({ events, language, onDayClick, t }: Props): Reac
               <View style={styles.body}>
                 <Text style={styles.client}>{event.clientName ?? t('coach.calendar.agenda.mine')}</Text>
                 <Text style={styles.label}>{agendaEventLabel(event, t)}</Text>
+                {workoutStatusLines(event, t, language).map((line) => (
+                  <Text key={line} style={styles.status}>
+                    {line}
+                  </Text>
+                ))}
               </View>
             </Pressable>
           ))}
@@ -90,6 +96,7 @@ const styles = StyleSheet.create({
   emptyText: { color: colors.textMuted, fontSize: fontSize.sm },
   heading: { color: colors.text, fontSize: fontSize.md, fontWeight: '800', textTransform: 'capitalize' },
   label: { color: colors.textMuted, fontSize: fontSize.sm },
+  status: { color: colors.text, fontSize: fontSize.sm, fontWeight: '700' },
   page: { gap: space.lg, padding: space.xl },
   row: {
     backgroundColor: colors.surface,

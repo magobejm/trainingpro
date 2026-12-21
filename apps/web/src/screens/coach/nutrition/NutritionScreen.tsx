@@ -14,6 +14,7 @@ import { CreateMealScreen } from './CreateMealScreen';
 import { CreatePlanScreen } from './CreatePlanScreen';
 import { CreatedMealsScreen } from './CreatedMealsScreen';
 import { MealDetailScreen } from './MealDetailScreen';
+import { NutritionFoodSearchView } from './NutritionFoodSearchView';
 import { NutritionHubView } from './NutritionHubView';
 import { PlanSetupWizard } from './PlanSetupWizard';
 import { readSetupData } from './nutrition-tdee.utils';
@@ -28,6 +29,7 @@ type ViewState =
   | 'createMeal'
   | 'createPlan'
   | 'foodDetail'
+  | 'foods'
   | 'hub'
   | 'mealDetail'
   | 'meals'
@@ -138,6 +140,7 @@ const PERSISTED_NUTRITION_VIEWS = new Set<ViewState>([
   'createMeal',
   'createPlan',
   'foodDetail',
+  'foods',
   'hub',
   'mealDetail',
   'meals',
@@ -226,6 +229,19 @@ function NutritionScreenView(props: ViewModel): React.JSX.Element {
       />
     );
   }
+  if (props.view === 'foods') {
+    return (
+      <NutritionFoodSearchView
+        crumbs={crumbs}
+        onOpenFoodDetail={(foodId) => {
+          props.setSelectedFoodId(foodId);
+          props.setView('foodDetail');
+        }}
+        onQueryChange={props.setHubQuery}
+        query={props.hubQuery}
+      />
+    );
+  }
   if (props.view === 'foodDetail' && props.selectedFoodId) {
     const food = props.foodsQuery.data?.find((item) => item.id === props.selectedFoodId);
     return (
@@ -253,13 +269,8 @@ function NutritionScreenView(props: ViewModel): React.JSX.Element {
     <>
       <NutritionHubView
         onOpenCreatePlan={() => props.setView('createPlan')}
-        onOpenFoodDetail={(foodId) => {
-          props.setSelectedFoodId(foodId);
-          props.setView('foodDetail');
-        }}
+        onOpenFoodSearch={() => props.setView('foods')}
         onOpenMeals={() => props.setView('meals')}
-        onQueryChange={props.setHubQuery}
-        query={props.hubQuery}
       />
       {props.checkpointPlan ? (
         <CheckpointsModal
@@ -281,6 +292,7 @@ function nutritionCrumbs(props: ViewModel) {
     foodName: food?.name ?? '',
     mealName: props.mealName,
     onHub: props.onBackToHub,
+    onFoods: () => props.setView('foods'),
     onMeals: () => props.setView('meals'),
     onPlans: () => props.setView('createPlan'),
     planName: props.wizardDraft?.name ?? '',

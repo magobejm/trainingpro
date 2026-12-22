@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 import { Pressable, Text, View } from 'react-native';
 import { Button, Modal, TextField } from '@trainerpro/ui';
@@ -124,8 +124,27 @@ export function readInitials(label: string): string {
   return `${a ?? 'C'}${b ?? 'O'}`;
 }
 
+const DEFAULT_MENU_HEIGHT = 180;
+const DEFAULT_MENU_MARGIN = 16;
+
+export function shouldOpenMenuUpward(input: {
+  isNearListEnd?: boolean;
+  margin?: number;
+  menuHeight?: number;
+  triggerBottom: number;
+  viewportHeight: number;
+}): boolean {
+  const menuHeight = input.menuHeight ?? DEFAULT_MENU_HEIGHT;
+  const margin = input.margin ?? DEFAULT_MENU_MARGIN;
+  if (input.viewportHeight > 0 && input.triggerBottom > 0) {
+    return input.viewportHeight - input.triggerBottom < menuHeight + margin;
+  }
+  return Boolean(input.isNearListEnd);
+}
+
 export function CoachActions(props: {
   coach: CoachView;
+  isNearListEnd?: boolean;
   onArchive: (coach: CoachView) => void;
   onClientEmails: (coach: CoachView) => void;
   onOpenChange: (open: boolean) => void;
@@ -134,16 +153,24 @@ export function CoachActions(props: {
   t: Translate;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
+  const triggerRef = useRef<View>(null);
   const close = (): void => {
     setOpen(false);
     props.onOpenChange(false);
   };
   return (
-    <View style={styles.actions}>
+    <View ref={triggerRef} style={styles.actions}>
       <Button
         label={props.t('admin.coaches.actions')}
         onPress={() => {
           const next = !open;
+          if (next) {
+            const node = triggerRef.current as unknown as { getBoundingClientRect?: () => { bottom: number } } | null;
+            const triggerBottom = node?.getBoundingClientRect?.()?.bottom ?? 0;
+            const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 0;
+            setOpenUpward(shouldOpenMenuUpward({ isNearListEnd: props.isNearListEnd, triggerBottom, viewportHeight }));
+          }
           setOpen(next);
           props.onOpenChange(next);
         }}
@@ -151,7 +178,10 @@ export function CoachActions(props: {
         variant="secondary"
       />
       {open ? (
-        <View style={styles.menu}>
+        <View
+          style={[styles.menu, openUpward ? styles.menuUp : styles.menuDown]}
+          testID={openUpward ? 'coach-actions-menu-up' : 'coach-actions-menu-down'}
+        >
           <Pressable
             onPress={() => {
               close();

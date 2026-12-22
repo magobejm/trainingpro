@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, fontFamily, fontSize, radius, space } from '@trainerpro/ui';
+import { colors, fontFamily, fontSize, radius, shadow, space } from '@trainerpro/ui';
 
 export const styles = StyleSheet.create({
   avatar: {
@@ -126,6 +126,7 @@ export const styles = StyleSheet.create({
     position: 'relative',
   },
   menu: {
+    ...shadow.md,
     backgroundColor: colors.surface,
     borderColor: colors.border,
     borderRadius: radius.md,
@@ -133,8 +134,13 @@ export const styles = StyleSheet.create({
     minWidth: 180,
     position: 'absolute',
     right: 0,
+    zIndex: 20,
+  },
+  menuDown: {
     top: 40,
-    zIndex: 2,
+  },
+  menuUp: {
+    bottom: 40,
   },
   menuDanger: {
     color: colors.danger,

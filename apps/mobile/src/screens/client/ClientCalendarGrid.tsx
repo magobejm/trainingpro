@@ -146,20 +146,40 @@ type MonthGridProps = {
   weekStart?: WeekStartDay;
 };
 
+export const MONTH_CELL_MIN_HEIGHT = 78;
+export const MONTH_ROW_GAP = 4;
+
+export function chunkCalendarWeeks(cells: GridCell[]): GridCell[][] {
+  const weeks: GridCell[][] = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    weeks.push(cells.slice(i, i + 7));
+  }
+  return weeks;
+}
+
+export function monthGridMinHeight(weekCount: number): number {
+  return Math.max(0, weekCount) * (MONTH_CELL_MIN_HEIGHT + MONTH_ROW_GAP);
+}
+
 export function MonthGrid({ cells, dayData, onSelectDay, todayStr, weekStart = 'mon' }: MonthGridProps): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
+  const weeks = chunkCalendarWeeks(cells);
   return (
     <View>
       <WeekdayHeader weekStart={weekStart} />
-      <View style={styles.grid}>
-        {cells.map((cell) => (
-          <DayCell
-            key={cell.dateStr}
-            cell={cell}
-            data={dayData.get(cell.dateStr)}
-            isToday={cell.dateStr === todayStr}
-            onPress={onSelectDay}
-          />
+      <View style={[styles.grid, { minHeight: monthGridMinHeight(weeks.length) }]} testID="calendar-month-grid">
+        {weeks.map((week) => (
+          <View key={week[0]?.dateStr ?? 'week'} style={styles.weekRow}>
+            {week.map((cell) => (
+              <DayCell
+                key={cell.dateStr}
+                cell={cell}
+                data={dayData.get(cell.dateStr)}
+                isToday={cell.dateStr === todayStr}
+                onPress={onSelectDay}
+              />
+            ))}
+          </View>
         ))}
       </View>
       <CalendarLegend />
@@ -174,16 +194,12 @@ const createStyles = (t: MobileTheme) => ({
     borderRadius: 8,
     borderWidth: 1,
     boxSizing: 'border-box' as const,
-    flexGrow: 0,
-    flexShrink: 0,
+    flex: 1,
     gap: 2,
-    marginBottom: 4,
-    maxWidth: '14.28%' as const,
-    minHeight: 78,
+    minHeight: MONTH_CELL_MIN_HEIGHT,
     minWidth: 0,
     overflow: 'hidden' as const,
     padding: 3,
-    width: '14.28%' as const,
   },
   cellDim: { color: t.textMuted },
   cellOutside: { backgroundColor: 'transparent', borderColor: 'transparent' },
@@ -198,7 +214,13 @@ const createStyles = (t: MobileTheme) => ({
     paddingHorizontal: 2,
   },
   chipRest: { color: t.accentText },
-  grid: { flexDirection: 'row' as const, flexWrap: 'wrap' as const },
+  grid: { flexDirection: 'column' as const },
+  weekRow: {
+    flexDirection: 'row' as const,
+    gap: 2,
+    marginBottom: MONTH_ROW_GAP,
+    minHeight: MONTH_CELL_MIN_HEIGHT,
+  },
   legend: { flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 10, paddingHorizontal: 8, paddingTop: 8 },
   legendDot: { borderRadius: 4, height: 8, width: 8 },
   legendItem: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 4 },

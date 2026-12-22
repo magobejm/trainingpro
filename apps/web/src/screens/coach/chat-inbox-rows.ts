@@ -28,6 +28,47 @@ const ATTACHMENT_LABEL: Record<string, string> = {
   VIDEO: 'coach.chat.attachments.kind.video',
 };
 
+export function buildProvisionalInboxItems(
+  clients: Array<{ avatarUrl?: string | null; email: string; firstName: string; id: string; lastName: string }>,
+  triageChat?: Array<{ clientId: string; name?: string; since?: string }>,
+): ChatInboxItem[] {
+  const unreadByClient = new Map<string, string>();
+  for (const row of triageChat ?? []) {
+    if (row.clientId) unreadByClient.set(row.clientId, row.since ?? '');
+  }
+  const seen = new Set<string>();
+  const items: ChatInboxItem[] = clients.map((client) => {
+    seen.add(client.id);
+    const unreadSince = unreadByClient.get(client.id);
+    return {
+      avatarUrl: client.avatarUrl ?? null,
+      clientId: client.id,
+      email: client.email,
+      lastMessageAt: unreadSince || null,
+      lastMessagePreview: null,
+      name: `${client.firstName} ${client.lastName}`.trim(),
+      unread: unreadSince !== undefined,
+    };
+  });
+  for (const row of triageChat ?? []) {
+    if (!row.clientId || seen.has(row.clientId)) continue;
+    items.push({
+      avatarUrl: null,
+      clientId: row.clientId,
+      email: '',
+      lastMessageAt: row.since ?? null,
+      lastMessagePreview: null,
+      name: (row.name ?? '').trim(),
+      unread: true,
+    });
+  }
+  return items.sort((left, right) => {
+    if (left.unread !== right.unread) return left.unread ? -1 : 1;
+    if (left.unread && right.unread) return (right.lastMessageAt ?? '').localeCompare(left.lastMessageAt ?? '');
+    return left.name.localeCompare(right.name, 'es');
+  });
+}
+
 export function chatInboxRows(
   items: ChatInboxItem[],
   t: (key: string) => string,

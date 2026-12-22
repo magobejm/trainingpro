@@ -12,10 +12,19 @@ import type {
 
 type ListResponse<T> = { items: T[] };
 
-export function useNutritionMealsQuery(): UseQueryResult<NutritionMeal[], Error> {
+export function nutritionPlansQueryKey(role: string | null | undefined, userId: string | null | undefined) {
+  return ['nutrition', 'plans', role, userId] as const;
+}
+
+export async function fetchNutritionPlans(auth: NonNullable<ReturnType<typeof useAuth>>): Promise<NutritionPlan[]> {
+  const response = await createApiClient(auth).get<ListResponse<NutritionPlan>>('/nutrition/plans');
+  return response.items;
+}
+
+export function useNutritionMealsQuery(enabled = true): UseQueryResult<NutritionMeal[], Error> {
   const auth = useAuth();
   return useQuery({
-    enabled: Boolean(auth),
+    enabled: Boolean(auth) && enabled,
     queryFn: async () => {
       const response = await createApiClient(auth!).get<ListResponse<NutritionMeal>>('/nutrition/meals');
       return response.items;
@@ -56,11 +65,8 @@ export function useNutritionPlansQuery(): UseQueryResult<NutritionPlan[], Error>
   const auth = useAuth();
   return useQuery({
     enabled: Boolean(auth),
-    queryFn: async () => {
-      const response = await createApiClient(auth!).get<ListResponse<NutritionPlan>>('/nutrition/plans');
-      return response.items;
-    },
-    queryKey: ['nutrition', 'plans', auth?.activeRole, auth?.userId],
+    queryFn: () => fetchNutritionPlans(auth!),
+    queryKey: nutritionPlansQueryKey(auth?.activeRole, auth?.userId),
   });
 }
 
@@ -123,6 +129,7 @@ export function useClientsNutritionPlansQuery(clientIds: string[]): {
   data: Record<string, string>;
   isError: boolean;
   isLoading: boolean;
+  pendingClientIds: Set<string>;
 } {
   const auth = useAuth();
   const results = useQueries({
@@ -137,14 +144,18 @@ export function useClientsNutritionPlansQuery(clientIds: string[]): {
     })),
   });
   const data: Record<string, string> = {};
+  const pendingClientIds = new Set<string>();
   clientIds.forEach((clientId, index) => {
-    const name = results[index]?.data?.[0]?.name;
+    const result = results[index];
+    const name = result?.data?.[0]?.name;
     if (name) data[clientId] = name;
+    else if (result?.isLoading) pendingClientIds.add(clientId);
   });
   return {
     data,
     isError: results.some((result) => result.isError),
     isLoading: results.some((result) => result.isLoading),
+    pendingClientIds,
   };
 }
 

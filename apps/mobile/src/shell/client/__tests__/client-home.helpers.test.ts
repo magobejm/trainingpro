@@ -14,14 +14,20 @@ function workout(overrides: Partial<ScheduledWorkout> = {}): ScheduledWorkout {
 }
 
 describe('client-home helpers', () => {
-  it('formats home date including weekday, day, and month name', () => {
-    const esDate = formatClientHomeDate(new Date(2026, 11, 11), 'es-ES').toLowerCase();
-    expect(esDate).toContain('11');
-    expect(esDate).toContain('diciembre');
+  it('formats home date compactly on a single line without commas, periods, or "de"', () => {
+    const tuesday = formatClientHomeDate(new Date(2026, 11, 22), 'es-ES').toLowerCase();
+    expect(tuesday).toBe('martes 22 dic');
+    expect(tuesday).not.toContain(',');
+    expect(tuesday).not.toContain('.');
+    expect(tuesday).not.toContain(' de ');
 
-    const enDate = formatClientHomeDate(new Date(2026, 11, 11), 'en-US').toLowerCase();
-    expect(enDate).toContain('11');
-    expect(enDate).toContain('december');
+    expect(formatClientHomeDate(new Date(2026, 11, 11), 'es-ES').toLowerCase()).toBe('viernes 11 dic');
+    expect(formatClientHomeDate(new Date(2026, 8, 30), 'es-ES').toLowerCase()).toBe('miércoles 30 sept');
+
+    const enDate = formatClientHomeDate(new Date(2026, 11, 22), 'en-US').toLowerCase();
+    expect(enDate).toBe('tuesday dec 22');
+    expect(enDate).not.toContain(',');
+    expect(enDate).not.toContain('.');
   });
 
   it('opens the week when today is started or was discarded but still linked', () => {

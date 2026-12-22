@@ -34,7 +34,7 @@ import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { formatPresenceLabel } from '../../data/hooks/useChatPresence';
 import { canRespondToCall, isOwnChatMessage } from '../coach/coach-client-model';
 import { useCoachCopy } from '../coach/coach-copy';
-import { ChatHeader, EmbeddedChatHeader } from './ChatHeaders';
+import { ChatHeader, EmbeddedChatHeader, resolveChatInterlocutorName } from './ChatHeaders';
 import { ChatHistoryList } from './ChatHistoryList';
 import { CoachRouteVisibleContext } from '../../shell/coach/route-visibility';
 
@@ -59,20 +59,22 @@ export function ChatScreen(props: ChatScreenProps): React.JSX.Element {
     );
   const threadId = threadQuery.data?.id;
   if (!threadId) return <ThreadStatus embedded={props.embedded} query={threadQuery} />;
+  const peerName = threadQuery.data?.peerName ?? null;
   const peerPresence = threadQuery.isError
     ? null
     : (threadQuery.data?.peerPresence ?? threadQuery.data?.coachPresence ?? null);
-  return <ConversationChat key={threadId} {...props} peerPresence={peerPresence} threadId={threadId} />;
+  return <ConversationChat key={threadId} {...props} peerName={peerName} peerPresence={peerPresence} threadId={threadId} />;
 }
 
 function ConversationChat(
-  props: ChatScreenProps & { peerPresence: ChatPeerPresence | null; threadId: string },
+  props: ChatScreenProps & { peerName: string | null; peerPresence: ChatPeerPresence | null; threadId: string },
 ): React.JSX.Element {
   const vm = useChatViewModel(props.threadId, props.initialMessage);
   return (
     <ChatView
       embedded={props.embedded}
       interlocutorName={props.interlocutorName}
+      peerName={props.peerName}
       peerPresence={props.peerPresence}
       {...vm}
     />
@@ -177,6 +179,7 @@ function canSendMessage(text: string, attachments: AttachmentDraft[], threadId: 
 type ViewModel = ReturnType<typeof useChatViewModel> & {
   embedded?: boolean;
   interlocutorName?: string;
+  peerName: string | null;
   peerPresence: ChatPeerPresence | null;
 };
 
@@ -195,7 +198,7 @@ function ChatView(props: ViewModel) {
     <>
       {props.embedded ? (
         <EmbeddedChatHeader
-          name={props.interlocutorName ?? props.t('mobile.client.chat.coach')}
+          name={resolveChatInterlocutorName(props.interlocutorName, props.peerName, props.t('mobile.client.chat.coach'))}
           presence={presenceDisplay}
         />
       ) : (
@@ -203,7 +206,7 @@ function ChatView(props: ViewModel) {
           presence={presenceDisplay}
           retentionTitle={props.t('client.chat.retention.title')}
           subtitle={props.t('client.chat.retention.subtitle')}
-          title={props.interlocutorName ?? props.t('client.chat.title')}
+          title={resolveChatInterlocutorName(props.interlocutorName, props.peerName, props.t('client.chat.title'))}
         />
       )}
       <ChatHistoryList query={props.messagesQuery} renderMessage={renderMessage} sentVersion={props.sentVersion} />

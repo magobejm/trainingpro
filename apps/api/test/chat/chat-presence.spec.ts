@@ -18,7 +18,7 @@ const coachCtx: AuthContext = {
   subject: 'sub-coach-1',
 };
 
-function setupChatRepository() {
+function setupChatRepository(coachNameResolver?: { resolve: jest.Mock }) {
   const threadRow = {
     archivedAt: null,
     clientId: 'client-1',
@@ -45,6 +45,8 @@ function setupChatRepository() {
     prisma as never,
     { sign: (path: string) => path } as never,
     {} as never,
+    undefined,
+    coachNameResolver as never,
   );
   return { prisma, repo };
 }
@@ -130,5 +132,56 @@ describe('ChatRepositoryPrisma bidirectional presence', () => {
     expect(UpdateChatPresencePreferenceDto.schema.parse({ showOnlineStatus: false })).toEqual({
       showOnlineStatus: false,
     });
+  });
+});
+
+describe('ChatRepositoryPrisma peerName', () => {
+  it('returns peerName for client via resolver or email fallback and client full name for coach', async () => {
+    const coachNameResolver = { resolve: jest.fn().mockResolvedValue('Laura Pérez') };
+    const { prisma, repo } = setupChatRepository(coachNameResolver);
+    prisma.client.findFirst.mockResolvedValueOnce({
+      coachMembership: {
+        lastActiveAt: null,
+        showOnlineStatus: true,
+        user: { email: 'coach@example.com', supabaseUid: 'coach-uid-1' },
+      },
+      coachMembershipId: 'coach-1',
+      id: 'client-1',
+      organizationId: 'org-1',
+      showOnlineStatus: true,
+    });
+
+    const clientThread = await repo.resolveThread(clientCtx, {});
+    expect(coachNameResolver.resolve).toHaveBeenCalledWith({ email: 'coach@example.com', supabaseUid: 'coach-uid-1' });
+    expect(clientThread.peerName).toBe('Laura Pérez');
+
+    const fallbackSetup = setupChatRepository();
+    fallbackSetup.prisma.client.findFirst.mockResolvedValueOnce({
+      coachMembership: {
+        lastActiveAt: null,
+        showOnlineStatus: true,
+        user: { email: 'coach.fallback@example.com', supabaseUid: 'coach-uid-2' },
+      },
+      coachMembershipId: 'coach-1',
+      id: 'client-1',
+      organizationId: 'org-1',
+      showOnlineStatus: true,
+    });
+    const fallbackThread = await fallbackSetup.repo.resolveThread(clientCtx, {});
+    expect(fallbackThread.peerName).toBe('coach.fallback@example.com');
+
+    prisma.organizationMember.findFirst.mockResolvedValue({ id: 'coach-1', showOnlineStatus: true });
+    prisma.client.findFirst.mockResolvedValueOnce({
+      coachMembershipId: 'coach-1',
+      email: 'ana@example.com',
+      firstName: 'Ana',
+      id: 'client-1',
+      lastActiveAt: null,
+      lastName: 'QA',
+      organizationId: 'org-1',
+      showOnlineStatus: true,
+    });
+    const coachThread = await repo.resolveThread(coachCtx, { clientId: 'client-1' });
+    expect(coachThread.peerName).toBe('Ana QA');
   });
 });

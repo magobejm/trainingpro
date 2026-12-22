@@ -15,6 +15,7 @@ import { CHAT_REPOSITORY } from './domain/chat.repository.port';
 import { ChatMessagePolicy } from './domain/policies/chat-message.policy';
 import { ChatRepositoryPrisma } from './infra/prisma/chat.repository.prisma';
 import { ChatThreadAccessService } from './infra/prisma/chat-thread-access.service';
+import { CoachDisplayNameResolver } from './infra/supabase/coach-display-name.resolver';
 import { ChatUploadPolicyController } from './presentation/controllers/chat-upload-policy.controller';
 import { ChatController } from './presentation/controllers/chat.controller';
 
@@ -24,6 +25,7 @@ import { ChatController } from './presentation/controllers/chat.controller';
   providers: [
     ChatMessagePolicy,
     ChatThreadAccessService,
+    CoachDisplayNameResolver,
     CreateUploadPolicyUseCase,
     FileUploadPolicy,
     GetChatPresencePreferenceUseCase,

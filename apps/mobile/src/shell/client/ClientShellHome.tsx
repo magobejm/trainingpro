@@ -217,7 +217,9 @@ function TodayCardBody(props: {
   if (props.todayLoading) {
     return (
       <View style={gridStyles.skeletonWrap} testID="today-card-skeleton">
-        <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+        <Text adjustsFontSizeToFit ellipsizeMode={'tail'} minimumFontScale={0.85} numberOfLines={1} style={s.todayCardDate}>
+          {props.dateLabel}
+        </Text>
         <View style={gridStyles.skeletonBarLong} />
         <View style={gridStyles.skeletonBarShort} />
       </View>
@@ -226,7 +228,9 @@ function TodayCardBody(props: {
   if (props.todayError) {
     return (
       <View style={gridStyles.skeletonWrap}>
-        <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+        <Text adjustsFontSizeToFit ellipsizeMode={'tail'} minimumFontScale={0.85} numberOfLines={1} style={s.todayCardDate}>
+          {props.dateLabel}
+        </Text>
         <Pressable accessibilityRole="button" onPress={props.onRetry} style={gridStyles.retryBtn} testID="today-card-retry">
           <Text style={gridStyles.retryText}>{props.t('mobile.client.sync.retry')}</Text>
         </Pressable>
@@ -234,8 +238,10 @@ function TodayCardBody(props: {
     );
   }
   return (
-    <View style={{ flex: 1, paddingRight: 8 }}>
-      <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+    <View style={{ flex: 1, minWidth: 0, paddingRight: 6 }}>
+      <Text adjustsFontSizeToFit ellipsizeMode={'tail'} minimumFontScale={0.85} numberOfLines={1} style={s.todayCardDate}>
+        {props.dateLabel}
+      </Text>
       <Text style={s.todayCardFocus}>{props.focusLabel}</Text>
       {props.restDetail ? <Text style={s.todayCardCta}>{props.restDetail}</Text> : null}
       {props.todayCta ? <Text style={s.todayCardCta}>{props.todayCta}</Text> : null}
@@ -388,7 +394,7 @@ function createGridStyles(t: MobileTheme) {
       opacity: 0.55,
       width: '50%',
     },
-    skeletonWrap: { flex: 1, gap: 6, paddingRight: 8 },
+    skeletonWrap: { flex: 1, gap: 6, minWidth: 0, paddingRight: 6 },
     sub: { color: t.textMuted, fontSize: 12, lineHeight: 16 },
     tile: {
       alignItems: 'center',

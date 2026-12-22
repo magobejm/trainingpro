@@ -9,6 +9,7 @@ export type ClientProgressPhoto = {
   clientId: string;
   createdAt: string;
   id: string;
+  imagePath?: string;
   imageUrl: string;
   pose?: ProgressPose | null;
   updatedAt: string;

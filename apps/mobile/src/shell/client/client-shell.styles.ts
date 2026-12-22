@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { createClientPhotoStyles } from './client-shell-photo.styles';
 
 function createChromeAndDayStyles(t: MobileTheme) {
   return {
@@ -289,20 +290,6 @@ function createMoreAndOverlayStyles(t: MobileTheme) {
     overlayRightAction: { marginLeft: 'auto' as const },
     overlayTitle: { color: t.textStrong, flex: 1, fontSize: 18, fontWeight: '800' as const },
     panelContent: { gap: 16, padding: 20, paddingBottom: 40 },
-    photoBtn: {
-      alignItems: 'center' as const,
-      backgroundColor: t.bgCard,
-      borderColor: t.border,
-      borderRadius: t.radiusXl,
-      borderWidth: 1,
-      flex: 1,
-      justifyContent: 'center' as const,
-      minHeight: 120,
-      padding: 16,
-    },
-    photoBtnText: { color: t.text, fontSize: 14, fontWeight: '600' as const, marginTop: 8 },
-    photoThumb: { borderColor: t.borderStrong, borderRadius: t.radiusSm, borderWidth: 1, height: 80, width: 80 },
-    photosRow: { gap: 10 },
   };
 }
 
@@ -336,7 +323,7 @@ function createProfileAndRoutineStyles(t: MobileTheme) {
     },
     profileCardName: { color: t.textStrong, fontSize: 14, fontWeight: '600' as const },
     profileCardRow: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 12 },
-    profileHero: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 16 },
+    profileHero: { alignItems: 'center' as const, flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 16 },
     profileStatCol: { alignItems: 'center' as const },
     profileStatLabel: {
       color: t.textMuted,
@@ -476,6 +463,7 @@ export function createClientShellStyles(t: MobileTheme) {
     ...createDetailAndExerciseStyles(t),
     ...createHeroAndMedicalStyles(t),
     ...createMoreAndOverlayStyles(t),
+    ...createClientPhotoStyles(t),
     ...createProfileAndRoutineStyles(t),
     ...createSectionAndTodayStyles(t),
   });

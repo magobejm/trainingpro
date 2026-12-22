@@ -1,7 +1,9 @@
 import {
   computeBmi,
+  filterActivePhotos,
   formatDelta,
   groupPhotosByPose,
+  isPlaceholderProgressPhoto,
   parseDecimalInput,
   readMeasurementForm,
   weightBoundsForUnit,
@@ -61,4 +63,31 @@ it('keeps computeBmi strictly metric (kg and cm)', () => {
   expect(computeBmi(180, 81)).toBe(25);
   expect(computeBmi(175, 70)).toBe(22.9);
   expect(computeBmi(null, 70)).toBeNull();
+});
+
+it('filters out placeholder/demo progress photos while keeping real uploads (#289)', () => {
+  const sample = {
+    ...photo('sample'),
+    imagePath: 'clients/progress/f2c6a7ac/sample-1.png',
+    imageUrl: 'https://storage.example.com/sign/sample-1.png?token=abc',
+  };
+  const avatar = {
+    ...photo('avatar'),
+    imageUrl: 'https://api.example.com/assets/avatars/pixar-1.png',
+  };
+  const demo = {
+    ...photo('demo'),
+    imageUrl: 'https://api.example.com/uploads/demo/compare-2026-07-15.jpg?v=1',
+  };
+  const real = {
+    ...photo('real', 'front'),
+    imagePath: 'clients/progress/c1/1772818277265-front.jpg',
+    imageUrl: 'https://storage.example.com/sign/1772818277265-front.jpg?token=xyz',
+  };
+
+  expect(isPlaceholderProgressPhoto(sample)).toBe(true);
+  expect(isPlaceholderProgressPhoto(avatar)).toBe(true);
+  expect(isPlaceholderProgressPhoto(demo)).toBe(true);
+  expect(isPlaceholderProgressPhoto(real)).toBe(false);
+  expect(filterActivePhotos([sample, avatar, demo, real]).map((item) => item.id)).toEqual(['real']);
 });

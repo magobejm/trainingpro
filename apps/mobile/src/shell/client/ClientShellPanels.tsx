@@ -9,6 +9,7 @@ import { useUnitPreferences } from '../../store/client-preferences.store';
 import { weightUnitLabel } from '../../utils/units';
 import { useMobileTheme } from '../../theme/theme';
 import { InfoButton, StatSquare } from '../../theme/primitives';
+import { filterActivePhotos } from '../../screens/client/client-measures.helpers';
 import { OverlayBackHeader } from './client-shell.primitives';
 import { ProfileAvatarButton, ProfileIdentityFields, ProfileMeasureStat } from './InlineProfileField';
 import { ClientProfileNoteSheet } from './ClientProfileNoteSheet';
@@ -74,11 +75,10 @@ export function ProfilePanel(props: { onClose: () => void; onOpenMeasures: () =>
         <View style={{ flexDirection: 'row', gap: 16, marginTop: 8 }}>
           <View style={{ flex: 1, gap: 16 }}>
             <ObjectivesSection client={client} t={t} />
-            <Pressable onPress={props.onOpenMeasures} style={s.photoBtn}>
-              <Text style={{ fontSize: 24 }}>{'🖼️'}</Text>
-              <Text style={s.photoBtnText}>{t('mobile.client.profile.photos')}</Text>
-            </Pressable>
-            <ProgressPhotosSection photos={client.progressPhotos} />
+            <ProgressPhotosSection
+              onUpload={props.onOpenMeasures}
+              photos={filterActivePhotos(client.progressPhotos ?? [])}
+            />
           </View>
           <View style={{ flex: 1, gap: 12 }}>
             {client.fitnessLevel ? (
@@ -163,17 +163,32 @@ function ObjectivesSection(props: { client: ClientMe; t: (k: string) => string }
   );
 }
 
-function ProgressPhotosSection(props: { photos: ClientMe['progressPhotos'] }): React.JSX.Element {
+function ProgressPhotosSection(props: { onUpload: () => void; photos: ClientMe['progressPhotos'] }): React.JSX.Element {
+  const { t } = useTranslation();
   const s = useClientShellStyles();
-  if (!props.photos || props.photos.length === 0) return <View />;
+  if (props.photos.length === 0) {
+    return (
+      <View style={s.photoEmptyCard} testID={'profile-photos-empty'}>
+        <Text style={s.sectionLabel}>{t('mobile.client.profile.photos')}</Text>
+        <Text style={s.photoEmptyText}>{t('mobile.client.profile.photosEmpty')}</Text>
+        <Pressable accessibilityRole={'button'} onPress={props.onUpload} style={s.photoUploadBtn}>
+          <Text style={s.photoUploadBtnText}>{t('mobile.client.profile.uploadFirstPhoto')}</Text>
+        </Pressable>
+      </View>
+    );
+  }
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photosRow}>
-      {props.photos
-        .filter((p) => !p.archived)
-        .map((photo) => (
+    <>
+      <Pressable onPress={props.onUpload} style={s.photoBtn}>
+        <Text style={{ fontSize: 24 }}>{'🖼️'}</Text>
+        <Text style={s.photoBtnText}>{t('mobile.client.profile.photos')}</Text>
+      </Pressable>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.photosRow}>
+        {props.photos.map((photo) => (
           <Image key={photo.id} source={{ uri: photo.imageUrl }} style={s.photoThumb} />
         ))}
-    </ScrollView>
+      </ScrollView>
+    </>
   );
 }
 

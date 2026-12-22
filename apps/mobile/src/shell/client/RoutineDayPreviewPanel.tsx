@@ -119,6 +119,7 @@ export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): Reac
   );
 
   const handleStart = useCallback(() => {
+    if (dayChangeOpen) return;
     const sessionId = viewedSessionId ?? (isCompleted ? todaySession?.id : null);
     if (isCompleted && sessionId) {
       props.onOpenSession(sessionId);
@@ -134,7 +135,7 @@ export function RoutineDayPreviewPanel(props: RoutineDayPreviewPanelProps): Reac
       return;
     }
     runEnsureSession(false);
-  }, [isCompleted, props.onOpenSession, runEnsureSession, startGate, todaySession, viewedSessionId]);
+  }, [dayChangeOpen, isCompleted, props.onOpenSession, runEnsureSession, startGate, todaySession, viewedSessionId]);
 
   const handleConfirmDayChange = useCallback(() => {
     setDayChangeOpen(false);

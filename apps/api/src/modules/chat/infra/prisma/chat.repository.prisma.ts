@@ -1,11 +1,14 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { resolvePeerPresence, type ChatPeerPresence, type ChatPresencePreference } from '@trainerpro/shared';
 import type { AuthContext } from '../../../../common/auth-context/auth-context';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import { readUnreadChats } from '../../../coach-home/coach-home-signals.prisma';
+import { FILE_STORAGE, type FileStoragePort } from '../../../files/domain/file-storage.port';
 import { PrivateMediaUrlSigner } from '../../../files/domain/private-media-url-signer';
+import { toStoredFileUrls } from '../../../files/domain/resolve-stored-file-url';
 import { CHAT_PAGE_SIZE } from '../../domain/chat.constants';
+import { chatInboxAvatarUrl } from '../../domain/chat-inbox-avatar';
 import { chatInboxPreview } from '../../domain/chat-inbox-preview';
 import type {
   ChatInboxItemView,
@@ -24,6 +27,7 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     private readonly prisma: PrismaService,
     private readonly mediaUrls: PrivateMediaUrlSigner,
     private readonly threadAccess: ChatThreadAccessService,
+    @Optional() @Inject(FILE_STORAGE) private readonly storage?: FileStoragePort,
   ) {}
 
   async listCoachInbox(context: AuthContext): Promise<ChatInboxItemView[]> {
@@ -33,7 +37,7 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     const membership = await this.readCoachMembershipByEmail(context.email);
     const clients = await this.prisma.client.findMany({
       orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
-      select: { firstName: true, id: true, lastName: true },
+      select: { avatarUrl: true, email: true, firstName: true, id: true, lastName: true },
       where: { archivedAt: null, coachMembershipId: membership.id },
     });
     const clientIds = clients.map((client) => client.id);
@@ -60,12 +64,15 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
       (await readUnreadChats(this.prisma, membership.id, clientIds, now)).map((row) => row.clientId),
     );
     const threadByClient = new Map(threads.map((thread) => [thread.clientId, thread.id]));
+    const urls = this.storage ? toStoredFileUrls(this.storage, this.mediaUrls) : undefined;
     return clients
       .map((client) => {
         const threadId = threadByClient.get(client.id);
         const last = threadId ? lastByThread.get(threadId) : undefined;
         return {
+          avatarUrl: chatInboxAvatarUrl({ avatarUrl: client.avatarUrl, clientId: client.id, urls }),
           clientId: client.id,
+          email: client.email,
           lastMessageAt: last?.createdAt.toISOString() ?? null,
           lastMessagePreview: last
             ? chatInboxPreview({ attachmentKind: last.attachments[0]?.kind ?? null, text: last.text })

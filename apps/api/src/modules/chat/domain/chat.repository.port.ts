@@ -63,7 +63,9 @@ export type ChatThreadView = {
 };
 
 export type ChatInboxItemView = {
+  avatarUrl: null | string;
   clientId: string;
+  email: string;
   lastMessageAt: null | string;
   lastMessagePreview: null | string;
   name: string;

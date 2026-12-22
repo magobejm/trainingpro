@@ -15,7 +15,9 @@ type UploadPolicy = {
 };
 
 export type CoachChatInboxItem = {
+  avatarUrl: null | string;
   clientId: string;
+  email: string;
   lastMessageAt: null | string;
   lastMessagePreview: null | string;
   name: string;

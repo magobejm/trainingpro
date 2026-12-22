@@ -57,17 +57,39 @@ vi.mock('../../data/hooks/useChat', () => ({
   useCoachChatInboxQuery: () => ({
     data: [
       {
+        avatarUrl: 'https://example.com/cinco.jpg',
         clientId: 'cinco',
+        email: 'cinco@example.com',
         lastMessageAt: '2026-12-18T06:36:12.858Z',
         lastMessagePreview: 'He movido "Pata" a hoy.',
         name: 'Cliente Cinco',
         unread: true,
       },
       {
+        avatarUrl: null,
         clientId: 'diez',
+        email: 'diez@example.com',
         lastMessageAt: '2026-11-22T18:49:15.053Z',
         lastMessagePreview: 'RPE de la sesión registrado: 7.5/10 (Muy duro).',
         name: 'Cliente Diez',
+        unread: false,
+      },
+      {
+        avatarUrl: null,
+        clientId: 'qa-a',
+        email: 'qa.a@example.com',
+        lastMessageAt: null,
+        lastMessagePreview: null,
+        name: 'Cliente QA',
+        unread: false,
+      },
+      {
+        avatarUrl: null,
+        clientId: 'qa-b',
+        email: 'qa.b@example.com',
+        lastMessageAt: null,
+        lastMessagePreview: null,
+        name: 'Cliente QA',
         unread: false,
       },
     ],
@@ -175,5 +197,20 @@ describe('ChatScreen inbox', () => {
 
     expect(screen.getByPlaceholderText('coach.chat.placeholder')).toBeTruthy();
     expect(screen.getAllByText('Cliente Cinco').length).toBeGreaterThan(0);
+  });
+
+  it('shows the client photo in the list and header, and initials when there is no photo', () => {
+    listState.clientId = 'cinco';
+    render(
+      <MemoryRouter>
+        <ChatScreen />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getAllByRole('img', { name: 'Cliente Cinco' }).length).toBeGreaterThan(0);
+    expect(screen.getByText('CD')).toBeTruthy();
+    expect(screen.queryByText('diez@example.com')).toBeNull();
+    expect(screen.getByText('qa.a@example.com')).toBeTruthy();
+    expect(screen.getByText('qa.b@example.com')).toBeTruthy();
   });
 });

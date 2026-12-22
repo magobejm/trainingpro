@@ -25,6 +25,17 @@ jest.mock('../../../health/HealthConnectRow', () => ({
 jest.mock('../../../health/WearablesSection', () => ({
   WearablesSection: () => reactHealth('Garmin Polar Strava'),
 }));
+jest.mock('../../../features/coach/CoachUi', () => ({
+  CoachButton: (props: { label: string; onPress: () => void }) => {
+    mockPressables.push({ children: props.label, onPress: props.onPress });
+    const react = jest.requireActual<typeof import('react')>('react');
+    return react.createElement('button', null, props.label);
+  },
+}));
+const mockLogout = jest.fn();
+jest.mock('../../../data/hooks/useAuthMutations', () => ({
+  useLogout: () => mockLogout,
+}));
 
 function reactHealth(label: string) {
   const react = jest.requireActual<typeof import('react')>('react');
@@ -65,5 +76,17 @@ describe('MoreScreen sections', () => {
     expect(calendar).toBeDefined();
     calendar!.onPress();
     expect(onNavigate).toHaveBeenCalledWith('calendar');
+  });
+
+  it('shows Cerrar sesión at the end of Más and signs the client out', () => {
+    mockLogout.mockClear();
+    const html = renderToStaticMarkup(React.createElement(MoreScreen, { onNavigate: jest.fn() }));
+    expect(html.indexOf('mobile.shell.logout')).toBeGreaterThan(html.indexOf('mobile.client.more.notes'));
+    const logout = mockPressables.find((card) =>
+      renderToStaticMarkup(React.createElement(React.Fragment, null, card.children)).includes('mobile.shell.logout'),
+    );
+    expect(logout).toBeDefined();
+    logout!.onPress();
+    expect(mockLogout).toHaveBeenCalledTimes(1);
   });
 });

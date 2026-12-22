@@ -5,6 +5,8 @@ import { useClientShellStyles } from './client-shell.styles';
 import type { MoreMenuId } from './client-shell.constants';
 import { HealthConnectRow } from '../../health/HealthConnectRow';
 import { WearablesSection } from '../../health/WearablesSection';
+import { useLogout } from '../../data/hooks/useAuthMutations';
+import { CoachButton } from '../../features/coach/CoachUi';
 
 type MoreScreenProps = {
   onNavigate: (id: MoreMenuId) => void;
@@ -77,6 +79,7 @@ function MoreMenuRow(props: { item: MoreItem; onNavigate: (id: MoreMenuId) => vo
 export function MoreScreen(props: MoreScreenProps): React.JSX.Element {
   const { t } = useTranslation();
   const s = useClientShellStyles();
+  const logout = useLogout();
   return (
     <ScrollView style={{ flex: 1 }} contentContainerStyle={{ paddingBottom: 100 }}>
       <View style={s.moreHeader}>
@@ -98,6 +101,7 @@ export function MoreScreen(props: MoreScreenProps): React.JSX.Element {
             ) : null}
           </React.Fragment>
         ))}
+        <CoachButton danger label={t('mobile.shell.logout')} onPress={logout} />
       </View>
     </ScrollView>
   );

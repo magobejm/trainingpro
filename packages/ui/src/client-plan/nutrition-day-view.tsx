@@ -1,6 +1,13 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { formatFoodAmount, type DayMealMacros, type MacroComparison } from '@trainerpro/shared';
+import {
+  formatFoodAmount,
+  formatFoodDisplayName,
+  isMacroExcess,
+  macroExcessDelta,
+  type DayMealMacros,
+  type MacroComparison,
+} from '@trainerpro/shared';
 import { useClientPlanStyles, type ClientPlanTheme } from './light';
 
 const MACRO_LABEL: Record<MacroComparison['key'], string> = {
@@ -68,12 +75,23 @@ function MacroBar({
   t: (key: string, options?: Record<string, unknown>) => string;
 }): React.JSX.Element {
   const width = Math.min(item.percent ?? 0, 100);
-  const over = (item.percent ?? 0) > 105;
+  const over = isMacroExcess(item);
+  const delta = macroExcessDelta(item);
+  const unit = item.key === 'caloriesKcal' ? t('client.nutrition.kcalUnit') : t('client.nutrition.gramsUnit');
+  const excessLabel = t('client.nutrition.excessBadge', { delta, unit });
+  const badgeText = excessLabel !== 'client.nutrition.excessBadge' ? excessLabel : t('client.nutrition.overTarget');
   return (
     <View style={styles.barBlock}>
       <View style={styles.barHeader}>
-        <Text style={styles.barLabel}>{t(MACRO_LABEL[item.key])}</Text>
-        <Text style={styles.barValue}>{formatMacro(item, t)}</Text>
+        <View style={styles.barLabelRow}>
+          <Text style={styles.barLabel}>{t(MACRO_LABEL[item.key])}</Text>
+          {over ? (
+            <View style={styles.excessBadge} testID={`macro-excess-${item.key}`}>
+              <Text style={styles.excessBadgeText}>{badgeText}</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text style={[styles.barValue, over ? styles.barValueOver : null]}>{formatMacro(item, t)}</Text>
       </View>
       <View style={styles.track}>
         <View
@@ -126,7 +144,7 @@ function itemLine(
 ): string {
   const amount = formatFoodAmount(item.amountGrams, item.servingUnit, t);
   const kcal = t('client.nutrition.mealKcal', { value: Math.round(item.totals.caloriesKcal) });
-  return [item.name, amount, kcal].filter(Boolean).join(' · ');
+  return [formatFoodDisplayName(item.name), amount, kcal].filter(Boolean).join(' · ');
 }
 
 function formatMacro(item: MacroComparison, t: (key: string, options?: Record<string, unknown>) => string): string {
@@ -140,9 +158,13 @@ function createStyles(planTheme: ClientPlanTheme) {
   const { colors: c } = planTheme;
   return StyleSheet.create({
     barBlock: { gap: 4 },
-    barHeader: { flexDirection: 'row', justifyContent: 'space-between' },
+    barHeader: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6, justifyContent: 'space-between' },
     barLabel: { color: c.textStrong, fontSize: 13, fontWeight: '700' },
+    barLabelRow: { alignItems: 'center', flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
     barValue: { color: c.textMuted, fontSize: 12 },
+    barValueOver: { color: c.orange, fontWeight: '700' },
+    excessBadge: { backgroundColor: c.redSoft, borderRadius: c.radiusFull, paddingHorizontal: 8, paddingVertical: 2 },
+    excessBadgeText: { color: c.red, fontSize: 11, fontWeight: '700' },
     card: {
       backgroundColor: c.bgCard,
       borderColor: c.border,

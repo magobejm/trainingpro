@@ -1,4 +1,12 @@
-import { buildDayMacros, compareToTarget, resolvePlanDay } from '../client-plan/nutrition-day';
+import {
+  buildDayMacros,
+  compareToTarget,
+  formatFoodAmount,
+  formatFoodDisplayName,
+  isMacroExcess,
+  macroExcessDelta,
+  resolvePlanDay,
+} from '../client-plan/nutrition-day';
 
 const monday = new Date(2026, 9, 19);
 const nextMonday = new Date(2026, 10, 2);
@@ -106,5 +114,39 @@ describe('compareToTarget', () => {
     expect(calories?.percent).toBe(75);
     expect(protein?.percent).toBe(50);
     expect(compareToTarget({ caloriesKcal: 1, carbsG: 1, fatG: 1, proteinG: 1 }, null)[2]?.percent).toBeNull();
+  });
+
+  it('flags macro excess above rounded target and computes delta (#288)', () => {
+    expect(isMacroExcess({ key: 'fatG', percent: 117, target: 65, value: 76 })).toBe(true);
+    expect(macroExcessDelta({ key: 'fatG', percent: 117, target: 65, value: 76 })).toBe(11);
+    expect(isMacroExcess({ key: 'fatG', percent: 100, target: 65, value: 65.1 })).toBe(false);
+    expect(macroExcessDelta({ key: 'fatG', percent: 100, target: 65, value: 65.1 })).toBe(0);
+    expect(isMacroExcess({ key: 'fatG', percent: 92, target: 65, value: 60 })).toBe(false);
+    expect(macroExcessDelta({ key: 'fatG', percent: 92, target: 65, value: 60 })).toBe(0);
+  });
+});
+
+describe('formatFoodAmount and formatFoodDisplayName (#288)', () => {
+  const t = (key: string, options?: Record<string, number | string>) => {
+    if (key === 'client.nutrition.unit') return `${options?.value} ud`;
+    if (key === 'client.nutrition.units') return `${options?.value} uds`;
+    if (key === 'client.nutrition.grams') return `${options?.value} g`;
+    if (key === 'client.nutrition.ml') return `${options?.value} ml`;
+    return key;
+  };
+
+  it('uses singular ud for 1 portion and plural uds otherwise', () => {
+    expect(formatFoodAmount(1, 'porcion', t)).toBe('1 ud');
+    expect(formatFoodAmount(2, 'porcion', t)).toBe('2 uds');
+    expect(formatFoodAmount(1.5, 'porcion', t)).toBe('1.5 uds');
+    expect(formatFoodAmount(150, '100g', t)).toBe('150 g');
+  });
+
+  it('restores Spanish accents cleanly and stays idempotent', () => {
+    expect(formatFoodDisplayName('Platano mediano')).toBe('Plátano mediano');
+    expect(formatFoodDisplayName('Calabacin')).toBe('Calabacín');
+    expect(formatFoodDisplayName('Crema de calabacin ligera')).toBe('Crema de calabacín ligera');
+    expect(formatFoodDisplayName('Plátano mediano')).toBe('Plátano mediano');
+    expect(formatFoodDisplayName('Manzana mediana')).toBe('Manzana mediana');
   });
 });

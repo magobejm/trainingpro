@@ -45,7 +45,12 @@ jest.mock('../../../data/hooks/usePhysicalTests', () => ({ usePhysicalTestSchedu
 jest.mock('../../../shell/client/client-shell.primitives', () => ({ OverlayBackHeader: () => null }));
 jest.mock('../../../shell/client/client-shell.styles', () => ({ useClientShellStyles: () => ({}) }));
 jest.mock('../ClientNeatSection', () => ({ ClientNeatSection: () => null }));
-jest.mock('../WorkoutWarmups', () => ({ WarmupBadge: () => null, warmupStyles: {} }));
+jest.mock('../WorkoutWarmups', () => ({
+  formatDayExerciseCount: (routineCount: number, warmupCount: number) =>
+    warmupCount > 0 ? `${routineCount} ejercicios · ${warmupCount} de calentamiento` : `${routineCount} ejercicios`,
+  warmupExerciseCount: (warmups: Array<{ exercises: unknown[] }> = []) =>
+    warmups.reduce((count, warmup) => count + warmup.exercises.length, 0),
+}));
 
 const days: ClientRoutineDay[] = [
   { id: 'current-leg', title: 'Pierna actual', dayIndex: 1, exercises: [], notes: null },

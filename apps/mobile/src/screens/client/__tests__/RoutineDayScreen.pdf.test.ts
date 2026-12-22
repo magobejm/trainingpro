@@ -54,6 +54,7 @@ jest.mock('../MiniRestTimer', () => ({ MiniRestTimer: () => null }));
 jest.mock('../WorkoutWarmups', () => ({
   RoutineBlock: ({ children }: { children?: React.ReactNode }) => children,
   WorkoutWarmups: () => null,
+  formatDayExerciseCount: (routine: number, warmup: number) => `${routine}:${warmup}`,
   warmupExerciseCount: () => 0,
 }));
 jest.mock('../circuit-rounds', () => ({

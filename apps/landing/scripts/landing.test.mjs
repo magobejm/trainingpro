@@ -141,6 +141,33 @@ describe('landing smoke suite', () => {
     );
   });
 
+  it('gives each tour step its own image, a mobile crop, a caption, and an enlarge control', async () => {
+    const { webSteps, appSteps } = await viteServer.ssrLoadModule('/src/tour/steps.ts');
+    const images = [...webSteps, ...appSteps].map((step) => step.image);
+    assert.equal(new Set(images).size, images.length, 'each tour step must have its own image');
+
+    for (const step of webSteps) {
+      const mobilePath = resolve(landingDir, `public/tour/${step.image}-m.webp`);
+      assert.ok(existsSync(mobilePath), `${step.image}-m.webp must exist for mobile`);
+      const meta = await sharp(mobilePath).metadata();
+      assert.ok((meta.width ?? 0) > 0 && (meta.width ?? 0) <= 900, `${step.image}-m.webp must be a mobile crop`);
+    }
+
+    const { render } = await viteServer.ssrLoadModule('/src/entry-server.tsx');
+    const html = render();
+    assert.match(html, /Ampliar captura/);
+    assert.match(html, /tour-caption/);
+    assert.match(html, /web-1-clientes-m\.webp/);
+
+    const css = readFileSync(resolve(landingDir, 'src/styles.css'), 'utf8');
+    const mobileIdx = css.indexOf('@media (max-width: 900px)');
+    assert.ok(mobileIdx > -1, 'mobile media query must exist');
+    const mobileCss = css.slice(mobileIdx);
+    assert.match(mobileCss, /\.tour-caption\s*\{[^}]*display:\s*block/);
+    assert.match(mobileCss, /\.app-phone\s*\{[^}]*width:\s*100%/);
+    assert.match(mobileCss, /\.browser\s+\.shot\s*\{[^}]*width:\s*100%/);
+  });
+
   it('keeps the hero phone mockup compact and positioned on mobile viewports', () => {
     const css = readFileSync(resolve(landingDir, 'src/styles.css'), 'utf8');
     assert.match(css, /\.phone\s*\{[^}]*width:\s*var\(--phone-w,\s*150px\);/);

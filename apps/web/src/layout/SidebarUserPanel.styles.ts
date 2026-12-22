@@ -55,8 +55,18 @@ export const styles = StyleSheet.create({
     gap: space.sm,
   },
   gearIcon: {
-    color: colors.borderStrong,
+    color: colors.textInverseMuted,
     fontSize: fontSize.md,
+  },
+  settingsButton: {
+    alignItems: 'center',
+    flexDirection: 'row',
+    gap: space.xs,
+  },
+  settingsLabel: {
+    color: colors.textInverseMuted,
+    fontSize: fontSize.sm,
+    fontWeight: '600',
   },
   info: {
     flex: 1,

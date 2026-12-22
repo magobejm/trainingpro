@@ -24,9 +24,35 @@ function apkQrPlugin(mode: string): Plugin {
   };
 }
 
+function legalNoticePlugin(): Plugin {
+  const rewriteLegalNotice = (req: { url?: string }) => {
+    if (!req.url) return;
+    const [pathname, query] = req.url.split('?');
+    if (pathname === '/aviso-legal' || pathname === '/aviso-legal/') {
+      req.url = `/aviso-legal.html${query ? `?${query}` : ''}`;
+    }
+  };
+
+  return {
+    name: 'trainerpro-legal-notice',
+    configureServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        rewriteLegalNotice(req);
+        next();
+      });
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use((req, _res, next) => {
+        rewriteLegalNotice(req);
+        next();
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   envPrefix: ['VITE_'],
-  plugins: [react(), apkQrPlugin(mode)],
+  plugins: [react(), apkQrPlugin(mode), legalNoticePlugin()],
   resolve: {
     alias: {
       // Solo la fórmula de precios: evita arrastrar todo @trainerpro/shared a la landing.

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
+import { keepPreviousData, useInfiniteQuery, type QueryKey } from '@tanstack/react-query';
 import type { NativeScrollEvent, NativeSyntheticEvent } from 'react-native';
 
 export const PAGE_SIZE = 30;
@@ -29,6 +29,7 @@ export function usePagedList<T>(options: {
     enabled: options.enabled ?? true,
     getNextPageParam: (last: PagedResponse<T>) => last.nextCursor ?? undefined,
     initialPageParam: null as string | null,
+    placeholderData: keepPreviousData,
     queryFn: ({ pageParam }) => options.fetchPage(pageParam),
     queryKey: options.queryKey,
   });

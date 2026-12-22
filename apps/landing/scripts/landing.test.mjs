@@ -122,6 +122,38 @@ describe('landing smoke suite', () => {
       assert.ok(html.includes('href="/"'), `${file} must link back to /`);
       assert.doesNotMatch(html, /<script\b/i, `${file} must not contain inline scripts`);
     }
+
+    const legalHtml = readFileSync(resolve(landingDir, 'public/aviso-legal.html'), 'utf8');
+    assert.match(legalHtml, /<h1[^>]*>\s*Aviso legal\s*<\/h1>/);
+    assert.match(legalHtml, /[Tt]itular/);
+    assert.match(legalHtml, /[Rr]esponsable/);
+    assert.match(legalHtml, /mailto:/);
+    assert.match(legalHtml, /condiciones de uso/i);
+    assert.match(legalHtml, /[Ff]echa de actualizaci[oó]n/);
+    assert.doesNotMatch(legalHtml, /Entrena con datos, no con intuición/);
+  });
+
+  it('serves the legal notice HTML at /aviso-legal without the home page', async () => {
+    const legalServer = await createServer({
+      root: landingDir,
+      configFile: resolve(landingDir, 'vite.config.ts'),
+      server: { host: '127.0.0.1', port: 0 },
+      logLevel: 'silent',
+    });
+    await legalServer.listen();
+    try {
+      const address = legalServer.httpServer?.address();
+      assert.ok(address && typeof address === 'object', 'Vite server must expose a TCP address');
+      const response = await fetch(`http://127.0.0.1:${address.port}/aviso-legal`);
+      const html = await response.text();
+      assert.equal(response.status, 200);
+      assert.match(html, /<h1[^>]*>\s*Aviso legal\s*<\/h1>/);
+      assert.equal(html.includes('Entrena con datos, no con intuición.'), false);
+      assert.ok(html.includes('href="/"'), '/aviso-legal must link back to the landing');
+      assert.match(html, /condiciones de uso/i);
+    } finally {
+      await legalServer.close();
+    }
   });
 
   it('configures /tour/** Cache-Control on landing target without altering web target in firebase.json', () => {
@@ -222,6 +254,27 @@ describe('landing smoke suite', () => {
       globalThis.Node = previous.Node;
       window.close();
     }
+  });
+
+  it('explains stored data, who can see each type, and links to the privacy policy', async () => {
+    const { faqs } = await viteServer.ssrLoadModule('/src/data/faqs.ts');
+    const dataFaq = faqs.find((item) => item.question === '¿Dónde se guardan los datos?');
+    assert.ok(dataFaq, 'data FAQ must exist');
+    const answer = dataFaq.answer.toLowerCase();
+    for (const word of ['cuenta', 'entrenamiento', 'chat', 'fotos']) {
+      assert.ok(answer.includes(word), `data FAQ must mention ${word}`);
+    }
+    assert.ok(answer.includes('entrenador'), 'data FAQ must say the coach can see client data');
+    assert.ok(answer.includes('cliente'), 'data FAQ must say the client can see their data');
+    assert.ok(answer.includes('administraci'), 'data FAQ must say who in administration can see data');
+
+    const { render } = await viteServer.ssrLoadModule('/src/entry-server.tsx');
+    const html = render();
+    const faqStart = html.indexOf('id="preguntas"');
+    assert.ok(faqStart > -1, 'FAQ section must exist');
+    const faqHtml = html.slice(faqStart, html.indexOf('</section>', faqStart));
+    assert.match(faqHtml, /href="[^"]*\/privacidad"/);
+    assert.match(faqHtml, /[Pp]ol[ií]tica de privacidad/);
   });
 
   it('keeps the hero phone mockup compact and positioned on mobile viewports', () => {

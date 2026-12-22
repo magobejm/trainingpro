@@ -29,13 +29,47 @@ vi.mock('../../../data/hooks/useClientsQuery', () => ({
     refetch: vi.fn(),
   }),
 }));
+const nutritionMocks = {
+  clientPlans: {
+    data: { 'c-cinco': 'Menú semanal 2000 kcal' } as Record<string, string>,
+    isError: false,
+    isLoading: false,
+    pendingClientIds: new Set<string>(),
+  },
+  plans: {
+    data: [
+      {
+        assignedClients: [] as Array<{ id: string }>,
+        id: 'plan-1',
+        name: 'Menú semanal 2000 kcal',
+        type: 'ESTRUCTURADO',
+      },
+    ],
+    error: null,
+    isError: false,
+    isLoading: false,
+    refetch: vi.fn(),
+  },
+};
+
 vi.mock('../../../data/hooks/useNutrition', () => ({
-  useClientsNutritionPlansQuery: () => ({
+  useClientsNutritionPlansQuery: () => nutritionMocks.clientPlans,
+  useNutritionPlansQuery: () => nutritionMocks.plans,
+}));
+vi.mock('./AssignNutritionPlanModal', () => ({
+  AssignNutritionPlanModal: () => null,
+}));
+
+afterEach(() => {
+  cleanup();
+  navigate.mockReset();
+  nutritionMocks.clientPlans = {
     data: { 'c-cinco': 'Menú semanal 2000 kcal' },
     isError: false,
     isLoading: false,
-  }),
-  useNutritionPlansQuery: () => ({
+    pendingClientIds: new Set<string>(),
+  };
+  nutritionMocks.plans = {
     data: [
       {
         assignedClients: [],
@@ -48,15 +82,7 @@ vi.mock('../../../data/hooks/useNutrition', () => ({
     isError: false,
     isLoading: false,
     refetch: vi.fn(),
-  }),
-}));
-vi.mock('./AssignNutritionPlanModal', () => ({
-  AssignNutritionPlanModal: () => null,
-}));
-
-afterEach(() => {
-  cleanup();
-  navigate.mockReset();
+  };
 });
 
 describe('NutritionHubView without a client', () => {
@@ -75,5 +101,51 @@ describe('NutritionHubView without a client', () => {
     expect(onOpenFoodSearch).toHaveBeenCalledTimes(1);
     fireEvent.click(screen.getByText('Cliente Cinco'));
     expect(navigate).toHaveBeenCalledWith('/coach/clients/c-cinco/nutrition');
+  });
+
+  it('shows client names immediately and library assigned plans while client-plan queries load (#272)', () => {
+    nutritionMocks.clientPlans = {
+      data: {},
+      isError: false,
+      isLoading: true,
+      pendingClientIds: new Set(['c-cinco', 'c-uno']),
+    };
+    nutritionMocks.plans = {
+      data: [
+        {
+          assignedClients: [{ id: 'c-cinco' }],
+          id: 'plan-1',
+          name: 'Menú semanal 2000 kcal',
+          type: 'ESTRUCTURADO',
+        },
+      ],
+      error: null,
+      isError: false,
+      isLoading: false,
+      refetch: vi.fn(),
+    };
+
+    render(<NutritionHubView onOpenCreatePlan={vi.fn()} onOpenFoodSearch={vi.fn()} onOpenMeals={vi.fn()} />);
+
+    expect(screen.getByText('Cliente Cinco')).toBeTruthy();
+    expect(screen.getByText('Cliente Uno')).toBeTruthy();
+    expect(screen.getAllByText('Menú semanal 2000 kcal').length).toBe(2);
+    expect(screen.getByText('coach.nutrition.hub.loadingPlan')).toBeTruthy();
+    expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  it('shows compact loading text for ready-to-assign plans while plansQuery loads (#272)', () => {
+    nutritionMocks.plans = {
+      data: [],
+      error: null,
+      isError: false,
+      isLoading: true,
+      refetch: vi.fn(),
+    };
+
+    render(<NutritionHubView onOpenCreatePlan={vi.fn()} onOpenFoodSearch={vi.fn()} onOpenMeals={vi.fn()} />);
+
+    expect(screen.getByText('coach.nutrition.hub.loadingPlans')).toBeTruthy();
+    expect(screen.queryByText('coach.nutrition.plans.empty')).toBeNull();
   });
 });

@@ -93,6 +93,7 @@
   "app.title": "TrainerPro",
   "app.brand.subtitle": "Gestión Fitness",
   "app.nav.logout": "Cerrar sesión",
+  "app.nav.settings": "Ajustes",
   "unsaved.dirty": "Sin guardar",
   "unsaved.saving": "Guardando…",
   "unsaved.saved": "Guardado",

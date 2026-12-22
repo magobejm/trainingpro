@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Image, Pressable, Text, View } from 'react-native';
-import { Button, IconButton, Modal, TextField, useToast } from '@trainerpro/ui';
+import { Button, Modal, TextField, useToast } from '@trainerpro/ui';
 import { useUserSettings } from '../data/hooks/useUserSettings';
 import { adminSidebarIdentity } from './sidebar-identity';
+import { SIDEBAR_SETTINGS_LABEL_KEY } from './sidebar-footer';
 import { styles } from './SidebarUserPanel.styles';
 import { AppearanceSettings } from './AppearanceSettings';
 import { OnboardingUserEntry } from '../components/OnboardingGuide';
@@ -13,7 +14,6 @@ import { useRefreshOnboardingAfterMutation } from '../data/hooks/useOnboarding';
 const GEAR_GLYPH = '\u2699\uFE0F';
 const VARIANT_SECONDARY = 'secondary' as const;
 const SIZE_SMALL = 'sm' as const;
-const TRANSPARENT = { backgroundColor: 'transparent' } as const;
 
 type Props = {
   /** Solo el avatar (barra lateral de tablet); al pulsarlo se abre el mismo perfil. */
@@ -73,7 +73,7 @@ function SidebarUserPanelView(props: ViewModel): React.JSX.Element {
     return (
       <>
         <Pressable
-          accessibilityLabel={props.t('app.user.modal.title')}
+          accessibilityLabel={props.t(SIDEBAR_SETTINGS_LABEL_KEY)}
           accessibilityRole="button"
           onPress={props.onOpen}
           style={styles.compactAvatar}
@@ -99,12 +99,15 @@ function SidebarUserPanelView(props: ViewModel): React.JSX.Element {
             </Text>
             {props.showEmail ? <Text style={styles.email}>{props.form.email}</Text> : null}
           </View>
-          <IconButton
-            accessibilityLabel={props.t('app.user.modal.title')}
-            icon={() => <Text style={styles.gearIcon}>{GEAR_GLYPH}</Text>}
+          <Pressable
+            accessibilityLabel={props.t(SIDEBAR_SETTINGS_LABEL_KEY)}
+            accessibilityRole="button"
             onPress={props.onOpen}
-            style={TRANSPARENT}
-          />
+            style={styles.settingsButton}
+          >
+            <Text style={styles.gearIcon}>{GEAR_GLYPH}</Text>
+            <Text style={styles.settingsLabel}>{props.t(SIDEBAR_SETTINGS_LABEL_KEY)}</Text>
+          </Pressable>
         </View>
       </View>
       <EditProfileModal {...props} />

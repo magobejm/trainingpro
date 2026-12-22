@@ -93,6 +93,7 @@
   "app.title": "TrainerPro",
   "app.brand.subtitle": "Fitness Management",
   "app.nav.logout": "Sign out",
+  "app.nav.settings": "Settings",
   "unsaved.dirty": "Unsaved",
   "unsaved.saving": "Saving…",
   "unsaved.saved": "Saved",

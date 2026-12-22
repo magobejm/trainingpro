@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { after, before, describe, it } from 'node:test';
 import sharp from 'sharp';
+import { JSDOM } from 'jsdom';
 import { createServer } from 'vite';
 
 const landingDir = resolve(import.meta.dirname, '..');
@@ -139,6 +140,88 @@ describe('landing smoke suite', () => {
       web.headers.some((h) => h.source === '/tour/**'),
       false,
     );
+  });
+
+  it('closes the mobile menu after Precios, outside click, or scroll, and shows a close icon', async () => {
+    const dom = new JSDOM('<!doctype html><html><body><div id="root"></div><button id="outside">fuera</button></body></html>', {
+      url: 'http://localhost:5174/',
+      pretendToBeVisual: true,
+    });
+    const { window } = dom;
+    const previous = {
+      window: globalThis.window,
+      document: globalThis.document,
+      navigator: globalThis.navigator,
+      HTMLElement: globalThis.HTMLElement,
+      Node: globalThis.Node,
+    };
+    globalThis.window = window;
+    globalThis.document = window.document;
+    Object.defineProperty(globalThis, 'navigator', { configurable: true, value: window.navigator });
+    globalThis.HTMLElement = window.HTMLElement;
+    globalThis.Node = window.Node;
+    globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+    const { act, createElement } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const { Nav } = await viteServer.ssrLoadModule('/src/components/Nav.tsx');
+    const rootEl = window.document.getElementById('root');
+    assert.ok(rootEl);
+    const root = createRoot(rootEl);
+
+    const burger = () => window.document.querySelector('button.burger');
+    const menu = () => window.document.getElementById('mobile-nav-menu');
+
+    try {
+      await act(async () => {
+        root.render(createElement(Nav));
+      });
+
+      await act(async () => {
+        burger()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      });
+      assert.equal(burger()?.getAttribute('aria-expanded'), 'true');
+      assert.equal(burger()?.getAttribute('aria-label'), 'Cerrar menú');
+      assert.equal(menu()?.hasAttribute('hidden'), false);
+      assert.match(burger()?.textContent ?? '', /[×✕xX]/);
+      assert.doesNotMatch(burger()?.textContent ?? '', /☰/);
+
+      const precios = [...(menu()?.querySelectorAll('a') ?? [])].find((link) => link.textContent === 'Precios');
+      assert.ok(precios, 'Precios link must exist in the mobile menu');
+      await act(async () => {
+        precios.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      });
+      assert.equal(burger()?.getAttribute('aria-expanded'), 'false');
+      assert.equal(menu()?.hasAttribute('hidden'), true);
+
+      await act(async () => {
+        burger()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      });
+      await act(async () => {
+        window.document.getElementById('outside')?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      });
+      assert.equal(burger()?.getAttribute('aria-expanded'), 'false');
+      assert.equal(menu()?.hasAttribute('hidden'), true);
+
+      await act(async () => {
+        burger()?.dispatchEvent(new window.MouseEvent('click', { bubbles: true }));
+      });
+      await act(async () => {
+        window.dispatchEvent(new window.Event('scroll'));
+      });
+      assert.equal(burger()?.getAttribute('aria-expanded'), 'false');
+      assert.equal(menu()?.hasAttribute('hidden'), true);
+    } finally {
+      await act(async () => {
+        root.unmount();
+      });
+      globalThis.window = previous.window;
+      globalThis.document = previous.document;
+      Object.defineProperty(globalThis, 'navigator', { configurable: true, value: previous.navigator });
+      globalThis.HTMLElement = previous.HTMLElement;
+      globalThis.Node = previous.Node;
+      window.close();
+    }
   });
 
   it('keeps the hero phone mockup compact and positioned on mobile viewports', () => {

@@ -50,8 +50,11 @@ describe('coach home day', () => {
     expect(formatCoachChatWhen('no-es-fecha', 'es-ES')).toBe('no-es-fecha');
   });
 
-  it('puts the incident reason next to the severity', () => {
-    expect(incidentQueueDetail('Media', 'Me duele la rodilla al bajar')).toBe('Media · Me duele la rodilla al bajar');
+  it('keeps the full incident reason normalized to a single line without truncating', () => {
+    const longReason = 'Me duele bastante la rodilla derecha al bajar en sentadilla\nsobre todo en la tercera serie.';
+    expect(incidentQueueDetail('Media', longReason)).toBe(
+      'Media · Me duele bastante la rodilla derecha al bajar en sentadilla sobre todo en la tercera serie.',
+    );
   });
 
   it('shows only the severity when the incident has no reason', () => {

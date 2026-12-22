@@ -61,68 +61,96 @@ function summaryColor(tone: BadgeTone, palette: ColorPalette): string {
   if (tone === 'success') return palette.success;
   return palette.textMuted;
 }
-export function ClientCardRow(props: Props): React.JSX.Element {
+function ClientCardEntry({
+  actionLabel,
+  item,
+  onActionPress,
+  onItemPress,
+  onToggleSelect,
+  palette,
+  selected,
+  selectedIds,
+  selectionMode,
+  vertical,
+}: {
+  actionLabel?: string;
+  item: ClientCardItem;
+  onActionPress?: (clientId: string) => void;
+  onItemPress: (clientId: string) => void;
+  onToggleSelect?: (clientId: string) => void;
+  palette?: Props['palette'];
+  selected: boolean;
+  selectedIds?: string[];
+  selectionMode?: boolean;
+  vertical?: boolean;
+}): React.JSX.Element {
   const themeColors = useThemeColors();
+  const objectiveText = item.objective?.trim() ?? '';
+  const subtitleText = item.subtitle?.trim() ?? '';
+  const primaryMeta = objectiveText || subtitleText;
+  const secondaryMeta = objectiveText && subtitleText && subtitleText !== objectiveText ? subtitleText : '';
+  const mutedColor = palette?.muted ?? themeColors.textMuted;
+  return (
+    <Card
+      interactive
+      densityRow
+      style={[
+        styles.card,
+        vertical && styles.fullCard,
+        selected && { borderColor: themeColors.primary },
+        palette && { backgroundColor: palette.background, borderColor: palette.border },
+      ]}
+    >
+      <Pressable
+        accessibilityRole={selectionMode ? 'checkbox' : 'button'}
+        accessibilityState={selectionMode ? { checked: Boolean(selectedIds?.includes(item.id)) } : undefined}
+        accessibilityLabel={item.statusDot ? `${item.title}. ${item.statusDot.reason}` : item.title}
+        onPress={() => (selectionMode ? onToggleSelect?.(item.id) : onItemPress(item.id))}
+        style={styles.content}
+      >
+        {selectionMode ? (
+          <Text style={[styles.mark, { color: selectedIds?.includes(item.id) ? themeColors.primary : mutedColor }]}>
+            {selectedIds?.includes(item.id) ? '✓' : '○'}
+          </Text>
+        ) : null}
+        <ClientAvatar item={item} palette={palette} />
+        <View style={styles.titleRow}>
+          <Text style={[styles.title, { color: palette?.text ?? themeColors.text }]}>{item.title}</Text>
+          {item.statusDot ? <StatusDot reason={item.statusDot.reason} tone={item.statusDot.tone} /> : null}
+        </View>
+        {primaryMeta ? <Text style={[styles.subtitle, { color: mutedColor }]}>{primaryMeta}</Text> : null}
+        {secondaryMeta ? <Text style={[styles.subtitle, { color: mutedColor }]}>{secondaryMeta}</Text> : null}
+        {item.detail ? <Text style={[styles.subtitle, { color: mutedColor }]}>{item.detail}</Text> : null}
+        {item.statusSummary ? (
+          <Tooltip label={item.statusDot?.reason ?? item.statusSummary.text}>
+            <Text style={[styles.summary, { color: summaryColor(item.statusSummary.tone, themeColors) }]}>
+              {item.statusSummary.text}
+            </Text>
+          </Tooltip>
+        ) : null}
+        {item.statusLabel ? <Badge label={item.statusLabel} tone={item.statusTone ?? 'neutral'} /> : null}
+      </Pressable>
+      {actionLabel && onActionPress ? <Button label={actionLabel} onPress={() => onActionPress(item.id)} size="sm" /> : null}
+    </Card>
+  );
+}
+export function ClientCardRow(props: Props): React.JSX.Element {
   return (
     <View {...{ dataSet: { 'density-list': 'true' } }} style={[styles.row, props.vertical && styles.vertical]}>
       {props.items.map((item) => (
-        <Card
-          interactive
-          densityRow
+        <ClientCardEntry
+          actionLabel={props.actionLabel}
+          item={item}
           key={item.id}
-          style={[
-            styles.card,
-            props.vertical && styles.fullCard,
-            props.palette && { backgroundColor: props.palette.background, borderColor: props.palette.border },
-            (props.selectedId === item.id || props.selectedIds?.includes(item.id)) && { borderColor: themeColors.primary },
-          ]}
-        >
-          <Pressable
-            accessibilityRole={props.selectionMode ? 'checkbox' : 'button'}
-            accessibilityState={props.selectionMode ? { checked: Boolean(props.selectedIds?.includes(item.id)) } : undefined}
-            accessibilityLabel={item.statusDot ? `${item.title}. ${item.statusDot.reason}` : item.title}
-            onPress={() => (props.selectionMode ? props.onToggleSelect?.(item.id) : props.onItemPress(item.id))}
-            style={styles.content}
-          >
-            {props.selectionMode ? (
-              <Text
-                style={[
-                  styles.mark,
-                  { color: props.selectedIds?.includes(item.id) ? themeColors.primary : themeColors.textMuted },
-                ]}
-              >
-                {props.selectedIds?.includes(item.id) ? '✓' : '○'}
-              </Text>
-            ) : null}
-            <ClientAvatar item={item} palette={props.palette} />
-            <View style={styles.titleRow}>
-              <Text style={[styles.title, { color: props.palette?.text ?? themeColors.text }]}>{item.title}</Text>
-              {item.statusDot ? <StatusDot reason={item.statusDot.reason} tone={item.statusDot.tone} /> : null}
-            </View>
-            <Text style={[styles.subtitle, { color: props.palette?.muted ?? themeColors.textMuted }]}>
-              {item.objective ?? item.subtitle}
-            </Text>
-            {item.objective ? (
-              <Text style={[styles.subtitle, { color: props.palette?.muted ?? themeColors.textMuted }]}>
-                {item.subtitle}
-              </Text>
-            ) : null}
-            {item.detail ? (
-              <Text style={[styles.subtitle, { color: props.palette?.muted ?? themeColors.textMuted }]}>{item.detail}</Text>
-            ) : null}
-            {item.statusSummary ? (
-              <Tooltip label={item.statusDot?.reason ?? item.statusSummary.text}>
-                <Text style={[styles.summary, { color: summaryColor(item.statusSummary.tone, themeColors) }]}>
-                  {item.statusSummary.text}
-                </Text>
-              </Tooltip>
-            ) : null}
-            {item.statusLabel ? <Badge label={item.statusLabel} tone={item.statusTone ?? 'neutral'} /> : null}
-          </Pressable>
-          {props.actionLabel && props.onActionPress ? (
-            <Button label={props.actionLabel} onPress={() => props.onActionPress?.(item.id)} size="sm" />
-          ) : null}
-        </Card>
+          onActionPress={props.onActionPress}
+          onItemPress={props.onItemPress}
+          onToggleSelect={props.onToggleSelect}
+          palette={props.palette}
+          selected={props.selectedId === item.id || Boolean(props.selectedIds?.includes(item.id))}
+          selectedIds={props.selectedIds}
+          selectionMode={props.selectionMode}
+          vertical={props.vertical}
+        />
       ))}
     </View>
   );

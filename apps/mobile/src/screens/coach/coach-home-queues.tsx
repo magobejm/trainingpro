@@ -61,6 +61,7 @@ export function CoachHomeQueues(props: {
       <Queue
         title={c('queueIncidents')}
         empty={c('queueEmpty')}
+        subtitleLines={2}
         rows={(triage?.incidents ?? []).map((row) => ({
           detail: incidentQueueDetail(
             t('coachWorkspace.severity.' + row.severity, { defaultValue: row.severity }),
@@ -127,6 +128,7 @@ function BehindQueue(props: {
 function Queue(props: {
   empty: string;
   rows: Array<{ detail: string; id: string; name: string; onPress: () => void }>;
+  subtitleLines?: number;
   title: string;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -135,7 +137,13 @@ function Queue(props: {
       <CoachSectionLabel>{props.title}</CoachSectionLabel>
       {props.rows.length === 0 ? <Text style={styles.note}>{props.empty}</Text> : null}
       {props.rows.map((row) => (
-        <CoachNavRow key={row.id} onPress={row.onPress} subtitle={row.detail} title={row.name} />
+        <CoachNavRow
+          key={row.id}
+          onPress={row.onPress}
+          subtitle={row.detail}
+          subtitleNumberOfLines={props.subtitleLines}
+          title={row.name}
+        />
       ))}
     </View>
   );

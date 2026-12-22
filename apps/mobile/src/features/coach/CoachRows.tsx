@@ -11,6 +11,7 @@ export function CoachNavRow(props: {
   badge?: string;
   onPress: () => void;
   subtitle?: string;
+  subtitleNumberOfLines?: number;
   title: string;
 }): React.JSX.Element {
   const styles = useThemedStyles(createStyles);
@@ -22,7 +23,11 @@ export function CoachNavRow(props: {
     >
       <View style={styles.info}>
         <Text style={styles.title}>{props.title}</Text>
-        {props.subtitle ? <Text style={styles.subtitle}>{props.subtitle}</Text> : null}
+        {props.subtitle ? (
+          <Text ellipsizeMode={'tail'} numberOfLines={props.subtitleNumberOfLines} style={styles.subtitle}>
+            {props.subtitle}
+          </Text>
+        ) : null}
       </View>
       {props.badge ? (
         <View style={styles.badge}>
@@ -60,7 +65,7 @@ function createStyles(t: MobileTheme) {
       marginTop: 8,
       textTransform: 'uppercase',
     },
-    subtitle: { color: t.textMuted, fontSize: 13 },
+    subtitle: { color: t.textMuted, fontSize: 13, lineHeight: 18 },
     title: { color: t.textStrong, fontSize: 16, fontWeight: '700' },
   });
 }

@@ -14,6 +14,26 @@ type UploadPolicy = {
   path: string;
 };
 
+export type CoachChatInboxItem = {
+  clientId: string;
+  lastMessageAt: null | string;
+  lastMessagePreview: null | string;
+  name: string;
+  unread: boolean;
+};
+
+export function useCoachChatInboxQuery() {
+  const auth = useAuth();
+  const enabled = Boolean(auth) && auth?.activeRole === 'coach';
+  return useQuery({
+    enabled,
+    queryFn: () => createApiClient(auth!).get<CoachChatInboxItem[]>('/chat/threads'),
+    queryKey: ['chat-inbox', auth?.activeRole],
+    refetchInterval: enabled ? 10_000 : false,
+    refetchIntervalInBackground: false,
+  });
+}
+
 export function useCoachThreadQuery(clientId: string) {
   const auth = useAuth();
   const enabled = Boolean(auth) && clientId.length > 0;
@@ -56,6 +76,7 @@ export function useSendChatMessageMutation(threadId: string) {
     onSuccess: () => {
       const queryKey = ['chat-messages', auth?.activeRole, threadId];
       void queryClient.invalidateQueries({ queryKey });
+      void queryClient.invalidateQueries({ queryKey: ['chat-inbox', auth?.activeRole] });
     },
   });
 }

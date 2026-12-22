@@ -5,6 +5,7 @@ import { FilesModule } from '../files/files.module';
 import { CreateUploadPolicyUseCase } from './application/use-cases/create-upload-policy.usecase';
 import { GetChatPresencePreferenceUseCase } from './application/use-cases/get-chat-presence-preference.usecase';
 import { ListChatMessagesUseCase } from './application/use-cases/list-chat-messages.usecase';
+import { ListCoachChatInboxUseCase } from './application/use-cases/list-coach-chat-inbox.usecase';
 import { RecordChatPresenceUseCase } from './application/use-cases/record-chat-presence.usecase';
 import { ResolveChatThreadUseCase } from './application/use-cases/resolve-chat-thread.usecase';
 import { SendChatMessageUseCase } from './application/use-cases/send-chat-message.usecase';
@@ -27,6 +28,7 @@ import { ChatController } from './presentation/controllers/chat.controller';
     FileUploadPolicy,
     GetChatPresencePreferenceUseCase,
     ListChatMessagesUseCase,
+    ListCoachChatInboxUseCase,
     RecordChatPresenceUseCase,
     ResolveChatThreadUseCase,
     SendChatMessageUseCase,

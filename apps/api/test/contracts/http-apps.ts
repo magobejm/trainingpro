@@ -7,6 +7,7 @@ import { AuthGuard } from '../../src/modules/auth/presentation/guards/auth.guard
 import { RolesGuard } from '../../src/modules/auth/presentation/guards/roles.guard';
 import { GetChatPresencePreferenceUseCase } from '../../src/modules/chat/application/use-cases/get-chat-presence-preference.usecase';
 import { ListChatMessagesUseCase } from '../../src/modules/chat/application/use-cases/list-chat-messages.usecase';
+import { ListCoachChatInboxUseCase } from '../../src/modules/chat/application/use-cases/list-coach-chat-inbox.usecase';
 import { RecordChatPresenceUseCase } from '../../src/modules/chat/application/use-cases/record-chat-presence.usecase';
 import { ResolveChatThreadUseCase } from '../../src/modules/chat/application/use-cases/resolve-chat-thread.usecase';
 import { SendChatMessageUseCase } from '../../src/modules/chat/application/use-cases/send-chat-message.usecase';
@@ -124,6 +125,7 @@ export async function createChatApp(
   return compile(ChatController, [
     ...stub(
       GetChatPresencePreferenceUseCase,
+      ListCoachChatInboxUseCase,
       RecordChatPresenceUseCase,
       ResolveChatThreadUseCase,
       SendChatMessageUseCase,

@@ -11,6 +11,7 @@ export function mapChatThread(
   row: ChatThread,
   peerPresence: ChatPeerPresence,
   coachPresence?: ChatPeerPresence,
+  peerName?: null | string,
 ): ChatThreadView {
   return {
     clientId: row.clientId,
@@ -18,6 +19,7 @@ export function mapChatThread(
     ...(coachPresence ? { coachPresence } : {}),
     id: row.id,
     organizationId: row.organizationId,
+    peerName: peerName ?? null,
     peerPresence,
     updatedAt: row.updatedAt,
   };

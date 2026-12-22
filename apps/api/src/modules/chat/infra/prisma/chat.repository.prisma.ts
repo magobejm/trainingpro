@@ -19,6 +19,7 @@ import type {
 import { ChatMessagePolicy } from '../../domain/policies/chat-message.policy';
 import { mapChatMessage, mapChatThread } from './chat-prisma.mappers';
 import { ChatThreadAccessService } from './chat-thread-access.service';
+import { CoachDisplayNameResolver, resolveCoachFallbackName } from '../supabase/coach-display-name.resolver';
 
 @Injectable()
 export class ChatRepositoryPrisma implements ChatRepositoryPort {
@@ -28,6 +29,7 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     private readonly mediaUrls: PrivateMediaUrlSigner,
     private readonly threadAccess: ChatThreadAccessService,
     @Optional() @Inject(FILE_STORAGE) private readonly storage?: FileStoragePort,
+    @Optional() private readonly coachNameResolver?: CoachDisplayNameResolver,
   ) {}
 
   async listCoachInbox(context: AuthContext): Promise<ChatInboxItemView[]> {
@@ -128,7 +130,7 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
         archivedAt: null,
       },
     });
-    return mapChatThread(row, participant.peerPresence, participant.coachPresence);
+    return mapChatThread(row, participant.peerPresence, participant.coachPresence, participant.peerName);
   }
 
   async recordPresenceHeartbeat(context: AuthContext, now: Date): Promise<{ ok: true }> {
@@ -232,11 +234,16 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
       lastActiveAt: client.coachMembership?.lastActiveAt ?? null,
       showOnlineStatus: client.coachMembership?.showOnlineStatus ?? true,
     });
+    const coachUser = client.coachMembership?.user;
+    const peerName = this.coachNameResolver
+      ? await this.coachNameResolver.resolve({ email: coachUser?.email, supabaseUid: coachUser?.supabaseUid })
+      : resolveCoachFallbackName(coachUser?.email);
     return {
       clientId: client.id,
       coachMembershipId: client.coachMembershipId,
       coachPresence,
       organizationId: client.organizationId,
+      peerName,
       peerPresence: coachPresence,
     };
   }
@@ -259,8 +266,11 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
       where: { archivedAt: null, coachMembershipId, id: clientId },
       select: {
         coachMembershipId: true,
+        email: true,
+        firstName: true,
         id: true,
         lastActiveAt: true,
+        lastName: true,
         organizationId: true,
         showOnlineStatus: true,
       },
@@ -268,11 +278,13 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     if (!client) {
       throw new ForbiddenException('Coach cannot access requested client chat');
     }
+    const peerName = [client.firstName, client.lastName].filter(Boolean).join(' ').trim() || client.email?.trim() || null;
     return {
       clientId: client.id,
       coachMembershipId: client.coachMembershipId,
       coachPresence: undefined as ChatPeerPresence | undefined,
       organizationId: client.organizationId,
+      peerName,
       peerPresence: resolvePeerPresence({
         lastActiveAt: client.lastActiveAt ?? null,
         showOnlineStatus: client.showOnlineStatus ?? true,
@@ -288,6 +300,12 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
           select: {
             lastActiveAt: true,
             showOnlineStatus: true,
+            user: {
+              select: {
+                email: true,
+                supabaseUid: true,
+              },
+            },
           },
         },
         coachMembershipId: true,

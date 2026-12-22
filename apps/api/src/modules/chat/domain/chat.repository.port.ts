@@ -58,6 +58,7 @@ export type ChatThreadView = {
   coachPresence?: ChatPeerPresence;
   id: string;
   organizationId: string;
+  peerName?: null | string;
   peerPresence: ChatPeerPresence;
   updatedAt: Date;
 };

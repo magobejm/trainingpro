@@ -87,7 +87,7 @@ function ClientProfileBody(props: Props & { client: ClientView; onEdit: () => vo
     <View style={styles.body}>
       {props.client.avatarUrl ? <Image source={{ uri: props.client.avatarUrl }} style={styles.avatar} /> : null}
       <Text style={styles.text}>{props.client.email}</Text>
-      <Text style={styles.text}>{props.client.objective}</Text>
+      <Text style={styles.text}>{props.client.objective?.trim() || c('noObjective')}</Text>
       <ClientProfileDetails client={props.client} />
       <ClientProfileActions
         client={props.client}

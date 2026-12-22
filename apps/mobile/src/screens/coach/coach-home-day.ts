@@ -40,12 +40,11 @@ export function formatCoachSessionDates(
   };
 }
 
-/** Gravedad y motivo de una incidencia abierta, en una sola línea. */
+/** Gravedad y motivo completo de una incidencia abierta; la tarjeta decide el corte visual. */
 export function incidentQueueDetail(severity: string, description?: string | null): string {
-  const reason = description?.trim() ?? '';
+  const reason = (description ?? '').replace(/\s+/g, ' ').trim();
   if (!reason) return severity;
-  const short = reason.length > 80 ? reason.slice(0, 78) + '…' : reason;
-  return `${severity} · ${short}`;
+  return `${severity} · ${reason}`;
 }
 
 /** Pendientes de Inicio: chat, incidencias, seguimientos, llamadas, motivación y planes. */

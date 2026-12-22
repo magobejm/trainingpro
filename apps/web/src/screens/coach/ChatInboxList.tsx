@@ -1,5 +1,5 @@
-import React from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import React, { useState } from 'react';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Badge, colors, fontSize, radius, space } from '@trainerpro/ui';
 import type { ChatInboxRow } from './chat-inbox-rows';
 
@@ -20,9 +20,7 @@ export function ChatInboxList(props: Props): React.JSX.Element {
           onPress={() => props.onSelect(row.clientId)}
           style={[styles.row, props.selectedId === row.clientId ? styles.selected : null]}
         >
-          <View style={styles.avatar}>
-            <Text style={styles.initials}>{initialsOf(row.name)}</Text>
-          </View>
+          <ChatClientAvatar avatarUrl={row.avatarUrl} name={row.name} />
           <View style={styles.body}>
             <View style={styles.top}>
               <Text numberOfLines={1} style={[styles.name, row.unread ? styles.unreadName : null]}>
@@ -30,6 +28,11 @@ export function ChatInboxList(props: Props): React.JSX.Element {
               </Text>
               {row.timeLabel ? <Text style={styles.time}>{row.timeLabel}</Text> : null}
             </View>
+            {row.distinction ? (
+              <Text numberOfLines={1} style={styles.distinction}>
+                {row.distinction}
+              </Text>
+            ) : null}
             <Text numberOfLines={1} style={[styles.preview, row.unread ? styles.unreadPreview : null]}>
               {row.lastMessage}
             </Text>
@@ -37,6 +40,25 @@ export function ChatInboxList(props: Props): React.JSX.Element {
           {row.unread ? <Badge label={row.unreadLabel} tone="danger" /> : null}
         </Pressable>
       ))}
+    </View>
+  );
+}
+
+export function ChatClientAvatar(props: { avatarUrl: null | string; name: string }): React.JSX.Element {
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  if (props.avatarUrl && failedUrl !== props.avatarUrl) {
+    return (
+      <Image
+        accessibilityLabel={props.name}
+        onError={() => setFailedUrl(props.avatarUrl)}
+        source={{ uri: props.avatarUrl }}
+        style={styles.photo}
+      />
+    );
+  }
+  return (
+    <View style={styles.avatar}>
+      <Text style={styles.initials}>{initialsOf(props.name)}</Text>
     </View>
   );
 }
@@ -65,6 +87,10 @@ const styles = StyleSheet.create({
     gap: 2,
     minWidth: 0,
   },
+  distinction: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+  },
   initials: {
     color: colors.chartTeal,
     fontSize: fontSize.xs,
@@ -83,6 +109,11 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: fontSize.sm,
     fontWeight: '600',
+  },
+  photo: {
+    borderRadius: radius.pill,
+    height: 40,
+    width: 40,
   },
   preview: {
     color: colors.textMuted,

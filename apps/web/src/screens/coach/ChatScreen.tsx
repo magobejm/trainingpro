@@ -18,7 +18,7 @@ import { buildClientCrumbs } from '../../layout/crumbs';
 import { LIST_KEYS } from '../../layout/list-context';
 import { useMenuEpoch } from '../../layout/menu-client-context';
 import { reviveClientId, useListContext, useRouteClient } from '../../layout/useListContext';
-import { ChatInboxList } from './ChatInboxList';
+import { ChatClientAvatar, ChatInboxList } from './ChatInboxList';
 import { chatInboxRows } from './chat-inbox-rows';
 import { styles as clientStyles } from './clients-screen.styles';
 
@@ -169,25 +169,21 @@ function ChatConversationContainer(props: ChatModel): React.JSX.Element {
 }
 function ChatConversation(props: ViewModel): React.JSX.Element {
   const selectedClient = props.inboxRows.find((client) => client.clientId === props.clientId);
-  const initials = selectedClient?.name
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
   const presence = props.threadQuery.isError ? null : (props.threadQuery.data?.peerPresence ?? null);
   const presenceDisplay = formatPresenceLabel(presence, props.t);
   return (
     <View style={styles.conversationFrame}>
       <View style={styles.conversationHeader}>
-        <View style={styles.conversationAvatar}>
-          <Text style={styles.conversationInitials}>{initials || '·'}</Text>
-        </View>
+        <ChatClientAvatar avatarUrl={selectedClient?.avatarUrl ?? null} name={selectedClient?.name ?? ''} />
         <View style={styles.conversationTitleWrap}>
           <Text numberOfLines={1} style={styles.conversationName}>
             {selectedClient?.name ?? props.t('coach.chat.title')}
           </Text>
+          {selectedClient?.distinction ? (
+            <Text numberOfLines={1} style={styles.conversationDistinction}>
+              {selectedClient.distinction}
+            </Text>
+          ) : null}
           {presenceDisplay ? (
             <View style={styles.presenceRow}>
               {presenceDisplay.isOnline ? <View style={styles.presenceDot} /> : null}
@@ -291,14 +287,6 @@ const styles = StyleSheet.create({
     fontSize: fontSize.xs,
     fontWeight: '700',
   },
-  conversationAvatar: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
-  },
   conversationFrame: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -316,10 +304,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
-  conversationInitials: {
-    color: colors.chartTeal,
-    fontSize: fontSize.sm,
-    fontWeight: '800',
+  conversationDistinction: {
+    color: colors.onPrimary,
+    fontSize: fontSize.xs,
+    opacity: 0.9,
   },
   conversationName: {
     color: colors.onPrimary,

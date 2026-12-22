@@ -1,3 +1,4 @@
+import { humanizeRoutineName } from '../client/routine-name.utils';
 import { formatCoachChatWhen, formatCoachShortDate } from './coach-home-day';
 
 export type ProfileCalendarEvent = {
@@ -26,7 +27,7 @@ export function profileChatWhen(iso: string, locale?: string): string {
 /** Nombre de la rutina activa, o nada si el cliente no tiene plan. */
 export function profileRoutineLabel(name?: string | null): string | null {
   const trimmed = name?.trim() ?? '';
-  return trimmed ? trimmed : null;
+  return trimmed ? humanizeRoutineName(trimmed) : null;
 }
 
 /** Filas de la lista inferior. La rutina activa vive arriba, junto al chat y la sesión. */

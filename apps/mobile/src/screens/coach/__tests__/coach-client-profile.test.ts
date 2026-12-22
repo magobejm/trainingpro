@@ -21,6 +21,10 @@ describe('coach client profile', () => {
     expect(profileRoutineLabel('  ')).toBeNull();
   });
 
+  it('shows the same readable plan name the client sees', () => {
+    expect(profileRoutineLabel('rutina_1')).toBe('Rutina 1');
+  });
+
   it('keeps routine history in the lower menu and does not repeat the active routine row', () => {
     const features = profileMenuFeatures();
     expect(features).not.toContain('clientRoutine');

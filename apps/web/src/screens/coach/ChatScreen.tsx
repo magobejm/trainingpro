@@ -1,7 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { QueryResult } from '../../components/AsyncStatus';
+import { CompactLoadingNotice, QueryResult } from '../../components/AsyncStatus';
+import { useClientsQuery } from '../../data/hooks/useClientsQuery';
 import { Banner, Button, TextField, colors, fontSize, radius, space, useBreakpoint } from '@trainerpro/ui';
 import '../../i18n';
 import {
@@ -19,7 +20,7 @@ import { LIST_KEYS } from '../../layout/list-context';
 import { useMenuEpoch } from '../../layout/menu-client-context';
 import { reviveClientId, useListContext, useRouteClient } from '../../layout/useListContext';
 import { ChatClientAvatar, ChatInboxList } from './ChatInboxList';
-import { chatInboxRows } from './chat-inbox-rows';
+import { buildProvisionalInboxItems, chatInboxRows } from './chat-inbox-rows';
 import { styles as clientStyles } from './clients-screen.styles';
 
 type ChatSelection = { clientId: string; fromProfile: boolean };
@@ -32,6 +33,7 @@ export function ChatScreen(): React.JSX.Element {
 function useChatViewModel() {
   const { i18n, t } = useTranslation();
   const inboxQuery = useCoachChatInboxQuery();
+  const clientsQuery = useClientsQuery();
   const [client, setClient] = useListContext(LIST_KEYS.chat, { clientId: '', fromProfile: false }, reviveChat);
   const clientId = client.clientId;
   const setClientId = (nextId: string) =>
@@ -41,10 +43,12 @@ function useChatViewModel() {
   const threadQuery = useCoachThreadQuery(clientId);
   const threadId = threadQuery.data?.id ?? '';
   const messagesQuery = useChatMessagesQuery(threadId);
-  const inboxRows = useMemo(
-    () => chatInboxRows(inboxQuery.data ?? [], t, i18n.language),
-    [i18n.language, inboxQuery.data, t],
-  );
+  const inboxItems = useMemo(() => {
+    if (inboxQuery.data && inboxQuery.data.length > 0) return inboxQuery.data;
+    if (inboxQuery.isLoading) return buildProvisionalInboxItems(clientsQuery.data ?? []);
+    return inboxQuery.data ?? [];
+  }, [clientsQuery.data, inboxQuery.data, inboxQuery.isLoading]);
+  const inboxRows = useMemo(() => chatInboxRows(inboxItems, t, i18n.language), [i18n.language, inboxItems, t]);
   const selected = inboxRows.find((item) => item.clientId === clientId);
   return {
     clientId,
@@ -241,16 +245,18 @@ function ChatComposer(props: ViewModel) {
 }
 
 function renderInbox(props: ChatModel): React.JSX.Element {
+  const syncing = props.inboxRows.length > 0 && (props.inboxQuery.isLoading || props.inboxQuery.isPlaceholderData);
   return (
     <QueryResult
       emptyTitle={props.t('coach.clients.empty')}
       skeleton={'rows'}
       error={props.inboxQuery.error}
-      isError={props.inboxQuery.isError}
-      isLoading={props.inboxQuery.isLoading}
+      isError={props.inboxQuery.isError && props.inboxRows.length === 0}
+      isLoading={props.inboxQuery.isLoading && props.inboxRows.length === 0}
       itemCount={props.inboxRows.length}
       onRetry={() => void props.inboxQuery.refetch()}
     >
+      {syncing ? <CompactLoadingNotice label={props.t('coach.chat.syncingInbox')} /> : null}
       <ChatInboxList onSelect={props.setClientId} rows={props.inboxRows} selectedId={props.clientId} />
     </QueryResult>
   );
@@ -259,17 +265,21 @@ function renderInbox(props: ChatModel): React.JSX.Element {
 function ChatMessagesPanel(props: ViewModel): React.JSX.Element | null {
   const messages = props.messagesQuery.data ?? [];
 
-  if (props.inboxQuery.isLoading || props.inboxQuery.isError || props.inboxRows.length === 0) {
+  if (props.inboxQuery.isError && props.inboxRows.length === 0) {
     return null;
   }
   const waitingForThread = props.clientId.length > 0 && props.threadId.length === 0 && !props.threadQuery.isError;
+  const isLoadingMessages = props.threadQuery.isLoading || props.messagesQuery.isLoading || waitingForThread;
+  if (isLoadingMessages && messages.length === 0 && !props.threadQuery.isError && !props.messagesQuery.isError) {
+    return <CompactLoadingNotice label={props.t('coach.chat.loadingMessages')} />;
+  }
   return (
     <QueryResult
       emptyTitle={props.t('coach.chat.empty')}
       skeleton={'rows'}
       error={props.threadQuery.error ?? props.messagesQuery.error}
       isError={props.threadQuery.isError || props.messagesQuery.isError}
-      isLoading={props.threadQuery.isLoading || props.messagesQuery.isLoading || waitingForThread}
+      isLoading={isLoadingMessages}
       itemCount={messages.length || (!props.messagesQuery.isLoading && !props.messagesQuery.isError ? 1 : 0)}
       onRetry={() => {
         void props.threadQuery.refetch();

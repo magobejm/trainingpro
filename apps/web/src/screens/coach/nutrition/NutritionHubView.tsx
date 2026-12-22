@@ -9,7 +9,7 @@ import { useClientsQuery } from '../../../data/hooks/useClientsQuery';
 import { useClientsNutritionPlansQuery, useNutritionPlansQuery } from '../../../data/hooks/useNutrition';
 import { clientPath } from '../../../layout/shell-routes';
 import { AssignNutritionPlanModal } from './AssignNutritionPlanModal';
-import { clientPlanRows } from './nutrition-hub.model';
+import { clientPlanRows, mergeClientPlanMaps, planMapFromLibraryPlans } from './nutrition-hub.model';
 import { styles } from './nutrition.styles';
 import type { NutritionPlan } from './nutrition.types';
 
@@ -28,7 +28,8 @@ export function NutritionHubView(props: Props): React.JSX.Element {
   const clientPlansQuery = useClientsNutritionPlansQuery(clients.map((client) => client.id));
   const [assignPlanId, setAssignPlanId] = useState<string | null>(null);
   const plans = plansQuery.data ?? [];
-  const rows = clientPlanRows(clients, clientPlansQuery.data);
+  const mergedPlans = mergeClientPlanMaps(planMapFromLibraryPlans(plans), clientPlansQuery.data);
+  const rows = clientPlanRows(clients, mergedPlans, clientPlansQuery.pendingClientIds);
   const assignPlan = plans.find((plan) => plan.id === assignPlanId) ?? null;
   return (
     <ScrollView contentContainerStyle={styles.container}>
@@ -47,8 +48,8 @@ export function NutritionHubView(props: Props): React.JSX.Element {
         emptyIllustration={'clients'}
         emptyTitle={t('coach.nutrition.hub.noClients')}
         itemCount={rows.length}
-        isLoading={clientsQuery.isLoading || plansQuery.isLoading || clientPlansQuery.isLoading}
-        isError={clientsQuery.isError || plansQuery.isError || clientPlansQuery.isError}
+        isLoading={clientsQuery.isLoading && clients.length === 0}
+        isError={clientsQuery.isError && clients.length === 0}
         error={clientsQuery.error ?? plansQuery.error}
         onRetry={() => {
           void clientsQuery.refetch();
@@ -59,10 +60,12 @@ export function NutritionHubView(props: Props): React.JSX.Element {
       {rows.map((row) => (
         <Pressable key={row.id} onPress={() => navigate(clientPath(row.id, 'nutrition'))} style={styles.listItem}>
           <Text style={styles.cardTitle}>{row.name}</Text>
-          <Text style={styles.cardMuted}>{row.planName ?? t('coach.nutrition.hub.noPlan')}</Text>
+          <Text style={styles.cardMuted}>
+            {row.planName ?? (row.isLoadingPlan ? t('coach.nutrition.hub.loadingPlan') : t('coach.nutrition.hub.noPlan'))}
+          </Text>
         </Pressable>
       ))}
-      <PlanAssignList onAssign={setAssignPlanId} plans={plans} t={t} />
+      <PlanAssignList isLoading={plansQuery.isLoading} onAssign={setAssignPlanId} plans={plans} t={t} />
       <AssignNutritionPlanModal onClose={() => setAssignPlanId(null)} plan={assignPlan} t={t} />
     </ScrollView>
   );
@@ -105,6 +108,7 @@ function HubAction(props: { icon: React.JSX.Element; label: string; onPress: () 
 }
 
 function PlanAssignList(props: {
+  isLoading: boolean;
   onAssign: (planId: string) => void;
   plans: NutritionPlan[];
   t: (key: string, options?: Record<string, unknown>) => string;
@@ -112,7 +116,11 @@ function PlanAssignList(props: {
   return (
     <View>
       <Text style={styles.sectionTitle}>{props.t('coach.nutrition.hub.plansTitle')}</Text>
-      {props.plans.length === 0 ? <Text style={styles.cardMuted}>{props.t('coach.nutrition.plans.empty')}</Text> : null}
+      {props.plans.length === 0 ? (
+        <Text style={styles.cardMuted}>
+          {props.isLoading ? props.t('coach.nutrition.hub.loadingPlans') : props.t('coach.nutrition.plans.empty')}
+        </Text>
+      ) : null}
       {props.plans.map((plan) => (
         <View key={plan.id} style={styles.listItem}>
           <Text style={styles.cardTitle}>{plan.name}</Text>

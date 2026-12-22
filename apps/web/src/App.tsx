@@ -1,5 +1,13 @@
 import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { LoadingState } from './components/AsyncStatus';
+import { CompactLoadingNotice, LoadingState } from './components/AsyncStatus';
+import {
+  loadChatScreen,
+  loadNotesScreen,
+  loadNutritionScreen,
+  prefetchCoachRoute,
+  useCoachShellPrefetch,
+} from './data/coach-prefetch';
+import { useAuth } from './data/hooks/use-api-auth';
 import { ScreenErrorBoundary } from './components/ScreenErrorBoundary';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -64,7 +72,7 @@ const TechniqueEvaluatorScreen = React.lazy(() =>
 const IncidentsScreen = React.lazy(() =>
   import('./screens/coach/IncidentsScreen').then((mod) => ({ default: mod.IncidentsScreen })),
 );
-const ChatScreen = React.lazy(() => import('./screens/coach/ChatScreen').then((mod) => ({ default: mod.ChatScreen })));
+const ChatScreen = React.lazy(loadChatScreen);
 const NotificationSettingsScreen = React.lazy(() =>
   import('./screens/coach/NotificationSettingsScreen').then((mod) => ({ default: mod.NotificationSettingsScreen })),
 );
@@ -83,10 +91,8 @@ const WarmupPlannerScreen = React.lazy(() =>
 const CalendarScreen = React.lazy(() =>
   import('./screens/coach/CalendarScreen').then((mod) => ({ default: mod.CalendarScreen })),
 );
-const NotesScreen = React.lazy(() => import('./screens/coach/NotesScreen').then((mod) => ({ default: mod.NotesScreen })));
-const NutritionScreen = React.lazy(() =>
-  import('./screens/coach/nutrition/NutritionScreen').then((mod) => ({ default: mod.NutritionScreen })),
-);
+const NotesScreen = React.lazy(loadNotesScreen);
+const NutritionScreen = React.lazy(loadNutritionScreen);
 const ClientsScreen = React.lazy(() =>
   import('./screens/coach/ClientsScreen').then((mod) => ({ default: mod.ClientsScreen })),
 );
@@ -149,6 +155,9 @@ function Shell(props: { activeRole: 'admin' | 'coach'; onLogout: () => Promise<v
 function useShellViewModel(activeRole: 'admin' | 'coach') {
   const { t } = useTranslation();
   const meQuery = useMeQuery();
+  const auth = useAuth();
+  const queryClient = useQueryClient();
+  useCoachShellPrefetch(activeRole);
   const navItems = useMemo(() => resolveNavItems(activeRole), [activeRole]);
   const { goTo, parsed, redirectTo } = useShellRouter(activeRole);
   useUnsavedLeaveBlocker();
@@ -165,6 +174,7 @@ function useShellViewModel(activeRole: 'admin' | 'coach') {
       goTo(nextRoute, { withClient: false });
     });
   };
+  const onPrefetchRoute = (nextRoute: ShellRoute) => prefetchCoachRoute(nextRoute, queryClient, auth);
   return {
     activeRole,
     breakpoint,
@@ -173,6 +183,7 @@ function useShellViewModel(activeRole: 'admin' | 'coach') {
     goTo,
     navItems,
     onMenuRoute,
+    onPrefetchRoute,
     redirectTo,
     route: parsed?.route ?? (activeRole === 'admin' ? 'admin.coaches' : 'coach.clients'),
     setDrawerOpen,
@@ -187,6 +198,7 @@ function ShellView(props: ShellViewProps): React.JSX.Element {
     <NavigationPane
       items={props.navItems}
       onLogout={() => void props.onLogout()}
+      onPrefetch={props.activeRole === 'coach' ? props.onPrefetchRoute : undefined}
       onSelect={props.onMenuRoute}
       role={props.activeRole}
       route={resolveActiveNavRoute(props.route)}
@@ -254,7 +266,7 @@ function ShellContentArea(props: ShellViewProps): React.JSX.Element {
           message={props.t('common.screenError.message')}
           retryLabel={props.t('common.retry')}
         >
-          <React.Suspense fallback={<LoadingState label={props.t('common.loading')} />}>
+          <React.Suspense fallback={<CompactLoadingNotice label={props.t('common.loading')} />}>
             {resolveRouteScreen(props.route, props.activeRole, props.goTo)}
           </React.Suspense>
         </ScreenErrorBoundary>

@@ -41,18 +41,35 @@ export function ValueCell(props: {
   onPatch: (patch: SetPatch) => void;
   placeholder: string;
   set: GridSet;
+  setNumber: number;
   t: Translate;
   variable: SetVariableKey;
 }): React.JSX.Element {
   const readOnly = !props.editable || props.locked;
+  const plannedLabel = `${props.label} ${props.t('coach.clientRoutine.planned')} ${props.setNumber}`;
   return (
     <View style={[styles.cell, { width: columnWidth(props.variable) }]}>
       {readOnly ? (
-        <ReadOnlyValue label={props.label} value={displayValue(props.set, props.variable)} />
+        <ReadOnlyValue label={plannedLabel} value={displayValue(props.set, props.variable)} />
       ) : (
         <Editor {...props} />
       )}
-      <LoggedValue value={props.logged} variable={props.variable} />
+    </View>
+  );
+}
+
+export function PerformedCell(props: {
+  label: string;
+  logged: RoutineEditorLogged | null | undefined;
+  setNumber: number;
+  t: Translate;
+  variable: SetVariableKey;
+}): React.JSX.Element {
+  const shown = props.logged ? displayValue(props.logged, props.variable) : '';
+  const performedLabel = `${props.label} ${props.t('coach.clientRoutine.performed')} ${props.setNumber}`;
+  return (
+    <View accessibilityLabel={performedLabel} style={[styles.cell, { width: columnWidth(props.variable) }]}>
+      <Text style={shown ? styles.logged : styles.emptyLog}>{shown || props.t('coach.clientRoutine.noPerformed')}</Text>
     </View>
   );
 }
@@ -172,14 +189,9 @@ function ReadOnlyValue(props: { label: string; value: string }): React.JSX.Eleme
   );
 }
 
-function LoggedValue(props: { value: RoutineEditorLogged | null | undefined; variable: SetVariableKey }): React.JSX.Element {
-  const shown = props.value ? displayValue(props.value, props.variable) : '';
-  if (!shown) return <Text style={styles.emptyLog}>{EMPTY}</Text>;
-  return <Text style={styles.logged}>{shown}</Text>;
-}
 const styles = StyleSheet.create({
   cell: { alignItems: 'center', gap: 2 },
-  emptyLog: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '600', minHeight: 16 },
+  emptyLog: { color: colors.textMuted, fontSize: fontSize.xs, fontWeight: '600', minHeight: 16, textAlign: 'center' },
   fill: { width: '100%' },
   logged: { color: colors.success, fontSize: fontSize.xs, fontWeight: '600', minHeight: 16 },
   readOnly: {

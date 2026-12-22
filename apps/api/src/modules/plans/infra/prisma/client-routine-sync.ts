@@ -1,6 +1,19 @@
 /** How many new week copies one HTTP request may create before it answers. */
 export const WEEKS_SYNCED_PER_REQUEST = 1;
 
+/** Every microcycle from the first known week through the last, including weeks with no session. */
+export function weekIndexesForPlan(input: {
+  current: number;
+  existing: Iterable<number>;
+  wanted: Iterable<number>;
+}): number[] {
+  const known = [...new Set([input.current, ...input.existing, ...input.wanted])].filter((index) => index >= 0);
+  if (known.length === 0) return [];
+  const min = Math.min(...known);
+  const max = Math.max(...known);
+  return Array.from({ length: max - min + 1 }, (_, offset) => min + offset);
+}
+
 /**
  * Missing microcycles to copy now. The current one comes first so a request that
  * stops early still leaves the week the coach is looking at.

@@ -1,4 +1,12 @@
-import { weekIndexesToSync } from '../../src/modules/plans/infra/prisma/client-routine-sync';
+import { weekIndexesForPlan, weekIndexesToSync } from '../../src/modules/plans/infra/prisma/client-routine-sync';
+
+describe('weekIndexesForPlan', () => {
+  it('includes a gap week between the first and last week of the plan', () => {
+    expect(weekIndexesForPlan({ current: 7, existing: [0, 2, 3, 4, 5, 6, 7, 8], wanted: [0, 2, 3, 4, 5, 6, 7, 8] })).toEqual(
+      [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    );
+  });
+});
 
 describe('weekIndexesToSync', () => {
   it('copies the current microcycle before older ones and leaves the rest pending', () => {

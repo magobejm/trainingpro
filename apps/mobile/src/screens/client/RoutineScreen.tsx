@@ -7,7 +7,7 @@ import { OverlayBackHeader } from '../../shell/client/client-shell.primitives';
 import { useClientShellStyles } from '../../shell/client/client-shell.styles';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { ClientNeatSection } from './ClientNeatSection';
-import { WarmupBadge, warmupStyles } from './WorkoutWarmups';
+import { formatDayExerciseCount, warmupExerciseCount } from './WorkoutWarmups';
 import { humanizeRoutineName } from './routine-name.utils';
 import { useRoutineScreenData } from './useRoutineScreenData';
 import {
@@ -243,26 +243,25 @@ function ScheduledWorkoutCard(props: {
   const s = useClientShellStyles();
   const styles = useThemedStyles(createStyles);
   const exerciseCount = props.workout.routineDay?.exercises.length;
+  const warmupCount = warmupExerciseCount(props.workout.routineDay?.warmups);
   return (
     <Pressable
       onPress={props.onPress}
       style={[s.dayCard, props.isActive && s.dayCardActive, props.isDone && styles.dayCardDone]}
     >
       <View style={s.dayInfo}>
-        <View style={warmupStyles.nameRow}>
-          <Text style={s.dayName}>{props.workout.title}</Text>
-          <WarmupBadge warmups={props.workout.routineDay?.warmups} />
-        </View>
+        <Text style={s.dayName}>{props.workout.title}</Text>
         <Text style={styles.daySubtitle}>{props.subtitle}</Text>
+        {exerciseCount != null ? (
+          <View style={[s.dayExPill, styles.dayCountPill]}>
+            <Text style={s.dayExPillText}>{formatDayExerciseCount(exerciseCount, warmupCount, t)}</Text>
+          </View>
+        ) : null}
       </View>
       <View style={styles.dayRight}>
         {props.isDone ? (
           <View style={styles.donePill}>
             <Text style={styles.donePillText}>{t('mobile.client.session.done')}</Text>
-          </View>
-        ) : exerciseCount != null ? (
-          <View style={s.dayExPill}>
-            <Text style={s.dayExPillText}>{`${exerciseCount} ejercicios`}</Text>
           </View>
         ) : null}
         <Text style={s.dayChevron}>{'›'}</Text>
@@ -281,28 +280,25 @@ function RoutineDayCard(props: {
   const { t } = useTranslation();
   const s = useClientShellStyles();
   const styles = useThemedStyles(createStyles);
+  const warmupCount = warmupExerciseCount(props.day.warmups);
   return (
     <Pressable
       onPress={props.onPress}
       style={[s.dayCard, props.isActive && s.dayCardActive, props.isDone && styles.dayCardDone]}
     >
       <View style={s.dayInfo}>
-        <View style={warmupStyles.nameRow}>
-          <Text style={s.dayName}>{props.day.title}</Text>
-          <WarmupBadge warmups={props.day.warmups} />
-        </View>
+        <Text style={s.dayName}>{props.day.title}</Text>
         <Text style={styles.daySubtitle}>{props.subtitle ?? `Día ${props.day.dayIndex}`}</Text>
+        <View style={[s.dayExPill, styles.dayCountPill]}>
+          <Text style={s.dayExPillText}>{formatDayExerciseCount(props.day.exercises.length, warmupCount, t)}</Text>
+        </View>
       </View>
       <View style={styles.dayRight}>
         {props.isDone ? (
           <View style={styles.donePill}>
             <Text style={styles.donePillText}>{t('mobile.client.session.done')}</Text>
           </View>
-        ) : (
-          <View style={s.dayExPill}>
-            <Text style={s.dayExPillText}>{`${props.day.exercises.length} ejercicios`}</Text>
-          </View>
-        )}
+        ) : null}
         <Text style={s.dayChevron}>{'›'}</Text>
       </View>
     </Pressable>
@@ -350,6 +346,10 @@ function createStyles(t: MobileTheme) {
     testMeta: { color: t.textOnNavyMuted, fontSize: 11, fontWeight: '700', textTransform: 'uppercase' },
     testName: { color: t.textOnNavy, fontSize: 18, fontWeight: '800' },
     testObjective: { color: t.textOnNavyMuted, fontSize: 13, lineHeight: 18 },
+    dayCountPill: {
+      alignSelf: 'flex-start',
+      marginTop: 6,
+    },
     dayRight: {
       alignItems: 'center',
       flexDirection: 'row',

@@ -342,9 +342,10 @@ function ActiveList(props: {
       skeleton={'rows'}
     >
       <View style={styles.list}>
-        {props.items.map((coach) => (
+        {props.items.map((coach, index) => (
           <CoachRow
             coach={coach}
+            isNearListEnd={props.items.length > 1 && index >= props.items.length - 2}
             key={coach.coachMembershipId}
             onArchive={props.onArchive}
             onClientEmails={props.onClientEmails}
@@ -398,6 +399,7 @@ function ArchivedList(props: {
 
 function CoachRow(props: {
   coach: CoachView;
+  isNearListEnd?: boolean;
   onArchive: (coach: CoachView) => void;
   onClientEmails: (coach: CoachView) => void;
   onReset: (coach: CoachView) => void;
@@ -422,6 +424,7 @@ function CoachRow(props: {
       </View>
       <CoachActions
         coach={props.coach}
+        isNearListEnd={props.isNearListEnd}
         onArchive={props.onArchive}
         onClientEmails={props.onClientEmails}
         onOpenChange={setMenuOpen}

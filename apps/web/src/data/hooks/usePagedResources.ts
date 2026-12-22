@@ -33,17 +33,23 @@ export function useArchivedClientsPagedQuery(searchValue: string, enabled = true
   });
 }
 
-export function useNotesPagedQuery(filter: {
+export type NotesPagedFilter = {
   clientId?: string;
   dateFrom?: string;
   dateTo?: string;
   scope?: 'client' | 'general';
-}) {
+};
+
+export function notesPagedQueryKey(filter: NotesPagedFilter, userId: string | null | undefined) {
+  return ['notes', 'paged', filter, userId] as const;
+}
+
+export function useNotesPagedQuery(filter: NotesPagedFilter) {
   const auth = useAuth();
   return usePagedList<NoteData>({
     enabled: Boolean(auth),
     fetchPage: (cursor) => fetchNotesPage(auth, { ...filter, cursor }),
-    queryKey: ['notes', 'paged', filter, auth?.userId],
+    queryKey: notesPagedQueryKey(filter, auth?.userId),
   });
 }
 
@@ -122,7 +128,7 @@ async function fetchClientsPage(
   );
 }
 
-async function fetchNotesPage(
+export async function fetchNotesPage(
   auth: Auth | null,
   filter: {
     clientId?: string;

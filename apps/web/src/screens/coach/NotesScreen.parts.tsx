@@ -1,4 +1,4 @@
-import { QueryResult } from '../../components/AsyncStatus';
+import { CompactLoadingNotice, QueryResult } from '../../components/AsyncStatus';
 import { PagedListFooter } from '../../components/PagedListFooter';
 import { loadNextPage, shouldLoadNextPage } from '../../data/hooks/usePagedList';
 import { useTranslation } from 'react-i18next';
@@ -212,9 +212,11 @@ export type HistorySidebarProps = {
     fetchNextPage: () => unknown;
     hasNextPage: boolean;
     isError: boolean;
+    isFetching?: boolean;
     isFetchingNextPage: boolean;
     isFetchNextPageError: boolean;
     isLoading: boolean;
+    isPlaceholderData?: boolean;
     refetch: () => unknown;
   };
   onCreateNote: () => void;
@@ -237,32 +239,40 @@ export type HistorySidebarProps = {
 export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
   const { displayedNotes, showAllHistory, t } = props;
   const filtered = Boolean(props.dateFrom || props.dateTo || props.historyFilter !== 'all' || props.selectedClient);
-  const historyList = (
-    <QueryResult
-      emptyIllustration={'notes'}
-      emptyTitle={t('coach.notes.history.empty')}
-      emptyMessage={t('coach.notes.history.emptyInvite')}
-      emptyActionLabel={t('coach.notes.private.title')}
-      onEmptyAction={props.onCreateNote}
-      skeleton={'rows'}
-      isLoading={props.notesQuery.isLoading}
-      isError={props.notesQuery.isError && displayedNotes.length === 0}
-      error={props.notesQuery.error}
-      itemCount={displayedNotes.length}
-      hasActiveFilter={filtered}
-      onRetry={() => void props.notesQuery.refetch()}
-      onClearFilters={() => {
-        props.setDateFrom('');
-        props.setDateTo('');
-        props.setHistoryFilter('all');
-        props.setShowAllHistory(true);
-        props.onClearClient();
-      }}
-    >
-      {displayedNotes.map((note: NoteData) => (
-        <HistoryNoteRow key={note.id} note={note} onDelete={props.onDeleteNote} onEdit={props.onEditNote} t={t} />
-      ))}
-    </QueryResult>
+  const showCompactLoading = displayedNotes.length === 0 && props.notesQuery.isLoading;
+  const showUpdating =
+    displayedNotes.length > 0 && Boolean(props.notesQuery.isFetching || props.notesQuery.isPlaceholderData);
+  const historyList = showCompactLoading ? (
+    <CompactLoadingNotice label={t('coach.notes.history.loading')} />
+  ) : (
+    <>
+      {showUpdating ? <CompactLoadingNotice label={t('coach.notes.history.updating')} /> : null}
+      <QueryResult
+        emptyIllustration={'notes'}
+        emptyTitle={t('coach.notes.history.empty')}
+        emptyMessage={t('coach.notes.history.emptyInvite')}
+        emptyActionLabel={t('coach.notes.private.title')}
+        onEmptyAction={props.onCreateNote}
+        skeleton={'rows'}
+        isLoading={false}
+        isError={props.notesQuery.isError && displayedNotes.length === 0}
+        error={props.notesQuery.error}
+        itemCount={displayedNotes.length}
+        hasActiveFilter={filtered}
+        onRetry={() => void props.notesQuery.refetch()}
+        onClearFilters={() => {
+          props.setDateFrom('');
+          props.setDateTo('');
+          props.setHistoryFilter('all');
+          props.setShowAllHistory(true);
+          props.onClearClient();
+        }}
+      >
+        {displayedNotes.map((note: NoteData) => (
+          <HistoryNoteRow key={note.id} note={note} onDelete={props.onDeleteNote} onEdit={props.onEditNote} t={t} />
+        ))}
+      </QueryResult>
+    </>
   );
   const footer = (
     <PagedListFooter

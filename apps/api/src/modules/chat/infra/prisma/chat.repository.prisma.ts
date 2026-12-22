@@ -49,20 +49,22 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
         })
       : [];
     const threadIds = threads.map((thread) => thread.id);
-    const messages = threadIds.length
-      ? await this.prisma.chatMessage.findMany({
-          include: { attachments: { select: { kind: true }, take: 1 } },
-          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-          where: { expiresAt: { gt: now }, threadId: { in: threadIds } },
-        })
-      : [];
+    const [messages, unreadRows] = await Promise.all([
+      threadIds.length
+        ? this.prisma.chatMessage.findMany({
+            distinct: ['threadId'],
+            include: { attachments: { select: { kind: true }, take: 1 } },
+            orderBy: [{ threadId: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
+            where: { expiresAt: { gt: now }, threadId: { in: threadIds } },
+          })
+        : Promise.resolve([]),
+      readUnreadChats(this.prisma, membership.id, clientIds, now),
+    ]);
     const lastByThread = new Map<string, (typeof messages)[number]>();
     for (const message of messages) {
       if (!lastByThread.has(message.threadId)) lastByThread.set(message.threadId, message);
     }
-    const unreadIds = new Set(
-      (await readUnreadChats(this.prisma, membership.id, clientIds, now)).map((row) => row.clientId),
-    );
+    const unreadIds = new Set(unreadRows.map((row) => row.clientId));
     const threadByClient = new Map(threads.map((thread) => [thread.clientId, thread.id]));
     const urls = this.storage ? toStoredFileUrls(this.storage, this.mediaUrls) : undefined;
     return clients

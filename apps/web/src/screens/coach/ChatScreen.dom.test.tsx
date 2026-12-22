@@ -46,15 +46,8 @@ vi.mock('../../data/hooks/useClientsQuery', () => ({
   }),
 }));
 
-vi.mock('../../data/hooks/useChat', () => ({
-  useChatMessagesQuery: (threadId: string) => ({
-    data: threadId ? [{ id: 'm1', text: 'Hola desde el hilo' }] : [],
-    error: null,
-    isError: false,
-    isLoading: false,
-    refetch: vi.fn(),
-  }),
-  useCoachChatInboxQuery: () => ({
+const chatMocks = {
+  inbox: {
     data: [
       {
         avatarUrl: 'https://example.com/cinco.jpg',
@@ -92,12 +85,24 @@ vi.mock('../../data/hooks/useChat', () => ({
         name: 'Cliente QA',
         unread: false,
       },
-    ],
+    ] as Array<Record<string, unknown>> | undefined,
+    error: null,
+    isError: false,
+    isLoading: false,
+    isPlaceholderData: false,
+    refetch: vi.fn(),
+  },
+};
+
+vi.mock('../../data/hooks/useChat', () => ({
+  useChatMessagesQuery: (threadId: string) => ({
+    data: threadId ? [{ id: 'm1', text: 'Hola desde el hilo' }] : [],
     error: null,
     isError: false,
     isLoading: false,
     refetch: vi.fn(),
   }),
+  useCoachChatInboxQuery: () => chatMocks.inbox,
   useCoachThreadQuery: (clientId: string) => ({
     data: clientId ? { id: `thread-${clientId}` } : undefined,
     error: null,
@@ -145,6 +150,50 @@ afterEach(() => {
   listState.clientId = '';
   listState.fromProfile = false;
   setClient.mockReset();
+  chatMocks.inbox = {
+    ...chatMocks.inbox,
+    data: [
+      {
+        avatarUrl: 'https://example.com/cinco.jpg',
+        clientId: 'cinco',
+        email: 'cinco@example.com',
+        lastMessageAt: '2026-12-18T06:36:12.858Z',
+        lastMessagePreview: 'He movido "Pata" a hoy.',
+        name: 'Cliente Cinco',
+        unread: true,
+      },
+      {
+        avatarUrl: null,
+        clientId: 'diez',
+        email: 'diez@example.com',
+        lastMessageAt: '2026-11-22T18:49:15.053Z',
+        lastMessagePreview: 'RPE de la sesión registrado: 7.5/10 (Muy duro).',
+        name: 'Cliente Diez',
+        unread: false,
+      },
+      {
+        avatarUrl: null,
+        clientId: 'qa-a',
+        email: 'qa.a@example.com',
+        lastMessageAt: null,
+        lastMessagePreview: null,
+        name: 'Cliente QA',
+        unread: false,
+      },
+      {
+        avatarUrl: null,
+        clientId: 'qa-b',
+        email: 'qa.b@example.com',
+        lastMessageAt: null,
+        lastMessagePreview: null,
+        name: 'Cliente QA',
+        unread: false,
+      },
+    ],
+    isError: false,
+    isLoading: false,
+    isPlaceholderData: false,
+  };
 });
 
 describe('ChatScreen inbox', () => {
@@ -212,5 +261,25 @@ describe('ChatScreen inbox', () => {
     expect(screen.queryByText('diez@example.com')).toBeNull();
     expect(screen.getByText('qa.a@example.com')).toBeTruthy();
     expect(screen.getByText('qa.b@example.com')).toBeTruthy();
+  });
+
+  it('shows provisional client names and keeps composer visible while inbox loads (#272)', () => {
+    chatMocks.inbox = {
+      ...chatMocks.inbox,
+      data: undefined,
+      isLoading: true,
+      isPlaceholderData: true,
+    };
+    listState.clientId = 'cinco';
+    render(
+      <MemoryRouter>
+        <ChatScreen />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getAllByText('Cliente Cinco').length).toBeGreaterThan(0);
+    expect(screen.getByText('Cliente Diez')).toBeTruthy();
+    expect(screen.getByText('coach.chat.syncingInbox')).toBeTruthy();
+    expect(screen.getByPlaceholderText('coach.chat.placeholder')).toBeTruthy();
   });
 });

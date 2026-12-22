@@ -59,8 +59,10 @@ function useNutritionScreenModel() {
   const setCheckpointPlanId = (checkpointPlanId: string) => setList((prev) => ({ ...prev, checkpointPlanId }));
   const setHubQuery = (hubQuery: string) => setList((prev) => ({ ...prev, hubQuery }));
   const plansQuery = useNutritionPlansQuery();
-  const mealsQuery = useNutritionMealsQuery();
-  const foodsQuery = useLibraryFoodsQuery({ query: '' });
+  const needsMeals = list.view === 'meals' || list.view === 'mealDetail' || list.view === 'createMeal';
+  const needsFoods = list.view === 'foods' || list.view === 'foodDetail';
+  const mealsQuery = useNutritionMealsQuery(needsMeals);
+  const foodsQuery = useLibraryFoodsQuery({ query: '' }, needsFoods);
   const clientsQuery = useClientsQuery();
   const checkpointPlan = plansQuery.data?.find((plan) => plan.id === list.checkpointPlanId) ?? null;
   const listed = clientsQuery.data?.find((client) => client.id === list.originClientId);

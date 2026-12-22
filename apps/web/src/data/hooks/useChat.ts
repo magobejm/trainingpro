@@ -3,8 +3,12 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useToast } from '@trainerpro/ui';
 import { CHAT_PRESENCE_POLL_MS, type ChatCallProposal, type ChatMessage, type ChatPeerPresence } from '@trainerpro/shared';
+import type { ClientView } from '@trainerpro/shared';
+import { buildProvisionalInboxItems } from '../../screens/coach/chat-inbox-rows';
+import type { Triage } from '../../screens/coach/coach-triage.sections';
 import { createApiClient } from '../api-client';
-import { useAuth } from './use-api-auth';
+import { useAuth, type Auth } from './use-api-auth';
+import { clientsListQueryKey } from './useClientsQuery';
 
 export type { ChatCallProposal, ChatMessage };
 
@@ -24,13 +28,29 @@ export type CoachChatInboxItem = {
   unread: boolean;
 };
 
+export function coachChatInboxQueryKey(role: string | null | undefined) {
+  return ['chat-inbox', role] as const;
+}
+
+export function fetchCoachChatInbox(auth: Pick<Auth, 'accessToken' | 'activeRole'>): Promise<CoachChatInboxItem[]> {
+  return createApiClient(auth).get<CoachChatInboxItem[]>('/chat/threads');
+}
+
 export function useCoachChatInboxQuery() {
   const auth = useAuth();
+  const queryClient = useQueryClient();
   const enabled = Boolean(auth) && auth?.activeRole === 'coach';
   return useQuery({
     enabled,
-    queryFn: () => createApiClient(auth!).get<CoachChatInboxItem[]>('/chat/threads'),
-    queryKey: ['chat-inbox', auth?.activeRole],
+    placeholderData: () => {
+      if (!auth || auth.activeRole !== 'coach') return undefined;
+      const clients = queryClient.getQueryData<ClientView[]>(clientsListQueryKey(auth.activeRole, auth.userId));
+      const triage = queryClient.getQueryData<Triage>(['coach', 'triage', auth.userId]);
+      const provisional = buildProvisionalInboxItems(clients ?? [], triage?.chat);
+      return provisional.length > 0 ? provisional : undefined;
+    },
+    queryFn: () => fetchCoachChatInbox(auth!),
+    queryKey: coachChatInboxQueryKey(auth?.activeRole),
     refetchInterval: enabled ? 10_000 : false,
     refetchIntervalInBackground: false,
   });

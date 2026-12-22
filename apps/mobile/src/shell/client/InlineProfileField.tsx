@@ -66,7 +66,7 @@ export function ProfileMeasureStat(props: {
         : String(current);
   const save = useRecordMeasurementMutation();
   const editor = useInlineEditor(display, (raw) => saveMeasure(save.mutateAsync, current, props.measure, raw, weightUnit));
-  if (props.variant === 'hero') return <HeroMeasure editor={editor} label={props.label} />;
+  if (props.variant === 'hero') return <HeroMeasure editor={editor} label={props.label} measure={props.measure} />;
   return <SquareMeasure editor={editor} label={props.label} />;
 }
 
@@ -133,16 +133,35 @@ function InlineProfileField(props: {
   );
 }
 
-function HeroMeasure(props: { editor: Editor; label: string }): React.JSX.Element {
+function HeroMeasure(props: { editor: Editor; label: string; measure: MeasurementKey }): React.JSX.Element {
+  const { t } = useTranslation();
   const s = useClientShellStyles();
   const styles = useThemedStyles(createStyles);
+  if (props.measure === 'heightCm' && !props.editor.editing && !props.editor.draft) {
+    return (
+      <Pressable
+        accessibilityRole={'button'}
+        onPress={() => void props.editor.finish('commit')}
+        style={styles.emptyHeight}
+        testID={'profile-height-empty'}
+      >
+        <Text style={s.profileStatLabel}>{props.label}</Text>
+        <Text style={styles.emptyHeightText}>{t('mobile.client.profile.heightMissing')}</Text>
+        <View style={styles.addHeightPill}>
+          <Text style={styles.addHeightPillText}>{t('mobile.client.profile.addHeight')}</Text>
+        </View>
+      </Pressable>
+    );
+  }
+  const valueLabel =
+    props.measure === 'heightCm' && props.editor.draft ? `${props.editor.draft} cm` : props.editor.draft || '–';
   return (
     <View style={s.profileStatCol}>
       <View style={styles.heroValue}>
         {props.editor.editing ? (
           <FieldInput editor={props.editor} keyboard={'decimal-pad'} />
         ) : (
-          <Text style={s.profileStatValue}>{props.editor.draft || '–'}</Text>
+          <Text style={s.profileStatValue}>{valueLabel}</Text>
         )}
         <CommitButton compact editor={props.editor} />
       </View>
@@ -430,6 +449,16 @@ function createStyles(t: MobileTheme) {
       width: 26,
     },
     avatarSlot: { height: 64, width: 64 },
+    addHeightPill: {
+      backgroundColor: t.accentSoft,
+      borderRadius: t.radiusFull,
+      marginTop: 4,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    addHeightPillText: { color: t.accentText, fontSize: 11, fontWeight: '700' },
+    emptyHeight: { alignItems: 'center' },
+    emptyHeightText: { color: t.textMuted, fontSize: 11, fontWeight: '600', marginTop: 2, textAlign: 'center' },
     error: { color: t.error, fontSize: 11 },
     grow: { flex: 1 },
     heroValue: { alignItems: 'center', flexDirection: 'row', gap: 4 },

@@ -86,8 +86,26 @@ export function computeBmi(heightCm: null | number, weightKg: null | number): nu
   return Math.round((Number(weightKg) / (heightM * heightM)) * 10) / 10;
 }
 
+const PLACEHOLDER_PHOTO_PATTERNS = [
+  /\/sample-\d+\.(png|jpe?g|webp)$/i,
+  /\/assets\/(avatars|placeholders)\//i,
+  /\/uploads\/demo\//i,
+];
+
+function stripUrlQuery(value: string): string {
+  return value.split(/[?#]/, 1)[0] ?? value;
+}
+
+export function isPlaceholderProgressPhoto(photo: Pick<ClientProgressPhoto, 'imagePath' | 'imageUrl'>): boolean {
+  const candidates = [photo.imagePath, photo.imageUrl].filter((value): value is string => Boolean(value?.trim()));
+  return candidates.some((raw) => {
+    const clean = stripUrlQuery(raw.trim());
+    return PLACEHOLDER_PHOTO_PATTERNS.some((pattern) => pattern.test(clean));
+  });
+}
+
 export function filterActivePhotos(photos: ClientProgressPhoto[]): ClientProgressPhoto[] {
-  return photos.filter((p) => !p.archived);
+  return photos.filter((p) => !p.archived && !isPlaceholderProgressPhoto(p));
 }
 
 export function formatMetric(value: null | number | string, unit: string): string {

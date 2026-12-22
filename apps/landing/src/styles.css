@@ -752,6 +752,10 @@ a {
   line-height: 1.55;
   margin: 8px 0 0;
 }
+.faq a {
+  color: var(--p-text);
+  font-weight: 600;
+}
 .final {
   background: var(--grad);
   color: #fff;

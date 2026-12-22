@@ -141,6 +141,27 @@ describe('landing smoke suite', () => {
     );
   });
 
+  it('explains stored data, who can see each type, and links to the privacy policy', async () => {
+    const { faqs } = await viteServer.ssrLoadModule('/src/data/faqs.ts');
+    const dataFaq = faqs.find((item) => item.question === '¿Dónde se guardan los datos?');
+    assert.ok(dataFaq, 'data FAQ must exist');
+    const answer = dataFaq.answer.toLowerCase();
+    for (const word of ['cuenta', 'entrenamiento', 'chat', 'fotos']) {
+      assert.ok(answer.includes(word), `data FAQ must mention ${word}`);
+    }
+    assert.ok(answer.includes('entrenador'), 'data FAQ must say the coach can see client data');
+    assert.ok(answer.includes('cliente'), 'data FAQ must say the client can see their data');
+    assert.ok(answer.includes('administraci'), 'data FAQ must say who in administration can see data');
+
+    const { render } = await viteServer.ssrLoadModule('/src/entry-server.tsx');
+    const html = render();
+    const faqStart = html.indexOf('id="preguntas"');
+    assert.ok(faqStart > -1, 'FAQ section must exist');
+    const faqHtml = html.slice(faqStart, html.indexOf('</section>', faqStart));
+    assert.match(faqHtml, /href="[^"]*\/privacidad"/);
+    assert.match(faqHtml, /[Pp]ol[ií]tica de privacidad/);
+  });
+
   it('keeps the hero phone mockup compact and positioned on mobile viewports', () => {
     const css = readFileSync(resolve(landingDir, 'src/styles.css'), 'utf8');
     assert.match(css, /\.phone\s*\{[^}]*width:\s*var\(--phone-w,\s*150px\);/);

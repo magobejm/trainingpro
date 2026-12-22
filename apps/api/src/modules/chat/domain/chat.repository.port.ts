@@ -62,10 +62,19 @@ export type ChatThreadView = {
   updatedAt: Date;
 };
 
+export type ChatInboxItemView = {
+  clientId: string;
+  lastMessageAt: null | string;
+  lastMessagePreview: null | string;
+  name: string;
+  unread: boolean;
+};
+
 export type ChatRepositoryPort = {
   getPresencePreference(
     context: import('../../../common/auth-context/auth-context').AuthContext,
   ): Promise<ChatPresencePreference>;
+  listCoachInbox(context: import('../../../common/auth-context/auth-context').AuthContext): Promise<ChatInboxItemView[]>;
   listMessagesByThread(
     context: import('../../../common/auth-context/auth-context').AuthContext,
     threadId: string,

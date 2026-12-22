@@ -18,6 +18,7 @@ export type ClientCardItem = {
   statusSummary?: { text: string; tone: BadgeTone };
   statusLabel?: string;
   statusTone?: BadgeTone;
+  detail?: string;
 };
 type Props = {
   vertical?: boolean;
@@ -105,6 +106,9 @@ export function ClientCardRow(props: Props): React.JSX.Element {
               <Text style={[styles.subtitle, { color: props.palette?.muted ?? themeColors.textMuted }]}>
                 {item.subtitle}
               </Text>
+            ) : null}
+            {item.detail ? (
+              <Text style={[styles.subtitle, { color: props.palette?.muted ?? themeColors.textMuted }]}>{item.detail}</Text>
             ) : null}
             {item.statusSummary ? (
               <Tooltip label={item.statusDot?.reason ?? item.statusSummary.text}>

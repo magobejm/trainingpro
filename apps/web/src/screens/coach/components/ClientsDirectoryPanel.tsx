@@ -1,10 +1,12 @@
 import React, { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { ClientCardRow, EmptyState, Select, TextField, useBreakpoint, type ClientCardItem } from '@trainerpro/ui';
 import { QueryResult } from '../../../components/AsyncStatus';
 import { EmptyIllustration } from '../../../components/EmptyIllustrations';
 import type { ClientView } from '../../../data/hooks/useClientsQuery';
 import { clientStatusDot, clientStatusSummary } from '../client-card-items';
+import { clientCardStatus, clientLastSessionLabel, clientNextActionLabel } from '../client-card-summary';
 import type { ClientSort } from '../clients-sort';
 import type { Translate } from './bulk/BulkActionFields';
 import { BulkSelectionBar, BulkSelectionOverlay, BulkSelectionToolbar, useBulkSelection } from './bulk/useBulkSelection';
@@ -25,7 +27,7 @@ type Props = {
   order: ClientSort;
   searchValue: string;
   selectedClientId: string;
-  t: (key: string) => string;
+  t: (key: string, options?: Record<string, number | string>) => string;
 };
 
 export function ClientsDirectoryPanel(props: Props): React.JSX.Element {
@@ -89,10 +91,12 @@ export function ClientsDirectoryPanel(props: Props): React.JSX.Element {
 }
 
 function useDirectoryModel(props: Props) {
+  const { i18n } = useTranslation();
+  const language = i18n.language || 'es';
   const objectives = props.objectiveOptions ?? readObjectiveOptions(props.clients, props.t);
   const cardItems = useMemo(
-    () => props.clients.map((client) => toClientCardItem(client, props.t)),
-    [props.clients, props.t],
+    () => props.clients.map((client) => toClientCardItem(client, props.t, language)),
+    [props.clients, props.t, language],
   );
   return {
     order: props.order,
@@ -179,18 +183,23 @@ function ObjectiveSelect(props: {
   );
 }
 
-function toClientCardItem(client: ClientView, t: Props['t']): ClientCardItem {
-  const hasPlan = Boolean(client.trainingPlanId);
+function visibleStatus(client: ClientView): ClientView['status'] {
+  const status = clientCardStatus(client);
+  return status?.level === 'none' ? undefined : status;
+}
+
+function toClientCardItem(client: ClientView, t: Props['t'], language: string): ClientCardItem {
   return {
     id: client.id,
     title: `${client.firstName} ${client.lastName}`.trim(),
     subtitle: readWeightLabel(client.weightKg, t),
+    detail: clientLastSessionLabel(client, t, language),
     avatarUrl: client.avatarUrl,
     objective: readObjective(client, t),
-    statusDot: clientStatusDot(client, t),
-    statusSummary: clientStatusSummary(client, t),
+    statusDot: clientStatusDot({ status: visibleStatus(client) }, t),
+    statusSummary: clientStatusSummary({ status: visibleStatus(client) }, t),
     statusTone: 'neutral',
-    statusLabel: hasPlan ? t('coach.clients.card.planAssigned') : t('coach.clients.card.planPending'),
+    statusLabel: clientNextActionLabel(client, t),
   };
 }
 

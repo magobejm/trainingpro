@@ -30,6 +30,7 @@ import { ShellSidebar, type ShellSidebarProps } from './layout/ShellSidebar';
 import { approveNextLeave, isUnsavedDirty, requestUnsavedLeave } from './layout/unsaved-leave';
 import type { ShellRoute } from './layout/usePersistentShellRoute';
 import { useCoachMenuBadges } from './layout/useMenuBadges';
+import { signedOutRedirect } from './layout/signed-out-location';
 import { useShellRouter } from './layout/useShellRouter';
 import { useUnsavedLeaveBlocker } from './layout/useUnsavedLeaveBlocker';
 import { useAuthStore } from './store/auth.store';
@@ -117,7 +118,7 @@ export function App(): React.JSX.Element {
     return <LoadingState label={t('common.loading')} />;
   }
   if (!accessToken) {
-    return <LoginScreen />;
+    return <SignedOutLogin />;
   }
   if (mustChangePassword(accessToken)) {
     return <MustChangePasswordScreen />;
@@ -126,6 +127,15 @@ export function App(): React.JSX.Element {
     return <RoleSelectScreen />;
   }
   return <Shell activeRole={activeRole} onLogout={() => clearAuthContext(clearSession, () => queryClient.clear())} />;
+}
+
+function SignedOutLogin(): React.JSX.Element {
+  const location = useLocation();
+  const redirectTo = signedOutRedirect(location.pathname, location.search);
+  if (redirectTo) {
+    return <Navigate replace to={redirectTo} />;
+  }
+  return <LoginScreen />;
 }
 
 function Shell(props: { activeRole: 'admin' | 'coach'; onLogout: () => Promise<void> }): React.JSX.Element {

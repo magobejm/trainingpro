@@ -52,6 +52,57 @@ export type ResolvedFoodItem = {
 
 type AmountTranslator = (key: string, options?: Record<string, number | string>) => string;
 
+const ACCENTED_FOOD_WORDS: Record<string, string> = {
+  atun: 'atún',
+  azucar: 'azúcar',
+  boqueron: 'boquerón',
+  brocoli: 'brócoli',
+  calabacin: 'calabacín',
+  chia: 'chía',
+  crudites: 'crudités',
+  cuscus: 'cuscús',
+  datiles: 'dátiles',
+  jamon: 'jamón',
+  judias: 'judías',
+  kefir: 'kéfir',
+  mediterranea: 'mediterránea',
+  melocoton: 'melocotón',
+  melon: 'melón',
+  platano: 'plátano',
+  requeson: 'requesón',
+  rucula: 'rúcula',
+  salmon: 'salmón',
+  sandia: 'sandía',
+  sesamo: 'sésamo',
+};
+
+const ACCENTED_FOOD_PATTERN = new RegExp(
+  `(^|[^\\p{L}])(${Object.keys(ACCENTED_FOOD_WORDS).join('|')})(?=$|[^\\p{L}])`,
+  'giu',
+);
+
+export function formatFoodDisplayName(name: string): string {
+  return name.replace(ACCENTED_FOOD_PATTERN, (_match, prefix: string, word: string) => {
+    const replacement = ACCENTED_FOOD_WORDS[word.toLowerCase()];
+    if (!replacement) return `${prefix}${word}`;
+    const cased =
+      word === word.toUpperCase()
+        ? replacement.toUpperCase()
+        : word[0] === word[0]?.toUpperCase()
+          ? replacement[0]!.toUpperCase() + replacement.slice(1)
+          : replacement;
+    return `${prefix}${cased}`;
+  });
+}
+
+export function isMacroExcess(item: MacroComparison): boolean {
+  return item.target != null && Math.round(item.value) > Math.round(item.target);
+}
+
+export function macroExcessDelta(item: MacroComparison): number {
+  return isMacroExcess(item) ? Math.round(item.value) - Math.round(item.target!) : 0;
+}
+
 export function formatFoodAmount(
   amount: number | undefined,
   servingUnit: string | null | undefined,
@@ -59,7 +110,13 @@ export function formatFoodAmount(
 ): string {
   if (amount == null) return '';
   const value = Number.isInteger(amount) ? amount : Math.round(amount * 10) / 10;
-  if (servingUnit === 'porcion') return t('client.nutrition.units', { value });
+  if (servingUnit === 'porcion') {
+    if (value === 1) {
+      const singular = t('client.nutrition.unit', { value });
+      if (singular !== 'client.nutrition.unit') return singular;
+    }
+    return t('client.nutrition.units', { value });
+  }
   if (servingUnit === '100ml') return t('client.nutrition.ml', { value });
   return t('client.nutrition.grams', { value });
 }
@@ -163,7 +220,9 @@ function freeMeal(category: string, items: FreePlanItem[]): ResolvedMeal[] {
         amountGrams: item.amountGrams,
         foodId: item.foodId,
         mealId: item.mealId,
-        name: item.type === 'meal' ? (item.mealName ?? item.foodName ?? '') : (item.foodName ?? item.mealName ?? ''),
+        name: formatFoodDisplayName(
+          item.type === 'meal' ? (item.mealName ?? item.foodName ?? '') : (item.foodName ?? item.mealName ?? ''),
+        ),
       })),
       key: category,
       name: category,
@@ -198,7 +257,7 @@ function expandItem(
     {
       ...item,
       amountGrams: amount,
-      name: item.name || food?.name || '',
+      name: formatFoodDisplayName(item.name || food?.name || ''),
       servingUnit: food?.servingUnit,
       totals: scaleFood(food, amount),
     },
@@ -210,7 +269,7 @@ function expandMeal(mealId: string, meals: MealMacroSource[]): Array<ResolvedFoo
   return (meal?.ingredients ?? []).map((ingredient) => ({
     amountGrams: ingredient.amountGrams,
     foodId: ingredient.foodId,
-    name: ingredient.food.name ?? '',
+    name: formatFoodDisplayName(ingredient.food.name ?? ''),
     servingUnit: ingredient.food.servingUnit,
     totals: scaleFood(ingredient.food, ingredient.amountGrams),
   }));

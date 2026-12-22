@@ -1,4 +1,10 @@
-import { resolvePlanDay, shiftPlanDate, type FoodMacroSource, type MealMacroSource } from './nutrition-day';
+import {
+  formatFoodDisplayName,
+  resolvePlanDay,
+  shiftPlanDate,
+  type FoodMacroSource,
+  type MealMacroSource,
+} from './nutrition-day';
 import { nutritionAmountTotals } from '../coach-planner';
 
 export type ShoppingRange = 'day' | 'week';
@@ -102,7 +108,7 @@ function addFood(
     category: food?.foodCategory?.trim() || 'other',
     foodId,
     grams: 0,
-    name: food?.name ?? '',
+    name: formatFoodDisplayName(food?.name ?? ''),
     servingUnit: food?.servingUnit,
   };
   current.grams += grams;
@@ -131,5 +137,11 @@ function toOption(
     Math.abs((totals.proteinG ?? 0) - target.proteinG) +
     Math.abs((totals.carbsG ?? 0) - target.carbsG) +
     Math.abs((totals.fatG ?? 0) - target.fatG);
-  return { distance, foodId: food.id, grams, name: food.name ?? '', servingUnit: food.servingUnit };
+  return {
+    distance,
+    foodId: food.id,
+    grams,
+    name: formatFoodDisplayName(food.name ?? ''),
+    servingUnit: food.servingUnit,
+  };
 }

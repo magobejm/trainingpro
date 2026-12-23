@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
+import { formatChartAxisValue } from './chart-axis-format';
 import type { MeasureSeries } from './client-measures';
 
 type Translate = (key: string, params?: Record<string, number | string>) => string;
@@ -36,6 +38,8 @@ export function MeasuresCharts(props: { series: MeasureSeries[]; t: Translate })
 
 function ChartCard(props: { series: MeasureSeries; stroke: string; t: Translate }): React.JSX.Element {
   const title = seriesTitle(props.series.key, props.t);
+  const { i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   return (
     <View style={styles.card}>
       <Text style={styles.cardTitle}>{title}</Text>
@@ -44,8 +48,13 @@ function ChartCard(props: { series: MeasureSeries; stroke: string; t: Translate 
           <LineChart data={props.series.points}>
             <CartesianGrid stroke={colors.border} />
             <XAxis dataKey={DAY} tick={tickStyle} tickFormatter={formatTick} />
-            <YAxis domain={chartDomain} tick={tickStyle} width={40} />
-            <Tooltip labelFormatter={formatTick} />
+            <YAxis
+              domain={chartDomain}
+              tick={tickStyle}
+              tickFormatter={(value) => formatChartAxisValue(value, locale)}
+              width={40}
+            />
+            <Tooltip formatter={(value) => formatChartAxisValue(value, locale)} labelFormatter={formatTick} />
             <Line dataKey={VALUE} dot={dotStyle} name={title} stroke={props.stroke} strokeWidth={2} type={MONOTONE} />
           </LineChart>
         </ResponsiveContainer>

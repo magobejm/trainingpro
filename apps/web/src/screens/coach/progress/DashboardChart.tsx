@@ -12,6 +12,7 @@ import {
 } from '@trainerpro/shared';
 import { dashboardStyles as styles } from './dashboard.styles';
 import { formatMetric, type DashboardPoint } from './dashboard-model';
+import { formatChartAxisValue } from '../chart-axis-format';
 import { formatIsoDateInLocale } from '../client-profile-format';
 
 export type DashboardMetric = { key: string; unit: string; color: string; divisor?: number };
@@ -99,7 +100,11 @@ function DashboardPlot(props: {
             </defs>
             <CartesianGrid stroke={colors.border} strokeDasharray={'3 3'} vertical={false} />
             <XAxis dataKey={'axis'} interval={0} tick={{ fontSize: fontSize.xs, fill: colors.textMuted }} />
-            <YAxis tick={{ fontSize: fontSize.xs, fill: colors.textMuted }} width={56} />
+            <YAxis
+              tick={{ fontSize: fontSize.xs, fill: colors.textMuted }}
+              tickFormatter={(value) => formatChartAxisValue(value, locale)}
+              width={56}
+            />
             <Tooltip
               contentStyle={{ backgroundColor: colors.surface, color: colors.text, borderColor: colors.border }}
               formatter={(value) => formatMetric(value, props.metric.unit)}

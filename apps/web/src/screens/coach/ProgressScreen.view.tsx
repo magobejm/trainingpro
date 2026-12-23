@@ -21,6 +21,8 @@ import type { SessionProgressCategory } from '../../data/types/session-progress'
 import type { ExerciseProgressPoint } from '../../data/hooks/useExerciseProgressQuery';
 import type { ShellRoute } from '../../layout/usePersistentShellRoute';
 import type { Crumb } from '../../layout/crumbs';
+import { formatIsoDateInLocale } from './client-profile-format';
+import { useTranslation } from 'react-i18next';
 
 export type ProgressViewInput = {
   activeProgressQuery: {
@@ -88,6 +90,8 @@ export type ProgressViewInput = {
 // eslint-disable-next-line max-lines-per-function
 export function ProgressView(input: ProgressViewInput): React.JSX.Element {
   const props = input.screen;
+  const { i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const {
     activeProgressQuery,
     activeVarIds,
@@ -291,7 +295,9 @@ export function ProgressView(input: ProgressViewInput): React.JSX.Element {
           {(sessionQuery.data ?? []).map((point) => (
             <Button
               key={point.sessionId}
-              label={`${point.sessionDate.slice(0, 10)} · ${point.outcome ? t('training.outcome.' + point.outcome) : ''} · ${t('coach.progress.sessionDetail.open')}`}
+              label={`${formatIsoDateInLocale(point.sessionDate, locale)} · ${
+                point.outcome ? t('training.outcome.' + point.outcome) : ''
+              } · ${t('coach.progress.sessionDetail.open')}`}
               onPress={() => setDetailSessionId(point.sessionId)}
               size="sm"
               variant="secondary"

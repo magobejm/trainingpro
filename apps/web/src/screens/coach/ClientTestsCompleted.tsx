@@ -3,6 +3,7 @@ import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import type { ClientPhysicalTestAssignmentView, TestInputs } from '../../data/hooks/usePhysicalTests';
 import { EmptyState, colors, fontSize, radius, space } from '@trainerpro/ui';
+import { formatIsoDateInLocale } from './client-profile-format';
 
 export type CompletedTestRow = {
   classification: string;
@@ -52,7 +53,9 @@ export function CompletedTestList(props: { rows: CompletedTestRow[]; t: Translat
       {props.rows.map((row) => (
         <View key={row.id} style={styles.card}>
           <Text style={styles.name}>{row.testName}</Text>
-          <Text style={styles.meta}>{props.t('coach.tests.completed.date', { date: row.date })}</Text>
+          <Text style={styles.meta}>
+            {props.t('coach.tests.completed.date', { date: formatIsoDateInLocale(row.date, 'es') })}
+          </Text>
           <Text style={styles.score}>{`${props.t('coach.tests.completed.score')}: ${row.rawScore}`}</Text>
           <Text style={[styles.classification, { color: classificationTint(row.classification) }]}>
             {`${props.t('coach.tests.completed.classification')}: ${row.classification}`}

@@ -121,12 +121,12 @@ function latestMeasure(measures: CompareMeasure[], key: MeasureKey, date: string
 }
 
 function formatMeasure(value: number | null, unit: string): string {
-  return value == null ? '—' : `${value} ${unit}`;
+  return value == null ? '—' : `${formatEsNumber(value)} ${unit}`;
 }
 
 function measureDelta(before: number | null, after: number | null, unit: string): string {
   if (before == null || after == null) return '—';
-  return `${signed(after - before)} ${unit}`;
+  return `${signedMeasure(after - before)} ${unit}`;
 }
 
 function delta(before: string | null, after: string | null): string {
@@ -140,6 +140,16 @@ function delta(before: string | null, after: string | null): string {
 function signed(change: number): string {
   const rounded = Math.round(change * 10) / 10;
   return rounded > 0 ? `+${rounded}` : String(rounded);
+}
+
+function formatEsNumber(value: number): string {
+  return new Intl.NumberFormat('es', { maximumFractionDigits: 1 }).format(value);
+}
+
+function signedMeasure(change: number): string {
+  const rounded = Math.round(change * 10) / 10;
+  const text = formatEsNumber(rounded);
+  return rounded > 0 ? `+${text}` : text;
 }
 
 function ordered(leftDate: string, rightDate: string): [string, string] {

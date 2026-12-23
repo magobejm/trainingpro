@@ -290,7 +290,10 @@ function moodDetail(row: Triage['mood'][number], c: Copy): string {
 
 function wearableDetail(row: { hrvMs: number | null; sleepMinutes: number | null }, c: Copy): string {
   const parts: string[] = [];
-  if (row.sleepMinutes !== null) parts.push(c('triage.sleep', { hours: (row.sleepMinutes / 60).toFixed(1) }));
+  if (row.sleepMinutes !== null) {
+    const hours = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(row.sleepMinutes / 60);
+    parts.push(c('triage.sleep', { hours }));
+  }
   if (row.hrvMs !== null) parts.push(c('triage.hrv', { value: Math.round(row.hrvMs) }));
   return parts.join(' · ');
 }

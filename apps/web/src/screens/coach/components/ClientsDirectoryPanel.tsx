@@ -7,6 +7,7 @@ import { EmptyIllustration } from '../../../components/EmptyIllustrations';
 import type { ClientView } from '../../../data/hooks/useClientsQuery';
 import { clientStatusDot, clientStatusSummary } from '../client-card-items';
 import { clientCardStatus, clientLastSessionLabel, clientNextActionLabel } from '../client-card-summary';
+import { formatMetricDecimal } from '../client-profile-format';
 import type { ClientSort } from '../clients-sort';
 import type { Translate } from './bulk/BulkActionFields';
 import { BulkSelectionBar, BulkSelectionOverlay, BulkSelectionToolbar, useBulkSelection } from './bulk/useBulkSelection';
@@ -192,7 +193,7 @@ function toClientCardItem(client: ClientView, t: Props['t'], language: string): 
   return {
     id: client.id,
     title: `${client.firstName} ${client.lastName}`.trim(),
-    subtitle: readWeightLabel(client.weightKg, t),
+    subtitle: readWeightLabel(client.weightKg, t, language),
     detail: clientLastSessionLabel(client, t, language),
     avatarUrl: client.avatarUrl,
     objective: readObjective(client, t),
@@ -203,11 +204,11 @@ function toClientCardItem(client: ClientView, t: Props['t'], language: string): 
   };
 }
 
-function readWeightLabel(weightKg: null | number, t: (key: string) => string): string {
+function readWeightLabel(weightKg: null | number, t: (key: string) => string, language: string): string {
   if (weightKg === null) {
     return t('coach.clients.card.weightEmpty');
   }
-  return `${weightKg} kg`;
+  return `${formatMetricDecimal(weightKg, language)} kg`;
 }
 
 function readObjective(client: ClientView, t: (key: string) => string): string {

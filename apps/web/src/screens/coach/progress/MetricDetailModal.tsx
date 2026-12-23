@@ -8,6 +8,7 @@ import { metricSamples, metricCoverageLines } from './metric-samples';
 import type { VariableDef } from './progress-screen.types';
 import type { ExerciseProgressPoint } from '../../../data/hooks/useExerciseProgressQuery';
 import { Button, Modal, colors, fontSize, radius, space } from '@trainerpro/ui';
+import { formatIsoDateInLocale, formatMetricDecimal } from '../client-profile-format';
 type Props = {
   visible: boolean;
   onClose: () => void;
@@ -17,7 +18,8 @@ type Props = {
 };
 // eslint-disable-next-line max-lines-per-function
 export function MetricDetailModal({ visible, onClose, variable, exerciseName, data }: Props): React.JSX.Element | null {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const [selectedIdx, setSelectedIdx] = useState(0);
   const fullSize = '100%';
   const axisZero = '0';
@@ -81,7 +83,7 @@ export function MetricDetailModal({ visible, onClose, variable, exerciseName, da
                 <CartesianGrid strokeDasharray={lineDash} stroke={gridColor} />
                 <XAxis
                   dataKey={dateKey}
-                  tickFormatter={(date: string) => date.slice(5)}
+                  tickFormatter={(date: string) => formatIsoDateInLocale(date, locale)}
                   tick={{ fontSize: fontSize.xs, fill: colors.textMuted }}
                 />
                 <YAxis tick={{ fontSize: fontSize.xs, fill: colors.textMuted }} />
@@ -89,9 +91,9 @@ export function MetricDetailModal({ visible, onClose, variable, exerciseName, da
                   contentStyle={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: space.sm }}
                   labelStyle={{ color: colors.text }}
                   itemStyle={{ color: colors.text }}
-                  labelFormatter={(label, payload) => metricTooltipTitle(label, payload, t)}
+                  labelFormatter={(label, payload) => metricTooltipTitle(label, payload, t, locale)}
                   formatter={(v) => [
-                    v == null ? '—' : `${Math.round(Number(v) * 10) / 10} ${variable.unit}`,
+                    v == null ? '—' : `${formatMetricDecimal(Number(v), locale)} ${variable.unit}`,
                     t(variable.labelKey),
                   ]}
                 />
@@ -117,12 +119,12 @@ export function MetricDetailModal({ visible, onClose, variable, exerciseName, da
               <Button
                 key={pt.sessionId}
                 label={
-                  pt.sessionDate.slice(0, 10) +
+                  formatIsoDateInLocale(pt.sessionDate, locale) +
                   (pt.outcome ? ' · ' + t('training.outcome.' + pt.outcome) : '') +
                   ' · ' +
                   ((pt as Record<string, unknown>)[variable.dataKey] == null
                     ? '—'
-                    : Math.round(Number((pt as Record<string, unknown>)[variable.dataKey]) * 10) / 10) +
+                    : formatMetricDecimal(Number((pt as Record<string, unknown>)[variable.dataKey]), locale)) +
                   ' ' +
                   variable.unit
                 }
@@ -137,7 +139,9 @@ export function MetricDetailModal({ visible, onClose, variable, exerciseName, da
           <WebBox style={setsPanel}>
             <WebText style={sectionLabel}>{t('coach.progress.modal.sets.title')}</WebText>
             {selectedPoint ? (
-              <WebText>{metricTooltipTitle(selectedPoint.sessionDate, [{ payload: chartData[selectedIdx] }], t)}</WebText>
+              <WebText>
+                {metricTooltipTitle(selectedPoint.sessionDate, [{ payload: chartData[selectedIdx] }], t, locale)}
+              </WebText>
             ) : null}
             {sets.length === 0 && <WebText style={layoutStyle2}>{t('coach.progress.modal.noData')}</WebText>}
             {sets.map((set) => (
@@ -146,8 +150,8 @@ export function MetricDetailModal({ visible, onClose, variable, exerciseName, da
                   {t('coach.progress.modal.setLabel').replace('{index}', String(set.setIndex))}
                 </WebText>
                 <WebText style={setDetail}>
-                  {set.weightKg !== null ? `${set.weightKg}kg` : t('coach.progress.modal.na')} {setRepsSeparator}{' '}
-                  {set.reps ?? t('coach.progress.modal.na')} {t('coach.progress.modal.reps')}
+                  {set.weightKg !== null ? `${formatMetricDecimal(set.weightKg, locale)}kg` : t('coach.progress.modal.na')}{' '}
+                  {setRepsSeparator} {set.reps ?? t('coach.progress.modal.na')} {t('coach.progress.modal.reps')}
                   {set.rpe !== null ? ` ${dotSeparator} ${t('coach.progress.modal.rpeLabel')} ${set.rpe}` : ''}
                 </WebText>
                 {set.e1rm !== null && (

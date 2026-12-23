@@ -2,6 +2,7 @@ import {
   computeBmi,
   filterActivePhotos,
   formatDelta,
+  formatMetric,
   groupPhotosByPose,
   isPlaceholderProgressPhoto,
   parseDecimalInput,
@@ -44,7 +45,7 @@ it('reads a valid form and rejects an out of range value', () => {
 });
 
 it('formats the difference against the previous value', () => {
-  expect(formatDelta(72.5, 72.1)).toBe('+0.4');
+  expect(formatDelta(72.5, 72.1)).toBe('+0,4');
   expect(formatDelta(80, 81)).toBe('-1');
   expect(formatDelta(80, null)).toBeNull();
 });
@@ -57,6 +58,10 @@ it('converts pound weight inputs to kg and validates converted API limits', () =
   expect(readMeasurementForm({ ...empty, weightKg: '44.1' }, 'lb')).toEqual({ body: { weightKg: 20 } });
   expect(readMeasurementForm({ ...empty, weightKg: '44' }, 'lb')).toEqual({ error: 'invalid' });
   expect(readMeasurementForm({ ...empty, weightKg: '882' }, 'lb')).toEqual({ error: 'invalid' });
+});
+
+it('formats metric values with a comma decimal', () => {
+  expect(formatMetric(68.5, 'kg')).toBe('68,5 kg');
 });
 
 it('keeps computeBmi strictly metric (kg and cm)', () => {

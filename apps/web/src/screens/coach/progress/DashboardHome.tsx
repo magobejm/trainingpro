@@ -12,6 +12,7 @@ import type { DateRange } from './progress-screen.types';
 import { ConsistencyHeatmap } from './ConsistencyHeatmap';
 import { AdherenceSummary } from './AdherenceSummary';
 import { heatmapRange } from './heatmap';
+import { formatIsoDateInLocale, humanizePlanName } from '../client-profile-format';
 
 export const categories = ['strength', 'cardio', 'plio', 'isometric', 'mobility', 'sport'] as const;
 export function DashboardHome(props: {
@@ -45,7 +46,8 @@ export function DashboardHome(props: {
 }
 
 function RoutineCatalog(props: { routines: ProgressRoutine[]; onSelect: (id: string) => void }): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const [search, setSearch] = useState('');
   const [year, setYear] = useState('all');
   const [page, setPage] = useState(0);
@@ -96,17 +98,21 @@ function RoutineCatalog(props: { routines: ProgressRoutine[]; onSelect: (id: str
           <Pressable
             key={routine.assignmentId}
             accessibilityRole="button"
-            accessibilityLabel={routine.name}
+            accessibilityLabel={humanizePlanName(routine.name)}
             onPress={() => props.onSelect(routine.assignmentId)}
             style={[styles.panel, styles.tile]}
           >
             <Text style={routine.active ? styles.active : styles.muted}>
               {t(`progressDashboard.${routine.active ? 'active' : 'past'}`)}
             </Text>
-            <Text style={styles.heading}>{routine.name}</Text>
-            <Text
-              style={styles.muted}
-            >{`${routine.from} — ${routine.to ?? t(`progressDashboard.${routine.active ? 'ongoing' : 'unknownEnd'}`)}`}</Text>
+            <Text style={styles.heading}>{humanizePlanName(routine.name)}</Text>
+            <Text style={styles.muted}>
+              {`${formatIsoDateInLocale(routine.from, locale)} — ${
+                routine.to
+                  ? formatIsoDateInLocale(routine.to, locale)
+                  : t(`progressDashboard.${routine.active ? 'ongoing' : 'unknownEnd'}`)
+              }`}
+            </Text>
             <Text style={styles.muted}>{t('progressDashboard.frequency', { count: routine.frequency })}</Text>
           </Pressable>
         ))}

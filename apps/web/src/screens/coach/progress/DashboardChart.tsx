@@ -12,6 +12,7 @@ import {
 } from '@trainerpro/shared';
 import { dashboardStyles as styles } from './dashboard.styles';
 import { formatMetric, type DashboardPoint } from './dashboard-model';
+import { formatIsoDateInLocale } from '../client-profile-format';
 
 export type DashboardMetric = { key: string; unit: string; color: string; divisor?: number };
 const withColor = (def: DashboardMetricDef): DashboardMetric => ({
@@ -70,14 +71,15 @@ function DashboardPlot(props: {
   cycleDays?: number;
   expanded?: boolean;
 }): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const data = props.points.map((point, index) => ({
     ...point,
     value:
       typeof point[props.metric.key] === 'number' ? Number(point[props.metric.key]) / (props.metric.divisor ?? 1) : null,
     axis: props.compare
       ? t(`progressDashboard.${props.cycleDays === 7 ? 'week' : 'cycle'}`, { count: (point.cycleIndex ?? index) + 1 })
-      : point.label || point.date,
+      : formatIsoDateInLocale(String(point.label || point.date), locale),
   }));
   const gradient = `dashboard-${props.metric.key}-${props.expanded ? 'detail' : 'card'}`;
   return (

@@ -5,6 +5,8 @@ import { AreaChart, Area, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContai
 import { Button, Card, colors, fontSize, space } from '@trainerpro/ui';
 import { metricCoverageLines } from './metric-samples';
 import type { VariableDef } from './progress-screen.types';
+import { useTranslation } from 'react-i18next';
+import { formatIsoDateInLocale, formatMetricDecimal } from '../client-profile-format';
 export function MetricChart({
   variable,
   data,
@@ -18,6 +20,8 @@ export function MetricChart({
   onExpand: () => void;
   t: (k: string, options?: Record<string, string | number>) => string;
 }) {
+  const { i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const fullSize = '100%';
   const axisZero = '0';
   const axisOne = '1';
@@ -53,7 +57,7 @@ export function MetricChart({
             <CartesianGrid strokeDasharray={gridDash} stroke={gridColor} />
             <XAxis
               dataKey={dateKey}
-              tickFormatter={(date: string) => date.slice(5)}
+              tickFormatter={(date: string) => formatIsoDateInLocale(date, locale)}
               tick={{ fontSize: fontSize.xs, fill: colors.textMuted }}
             />
             <YAxis tick={{ fontSize: fontSize.xs, fill: colors.textMuted }} />
@@ -61,9 +65,9 @@ export function MetricChart({
               contentStyle={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: space.sm }}
               labelStyle={{ color: colors.text }}
               itemStyle={{ color: colors.text }}
-              labelFormatter={(label, payload) => metricTooltipTitle(label, payload, t)}
+              labelFormatter={(label, payload) => metricTooltipTitle(label, payload, t, locale)}
               formatter={(v) => [
-                v == null ? '—' : `${Math.round(Number(v) * 10) / 10} ${variable.unit}`,
+                v == null ? '—' : `${formatMetricDecimal(Number(v), locale)} ${variable.unit}`,
                 t(variable.labelKey),
               ]}
             />

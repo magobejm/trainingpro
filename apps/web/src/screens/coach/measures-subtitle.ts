@@ -1,3 +1,5 @@
+import { formatMetricDecimal } from './client-profile-format';
+
 type MeasureBit = {
   createdAt: string;
   measuredAt?: string;
@@ -13,14 +15,20 @@ export function measuresSubtitle(items: MeasureBit[], t: Translate, formatDate: 
   const waist = latest(items, 'waistCm');
   if (weight && waist && day(weight.at) === day(waist.at)) {
     return [
-      t('coach.measures.weightValue', { value: weight.value }),
-      t('coach.measures.waistValue', { value: waist.value }),
+      t('coach.measures.weightValue', { value: formatMetricDecimal(weight.value, 'es') }),
+      t('coach.measures.waistValue', { value: formatMetricDecimal(waist.value, 'es') }),
       formatDate(weight.at),
     ].join(' · ');
   }
   const parts: string[] = [];
-  if (weight) parts.push(t('coach.measures.weightOn', { date: formatDate(weight.at), value: weight.value }));
-  if (waist) parts.push(t('coach.measures.waistOn', { date: formatDate(waist.at), value: waist.value }));
+  if (weight) {
+    parts.push(
+      t('coach.measures.weightOn', { date: formatDate(weight.at), value: formatMetricDecimal(weight.value, 'es') }),
+    );
+  }
+  if (waist) {
+    parts.push(t('coach.measures.waistOn', { date: formatDate(waist.at), value: formatMetricDecimal(waist.value, 'es') }));
+  }
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 

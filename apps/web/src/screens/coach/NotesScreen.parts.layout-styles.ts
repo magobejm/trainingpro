@@ -143,31 +143,25 @@ export const getLayoutStyle18: NativeStyle = StyleSheet.create({
   },
 }).value;
 
-export function getLayoutStyle19(
-  value1: NativeStyle['width'],
-  value2: NativeStyle['height'],
-  value3: NativeStyle['maxHeight'],
-  value4: NativeStyle['borderLeftWidth'],
-  value5: NativeStyle['borderTopWidth'],
-): NativeStyle {
+/** Columna del historial: lateral en escritorio (se desplaza si la ventana es baja) o apilada en estrecho. */
+export function getLayoutStyle19(stacked: boolean): NativeStyle {
   return StyleSheet.create({
     value: {
-      width: value1,
-      height: value2,
+      width: stacked ? '100%' : 380,
       flexShrink: 0,
       alignSelf: 'stretch',
       minHeight: 0,
-      maxHeight: value3,
+      maxHeight: stacked ? undefined : '100%',
       backgroundColor: 'white',
-      borderLeftWidth: value4,
-      borderTopWidth: value5,
+      borderLeftWidth: stacked ? 0 : 1,
+      borderTopWidth: stacked ? 1 : 0,
       borderColor: tk.border,
       flexDirection: 'column',
-      overflow: 'hidden',
+      // react-native-web admite 'auto'; los tipos nativos no.
+      overflow: (stacked ? 'visible' : 'auto') as 'visible',
     },
   }).value;
 }
-
 export const getLayoutStyle20: NativeStyle = StyleSheet.create({
   value: {
     flexGrow: 1,

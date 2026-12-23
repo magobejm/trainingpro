@@ -1213,6 +1213,8 @@
   "common.global": "Global",
   "common.view": "Ver",
   "common.close": "Cerrar",
+  "common.openDatePicker": "Abrir calendario",
+  "common.datePlaceholder": "dd/mm/aaaa",
   "common.undo": "Deshacer",
   "common.modalCloseGlyph": "✕",
   "common.search": "Buscar...",

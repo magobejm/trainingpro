@@ -1,6 +1,8 @@
 import React from 'react';
-import { colors, fontFamily, fontSize, radius, space } from '../theme/tokens';
+import { colors, fontFamily, fontSize } from '../theme/tokens';
+import { DateInput, type DateInputProps } from './DateField';
 import { Field } from './Field';
+import { inputStyle } from './inputStyle';
 
 type BoxProps = React.HTMLAttributes<HTMLDivElement>;
 /** Superficie web para grids y arrastre HTML; conserva los eventos nativos. */
@@ -29,30 +31,23 @@ export function WebBox({ onClick, onKeyDown, role, tabIndex, ...props }: BoxProp
 export function WebText(props: React.HTMLAttributes<HTMLSpanElement>): React.JSX.Element {
   return <span {...props} style={[textStyle, props.style].reduce((result, value) => ({ ...result, ...value }), {})} />;
 }
-type DateTimeFieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'style' | 'type'> & {
-  type: 'date' | 'time';
-  error?: string | null;
+type TimeFieldProps = Omit<React.InputHTMLAttributes<HTMLInputElement>, 'onChange' | 'style' | 'type'> & {
+  type: 'time';
   label: string;
   onChange: (value: string) => void;
+};
+type DateTimeFieldProps = (TimeFieldProps | (DateInputProps & { type: 'date' })) & {
+  error?: string | null;
   help?: string;
 };
-export function DateTimeField({ label, help, error, onChange, ...input }: DateTimeFieldProps): React.JSX.Element {
+export function DateTimeField({ help, error, ...control }: DateTimeFieldProps): React.JSX.Element {
   return (
-    <Field label={label} help={help} error={error} required={input.required}>
-      <input {...input} aria-label={label} style={inputStyle} onChange={(event) => onChange(event.target.value)} />
+    <Field label={control.label} help={help} error={error} required={control.required}>
+      {control.type === 'date' ? <DateInput {...control} /> : <TimeInput {...control} />}
     </Field>
   );
 }
+function TimeInput({ label, onChange, ...input }: TimeFieldProps): React.JSX.Element {
+  return <input {...input} aria-label={label} style={inputStyle} onChange={(event) => onChange(event.target.value)} />;
+}
 const textStyle: React.CSSProperties = { fontFamily: fontFamily.sans, color: colors.text, fontSize: fontSize.sm, margin: 0 };
-const inputStyle: React.CSSProperties = {
-  width: '100%',
-  minHeight: 40,
-  border: '1px solid ' + colors.borderStrong,
-  borderRadius: radius.md,
-  padding: space.sm + 'px ' + space.md + 'px',
-  fontSize: fontSize.sm,
-  fontFamily: fontFamily.sans,
-  boxSizing: 'border-box',
-  color: colors.text,
-  backgroundColor: colors.surface,
-};

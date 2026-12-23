@@ -60,6 +60,7 @@ function useSimpleIncidentMutation(
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['incidents'] });
       void queryClient.invalidateQueries({ queryKey: ['clients'] });
+      void queryClient.invalidateQueries({ queryKey: ['coach', 'triage'] });
     },
   });
 }

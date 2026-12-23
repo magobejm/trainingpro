@@ -5,7 +5,8 @@ import type { SessionOutcome, ProgressRecordsResponse, SessionView } from '@trai
 import { BarsChart } from '@trainerpro/ui';
 import { useTranslation } from 'react-i18next';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
-import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
+import { CoachButton, CoachDateField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
+import { formatCoachRoutineOption, formatCoachWeekLabel } from './coach-display-format';
 import { coachRange, isCoachDate } from './coach-calendar';
 import { formatCoachSessionDates, formatCoachShortDate } from '../../screens/coach/coach-home-day';
 import { coachProgressParams } from './coach-progress-query';
@@ -75,14 +76,14 @@ export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId:
   const showPanel = mode !== 'sessions';
   return (
     <CoachPage title={t('coachWorkspace.' + mode)}>
-      <CoachField label={t('coachWorkspace.from')} value={from} onChange={setFrom} />
-      <CoachField label={t('coachWorkspace.to')} value={to} onChange={setTo} />
+      <CoachDateField label={t('coachWorkspace.from')} value={from} onChange={setFrom} />
+      <CoachDateField label={t('coachWorkspace.to')} value={to} onChange={setTo} />
       {!valid ? <Text style={ui.error}>{t('coachWorkspace.invalidDates')}</Text> : null}
       {showPanel ? <CoachStatus query={overview} /> : null}
       {showPanel ? (
         <View style={ui.row}>
           {[
-            [t('coachWorkspace.volumeKg'), totalVolume],
+            [t('coachWorkspace.volumeKg'), totalVolume == null ? null : formatCoachDecimal(totalVolume)],
             [t('coachWorkspace.sets'), totalSets],
             [t('coachWorkspace.minutes'), totalMinutes == null ? '—' : Math.round(totalMinutes)],
           ].map(([label, value]) => (
@@ -183,7 +184,7 @@ function ProgressCharts({
               .filter((row) => row.volumeKg != null)
               .map((row, i) => ({
                 id: row.weekStart + ':' + i,
-                label: row.weekStart.slice(5, 10),
+                label: formatCoachWeekLabel(row.weekStart),
                 value: row.volumeKg!,
               }))}
           />
@@ -192,7 +193,7 @@ function ProgressCharts({
             emptyLabel={t('coachWorkspace.empty')}
             bars={minuteBars.map((row) => ({
               id: row.weekStart,
-              label: row.weekStart.slice(5, 10),
+              label: formatCoachWeekLabel(row.weekStart),
               value: row.minutes,
             }))}
           />
@@ -203,7 +204,7 @@ function ProgressCharts({
               .filter((row) => row.totalSrpe != null)
               .map((row) => ({
                 id: row.weekStart,
-                label: row.weekStart.slice(5, 10),
+                label: formatCoachWeekLabel(row.weekStart),
                 value: row.totalSrpe!,
               }))}
           />
@@ -269,7 +270,10 @@ function AdvancedProgress({ clientId, from, to, valid }: { clientId: string; fro
         onChange={setTemplate}
         options={[
           { value: '', label: '—' },
-          ...(templates.data?.templates ?? []).map((item) => ({ value: item.id, label: item.name })),
+          ...(templates.data?.templates ?? []).map((item) => ({
+            value: item.id,
+            label: formatCoachRoutineOption(item.name),
+          })),
         ]}
       />
       {template ? (

@@ -250,6 +250,7 @@ export {
   RISK_INACTIVE_DAYS,
 } from './triage/thresholds';
 export {
+  INCIDENT_OVERDUE_DAYS,
   isLowAdherence,
   isLowMorningCheckin,
   lowCheckinFields,
@@ -335,3 +336,4 @@ export {
 } from './wellness-trend';
 export * from './client-followup';
 export * from './chat-presence';
+export * from './triage/coach-triage-count';

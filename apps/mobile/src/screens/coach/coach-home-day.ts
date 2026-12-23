@@ -1,4 +1,4 @@
-import type { Triage } from '../../features/coach/coach-triage-model';
+import { totalOpenCount, type Triage } from '../../features/coach/coach-triage-model';
 import { getCurrentLocale } from '../../i18n/locale';
 
 type Copy = (key: string, values?: Record<string, number | string>) => string;
@@ -47,21 +47,9 @@ export function incidentQueueDetail(severity: string, description?: string | nul
   return `${severity} · ${reason}`;
 }
 
-/** Pendientes de Inicio: chat, incidencias, seguimientos, llamadas, motivación y planes. */
-export function coachHomePendingCount(triage: Triage | undefined): number {
-  if (!triage) return 0;
-  return (
-    triage.chat.length +
-    triage.incidents.length +
-    (triage.followups?.length ?? 0) +
-    triage.calls.length +
-    triage.mood.length +
-    triage.adherence.length +
-    triage.reports.length +
-    triage.wearableSignals.length +
-    triage.routines.length +
-    triage.nutrition.length
-  );
+/** Pendientes de Inicio: las mismas colas visibles que Hoy, incluidas las atrasadas y sin las plegadas. */
+export function coachHomePendingCount(triage: Triage | undefined, now = new Date()): number {
+  return totalOpenCount(triage, triage?.collapsed ?? [], now);
 }
 
 /** Lo que se ve al abrir Inicio, y lo que queda detrás de un acceso. */

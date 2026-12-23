@@ -5,11 +5,19 @@ import { Button, colors, fontSize, radius, space } from '@trainerpro/ui';
 import { ageTone, type TriageCard, type TriageCardAction } from './coach-triage-card';
 
 const ACTION_KEY: Record<TriageCardAction, string> = {
+  assignCalendar: 'coach.triage.assignCalendar',
+  assignPlan: 'coach.triage.assignPlan',
+  assignRoutine: 'coach.triage.assignRoutine',
   calendar: 'coach.triage.openCalendar',
   close: 'coach.triage.close',
   complete: 'followups.complete',
   profile: 'coach.triage.openProfile',
+  renewRoutine: 'coach.triage.renewRoutine',
   reply: 'coach.triage.reply',
+  reviewAdherence: 'coach.triage.reviewAdherence',
+  reviewMood: 'coach.triage.reviewMood',
+  reviewReport: 'coach.triage.reviewReport',
+  reviewWearable: 'coach.triage.reviewWearable',
   session: 'coach.triage.openSession',
 };
 
@@ -21,6 +29,7 @@ export function CoachTriageCard(props: {
   onCancelClose?: () => void;
   onConfirmClose?: () => void;
   onOpen: () => void;
+  onSnooze?: () => void;
 }): React.JSX.Element {
   const { t } = useTranslation();
   const tone = props.card.ageDays == null ? 'muted' : ageTone(props.card.ageDays);
@@ -62,6 +71,17 @@ export function CoachTriageCard(props: {
           variant={props.card.action === 'close' ? 'secondary' : 'primary'}
         />
       )}
+      {props.onSnooze && !props.confirming ? (
+        <Button
+          accessibilityLabel={`${t('coach.triage.snooze')}: ${props.card.name}`}
+          disabled={props.disabled}
+          fullWidth
+          label={t('coach.triage.snooze')}
+          onPress={props.onSnooze}
+          size="sm"
+          variant="secondary"
+        />
+      ) : null}
     </View>
   );
 }

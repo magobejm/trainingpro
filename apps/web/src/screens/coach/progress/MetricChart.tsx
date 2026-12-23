@@ -6,6 +6,7 @@ import { Button, Card, colors, fontSize, space } from '@trainerpro/ui';
 import { metricCoverageLines } from './metric-samples';
 import type { VariableDef } from './progress-screen.types';
 import { useTranslation } from 'react-i18next';
+import { formatChartAxisValue } from '../chart-axis-format';
 import { formatIsoDateInLocale, formatMetricDecimal } from '../client-profile-format';
 export function MetricChart({
   variable,
@@ -60,7 +61,10 @@ export function MetricChart({
               tickFormatter={(date: string) => formatIsoDateInLocale(date, locale)}
               tick={{ fontSize: fontSize.xs, fill: colors.textMuted }}
             />
-            <YAxis tick={{ fontSize: fontSize.xs, fill: colors.textMuted }} />
+            <YAxis
+              tick={{ fontSize: fontSize.xs, fill: colors.textMuted }}
+              tickFormatter={(value) => formatChartAxisValue(value, locale)}
+            />
             <Tooltip
               contentStyle={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: space.sm }}
               labelStyle={{ color: colors.text }}

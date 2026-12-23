@@ -49,7 +49,7 @@ export function progressDocument(input: ProgressSnapshot): PdfDocument {
     },
   });
   if (input.adherence)
-    sections.push({ heading: t('training.adherence.title'), paragraphs: adherenceLines(input.adherence, t) });
+    sections.push({ heading: t('training.adherence.title'), paragraphs: adherenceLines(input.adherence, t, locale) });
   if (input.sessions)
     sections.push({
       heading: t('training.sessions'),

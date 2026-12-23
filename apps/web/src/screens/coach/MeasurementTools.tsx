@@ -8,6 +8,7 @@ import { useClientMeasurementsQuery, type ClientMeasurementView } from '../../da
 import { useAuthStore } from '../../store/auth.store';
 import { decodeUserKey } from '../../theme/appearance.logic';
 import { styles as profileStyles } from './ClientProfileEditScreen.styles';
+import { formatChartAxisValue } from './chart-axis-format';
 import { formatIsoDateInLocale } from './client-profile-format';
 import { useTranslation } from 'react-i18next';
 
@@ -42,8 +43,11 @@ function WeightChart(props: { items: ClientMeasurementView[] }): React.JSX.Eleme
         <LineChart data={points}>
           <CartesianGrid stroke={colors.border} />
           <XAxis dataKey={DAY_KEY} tickFormatter={(day: string) => formatIsoDateInLocale(day, locale)} />
-          <YAxis />
-          <Tooltip labelFormatter={(day) => formatIsoDateInLocale(String(day), locale)} />
+          <YAxis tickFormatter={(value) => formatChartAxisValue(value, locale)} />
+          <Tooltip
+            formatter={(value) => formatChartAxisValue(value, locale)}
+            labelFormatter={(day) => formatIsoDateInLocale(String(day), locale)}
+          />
           <Line dataKey={WEIGHT_KEY} stroke={colors.chartPurple} type={MONOTONE} />
         </LineChart>
       </ResponsiveContainer>

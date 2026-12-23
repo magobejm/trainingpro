@@ -8,6 +8,7 @@ import { metricSamples, metricCoverageLines } from './metric-samples';
 import type { VariableDef } from './progress-screen.types';
 import type { ExerciseProgressPoint } from '../../../data/hooks/useExerciseProgressQuery';
 import { Button, Modal, colors, fontSize, radius, space } from '@trainerpro/ui';
+import { formatChartAxisValue } from '../chart-axis-format';
 import { formatIsoDateInLocale, formatMetricDecimal } from '../client-profile-format';
 type Props = {
   visible: boolean;
@@ -86,7 +87,10 @@ export function MetricDetailModal({ visible, onClose, variable, exerciseName, da
                   tickFormatter={(date: string) => formatIsoDateInLocale(date, locale)}
                   tick={{ fontSize: fontSize.xs, fill: colors.textMuted }}
                 />
-                <YAxis tick={{ fontSize: fontSize.xs, fill: colors.textMuted }} />
+                <YAxis
+                  tick={{ fontSize: fontSize.xs, fill: colors.textMuted }}
+                  tickFormatter={(value) => formatChartAxisValue(value, locale)}
+                />
                 <Tooltip
                   contentStyle={{ backgroundColor: colors.surface, borderColor: colors.border, borderRadius: space.sm }}
                   labelStyle={{ color: colors.text }}

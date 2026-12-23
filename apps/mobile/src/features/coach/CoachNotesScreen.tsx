@@ -8,6 +8,7 @@ import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import {
   CoachButton,
   CoachConflict,
+  CoachDateField,
   CoachField,
   CoachPage,
   CoachSelect,
@@ -83,7 +84,7 @@ export function CoachNotesScreen({ clientId }: { clientId?: string }) {
             { key: 'from', value: dateFrom, set: setDateFrom },
             { key: 'to', value: dateTo, set: setDateTo },
           ].map((field) => (
-            <CoachField
+            <CoachDateField
               key={field.key}
               label={t('coachWorkspace.' + field.key)}
               value={field.value}

@@ -10,6 +10,7 @@ import type { ClientWellnessResponse } from '../../data/hooks/useClientWellness'
 import {
   CoachButton,
   CoachConflict,
+  CoachDateField,
   CoachField,
   CoachPage,
   CoachSelect,
@@ -17,6 +18,8 @@ import {
   confirmCoachDelete,
   useCoachUi,
 } from './CoachUi';
+import { formatCoachMeasureValue } from './coach-display-format';
+import { formatCoachShortDate } from '../../screens/coach/coach-home-day';
 import { visibleMeasurements } from './coach-outcome-presentation';
 import { CoachValueTree } from './CoachProgressScreen';
 import { coachRange } from './coach-calendar';
@@ -41,13 +44,13 @@ function CoachWellness({ clientId }: { clientId: string }) {
   );
   return (
     <CoachPage title={t('coachWorkspace.wellness')}>
-      <CoachField label={t('coachWorkspace.from')} value={from} onChange={setFrom} />
-      <CoachField label={t('coachWorkspace.to')} value={to} onChange={setTo} />
+      <CoachDateField label={t('coachWorkspace.from')} value={from} onChange={setFrom} />
+      <CoachDateField label={t('coachWorkspace.to')} value={to} onChange={setTo} />
       <CoachStatus query={query} />
       <CoachValueTree value={query.data?.summary} />
       {query.data?.weeklyReports.map((report) => (
         <View style={ui.card} key={report.id}>
-          <Text style={ui.label}>{report.weekStartDate}</Text>
+          <Text style={ui.label}>{formatCoachShortDate(report.weekStartDate)}</Text>
           <CoachValueTree value={report} />
         </View>
       ))}
@@ -97,7 +100,7 @@ function MeasurementHistory({ clientId, revision }: { clientId: string; revision
   const ui = useCoachUi();
   const query = useCoachQuery<{ items: MeasurementItem[] }>('/clients/' + clientId + '/measurements?r=' + revision);
   const items = visibleMeasurements(query.data?.items ?? []);
-  const value = (n?: number | null) => (n == null ? '—' : String(n));
+  const value = (n?: number | null) => formatCoachMeasureValue(n);
   return (
     <View style={ui.field}>
       <Text style={ui.label}>{t('coachWorkspace.measurementHistory')}</Text>
@@ -140,7 +143,7 @@ function MeasuresEditor({ client, onReload }: { client: ClientView; onReload: ()
         <CoachField
           key={key}
           label={t('coachWorkspace.field.' + key)}
-          value={String(value ?? '')}
+          value={value == null ? '' : formatCoachMeasureValue(value)}
           onChange={(next) =>
             draft.setValue((old) => ({ ...old, [key]: next === '' ? null : Number(next.replace(',', '.')) }))
           }

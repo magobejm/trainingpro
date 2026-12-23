@@ -106,6 +106,44 @@ export function CoachField({
     </View>
   );
 }
+export function CoachDateField({
+  label,
+  value,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const { theme } = useMobileTheme();
+  const styles = useCoachUi();
+  if (Platform.OS === 'web') {
+    return (
+      <View style={styles.field}>
+        <Text style={styles.label}>{label}</Text>
+        {React.createElement('input', {
+          'aria-label': label,
+          onChange: (event: { target: { value: string } }) => onChange(event.target.value),
+          style: {
+            backgroundColor: theme.bgCard,
+            borderColor: theme.border,
+            borderRadius: 10,
+            borderStyle: 'solid',
+            borderWidth: 1,
+            color: theme.textStrong,
+            fontSize: 16,
+            minHeight: 44,
+            paddingLeft: 12,
+            paddingRight: 12,
+          },
+          type: 'date',
+          value,
+        })}
+      </View>
+    );
+  }
+  return <CoachField label={label} onChange={onChange} value={value} />;
+}
 export function CoachSelect({
   label,
   value,

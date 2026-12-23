@@ -316,7 +316,10 @@ export function moodWhat(row: Triage['mood'][number], t: Translate): string {
 
 export function wearableWhat(row: { hrvMs: number | null; sleepMinutes: number | null }, t: Translate): string {
   const parts: string[] = [];
-  if (row.sleepMinutes !== null) parts.push(t('coach.triage.sleep', { hours: (row.sleepMinutes / 60).toFixed(1) }));
+  if (row.sleepMinutes !== null) {
+    const hours = new Intl.NumberFormat('es', { maximumFractionDigits: 1 }).format(row.sleepMinutes / 60);
+    parts.push(t('coach.triage.sleep', { hours }));
+  }
   if (row.hrvMs !== null) parts.push(t('coach.triage.hrv', { value: Math.round(row.hrvMs) }));
   return parts.join(' · ');
 }

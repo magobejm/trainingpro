@@ -121,7 +121,9 @@ function adherenceLine(row: Triage['adherence'][number], c: Copy): string {
 
 function wearableLine(row: { hrvMs: number | null; sleepMinutes: number | null }): string {
   const parts = [
-    row.sleepMinutes != null ? (row.sleepMinutes / 60).toFixed(1) + ' h' : '',
+    row.sleepMinutes != null
+      ? new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(row.sleepMinutes / 60) + ' h'
+      : '',
     row.hrvMs != null ? Math.round(row.hrvMs) + ' ms' : '',
   ].filter(Boolean);
   return parts.join(' · ');

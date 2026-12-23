@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Text, View } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
+import { formatMetricDecimal } from './client-profile-format';
 import { formatMeasureDate, type MeasureRecord } from './client-measures';
 
 type Translate = (key: string, params?: Record<string, number | string>) => string;
@@ -40,25 +42,28 @@ export function MeasuresRecords(props: { records: MeasureRecord[]; t: Translate 
 }
 
 function RecordRow(props: { record: MeasureRecord; t: Translate }): React.JSX.Element {
+  const { i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const author =
     props.record.recordedBy === 'client'
       ? props.t('coach.clientProfile.editPage.measurementByClient')
       : props.t('coach.clientProfile.editPage.measurementByCoach');
-  const values = props.record.values.map((item) => valueText(item.key, item.value, props.t)).join(' · ');
+  const values = props.record.values.map((item) => valueText(item.key, item.value, props.t, locale)).join(' · ');
   return (
     <View style={styles.row}>
-      <Text style={styles.date}>{formatMeasureDate(props.record.at)}</Text>
+      <Text style={styles.date}>{formatMeasureDate(props.record.at, locale)}</Text>
       <Text style={styles.author}>{author}</Text>
       {values ? <Text style={styles.values}>{values}</Text> : null}
     </View>
   );
 }
 
-function valueText(key: string, value: number, t: Translate): string {
+function valueText(key: string, value: number, t: Translate, locale: string): string {
   const label = LABELS[key];
   const name = label ? t(label) : key;
   const unit = UNITS[key];
-  return unit ? `${name} ${value} ${unit}` : `${name} ${value}`;
+  const shown = formatMetricDecimal(value, locale);
+  return unit ? `${name} ${shown} ${unit}` : `${name} ${shown}`;
 }
 
 const styles = StyleSheet.create({

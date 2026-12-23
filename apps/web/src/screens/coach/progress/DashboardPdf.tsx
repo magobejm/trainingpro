@@ -5,6 +5,7 @@ import { useBranding } from '../../../data/hooks/useBranding';
 import type { PdfSection } from '../../../features/pdf/pdf-model';
 import type { DashboardMetric } from './DashboardChart';
 import { formatMetric, type DashboardPoint } from './dashboard-model';
+import { formatIsoDateInLocale } from '../client-profile-format';
 
 export function DashboardPdf(props: {
   clientName: string;
@@ -38,7 +39,7 @@ export function DashboardPdf(props: {
                 unit: metric.unit,
                 color: metric.color,
                 points: props.points.map((p) => ({
-                  label: String(p.label || p.date),
+                  label: formatIsoDateInLocale(String(p.label || p.date), i18n.language || 'es'),
                   value: typeof p[metric.key] === 'number' ? Number(p[metric.key]) / (metric.divisor ?? 1) : null,
                 })),
               },
@@ -47,7 +48,7 @@ export function DashboardPdf(props: {
               table: {
                 columns: [t('progressDashboard.period'), t(`progressDashboard.${metric.key}`)],
                 rows: props.points.map((p) => [
-                  String(p.label || p.date),
+                  formatIsoDateInLocale(String(p.label || p.date), i18n.language || 'es'),
                   formatMetric(
                     typeof p[metric.key] === 'number' ? Number(p[metric.key]) / (metric.divisor ?? 1) : null,
                     metric.unit,

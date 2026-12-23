@@ -171,6 +171,7 @@ function SessionList(props: { sessions: ClientWellnessSession[]; t: ViewModel['t
 }
 
 function WeeklyList(props: { reports: ClientWellnessWeeklyReport[]; t: ViewModel['t'] }): React.JSX.Element {
+  const { i18n } = useTranslation();
   return (
     <View style={styles.section}>
       <Text style={styles.sectionTitle}>{props.t('coach.mood.sections.weeklyReports')}</Text>
@@ -179,7 +180,9 @@ function WeeklyList(props: { reports: ClientWellnessWeeklyReport[]; t: ViewModel
       ) : null}
       {props.reports.map((report) => (
         <View key={report.id} style={styles.card}>
-          <Text style={styles.cardTitle}>{props.t('coach.mood.weeklyReport.weekOf', { date: report.weekStartDate })}</Text>
+          <Text style={styles.cardTitle}>
+            {props.t('coach.mood.weeklyReport.weekOf', { date: formatDateLabel(report.weekStartDate, i18n.language) })}
+          </Text>
           <View style={styles.metrics}>
             <Metric label={props.t('coach.mood.fields.mood')} value={formatScore(report.mood)} />
             <Metric label={props.t('coach.mood.fields.energy')} value={formatScore(report.energy)} />

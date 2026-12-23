@@ -6,6 +6,7 @@ import type { CoachBranding } from '../../data/hooks/useBranding';
 import type { AnalysisMode, DateRange, VariableDef } from '../../screens/coach/progress/progress-screen.types';
 import type { HeatmapModel } from '../../screens/coach/progress/heatmap';
 import type { PdfDocument, PdfSection } from './pdf-model';
+import { formatIsoDateInLocale } from '../../screens/coach/client-profile-format';
 
 type ProgressSnapshot = {
   t: (key: string, options?: Record<string, string | number>) => string;
@@ -29,11 +30,13 @@ type ProgressSnapshot = {
 
 export function progressDocument(input: ProgressSnapshot): PdfDocument {
   const { t } = input;
+  const locale = input.locale ?? 'es';
+  const day = (value: string) => formatIsoDateInLocale(value, locale);
   const sections: PdfSection[] = [
     {
       paragraphs: [
         `${t('pdf.progress.mode')}: ${t(`coach.progress.filter.mode.${input.mode}`)}`,
-        `${t('pdf.progress.period')}: ${input.range.from} - ${input.range.to}`,
+        `${t('pdf.progress.period')}: ${day(input.range.from)} - ${day(input.range.to)}`,
         `${t('pdf.progress.selection')}: ${input.selection.join(' / ')}`,
       ],
     },
@@ -53,15 +56,15 @@ export function progressDocument(input: ProgressSnapshot): PdfDocument {
       table: {
         columns: [t('pdf.progress.date'), t('training.sessions'), t('training.originDate')],
         rows: input.sessions.map((s) => [
-          s.sessionDate.slice(0, 10),
+          day(s.sessionDate),
           `${s.outcome ? t('training.outcome.' + s.outcome) : '—'}${s.skipReason ? ' · ' + s.skipReason : ''}`,
-          s.originDate?.slice(0, 10) ?? '—',
+          s.originDate ? day(s.originDate) : '—',
         ]),
       },
     });
   for (const variable of input.variables) {
     const points = input.points.map((point) => ({
-      label: String(point[input.mode === 'microcycle' ? 'weekStart' : 'sessionDate'] ?? ''),
+      label: day(String(point[input.mode === 'microcycle' ? 'weekStart' : 'sessionDate'] ?? '')),
       value: typeof point[variable.dataKey] === 'number' ? (point[variable.dataKey] as number) : null,
     }));
     sections.push({
@@ -77,17 +80,17 @@ export function progressDocument(input: ProgressSnapshot): PdfDocument {
   if (input.insights.length)
     sections.push({
       heading: t('coach.progress.insight.title'),
-      paragraphs: [`${t('pdf.progress.period')}: ${input.range.from} - ${input.range.to}`, ...input.insights],
+      paragraphs: [`${t('pdf.progress.period')}: ${day(input.range.from)} - ${day(input.range.to)}`, ...input.insights],
     });
   if (input.recordInsights?.length)
     sections.push({
       heading: t('pdf.progress.recordsPeriod'),
-      paragraphs: [`${input.recordsRange.from} - ${input.recordsRange.to}`, ...input.recordInsights],
+      paragraphs: [`${day(input.recordsRange.from)} - ${day(input.recordsRange.to)}`, ...input.recordInsights],
     });
   sections.push({
     heading: t('coach.progress.heatmap.title'),
     paragraphs: [
-      `${t('pdf.progress.consistencyPeriod')}: ${input.heatmapRange.from} - ${input.heatmapRange.to}`,
+      `${t('pdf.progress.consistencyPeriod')}: ${day(input.heatmapRange.from)} - ${day(input.heatmapRange.to)}`,
       t('coach.progress.heatmap.summary', {
         best: input.heatmap.bestStreak,
         current: input.heatmap.currentStreak,

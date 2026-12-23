@@ -6,6 +6,7 @@ import { sessionOutcome, setVariablesForType } from '@trainerpro/shared';
 import { useSessionDetailQuery } from '../../../data/hooks/useSessionDetailQuery';
 import { comparePlannedAndLogged, type ComparedCell } from './session-compare.helpers';
 import { Modal, colors, fontSize, space } from '@trainerpro/ui';
+import { formatIsoDateInLocale } from '../client-profile-format';
 
 type Props = {
   onClose: () => void;
@@ -27,7 +28,8 @@ const COLUMN_LABEL: Record<string, string> = {
 };
 
 export function SessionDetailModal(props: Props): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const query = useSessionDetailQuery(props.sessionId);
   return (
     <Modal
@@ -41,7 +43,7 @@ export function SessionDetailModal(props: Props): React.JSX.Element {
       {query.data ? (
         <View style={styles.notice}>
           <Text style={styles.noticeText}>
-            {query.data.sessionDate.slice(0, 10)}
+            {formatIsoDateInLocale(query.data.sessionDate, locale)}
             {' · '}
             {t(
               'training.outcome.' +
@@ -52,7 +54,7 @@ export function SessionDetailModal(props: Props): React.JSX.Element {
             <Text style={styles.noticeText}>
               {t('training.originDate')}
               {': '}
-              {query.data.originDate.slice(0, 10)}
+              {formatIsoDateInLocale(query.data.originDate, locale)}
             </Text>
           ) : null}
           {query.data.skipReason ? <Text style={styles.noticeText}>{query.data.skipReason}</Text> : null}

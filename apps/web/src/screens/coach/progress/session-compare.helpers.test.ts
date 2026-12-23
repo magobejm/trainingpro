@@ -13,7 +13,7 @@ describe('comparePlannedAndLogged', () => {
     expect(rows).toHaveLength(1);
     const byKey = Object.fromEntries(rows[0]!.cells.map((cell) => [cell.key, cell]));
     expect(byKey.reps).toEqual({ differs: false, done: '8', key: 'reps', planned: '8' });
-    expect(byKey.weightKg).toEqual({ differs: true, done: '62.5', key: 'weightKg', planned: '60' });
+    expect(byKey.weightKg).toEqual({ differs: true, done: '62,5', key: 'weightKg', planned: '60' });
     expect(byKey.rpe).toEqual({ differs: true, done: '9', key: 'rpe', planned: '8' });
   });
 

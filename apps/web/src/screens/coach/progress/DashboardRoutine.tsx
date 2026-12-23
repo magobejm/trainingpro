@@ -12,6 +12,7 @@ import { DashboardDetail } from './DashboardDetail';
 import { cycleChartPoints, selectedAdherence, formatMetric } from './dashboard-model';
 import { DashboardPdf } from './DashboardPdf';
 import { DaySessions } from './DashboardDaySessions';
+import { formatIsoDateInLocale, humanizePlanName } from '../client-profile-format';
 
 type DashboardRoutineProps = {
   clientId: string;
@@ -59,7 +60,7 @@ export function DashboardRoutine(props: DashboardRoutineProps): React.JSX.Elemen
               </View>
               <DashboardPdf
                 clientName={props.clientName}
-                title={routine.name}
+                title={humanizePlanName(routine.name)}
                 points={points}
                 metrics={routineMetrics}
                 context={[
@@ -125,18 +126,23 @@ export function DashboardRoutine(props: DashboardRoutineProps): React.JSX.Elemen
 }
 
 function RoutineHeader({ routine }: { routine: ProgressRoutine }): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   return (
     <View style={styles.panel}>
       <View style={styles.between}>
-        <Text style={styles.title}>{routine.name}</Text>
+        <Text style={styles.title}>{humanizePlanName(routine.name)}</Text>
         <Text style={routine.active ? styles.active : styles.muted}>
           {t(`progressDashboard.${routine.active ? 'active' : 'past'}`)}
         </Text>
       </View>
-      <Text
-        style={styles.muted}
-      >{`${routine.from} — ${routine.to ?? t(`progressDashboard.${routine.active ? 'ongoing' : 'unknownEnd'}`)}`}</Text>
+      <Text style={styles.muted}>
+        {`${formatIsoDateInLocale(routine.from, locale)} — ${
+          routine.to
+            ? formatIsoDateInLocale(routine.to, locale)
+            : t(`progressDashboard.${routine.active ? 'ongoing' : 'unknownEnd'}`)
+        }`}
+      </Text>
       <Text style={styles.muted}>
         {`${t('progressDashboard.objectives')}: ${routine.objectives.join(', ') || t('progressDashboard.noObjective')}`}
       </Text>
@@ -183,7 +189,8 @@ export function CycleSelector(props: {
   selected: number[];
   onSelection: (selected: number[], compare: boolean) => void;
 }): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const [draft, setDraft] = useState<number[] | null>(null);
   const [page, setPage] = useState(0);
   const label = props.cycleDays === 7 ? 'week' : 'cycle';
@@ -216,7 +223,9 @@ export function CycleSelector(props: {
               }}
             >
               <Text style={styles.text}>{t(`progressDashboard.${label}`, { count: cycle.index + 1 })}</Text>
-              <Text style={styles.muted}>{`${cycle.from} — ${cycle.to}`}</Text>
+              <Text style={styles.muted}>
+                {`${formatIsoDateInLocale(cycle.from, locale)} — ${formatIsoDateInLocale(cycle.to, locale)}`}
+              </Text>
             </Pressable>
           );
         })}

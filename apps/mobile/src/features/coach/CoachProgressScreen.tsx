@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
 import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
 import { coachRange, isCoachDate } from './coach-calendar';
-import { formatCoachSessionDates } from '../../screens/coach/coach-home-day';
+import { formatCoachSessionDates, formatCoachShortDate } from '../../screens/coach/coach-home-day';
 import { coachProgressParams } from './coach-progress-query';
 import {
   adherenceText,
@@ -19,6 +19,9 @@ import {
   type Adherence,
 } from './coach-outcome-presentation';
 import { CoachPdfButton } from './CoachPdfButton';
+function formatCoachDecimal(value: number): string {
+  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value);
+}
 type Overview = {
   strengthWeekly: {
     weekStart: string;
@@ -102,20 +105,7 @@ export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId:
       ) : null}
       <Text style={ui.muted}>{t('training.recordedOnly')}</Text>
       {showPanel ? <ProgressCharts data={overview.data} sessions={sessions.data ?? []} /> : null}
-      {(showPanel ? (records.data?.records ?? []) : []).map((record) => (
-        <View key={record.exerciseId + record.sessionDate} style={ui.card}>
-          <Text style={ui.label}>{record.exerciseName}</Text>
-          <Text style={ui.title}>
-            {record.e1rm.toFixed(1)}
-            {' kg'}
-          </Text>
-          {record.previousBest && record.previousBest > 0 ? (
-            <Text style={ui.text}>
-              {t('coachWorkspace.improvement', { percent: ((record.e1rm / record.previousBest - 1) * 100).toFixed(1) })}
-            </Text>
-          ) : null}
-        </View>
-      ))}
+      {showPanel ? <RecordCards records={records.data?.records ?? []} /> : null}
       {showPanel ? <CoachStatus query={records} /> : null}
       <CoachStatus query={sessions} empty={sessions.data?.length === 0} />
       {(sessions.data ?? []).map((session) => (
@@ -125,7 +115,7 @@ export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId:
         title={t('coachWorkspace.progress')}
         sections={[
           {
-            title: from + ' — ' + to,
+            title: formatCoachShortDate(from) + ' — ' + formatCoachShortDate(to),
             lines: [t('coachWorkspace.volumeKg') + ': ' + (totalVolume ?? '—'), t('coachWorkspace.sets') + ': ' + totalSets],
           },
           ...(adherence.data ? [{ title: t('training.adherence.title'), lines: adherenceText(adherence.data, t) }] : []),
@@ -139,13 +129,37 @@ export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId:
           {
             title: t('coachWorkspace.records'),
             lines: (records.data?.records ?? []).map(
-              (record) => record.exerciseName + ': ' + record.e1rm.toFixed(1) + ' kg',
+              (record) => record.exerciseName + ': ' + formatCoachDecimal(record.e1rm) + ' kg',
             ),
           },
         ]}
       />
       {showPanel ? <AdvancedProgress clientId={clientId} from={from} to={to} valid={valid} /> : null}
     </CoachPage>
+  );
+}
+function RecordCards({ records }: { records: ProgressRecordsResponse['records'] }) {
+  const { t } = useTranslation();
+  const ui = useCoachUi();
+  return (
+    <>
+      {records.map((record) => (
+        <View key={record.exerciseId + record.sessionDate} style={ui.card}>
+          <Text style={ui.label}>{record.exerciseName}</Text>
+          <Text style={ui.title}>
+            {formatCoachDecimal(record.e1rm)}
+            {' kg'}
+          </Text>
+          {record.previousBest && record.previousBest > 0 ? (
+            <Text style={ui.text}>
+              {t('coachWorkspace.improvement', {
+                percent: formatCoachDecimal((record.e1rm / record.previousBest - 1) * 100),
+              })}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+    </>
   );
 }
 function ProgressCharts({

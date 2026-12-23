@@ -76,7 +76,8 @@ export function formatDelta(current: number | null, previous: number | null): st
   if (current === null || previous === null) return null;
   const delta = Math.round((current - previous) * 10) / 10;
   if (delta === 0) return '0';
-  return delta > 0 ? `+${String(delta)}` : String(delta);
+  const text = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(delta);
+  return delta > 0 ? `+${text}` : text;
 }
 
 export function computeBmi(heightCm: null | number, weightKg: null | number): null | number {
@@ -110,7 +111,11 @@ export function filterActivePhotos(photos: ClientProgressPhoto[]): ClientProgres
 
 export function formatMetric(value: null | number | string, unit: string): string {
   if (value === null || value === undefined || value === '') return '–';
-  return unit ? `${String(value)} ${unit}` : String(value);
+  const numeric = typeof value === 'number' ? value : Number(String(value).trim().replace(',', '.'));
+  const text = Number.isFinite(numeric)
+    ? new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(numeric)
+    : String(value);
+  return unit ? `${text} ${unit}` : text;
 }
 
 export function hasAnyMeasure(client: {

@@ -8,6 +8,8 @@ import { useClientMeasurementsQuery, type ClientMeasurementView } from '../../da
 import { useAuthStore } from '../../store/auth.store';
 import { decodeUserKey } from '../../theme/appearance.logic';
 import { styles as profileStyles } from './ClientProfileEditScreen.styles';
+import { formatIsoDateInLocale } from './client-profile-format';
+import { useTranslation } from 'react-i18next';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 const DAY_KEY = 'day';
@@ -28,6 +30,8 @@ export function MeasurementTools(props: { clientId: string; t: Translate }): Rea
 }
 
 function WeightChart(props: { items: ClientMeasurementView[] }): React.JSX.Element | null {
+  const { i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const points = props.items
     .filter((item) => item.weightKg != null)
     .map((item) => ({ day: (item.measuredAt ?? item.createdAt).slice(0, 10), weight: item.weightKg }));
@@ -37,9 +41,9 @@ function WeightChart(props: { items: ClientMeasurementView[] }): React.JSX.Eleme
       <ResponsiveContainer height={FULL} width={FULL}>
         <LineChart data={points}>
           <CartesianGrid stroke={colors.border} />
-          <XAxis dataKey={DAY_KEY} />
+          <XAxis dataKey={DAY_KEY} tickFormatter={(day: string) => formatIsoDateInLocale(day, locale)} />
           <YAxis />
-          <Tooltip />
+          <Tooltip labelFormatter={(day) => formatIsoDateInLocale(String(day), locale)} />
           <Line dataKey={WEIGHT_KEY} stroke={colors.chartPurple} type={MONOTONE} />
         </LineChart>
       </ResponsiveContainer>
@@ -61,8 +65,8 @@ function MeasurementForm(props: { clientId: string; t: Translate }): React.JSX.E
         `/clients/${props.clientId}/measurements`,
         {
           measuredAt: new Date(when).toISOString(),
-          waistCm: waist ? Number(waist) : null,
-          weightKg: weight ? Number(weight) : null,
+          waistCm: parseMeasureNumber(waist),
+          weightKg: parseMeasureNumber(weight),
         },
       );
       setWeight('');
@@ -91,6 +95,13 @@ function MeasurementForm(props: { clientId: string; t: Translate }): React.JSX.E
 }
 
 const NUMERIC = 'numeric' as const;
+
+function parseMeasureNumber(raw: string): number | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  const parsed = Number(trimmed.replace(',', '.'));
+  return Number.isFinite(parsed) ? parsed : null;
+}
 
 export function ClientIntakeStatus(props: { clientId: string; t: Translate }): React.JSX.Element | null {
   const accessToken = useAuthStore((state) => state.accessToken);

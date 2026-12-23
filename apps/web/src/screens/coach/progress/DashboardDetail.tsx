@@ -6,6 +6,7 @@ import type { ProgressAuditSet, ProgressDailyPoint } from '@trainerpro/shared';
 import { DashboardChart, type DashboardMetric } from './DashboardChart';
 import { dashboardStyles as styles } from './dashboard.styles';
 import { formatMetric, metricSummary, type DashboardPoint } from './dashboard-model';
+import { formatIsoDateInLocale } from '../client-profile-format';
 
 export function DashboardDetail(props: {
   metric: DashboardMetric;
@@ -17,7 +18,8 @@ export function DashboardDetail(props: {
   title: string;
   onClose: () => void;
 }): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const [audit, setAudit] = useState<ProgressDailyPoint | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const summary = metricSummary(props.points, props.metric.key);
@@ -89,7 +91,7 @@ export function DashboardDetail(props: {
                   ? t(`progressDashboard.${props.cycleDays === 7 ? 'week' : 'cycle'}`, {
                       count: (point.cycleIndex ?? index) + 1,
                     })
-                  : String(point.label || point.date)
+                  : formatIsoDateInLocale(String(point.label || point.date), locale)
               }
               variant={selected === index ? 'primary' : 'secondary'}
               size="sm"

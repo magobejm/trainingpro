@@ -3,40 +3,29 @@ import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Eye, EyeOff } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
-import { Badge, Button, colors, type BadgeTone } from '@trainerpro/ui';
+import { Badge, Button, colors } from '@trainerpro/ui';
 import { triageStyles as styles } from './CoachTriageScreen.styles';
-import { formatDate, NO_WORKOUT_DAYS, RISK_ADHERENCE } from '@trainerpro/shared';
 import { AsyncStatus, LoadingState } from '../../components/AsyncStatus';
 import { classifyQueryStatus } from '../../data/classify-query-status';
-import { useCoachTriage } from '../../data/hooks/useCoachTriage';
 import { useCompleteClientFollowup } from '../../data/hooks/useClientFollowups';
 import { useReviewIncidentMutation } from '../../data/hooks/useIncidents';
 import { OnboardingCard } from '../../components/OnboardingGuide';
-import { openTriageChat, openTriageIncident } from './coach-triage-navigation';
 import { CoachTriageCard } from './CoachTriageCard';
 import { SessionDetailModal } from './progress/SessionDetailModal';
-import { ageLabel, buildTriageCard, type TriageCard } from './coach-triage-card';
+import { ageLabel } from './coach-triage-card';
+import { buildAllSections, type SectionData, type Translate } from './coach-triage.build';
 import type { ShellRoute } from '../../layout/usePersistentShellRoute';
 import {
   categoryCount,
   openCount,
   TRIAGE_TABS,
+  todayOpenCount,
   totalOpenCount,
   type Triage,
   type TriageCategoryId,
   type TriageTabId,
 } from './coach-triage.sections';
-
-type Translate = (key: string, options?: Record<string, unknown>) => string;
-type Item = {
-  card: TriageCard;
-  incidentId?: string;
-  key: string;
-  onAction: () => void;
-  onOpen: () => void;
-  sessionId?: null | string;
-};
-type SectionData = { hint?: string; id: TriageCategoryId; items: Item[]; title: string; tone: BadgeTone };
+import { useCoachTriage, type SnoozeRequest } from '../../data/hooks/useCoachTriage';
 
 const MAX_ROWS = 6;
 
@@ -44,7 +33,8 @@ export { ageLabel };
 
 export function CoachTriageScreen(props: { onRouteChange: (route: ShellRoute) => void }): React.JSX.Element {
   const { i18n, t } = useTranslation();
-  const { collapse, query } = useCoachTriage();
+  const { collapse, query, snooze, undoSnooze } = useCoachTriage();
+  const [lastSnooze, setLastSnooze] = React.useState<SnoozeRequest | null>(null);
   const complete = useCompleteClientFollowup();
   const review = useReviewIncidentMutation();
   const client = useQueryClient();
@@ -68,6 +58,15 @@ export function CoachTriageScreen(props: { onRouteChange: (route: ShellRoute) =>
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <TriageHeader collapsed={collapsed} data={query.data} t={t} />
+      {lastSnooze ? (
+        <SnoozeUndo
+          onUndo={() => {
+            undoSnooze.mutate(lastSnooze);
+            setLastSnooze(null);
+          }}
+          t={t}
+        />
+      ) : null}
       {query.isLoading ? (
         <LoadingState label={t('common.loading')} variant="cards" />
       ) : query.isError && !query.data ? (
@@ -104,6 +103,10 @@ export function CoachTriageScreen(props: { onRouteChange: (route: ShellRoute) =>
                       },
                     );
                   }}
+                  onSnooze={(request) => {
+                    snooze.mutate(request);
+                    setLastSnooze(request);
+                  }}
                   onToggle={() => toggle(id)}
                   t={t}
                 />
@@ -124,12 +127,23 @@ function TriageHeader(props: { collapsed: string[]; data: Triage | undefined; t:
         <Text style={styles.title}>{props.t('coach.triage.title')}</Text>
         {props.data ? (
           <Badge
-            label={props.t('coach.triage.pending', { count: totalOpenCount(props.data, props.collapsed) })}
+            label={props.t('coach.triage.pendingToday', { count: todayOpenCount(props.data, props.collapsed) })}
             tone="danger"
+          />
+        ) : null}
+        {props.data && categoryCount(props.data, 'overdue') > 0 ? (
+          <Badge
+            label={props.t('coach.triage.pendingOverdue', { count: categoryCount(props.data, 'overdue') })}
+            tone="warning"
           />
         ) : null}
       </View>
       <Text style={styles.subtitle}>{props.t('coach.triage.subtitle')}</Text>
+      {props.data ? (
+        <Text style={styles.subtitle}>
+          {props.t('coach.triage.pending', { count: totalOpenCount(props.data, props.collapsed) })}
+        </Text>
+      ) : null}
     </View>
   );
 }
@@ -160,6 +174,15 @@ function TriageTabs(props: {
   );
 }
 
+function SnoozeUndo(props: { onUndo: () => void; t: Translate }): React.JSX.Element {
+  return (
+    <View accessibilityRole="alert" style={styles.errorBanner}>
+      <Text style={styles.errorBannerText}>{props.t('coach.triage.snoozed')}</Text>
+      <Button label={props.t('coach.triage.undo')} onPress={props.onUndo} size="sm" variant="secondary" />
+    </View>
+  );
+}
+
 function TriageErrorBanner(props: { onRetry: () => void; t: Translate }): React.JSX.Element {
   return (
     <View accessibilityRole="alert" style={styles.errorBanner}>
@@ -167,239 +190,6 @@ function TriageErrorBanner(props: { onRetry: () => void; t: Translate }): React.
       <Button label={props.t('common.retry')} onPress={props.onRetry} size="sm" variant="secondary" />
     </View>
   );
-}
-
-function buildAllSections(input: {
-  complete: ReturnType<typeof useCompleteClientFollowup>;
-  data: Triage | undefined;
-  go: (route: ShellRoute) => void;
-  language: string;
-  onClose: (id: string) => void;
-  onSession: (id: string) => void;
-  t: Translate;
-}): SectionData[] {
-  return [
-    {
-      id: 'followups',
-      title: input.t('followups.title'),
-      tone: 'warning',
-      items: (input.data?.followups ?? []).map((row) => ({
-        card: buildTriageCard(
-          {
-            dueDate: formatDate(`${row.dueDate}T12:00:00`, input.language),
-            kind: 'followup',
-            name: row.name,
-            note: row.note,
-          },
-          input.t,
-          input.language,
-        ),
-        key: row.id,
-        onAction: () => input.complete.mutate({ clientId: row.clientId, id: row.id }),
-        onOpen: () => openClient(row.clientId, input.go),
-      })),
-    },
-    ...buildChatSections(input),
-    ...buildPlanSections(input),
-  ];
-}
-
-function buildChatSections(input: {
-  data: Triage | undefined;
-  go: (route: ShellRoute) => void;
-  language: string;
-  onClose: (id: string) => void;
-  t: Translate;
-}): SectionData[] {
-  return [
-    {
-      id: 'chat',
-      items: (input.data?.chat ?? []).map((row) => ({
-        card: buildTriageCard({ kind: 'chat', name: row.name, since: row.since }, input.t, input.language),
-        key: row.clientId,
-        onAction: () => openTriageChat(row.clientId, input.go),
-        onOpen: () => openTriageChat(row.clientId, input.go),
-      })),
-      hint: input.t('coach.triage.chatHint'),
-      title: input.t('coach.triage.chat'),
-      tone: 'danger',
-    },
-    {
-      id: 'incidents',
-      items: (input.data?.incidents ?? []).map((row) => ({
-        card: buildTriageCard(
-          {
-            createdAt: row.createdAt,
-            description: row.description,
-            kind: 'incident',
-            name: row.name,
-            severity: row.severity,
-          },
-          input.t,
-          input.language,
-        ),
-        incidentId: row.id,
-        key: row.id,
-        onAction: () => input.onClose(row.id),
-        onOpen: () => openTriageIncident(row.clientId, row.id, input.go),
-        sessionId: row.sessionId,
-      })),
-      title: input.t('coach.triage.incidents'),
-      tone: 'warning',
-    },
-    {
-      id: 'calls',
-      items: (input.data?.calls ?? []).map((row) => ({
-        card: buildTriageCard({ kind: 'call', name: row.name, time: row.time }, input.t, input.language),
-        key: row.id,
-        onAction: () => input.go('coach.calendar'),
-        onOpen: () => input.go('coach.calendar'),
-      })),
-      title: input.t('coach.triage.calls'),
-      tone: 'success',
-    },
-  ];
-}
-
-function buildPlanSections(input: {
-  data: Triage | undefined;
-  go: (route: ShellRoute) => void;
-  language: string;
-  onSession: (id: string) => void;
-  t: Translate;
-}): SectionData[] {
-  return [
-    profileSection(
-      'mood',
-      input.t('coach.triage.mood'),
-      (input.data?.mood ?? []).map((row) => ({
-        clientId: row.clientId,
-        key: row.clientId,
-        name: row.name,
-        what: moodWhat(row, input.t),
-      })),
-      input,
-      input.t('coach.triage.moodHint'),
-    ),
-    {
-      id: 'adherence',
-      items: (input.data?.adherence ?? []).map((row) => ({
-        card: buildTriageCard(
-          {
-            daysWithoutWorkout: row.daysWithoutWorkout,
-            kind: 'adherence',
-            lastSessionId: row.lastSessionId ?? null,
-            name: row.name,
-            weekAdherence: row.weekAdherence,
-          },
-          input.t,
-          input.language,
-        ),
-        key: row.clientId,
-        onAction: () => (row.lastSessionId ? input.onSession(row.lastSessionId) : openClient(row.clientId, input.go)),
-        onOpen: () => openClient(row.clientId, input.go),
-        sessionId: row.lastSessionId,
-      })),
-      hint: input.t('coach.triage.adherenceHint', { days: NO_WORKOUT_DAYS, percent: Math.round(RISK_ADHERENCE * 100) }),
-      title: input.t('coach.triage.adherenceTitle'),
-      tone: 'danger',
-    },
-    profileSection(
-      'reports',
-      input.t('coach.triage.reports'),
-      (input.data?.reports ?? []).map((row) => ({
-        clientId: row.clientId,
-        key: row.id,
-        name: row.name,
-        what: formatDate(`${row.weekStart}T12:00:00`, input.language),
-      })),
-      input,
-    ),
-    profileSection(
-      'wearables',
-      input.t('coach.triage.wearables'),
-      (input.data?.wearableSignals ?? []).map((row) => ({
-        clientId: row.clientId,
-        key: row.clientId,
-        name: row.name,
-        what: wearableWhat(row, input.t),
-      })),
-      input,
-    ),
-    profileSection(
-      'routines',
-      input.t('coach.triage.routines'),
-      (input.data?.routines ?? []).map((row) => ({
-        clientId: row.clientId,
-        key: row.clientId,
-        name: row.name,
-        what: routineWhat(row, input.t),
-      })),
-      input,
-      input.t('coach.triage.routinesHint'),
-    ),
-    profileSection(
-      'nutrition',
-      input.t('coach.triage.nutrition'),
-      (input.data?.nutrition ?? []).map((row) => ({
-        clientId: row.clientId,
-        key: row.clientId,
-        name: row.name,
-        what: input.t('coach.triage.noNutrition'),
-      })),
-      input,
-      input.t('coach.triage.nutritionHint'),
-    ),
-  ];
-}
-
-function profileSection(
-  id: TriageCategoryId,
-  title: string,
-  rows: Array<{ clientId: string; key: string; name: string; what: string }>,
-  input: { go: (route: ShellRoute) => void; language: string; t: Translate },
-  hint?: string,
-): SectionData {
-  return {
-    hint,
-    id,
-    items: rows.map((row) => ({
-      card: buildTriageCard({ kind: 'mood', name: row.name, what: row.what }, input.t, input.language),
-      key: row.key,
-      onAction: () => openClient(row.clientId, input.go),
-      onOpen: () => openClient(row.clientId, input.go),
-    })),
-    title,
-    tone: id === 'reports' ? 'primary' : 'warning',
-  };
-}
-
-function routineWhat(row: Triage['routines'][number], t: Translate): string {
-  if (row.kind === 'noRoutine') return t('coach.triage.noRoutine');
-  if (row.kind === 'noCalendar') return t('coach.triage.noCalendar');
-  return t('coach.triage.daysLeft', { count: row.daysLeft ?? 0 });
-}
-
-function moodWhat(row: Triage['mood'][number], t: Translate): string {
-  const values: Record<string, number | null> = {
-    motivation: row.motivation,
-    pain: row.pain,
-    recovery: row.recovery,
-    sleep: row.sleep,
-  };
-  return row.fields.map((field) => `${t(`coach.triage.field.${field}`)} ${values[field] ?? '-'}/5`).join(' · ');
-}
-
-function wearableWhat(row: { hrvMs: number | null; sleepMinutes: number | null }, t: Translate): string {
-  const parts: string[] = [];
-  if (row.sleepMinutes !== null) parts.push(t('coach.triage.sleep', { hours: (row.sleepMinutes / 60).toFixed(1) }));
-  if (row.hrvMs !== null) parts.push(t('coach.triage.hrv', { value: Math.round(row.hrvMs) }));
-  return parts.join(' · ');
-}
-
-function openClient(clientId: string, onRouteChange: (route: ShellRoute) => void): void {
-  window.history.pushState({}, '', `/coach/clients/${clientId}`);
-  onRouteChange('coach.clients');
 }
 
 function Section(
@@ -410,6 +200,7 @@ function Section(
     count: number;
     onCancelClose: () => void;
     onConfirmClose: (incidentId: string) => void;
+    onSnooze: (request: SnoozeRequest) => void;
     onToggle: () => void;
     t: Translate;
   },
@@ -453,6 +244,7 @@ function Section(
                 onCancelClose={props.onCancelClose}
                 onConfirmClose={() => item.incidentId && props.onConfirmClose(item.incidentId)}
                 onOpen={item.onOpen}
+                onSnooze={item.snooze ? () => props.onSnooze(item.snooze!) : undefined}
               />
             ))
           )}

@@ -3,7 +3,9 @@ import { createApiClient } from '../api-client';
 import { useAuthStore } from '../../store/auth.store';
 import { decodeUserKey } from '../../theme/appearance.logic';
 import type { Triage } from '../../screens/coach/coach-triage.sections';
-import { followupLocalDay } from '@trainerpro/shared';
+import { followupLocalDay, type SnoozableCategory } from '@trainerpro/shared';
+
+export type SnoozeRequest = { category: SnoozableCategory; clientId: string; itemKey: string };
 
 export function useCoachTriage() {
   const accessToken = useAuthStore((state) => state.accessToken);
@@ -24,5 +26,16 @@ export function useCoachTriage() {
     },
     onError: () => void client.invalidateQueries({ queryKey }),
   });
-  return { collapse, query };
+  const refresh = () => void client.invalidateQueries({ queryKey: ['coach', 'triage'] });
+  const snooze = useMutation({
+    mutationFn: (input: SnoozeRequest) =>
+      api().post<{ snoozedUntil: string }>('/coach/triage/snooze', { ...input, today: followupLocalDay() }),
+    onSuccess: refresh,
+  });
+  const undoSnooze = useMutation({
+    mutationFn: (input: Pick<SnoozeRequest, 'category' | 'itemKey'>) =>
+      api().delete(`/coach/triage/snooze?${new URLSearchParams(input)}`),
+    onSuccess: refresh,
+  });
+  return { collapse, query, snooze, undoSnooze };
 }

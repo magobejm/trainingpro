@@ -121,6 +121,7 @@ const copy = {
   calendarUnavailable: ['No se ha podido cargar la agenda', 'The agenda could not be loaded'],
   queueChat: ['Chat sin leer', 'Unread chat'],
   queueIncidents: ['Incidencias abiertas', 'Open incidents'],
+  queueOverdue: ['Incidencias atrasadas', 'Overdue incidents'],
   queueMotivation: ['Motivación', 'Motivation'],
   queuePlan: ['Rutina y nutrición', 'Routine and nutrition'],
   queueFollowups: ['Seguimientos y llamadas', 'Follow-ups and calls'],

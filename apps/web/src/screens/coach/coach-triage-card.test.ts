@@ -77,7 +77,7 @@ describe('buildTriageCard', () => {
       'es',
       now,
     );
-    expect(card.action).toBe('profile');
+    expect(card.action).toBe('reviewAdherence');
   });
 });
 

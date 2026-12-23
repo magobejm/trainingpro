@@ -3,6 +3,8 @@ import { Role } from '@prisma/client';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import type { CoachAdminRepositoryPort, CoachAdminView, CreateCoachInput } from '../../domain/coach-admin.repository.port';
 
+const COACH_USER_SELECT = { email: true, firstName: true, lastName: true } as const;
+
 @Injectable()
 export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
@@ -18,7 +20,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       await this.prisma.organizationMember.update({
         where: { id: membership.id },
         data: { archivedAt: new Date(), isActive: false },
-        include: { user: { select: { email: true } } },
+        include: { user: { select: COACH_USER_SELECT } },
       }),
     );
   }
@@ -30,7 +32,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       where: { organizationId_userId_role: { organizationId, role: Role.COACH, userId } },
       create: { organizationId, role: Role.COACH, userId },
       update: { archivedAt: null, isActive: true },
-      include: { user: { select: { email: true } } },
+      include: { user: { select: COACH_USER_SELECT } },
     });
     return this.withActiveClientCount(membership);
   }
@@ -43,7 +45,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
     const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
     const memberships = await this.prisma.organizationMember.findMany({
       where: { archivedAt: null, organizationId, role: Role.COACH },
-      include: { user: { select: { email: true } } },
+      include: { user: { select: COACH_USER_SELECT } },
       orderBy: { createdAt: 'desc' },
     });
     return this.toCoachViews(memberships);
@@ -82,7 +84,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
     const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
     const memberships = await this.prisma.organizationMember.findMany({
       where: { archivedAt: { not: null }, organizationId, role: Role.COACH },
-      include: { user: { select: { email: true } } },
+      include: { user: { select: COACH_USER_SELECT } },
       orderBy: { archivedAt: 'desc' },
     });
     return this.toCoachViews(memberships);
@@ -95,7 +97,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       await this.prisma.organizationMember.update({
         where: { id: membership.id },
         data: { archivedAt: null, isActive: true },
-        include: { user: { select: { email: true } } },
+        include: { user: { select: COACH_USER_SELECT } },
       }),
     );
   }
@@ -111,7 +113,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       await this.prisma.organizationMember.update({
         where: { id: membership.id },
         data: { isActive },
-        include: { user: { select: { email: true } } },
+        include: { user: { select: COACH_USER_SELECT } },
       }),
     );
   }
@@ -137,11 +139,15 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       where: { OR: [{ email: input.email }, { supabaseUid: input.supabaseUid }] },
       select: { id: true },
     });
+    const name = readProvidedName(input);
     if (existingUser) {
+      if (Object.keys(name).length > 0) {
+        await this.prisma.user.update({ where: { id: existingUser.id }, data: name });
+      }
       return existingUser.id;
     }
     const createdUser = await this.prisma.user.create({
-      data: { email: input.email, supabaseUid: input.supabaseUid },
+      data: { email: input.email, ...name, supabaseUid: input.supabaseUid },
       select: { id: true },
     });
     return createdUser.id;
@@ -195,7 +201,9 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       archivedAt: membership.archivedAt?.toISOString() ?? null,
       coachMembershipId: membership.id,
       email: membership.user.email,
+      firstName: membership.user.firstName,
       isActive: membership.isActive,
+      lastName: membership.user.lastName,
       userId: membership.userId,
     };
   }
@@ -205,6 +213,12 @@ type CoachMembershipRow = {
   archivedAt?: Date | null;
   id: string;
   isActive: boolean;
-  user: { email: string };
+  user: { email: string; firstName: null | string; lastName: null | string };
   userId: string;
 };
+
+function readProvidedName(input: CreateCoachInput): { firstName?: string; lastName?: string } {
+  const firstName = input.firstName?.trim();
+  const lastName = input.lastName?.trim();
+  return { ...(firstName ? { firstName } : {}), ...(lastName ? { lastName } : {}) };
+}

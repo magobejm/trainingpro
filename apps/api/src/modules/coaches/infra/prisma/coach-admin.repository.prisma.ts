@@ -1,6 +1,7 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
+import { coachName } from '@trainerpro/shared';
 import type { CoachAdminRepositoryPort, CoachAdminView, CreateCoachInput } from '../../domain/coach-admin.repository.port';
 
 const COACH_USER_SELECT = { email: true, firstName: true, lastName: true } as const;
@@ -204,6 +205,7 @@ export class CoachAdminRepositoryPrisma implements CoachAdminRepositoryPort {
       firstName: membership.user.firstName,
       isActive: membership.isActive,
       lastName: membership.user.lastName,
+      name: coachName(membership.user),
       userId: membership.userId,
     };
   }

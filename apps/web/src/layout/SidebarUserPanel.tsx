@@ -106,7 +106,6 @@ function SidebarUserPanelView(props: ViewModel): React.JSX.Element {
             style={styles.settingsButton}
           >
             <Text style={styles.gearIcon}>{GEAR_GLYPH}</Text>
-            <Text style={styles.settingsLabel}>{props.t(SIDEBAR_SETTINGS_LABEL_KEY)}</Text>
           </Pressable>
         </View>
       </View>

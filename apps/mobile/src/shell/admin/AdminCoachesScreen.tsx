@@ -149,7 +149,10 @@ function CoachMetrics(): React.JSX.Element | null {
       </View>
       {coaches.map((coach) => (
         <View key={coach.coachEmail} style={styles.metricRow}>
-          <Text style={[styles.metricCell, styles.metricEmail]}>{coach.coachEmail}</Text>
+          <View style={styles.metricEmail}>
+            <Text style={styles.metricCell}>{coach.coachName ?? coach.coachEmail}</Text>
+            {coach.coachName ? <Text style={styles.muted}>{coach.coachEmail}</Text> : null}
+          </View>
           <Text style={styles.metricCell}>{coach.activeClients}</Text>
           <Text style={styles.metricCell}>
             {t('mobile.admin.metrics.adherenceValue', { percent: Math.round(coach.adherencePercent ?? 0) })}

@@ -6,6 +6,7 @@ export type CoachAdminView = {
   firstName: null | string;
   isActive: boolean;
   lastName: null | string;
+  name: string;
   userId: string;
 };
 

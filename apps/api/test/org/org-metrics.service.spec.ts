@@ -1,5 +1,7 @@
 import { OrgMetricsService } from '../../src/modules/org/application/org-metrics.service';
 
+const names = { resolve: jest.fn().mockResolvedValue(null) } as never;
+
 describe('OrgMetricsService.coachMetrics batched queries', () => {
   it('computes multi-coach metrics in batched queries without N+1 loops', async () => {
     const prisma = {
@@ -30,7 +32,7 @@ describe('OrgMetricsService.coachMetrics batched queries', () => {
         ]),
       },
     };
-    const service = new OrgMetricsService(prisma as never);
+    const service = new OrgMetricsService(prisma as never, names);
 
     const res = await service.coachMetrics('admin-1');
 
@@ -41,6 +43,7 @@ describe('OrgMetricsService.coachMetrics batched queries', () => {
           adherencePercent: 86,
           archivedClients: 1,
           coachEmail: 'c1@trainerpro.local',
+          coachName: 'C1',
           incidentResponseHours: 2.3,
         },
         {
@@ -48,6 +51,7 @@ describe('OrgMetricsService.coachMetrics batched queries', () => {
           adherencePercent: 95,
           archivedClients: 0,
           coachEmail: 'c2@trainerpro.local',
+          coachName: 'C2',
           incidentResponseHours: 1.5,
         },
       ],
@@ -82,7 +86,7 @@ describe('OrgMetricsService.coachMetrics zero active clients', () => {
         groupBy: jest.fn().mockResolvedValue([{ _avg: { adherencePercent: 40 }, coachMembershipId: 'coach-empty' }]),
       },
     };
-    const service = new OrgMetricsService(prisma as never);
+    const service = new OrgMetricsService(prisma as never, names);
 
     const res = await service.coachMetrics('admin-1');
 
@@ -92,6 +96,7 @@ describe('OrgMetricsService.coachMetrics zero active clients', () => {
         adherencePercent: 0,
         archivedClients: 2,
         coachEmail: 'empty@trainerpro.local',
+        coachName: 'Empty',
         incidentResponseHours: null,
       },
       {
@@ -99,6 +104,7 @@ describe('OrgMetricsService.coachMetrics zero active clients', () => {
         adherencePercent: 0,
         archivedClients: 0,
         coachEmail: 'none@trainerpro.local',
+        coachName: 'None',
         incidentResponseHours: null,
       },
       {
@@ -106,6 +112,7 @@ describe('OrgMetricsService.coachMetrics zero active clients', () => {
         adherencePercent: 0,
         archivedClients: 0,
         coachEmail: 'small@trainerpro.local',
+        coachName: 'Small',
         incidentResponseHours: null,
       },
     ]);
@@ -122,7 +129,7 @@ describe('OrgMetricsService.coachMetrics empty organization', () => {
       },
       weeklyReport: { groupBy: jest.fn() },
     };
-    const service = new OrgMetricsService(prisma as never);
+    const service = new OrgMetricsService(prisma as never, names);
 
     await expect(service.coachMetrics('admin-1')).resolves.toEqual({ coaches: [] });
     expect(prisma.$queryRaw).not.toHaveBeenCalled();

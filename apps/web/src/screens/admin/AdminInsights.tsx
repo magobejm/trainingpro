@@ -11,6 +11,7 @@ type CoachMetric = {
   adherencePercent: number | null;
   archivedClients: number | null;
   coachEmail: string;
+  coachName?: string;
   incidentResponseHours: number | null;
 };
 type Metrics = { coaches: CoachMetric[] };
@@ -58,11 +59,15 @@ export function CoachMetricsTable(props: { coaches: CoachMetric[]; t: Translate 
             adherence: adherenceLabel(coach.adherencePercent, t),
             clients: coach.activeClients,
             email: coach.coachEmail,
+            name: coach.coachName ?? coach.coachEmail,
           })}
           key={coach.coachEmail}
           style={metricStyles.row}
         >
-          <Text style={[metricStyles.cell, metricStyles.email]}>{coach.coachEmail}</Text>
+          <View style={metricStyles.email}>
+            <Text style={metricStyles.cell}>{coach.coachName ?? coach.coachEmail}</Text>
+            {coach.coachName ? <Text style={metricStyles.emailLine}>{coach.coachEmail}</Text> : null}
+          </View>
           <Text style={metricStyles.cell}>{coach.activeClients}</Text>
           <Text style={metricStyles.cell}>{adherenceLabel(coach.adherencePercent, t)}</Text>
         </View>
@@ -152,6 +157,7 @@ const metricStyles = StyleSheet.create({
     fontVariant: ['tabular-nums'],
   },
   email: { flex: 2 },
+  emailLine: { color: colors.textMuted, fontSize: fontSize.xs },
   head: {
     color: colors.textMuted,
     flex: 1,

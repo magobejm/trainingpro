@@ -1,10 +1,13 @@
-import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { NotificationTopic as PrismaNotificationTopic, Role } from '@prisma/client';
 import type { AuthContext } from '../../../../common/auth-context/auth-context';
+import { completeQueryPage, queryPageWindow } from '../../../../common/pagination/page-query';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
 import { deviceTokenIsActive } from '../../domain/device-token-active';
 import { DEFAULT_PREFERENCE_TOPICS } from '../../domain/notifications.constants';
 import type {
+  ListNotificationEventsQuery,
+  NotificationEventView,
   NotificationTopic,
   NotificationsRepositoryPort,
   NotificationPreferenceView,
@@ -12,6 +15,7 @@ import type {
 } from '../../domain/notifications.repository.port';
 import {
   isUniqueError,
+  mapNotificationEvent,
   mapPreferenceRow,
   toDateKey,
   toDateOnly,
@@ -47,6 +51,38 @@ export class NotificationsRepositoryPrisma implements NotificationsRepositoryPor
         role: owner.role,
       },
     });
+  }
+
+  async listEventsForCoach(
+    context: AuthContext,
+    query: ListNotificationEventsQuery,
+  ): Promise<{ items: NotificationEventView[]; nextCursor?: string | null }> {
+    const coachMembershipId = await this.readCoachMembershipId(context);
+    const limit = query.limit ?? 20;
+    const pageQuery = { cursor: query.cursor, limit };
+    const { after, take } = queryPageWindow(pageQuery);
+    if (after && !Number.isFinite(Date.parse(after.sort))) {
+      throw new BadRequestException('cursor: invalid');
+    }
+    const rows = await this.prisma.notificationEventLog.findMany({
+      include: { client: { select: { firstName: true, lastName: true } } },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take,
+      where: {
+        coachMembershipId,
+        ...(after
+          ? {
+              OR: [{ createdAt: { lt: new Date(after.sort) } }, { createdAt: new Date(after.sort), id: { lt: after.id } }],
+            }
+          : {}),
+      },
+    });
+    const page = completeQueryPage(rows, pageQuery, {
+      direction: 'desc',
+      id: (row) => row.id,
+      sort: (row) => row.createdAt.toISOString(),
+    });
+    return { items: page.items.map(mapNotificationEvent), nextCursor: page.nextCursor };
   }
 
   async listPreferencesForCoach(context: AuthContext): Promise<NotificationPreferenceView[]> {

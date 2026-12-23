@@ -1470,6 +1470,8 @@
   "common.global": "Global",
   "common.view": "View",
   "common.close": "Close",
+  "common.openDatePicker": "Open calendar",
+  "common.datePlaceholder": "dd/mm/yyyy",
   "common.undo": "Undo",
   "common.modalCloseGlyph": "✕",
   "common.search": "Search...",

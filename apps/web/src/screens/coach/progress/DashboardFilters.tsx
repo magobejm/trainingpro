@@ -5,6 +5,7 @@ import { Button, DateTimeField, Select } from '@trainerpro/ui';
 import { dashboardStyles as styles } from './dashboard.styles';
 import { defaultRange, inferRangePreset } from './dashboard-model';
 import type { DateRange } from './progress-screen.types';
+import { dateFieldLabels } from '../../../i18n/dateFieldLabels';
 
 export function DashboardRange(props: {
   range: DateRange;
@@ -48,6 +49,7 @@ export function DashboardRange(props: {
           <View style={styles.row}>
             <DateTimeField
               type={'date'}
+              {...dateFieldLabels(t)}
               label={t('progressDashboard.from')}
               value={draft.from}
               onChange={(from) => setDraft((current) => ({ ...current, from }))}
@@ -55,6 +57,7 @@ export function DashboardRange(props: {
             />
             <DateTimeField
               type={'date'}
+              {...dateFieldLabels(t)}
               label={t('progressDashboard.to')}
               value={draft.to}
               onChange={(to) => setDraft((current) => ({ ...current, to }))}

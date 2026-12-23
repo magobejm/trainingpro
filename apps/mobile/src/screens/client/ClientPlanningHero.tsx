@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import type { ClientRoutine } from '../../data/hooks/useClientRoutineQuery';
+import { formatClientProgressTitle } from './client-display-format';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
 type Props = {
@@ -16,7 +17,7 @@ export function PlanHero({ routine }: Props): React.JSX.Element {
   return (
     <View style={styles.hero}>
       <Text style={styles.label}>{t('client.planning.mesocycle')}</Text>
-      <Text style={styles.name}>{routine.name}</Text>
+      <Text style={styles.name}>{formatClientProgressTitle(routine.name)}</Text>
       <View style={styles.chipRow}>
         <Chip text={t('client.planning.trainingDays', { count: trainingDays })} />
         {routine.expectedCompletionDays ? (

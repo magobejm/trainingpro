@@ -29,13 +29,22 @@ export function ClientFollowupsPanel({ clientId }: { clientId: string }) {
       },
     });
   };
+  const rows = query.data ?? [];
+  const empty = !query.isLoading && !query.isError && rows.length === 0;
   return (
     <Card style={styles.form}>
       <Text style={styles.note}>{t('followups.title')}</Text>
-      <Button label={t('followups.schedule')} onPress={() => setOpen(true)} />
+      {empty ? (
+        <View style={styles.row}>
+          <Text style={styles.body}>{t('followups.empty')}</Text>
+          <Button variant="secondary" label={t('followups.schedule')} onPress={() => setOpen(true)} />
+        </View>
+      ) : (
+        <Button label={t('followups.schedule')} onPress={() => setOpen(true)} />
+      )}
       {query.isLoading ? <Text>{t('common.loading')}</Text> : null}
       {query.isError ? <Button label={t('followups.retry')} onPress={() => void query.refetch()} /> : null}
-      {query.data?.map((row) => (
+      {rows.map((row) => (
         <View key={row.id} style={styles.row}>
           <View style={styles.body}>
             <Text style={styles.note}>{row.note}</Text>
@@ -51,7 +60,6 @@ export function ClientFollowupsPanel({ clientId }: { clientId: string }) {
           />
         </View>
       ))}
-      {query.data?.length === 0 ? <Text>{t('followups.empty')}</Text> : null}
       <Modal
         visible={open}
         title={t('followups.schedule')}

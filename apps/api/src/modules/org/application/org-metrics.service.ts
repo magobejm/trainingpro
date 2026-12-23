@@ -83,19 +83,27 @@ export class OrgMetricsService {
 
   async recordDailySnapshots(now = new Date()): Promise<{ recorded: number }> {
     const day = utcDay(now);
-    const [organizations, counts] = await Promise.all([
-      this.prisma.organization.findMany({ select: { id: true } }),
-      this.prisma.client.groupBy({
-        by: ['organizationId'],
-        where: { archivedAt: null },
-        _count: { _all: true },
-      }),
-    ]);
-    const activeByOrg = new Map(counts.map((row) => [row.organizationId, row._count._all]));
+    const organizations = await this.prisma.organization.findMany({ select: { id: true } });
     for (const organization of organizations) {
-      await this.writeSnapshot(organization.id, day, activeByOrg.get(organization.id) ?? 0);
+      await this.writeSnapshot(organization.id, day, await this.reconcileSeatCounter(organization.id));
     }
     return { recorded: organizations.length };
+  }
+
+  /**
+   * Stores the real number of non-archived clients as the seat counter.
+   * The subscription row is locked before counting, so a concurrent claim or
+   * release waits and then applies on top of the reconciled value.
+   */
+  async reconcileSeatCounter(organizationId: string): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM organization_subscription WHERE organization_id = ${organizationId}::uuid FOR UPDATE
+      `;
+      const active = await tx.client.count({ where: { archivedAt: null, organizationId } });
+      await tx.organizationSubscription.updateMany({ where: { organizationId }, data: { activeClientCount: active } });
+      return active;
+    });
   }
 
   private async recordOrganization(organizationId: string, day: Date): Promise<number> {

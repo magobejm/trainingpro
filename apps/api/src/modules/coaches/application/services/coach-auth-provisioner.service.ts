@@ -1,6 +1,7 @@
 import { Injectable, InternalServerErrorException } from '@nestjs/common';
 import { validateNewPassword } from '@trainerpro/shared';
 import { randomBytes } from 'node:crypto';
+import type { CoachName } from '../../domain/coach-admin.repository.port';
 
 type CoachProvisionResult = {
   created: boolean;
@@ -12,19 +13,20 @@ type SupabaseUser = {
   app_metadata?: Record<string, unknown> & { roles?: string[] };
   email?: string;
   id: string;
+  user_metadata?: Record<string, unknown>;
 };
 
 @Injectable()
 export class CoachAuthProvisionerService {
-  async ensureCoachAuthUser(email: string): Promise<CoachProvisionResult> {
+  async ensureCoachAuthUser(email: string, name: CoachName = {}): Promise<CoachProvisionResult> {
     const normalizedEmail = normalizeEmail(email);
     const existing = await this.findUserByEmail(normalizedEmail);
     if (existing) {
-      await this.mergeCoachRole(existing);
+      await this.mergeCoachRole(existing, toNameMetadata(name));
       return { created: false, temporaryPassword: null, userId: existing.id };
     }
     const temporaryPassword = this.generateTemporaryPassword();
-    const created = await this.createUser(normalizedEmail, temporaryPassword);
+    const created = await this.createUser(normalizedEmail, temporaryPassword, toNameMetadata(name));
     return { created: true, temporaryPassword, userId: created.id };
   }
 
@@ -64,14 +66,19 @@ export class CoachAuthProvisionerService {
     return null;
   }
 
-  private async mergeCoachRole(user: SupabaseUser): Promise<void> {
+  private async mergeCoachRole(user: SupabaseUser, names: Record<string, string>): Promise<void> {
     const existingRoles = user.app_metadata?.roles ?? [];
-    if (existingRoles.includes('coach')) {
+    const needsRole = !existingRoles.includes('coach');
+    const needsName = Object.keys(names).length > 0;
+    if (!needsRole && !needsName) {
       return;
     }
     const roles = [...existingRoles, 'coach'];
     const response = await this.callSupabase(`/auth/v1/admin/users/${user.id}`, {
-      body: JSON.stringify({ app_metadata: { ...(user.app_metadata ?? {}), roles } }),
+      body: JSON.stringify({
+        ...(needsRole ? { app_metadata: { ...(user.app_metadata ?? {}), roles } } : {}),
+        ...(needsName ? { user_metadata: { ...(user.user_metadata ?? {}), ...names } } : {}),
+      }),
       method: 'PUT',
     });
     if (!response.ok) {
@@ -79,13 +86,18 @@ export class CoachAuthProvisionerService {
     }
   }
 
-  private async createUser(email: string, temporaryPassword: string): Promise<{ id: string }> {
+  private async createUser(
+    email: string,
+    temporaryPassword: string,
+    names: Record<string, string> = {},
+  ): Promise<{ id: string }> {
     const response = await this.callSupabase('/auth/v1/admin/users', {
       body: JSON.stringify({
         app_metadata: { must_change_password: true, roles: ['coach'] },
         email,
         email_confirm: true,
         password: temporaryPassword,
+        ...(Object.keys(names).length > 0 ? { user_metadata: names } : {}),
       }),
       method: 'POST',
     });
@@ -156,6 +168,13 @@ export class CoachAuthProvisionerService {
     }
     return value;
   }
+}
+
+/** Only non-empty parts, so a blank value never replaces a stored name. */
+function toNameMetadata(name: CoachName): Record<string, string> {
+  const first = name.firstName?.trim();
+  const last = name.lastName?.trim();
+  return { ...(first ? { first_name: first } : {}), ...(last ? { last_name: last } : {}) };
 }
 
 function normalizeEmail(value?: string): string {

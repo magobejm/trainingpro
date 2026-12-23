@@ -48,6 +48,9 @@ export const styles = StyleSheet.create({
     gap: 2,
     paddingRight: space.md,
   },
+  formFields: {
+    gap: space.md,
+  },
   list: {
     gap: space.md,
   },

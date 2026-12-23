@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { useFormatDate } from '../../i18n/useFormatDate';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { Button, useToast } from '@trainerpro/ui';
+import type { CreateCoachPayload } from '@trainerpro/shared';
 import { QueryResult } from '../../components/AsyncStatus';
 import '../../i18n';
 import {
@@ -17,7 +18,7 @@ import { useArchivedCoachesQuery, useCoachesQuery, type CoachView } from '../../
 import { styles } from './CoachesScreen.styles';
 
 import { CoachMetricsCard } from './AdminInsights';
-import { coachDisplayName } from './coach-display-name';
+import { coachName } from './coach-display-name';
 import {
   ArchiveCoachModal,
   ArchivedCoachActions,
@@ -87,8 +88,8 @@ function useCoachesViewModel() {
     toggleMutation.mutate({ coachMembershipId: coach.coachMembershipId, isActive: coach.isActive }, feedback);
   const onRestore = (coachMembershipId: string) => restoreMutation.mutate(coachMembershipId, feedback);
 
-  const onSubmitCreate = (email: string) => {
-    createMutation.mutate(email, {
+  const onSubmitCreate = (input: CreateCoachPayload) => {
+    createMutation.mutate(input, {
       onError: feedback.onError,
       onSuccess: (result) => {
         setCreateResult(result);
@@ -407,7 +408,7 @@ function CoachRow(props: {
   t: Translate;
 }): React.JSX.Element {
   const [menuOpen, setMenuOpen] = useState(false);
-  const name = coachDisplayName(props.coach.email);
+  const name = coachName(props.coach);
   return (
     <View style={[styles.row, menuOpen && styles.rowRaised]}>
       <View style={styles.rowIdentity}>
@@ -445,7 +446,7 @@ function ArchivedCoachRow(props: {
 }): React.JSX.Element {
   const format = useFormatDate();
   const archivedDate = props.coach.archivedAt ? format(props.coach.archivedAt) : '';
-  const name = coachDisplayName(props.coach.email);
+  const name = coachName(props.coach);
   return (
     <View style={[styles.row, styles.rowArchived]}>
       <View style={styles.rowIdentity}>

@@ -58,7 +58,7 @@ export class CoachesAdminController {
   @Post()
   create(@Body() body: CreateCoachDto, @Req() request: HttpAuthRequest) {
     const parsed = CreateCoachDto.schema.parse(body);
-    return this.createCoachUseCase.execute(readAdminUid(request), { email: parsed.email });
+    return this.createCoachUseCase.execute(readAdminUid(request), parsed);
   }
 
   @Patch(':coachMembershipId/activate')

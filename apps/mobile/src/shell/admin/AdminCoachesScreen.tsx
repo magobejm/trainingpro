@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { buildCreateCoachPayload, coachName } from '@trainerpro/shared';
 import { CoachButton, CoachField, CoachPage, CoachStatus, confirmCoachDelete } from '../../features/coach/CoachUi';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useCoachActionMutation, useCreateCoachMutation, type CoachAction } from '../../data/hooks/useCoachMutations';
@@ -16,7 +17,7 @@ export function AdminCoachesScreen(): React.JSX.Element {
   const run = (coach: CoachView, next: CoachAction): void => {
     const go = (): void => action.mutate({ action: next, coachMembershipId: coach.coachMembershipId });
     if (next === 'archive') {
-      confirmCoachDelete(coach.email, go, (key) => t(key));
+      confirmCoachDelete(coachName(coach), go, (key) => t(key));
     } else {
       go();
     }
@@ -41,13 +42,15 @@ export function AdminCoachesScreen(): React.JSX.Element {
 function CreateCoachCard(): React.JSX.Element {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);
-  const [email, setEmail] = React.useState('');
+  const [draft, setDraft] = React.useState(EMPTY_COACH_DRAFT);
+  const payload = buildCreateCoachPayload(draft);
   const create = useCreateCoachMutation();
   const [copied, setCopied] = React.useState(false);
   const password = create.data?.credentials.temporaryPassword ?? null;
   const submit = (): void => {
+    if (!payload) return;
     setCopied(false);
-    create.mutate(email.trim(), { onSuccess: () => setEmail('') });
+    create.mutate(payload, { onSuccess: () => setDraft(EMPTY_COACH_DRAFT) });
   };
   const copy = (): void => {
     const nav = globalThis as { navigator?: { clipboard?: { writeText: (text: string) => Promise<void> } } };
@@ -57,9 +60,9 @@ function CreateCoachCard(): React.JSX.Element {
   };
   return (
     <View style={styles.card}>
-      <CoachField label={t('mobile.admin.coaches.email')} onChange={setEmail} value={email} />
+      <CreateCoachFields draft={draft} onChange={setDraft} />
       <CoachButton
-        disabled={!email.trim()}
+        disabled={!payload}
         label={t('mobile.admin.coaches.create')}
         loading={create.isPending}
         onPress={submit}
@@ -79,6 +82,25 @@ function CreateCoachCard(): React.JSX.Element {
   );
 }
 
+const EMPTY_COACH_DRAFT = { email: '', firstName: '', lastName: '' };
+
+type CoachDraftProps = {
+  draft: typeof EMPTY_COACH_DRAFT;
+  onChange: (draft: typeof EMPTY_COACH_DRAFT) => void;
+};
+
+function CreateCoachFields(props: CoachDraftProps): React.JSX.Element {
+  const { t } = useTranslation();
+  const set = (key: keyof typeof EMPTY_COACH_DRAFT) => (value: string) => props.onChange({ ...props.draft, [key]: value });
+  return (
+    <>
+      <CoachField label={t('mobile.admin.coaches.firstName')} onChange={set('firstName')} value={props.draft.firstName} />
+      <CoachField label={t('mobile.admin.coaches.lastName')} onChange={set('lastName')} value={props.draft.lastName} />
+      <CoachField label={t('mobile.admin.coaches.email')} onChange={set('email')} value={props.draft.email} />
+    </>
+  );
+}
+
 type CoachCardProps = { coach: CoachView; onAction: (coach: CoachView, action: CoachAction) => void };
 
 function CoachCard(props: CoachCardProps): React.JSX.Element {
@@ -89,7 +111,8 @@ function CoachCard(props: CoachCardProps): React.JSX.Element {
   const status = coach.isActive ? t('mobile.admin.coaches.statusActive') : t('mobile.admin.coaches.statusInactive');
   return (
     <View style={styles.card}>
-      <Text style={styles.label}>{coach.email}</Text>
+      <Text style={styles.label}>{coachName(coach)}</Text>
+      <Text style={styles.muted}>{coach.email}</Text>
       {archived ? null : <Text style={styles.muted}>{status}</Text>}
       <View style={styles.row}>
         {archived ? (

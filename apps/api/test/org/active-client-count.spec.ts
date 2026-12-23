@@ -73,7 +73,10 @@ describe('daily snapshot reconciliation', () => {
       organization: { findMany: jest.fn().mockResolvedValue([{ id: 'org' }]) },
     };
 
-    const result = await new OrgMetricsService(prisma as never).recordDailySnapshots(new Date('2026-12-23T10:00:00Z'));
+    const names = { resolve: jest.fn().mockResolvedValue(null) } as never;
+    const result = await new OrgMetricsService(prisma as never, names).recordDailySnapshots(
+      new Date('2026-12-23T10:00:00Z'),
+    );
 
     expect(result).toEqual({ recorded: 1 });
     expect(order).toEqual(['lock', 'count', 'update']);

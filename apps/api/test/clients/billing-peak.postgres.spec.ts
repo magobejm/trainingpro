@@ -4,6 +4,8 @@ import type { PrismaService } from '../../src/common/prisma/prisma.service';
 import { claimClientSeat, releaseClientSeat } from '../../src/modules/clients/infra/prisma/client.repository.prisma.ops';
 import { OrgMetricsService } from '../../src/modules/org/application/org-metrics.service';
 
+const names = { resolve: async () => null } as never;
+
 const url = process.env.TEST_SESSION_DATABASE_URL;
 const postgres = url ? describe : describe.skip;
 jest.setTimeout(30000);
@@ -80,14 +82,14 @@ postgres('monthly billing peak against PostgreSQL', () => {
   it('preserves the peak during concurrent administration reads with lower counts', async () => {
     await claim();
     await claim();
-    const metrics = new OrgMetricsService(db as PrismaService);
+    const metrics = new OrgMetricsService(db as PrismaService, names);
     const results = await Promise.all([metrics.billingEstimate(uid), metrics.billingEstimate(uid)]);
     expect(results.map((result) => result.peakActiveClients)).toEqual([12, 12]);
     expect((await peak()).activeClientCount).toBe(12);
   });
 
   it('reconciles a drifted seat counter with the real client count', async () => {
-    const metrics = new OrgMetricsService(db as PrismaService);
+    const metrics = new OrgMetricsService(db as PrismaService, names);
     await expect(metrics.reconcileSeatCounter(organizationId)).resolves.toBe(0);
     expect((await db.organizationSubscription.findUniqueOrThrow({ where: { organizationId } })).activeClientCount).toBe(0);
   });
@@ -96,6 +98,6 @@ postgres('monthly billing peak against PostgreSQL', () => {
     const previousMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0));
     await db.billingSnapshot.create({ data: { organizationId, day: previousMonth, activeClientCount: 30 } });
     await claim();
-    expect((await new OrgMetricsService(db as PrismaService).billingEstimate(uid)).peakActiveClients).toBe(11);
+    expect((await new OrgMetricsService(db as PrismaService, names).billingEstimate(uid)).peakActiveClients).toBe(11);
   });
 });

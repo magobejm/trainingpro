@@ -18946,6 +18946,68 @@
         "x-roles": ["coach", "client"]
       }
     },
+    "/notifications/events": {
+      "get": {
+        "operationId": "get_notifications_events",
+        "parameters": [
+          {
+            "description": "Paginación",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Paginación",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Respuesta correcta"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "No autenticado"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HttpError"
+                }
+              }
+            },
+            "description": "Rol o permiso no permitido"
+          }
+        },
+        "security": [
+          {
+            "activeRole": [],
+            "bearer": []
+          }
+        ],
+        "summary": "GET /notifications/events",
+        "x-controller": "NotificationsController",
+        "x-filters": [],
+        "x-guards": ["AuthGuard", "RolesGuard"],
+        "x-pagination": ["cursor", "limit"],
+        "x-roles": ["coach"]
+      }
+    },
     "/notifications/preferences": {
       "get": {
         "operationId": "get_notifications_preferences",

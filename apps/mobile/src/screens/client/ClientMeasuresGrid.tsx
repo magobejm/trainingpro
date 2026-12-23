@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import type { ClientMe } from '../../data/hooks/useClientMeQuery';
 import { useUnitPreferences } from '../../store/client-preferences.store';
+import { getCurrentLocale } from '../../i18n/locale';
 import { formatWeight } from '../../utils/units';
+import { clientDecimalSeparator } from './client-display-format';
 import { computeBmi, formatMetric } from './client-measures.helpers';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
@@ -33,7 +35,10 @@ export function MeasuresGrid({ client, onAddHeight }: Props): React.JSX.Element 
       )}
       <MeasureCard
         label={t('client.measures.fields.weight')}
-        value={formatWeight(client.weightKg, weightUnit, { fallback: '–' })}
+        value={formatWeight(client.weightKg, weightUnit, {
+          fallback: '–',
+          separator: clientDecimalSeparator(getCurrentLocale()),
+        })}
       />
       <MeasureCard label={t('client.measures.fields.waist')} value={formatMetric(client.waistCm, 'cm')} />
       <MeasureCard label={t('client.measures.fields.hip')} value={formatMetric(client.hipCm, 'cm')} />

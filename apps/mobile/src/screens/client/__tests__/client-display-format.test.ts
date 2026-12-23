@@ -1,4 +1,9 @@
-import { formatClientMeasureHistory, formatClientProgressRange, formatClientProgressTitle } from '../client-display-format';
+import {
+  formatClientDecimal,
+  formatClientMeasureHistory,
+  formatClientProgressRange,
+  formatClientProgressTitle,
+} from '../client-display-format';
 
 describe('client display format', () => {
   it('uses the measurement date and a Spanish decimal comma', () => {
@@ -16,6 +21,11 @@ describe('client display format', () => {
     expect(line.when).not.toContain('27');
     expect(line.values).toContain('68,5 kg');
     expect(line.values).not.toContain('68.5');
+  });
+
+  it('formats profile weight with a Spanish decimal comma', () => {
+    expect(formatClientDecimal(68.5, 'es-ES')).toBe('68,5');
+    expect(formatClientDecimal(68.5, 'es-ES')).not.toContain('68.5');
   });
 
   it('humanizes routine names and formats progress ranges', () => {

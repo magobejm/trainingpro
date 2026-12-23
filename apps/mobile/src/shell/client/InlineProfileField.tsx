@@ -7,6 +7,7 @@ import { pickMealPhoto } from '../../screens/client/MealPhotoButton';
 import type { MeasurementKey } from '../../screens/client/client-measures.helpers';
 import { useRecordMeasurementMutation } from '../../screens/client/use-client-progress';
 import { useUnitPreferences } from '../../store/client-preferences.store';
+import { formatClientDecimal } from '../../screens/client/client-display-format';
 import { kgToDisplayWeight, type WeightUnit } from '../../utils/units';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { AvatarImage } from './client-shell.primitives';
@@ -58,11 +59,14 @@ export function ProfileMeasureStat(props: {
 }): React.JSX.Element {
   const { weightUnit } = useUnitPreferences();
   const current = props.client[props.measure];
+  const displayWeight = props.measure === 'weightKg' && current != null ? kgToDisplayWeight(current, weightUnit, 1) : null;
   const display =
     current == null
       ? ''
       : props.measure === 'weightKg'
-        ? String(kgToDisplayWeight(current, weightUnit, 1))
+        ? displayWeight == null
+          ? ''
+          : formatClientDecimal(displayWeight)
         : String(current);
   const save = useRecordMeasurementMutation();
   const editor = useInlineEditor(display, (raw) => saveMeasure(save.mutateAsync, current, props.measure, raw, weightUnit));

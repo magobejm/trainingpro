@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import type { Triage } from '../../features/coach/coach-triage-model';
+import { splitTriageIncidents, type Triage } from '../../features/coach/coach-triage-model';
 import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
 import { CoachStatus } from '../../features/coach/CoachUi';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
@@ -30,24 +30,7 @@ export function CoachHomeQueues(props: {
   const [plansOpen, setPlansOpen] = useState(false);
   return (
     <View style={styles.stack}>
-      <CoachSectionLabel>{c('todaySessions')}</CoachSectionLabel>
-      <CoachStatus query={props.agenda} />
-      {props.agenda.isLoading ? <Text style={styles.note}>{c('calendarLoading')}</Text> : null}
-      {props.agenda.isError ? <Text style={styles.note}>{c('calendarUnavailable')}</Text> : null}
-      {!props.agenda.isLoading && !props.agenda.isError && props.sessions.length === 0 ? (
-        <Text style={styles.note}>{c('noSessionsToday')}</Text>
-      ) : null}
-      {props.sessions.map((item) => (
-        <CoachNavRow
-          key={item.id}
-          onPress={() => {
-            if (item.sessionId) props.onSession(item.sessionId);
-            else if (item.clientId) props.onClient(item.clientId);
-          }}
-          subtitle={[item.title, item.time].filter(Boolean).join(' · ')}
-          title={item.clientName || c('clientFallback')}
-        />
-      ))}
+      <TodaySessions c={c} props={props} styles={styles} />
       <Queue
         title={c('queueChat')}
         empty={c('queueEmpty')}
@@ -62,7 +45,21 @@ export function CoachHomeQueues(props: {
         title={c('queueIncidents')}
         empty={c('queueEmpty')}
         subtitleLines={2}
-        rows={(triage?.incidents ?? []).map((row) => ({
+        rows={splitTriageIncidents(triage?.incidents).recent.map((row) => ({
+          detail: incidentQueueDetail(
+            t('coachWorkspace.severity.' + row.severity, { defaultValue: row.severity }),
+            row.description,
+          ),
+          id: row.id,
+          name: row.name,
+          onPress: () => props.onIncident(row.id),
+        }))}
+      />
+      <Queue
+        title={c('queueOverdue')}
+        empty={c('queueEmpty')}
+        subtitleLines={2}
+        rows={splitTriageIncidents(triage?.incidents).overdue.map((row) => ({
           detail: incidentQueueDetail(
             t('coachWorkspace.severity.' + row.severity, { defaultValue: row.severity }),
             row.description,
@@ -98,6 +95,41 @@ export function CoachHomeQueues(props: {
         toggle={c('viewPlans')}
       />
     </View>
+  );
+}
+
+function TodaySessions(props: {
+  c: Copy;
+  props: {
+    agenda: QueryState;
+    onClient: (clientId: string) => void;
+    onSession: (sessionId: string) => void;
+    sessions: TodaySessionItem[];
+  };
+  styles: ReturnType<typeof createStyles>;
+}) {
+  const { agenda, onClient, onSession, sessions } = props.props;
+  return (
+    <>
+      <CoachSectionLabel>{props.c('todaySessions')}</CoachSectionLabel>
+      <CoachStatus query={agenda} />
+      {agenda.isLoading ? <Text style={props.styles.note}>{props.c('calendarLoading')}</Text> : null}
+      {agenda.isError ? <Text style={props.styles.note}>{props.c('calendarUnavailable')}</Text> : null}
+      {!agenda.isLoading && !agenda.isError && sessions.length === 0 ? (
+        <Text style={props.styles.note}>{props.c('noSessionsToday')}</Text>
+      ) : null}
+      {sessions.map((item) => (
+        <CoachNavRow
+          key={item.id}
+          onPress={() => {
+            if (item.sessionId) onSession(item.sessionId);
+            else if (item.clientId) onClient(item.clientId);
+          }}
+          subtitle={[item.title, item.time].filter(Boolean).join(' · ')}
+          title={item.clientName || props.c('clientFallback')}
+        />
+      ))}
+    </>
   );
 }
 

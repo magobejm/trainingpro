@@ -2,7 +2,21 @@ import { NO_WORKOUT_DAYS, RISK_ADHERENCE } from '@trainerpro/shared';
 
 type Translate = (key: string, options?: Record<string, unknown>) => string;
 
-export type TriageCardAction = 'calendar' | 'close' | 'complete' | 'profile' | 'reply' | 'session';
+export type TriageCardAction =
+  | 'assignCalendar'
+  | 'assignPlan'
+  | 'assignRoutine'
+  | 'calendar'
+  | 'close'
+  | 'complete'
+  | 'profile'
+  | 'renewRoutine'
+  | 'reply'
+  | 'reviewAdherence'
+  | 'reviewMood'
+  | 'reviewReport'
+  | 'reviewWearable'
+  | 'session';
 
 export type TriageCard = {
   action: TriageCardAction;
@@ -25,7 +39,21 @@ export type TriageCardInput =
   | { kind: 'call'; name: string; time: string }
   | { kind: 'chat'; name: string; since: string }
   | { dueDate: string; kind: 'followup'; name: string; note: string }
-  | { kind: 'mood' | 'nutrition' | 'report' | 'routine' | 'wearable'; name: string; what: string };
+  | { kind: 'routine'; name: string; routineKind: 'ending' | 'noCalendar' | 'noRoutine'; what: string }
+  | { kind: 'mood' | 'nutrition' | 'report' | 'wearable'; name: string; what: string };
+
+const KIND_ACTION = {
+  mood: 'reviewMood',
+  nutrition: 'assignPlan',
+  report: 'reviewReport',
+  wearable: 'reviewWearable',
+} as const;
+
+const ROUTINE_ACTION = {
+  ending: 'renewRoutine',
+  noCalendar: 'assignCalendar',
+  noRoutine: 'assignRoutine',
+} as const;
 
 export function ageDays(iso: string, now = new Date()): number {
   return Math.max(0, Math.floor((now.getTime() - new Date(iso).getTime()) / 86_400_000));
@@ -50,7 +78,10 @@ export function buildTriageCard(input: TriageCardInput, t: Translate, language: 
     return { action: 'complete', name: input.name, what: `${input.dueDate} · ${input.note}` };
   }
   if (input.kind === 'call') return { action: 'calendar', name: input.name, what: input.time };
-  return { action: 'profile', name: input.name, what: input.what };
+  if (input.kind === 'routine') {
+    return { action: ROUTINE_ACTION[input.routineKind], name: input.name, what: input.what };
+  }
+  return { action: KIND_ACTION[input.kind], name: input.name, what: input.what };
 }
 
 function chatCard(input: Extract<TriageCardInput, { kind: 'chat' }>, t: Translate, language: string, now: Date): TriageCard {
@@ -85,7 +116,7 @@ function adherenceCard(input: Extract<TriageCardInput, { kind: 'adherence' }>, t
     parts.push(t('coach.triage.noWorkout', { days: input.daysWithoutWorkout }));
   }
   return {
-    action: input.lastSessionId ? 'session' : 'profile',
+    action: input.lastSessionId ? 'session' : 'reviewAdherence',
     age: input.daysWithoutWorkout != null ? t('coach.triage.ageDays', { count: input.daysWithoutWorkout }) : undefined,
     ageDays: input.daysWithoutWorkout ?? undefined,
     name: input.name,

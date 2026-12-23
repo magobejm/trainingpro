@@ -4,6 +4,8 @@ export const LOW_CHECKIN_BELOW = 3;
 export const ROUTINE_ENDING_DAYS = 14;
 export const NO_WORKOUT_DAYS = 3;
 export const WEEK_ADHERENCE_BELOW = 0.5;
+/** Una incidencia abierta más de estos días pasa a la cola de atrasadas. */
+export const INCIDENT_OVERDUE_DAYS = 14;
 
 export type LowCheckinField = 'motivation' | 'pain' | 'recovery' | 'sleep';
 

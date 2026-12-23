@@ -10,6 +10,8 @@ import {
   TRIAGE_TABS,
   categoryCount,
   openCount,
+  splitTriageIncidents,
+  todayOpenCount,
   totalOpenCount,
   type Triage,
   type TriageCategoryId,
@@ -47,7 +49,11 @@ export function CoachTriageScreen(props: TriageActions): React.JSX.Element {
   return (
     <CoachPage title={c('triage.title')}>
       <Text style={ui.muted}>{c('triage.subtitle')}</Text>
-      <Text style={ui.label}>{c('triage.pending', { count: totalOpenCount(data, collapsed) })}</Text>
+      <Text style={ui.label}>{c('triage.pendingToday', { count: todayOpenCount(data, collapsed) })}</Text>
+      {categoryCount(data, 'overdue') > 0 ? (
+        <Text style={ui.label}>{c('triage.pendingOverdue', { count: categoryCount(data, 'overdue') })}</Text>
+      ) : null}
+      <Text style={ui.muted}>{c('triage.pending', { count: totalOpenCount(data, collapsed) })}</Text>
       <CoachStatus query={query} />
       <View style={styles.tabs}>
         {TRIAGE_TABS.map((entry) => (
@@ -145,6 +151,7 @@ function buildSections(
     percent: Math.round(RISK_ADHERENCE * 100),
   });
   return {
+    ...followupAndIncidentSections(data, c, go),
     chat: {
       hint: c('triage.chatHint'),
       title: c('triage.chat'),
@@ -153,15 +160,6 @@ function buildSections(
         name: row.name,
         detail: c('triage.chatSince', { date: formatSince(row.since, language) }),
         onPress: () => go.onChat(row.clientId),
-      })),
-    },
-    incidents: {
-      title: c('triage.incidents'),
-      rows: (data?.incidents ?? []).map((row) => ({
-        key: row.id,
-        name: row.name,
-        detail: row.severity,
-        onPress: () => go.onIncident(row.id),
       })),
     },
     calls: {
@@ -231,6 +229,29 @@ function buildSections(
         onPress: () => go.onClient(row.clientId),
       })),
     },
+  };
+}
+
+function followupAndIncidentSections(data: Triage | undefined, c: Copy, go: TriageActions) {
+  const split = splitTriageIncidents(data?.incidents);
+  const incidentRow = (row: Triage['incidents'][number]) => ({
+    key: row.id,
+    name: row.name,
+    detail: row.severity,
+    onPress: () => go.onIncident(row.id),
+  });
+  return {
+    followups: {
+      title: c('triage.followups'),
+      rows: (data?.followups ?? []).map((row) => ({
+        key: row.id,
+        name: row.name,
+        detail: [row.dueDate, row.note].filter(Boolean).join(' · '),
+        onPress: () => go.onClient(row.clientId),
+      })),
+    },
+    incidents: { title: c('triage.incidents'), rows: split.recent.map(incidentRow) },
+    overdue: { title: c('triage.overdue'), rows: split.overdue.map(incidentRow) },
   };
 }
 

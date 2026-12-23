@@ -14,6 +14,7 @@ import {
   readUnreadChats,
 } from './coach-home-signals.prisma';
 import { triageIncidentView } from './triage-incident-view';
+import { readActiveSnoozes, withoutSnoozed } from './triage-snooze.service';
 
 export const TRIAGE_CATEGORIES = [
   'chat',
@@ -26,6 +27,7 @@ export const TRIAGE_CATEGORIES = [
   'routines',
   'nutrition',
   'followups',
+  'overdue',
 ] as const;
 
 @Injectable()
@@ -51,6 +53,9 @@ export class CoachTriageService {
       where: { archivedAt: null, coachMembershipId: membership.id },
     });
     const ids = clients.map((client) => client.id);
+    const snoozed = await readActiveSnoozes(this.prisma, membership.id, followupToday);
+    const openIncidents = openIncidentWhere(membership.id);
+    const snoozedIds = snoozedKeys(snoozed);
     const [chat, adherence, checkins, incidents, reports, calls, routines, noNutrition, member, followups, wearable] =
       await Promise.all([
         readUnreadChats(this.prisma, membership.id, ids, now),
@@ -59,12 +64,12 @@ export class CoachTriageService {
         this.prisma.incident.findMany({
           orderBy: [{ severity: 'desc' }, { createdAt: 'asc' }],
           take: 30,
-          where: { archivedAt: null, coachMembershipId: membership.id, coachResponse: null, status: IncidentStatus.OPEN },
+          where: { ...openIncidents, id: { notIn: snoozedIds('incidents') } },
         }),
         this.prisma.weeklyReport.findMany({
           orderBy: { weekStartDate: 'desc' },
           take: 30,
-          where: { coachMembershipId: membership.id, reviewedAt: null },
+          where: { coachMembershipId: membership.id, id: { notIn: snoozedIds('reports') }, reviewedAt: null },
         }),
         this.prisma.callProposal.findMany({
           where: { coachMembershipId: membership.id, date: today, status: { in: ['pending', 'accepted'] } },
@@ -78,12 +83,13 @@ export class CoachTriageService {
         readDueClientFollowups(this.prisma, membership.id, followupToday),
         this.integrations.signalsFor(ids),
       ]);
+    const openIncidentCount = await this.prisma.incident.count({ where: openIncidents });
     const names = new Map(clients.map((client) => [client.id, `${client.firstName} ${client.lastName}`.trim()]));
     const nameOf = (id: string) => names.get(id) ?? '';
     return {
       followups: followups.map((row) => ({ ...followupView(row), name: nameOf(row.clientId) })),
-      adherence: [...adherence].flatMap(([clientId, signal]) =>
-        isLowAdherence(signal) ? [{ clientId, ...signal, name: nameOf(clientId) }] : [],
+      adherence: withoutSnoozed(snoozed, 'adherence', [...adherence], ([clientId]) => clientId).flatMap(
+        ([clientId, signal]) => (isLowAdherence(signal) ? [{ clientId, ...signal, name: nameOf(clientId) }] : []),
       ),
       calls: calls.map((call) => ({
         clientId: call.clientId,
@@ -111,18 +117,35 @@ export class CoachTriageService {
             ]
           : [];
       }),
-      nutrition: noNutrition.map((clientId) => ({ clientId, name: nameOf(clientId) })),
+      nutrition: withoutSnoozed(snoozed, 'nutrition', noNutrition, (clientId) => clientId).map((clientId) => ({
+        clientId,
+        name: nameOf(clientId),
+      })),
+      openIncidentCount,
       reports: reports.map((report) => ({
         clientId: report.clientId,
         id: report.id,
         name: nameOf(report.clientId),
         weekStart: report.weekStartDate.toISOString().slice(0, 10),
       })),
-      routines: routines.map((row) => ({ ...row.alert, clientId: row.clientId, name: nameOf(row.clientId) })),
+      routines: withoutSnoozed(snoozed, 'routines', routines, (row) => row.clientId).map((row) => ({
+        ...row.alert,
+        clientId: row.clientId,
+        name: nameOf(row.clientId),
+      })),
       wearableSignals: wearable.map((signal) => ({
         ...signal,
         name: nameOf(signal.clientId),
       })),
     };
   }
+}
+
+function openIncidentWhere(coachMembershipId: string) {
+  return { archivedAt: null, coachMembershipId, coachResponse: null, status: IncidentStatus.OPEN };
+}
+
+function snoozedKeys(snoozed: Set<string>) {
+  return (category: string) =>
+    [...snoozed].filter((key) => key.startsWith(`${category}:`)).map((key) => key.slice(category.length + 1));
 }

@@ -86,6 +86,12 @@ postgres('monthly billing peak against PostgreSQL', () => {
     expect((await peak()).activeClientCount).toBe(12);
   });
 
+  it('reconciles a drifted seat counter with the real client count', async () => {
+    const metrics = new OrgMetricsService(db as PrismaService);
+    await expect(metrics.reconcileSeatCounter(organizationId)).resolves.toBe(0);
+    expect((await db.organizationSubscription.findUniqueOrThrow({ where: { organizationId } })).activeClientCount).toBe(0);
+  });
+
   it('keeps the previous month separate from the current month', async () => {
     const previousMonth = new Date(Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), 0));
     await db.billingSnapshot.create({ data: { organizationId, day: previousMonth, activeClientCount: 30 } });

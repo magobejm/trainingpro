@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import type { CreateCoachPayload } from '@trainerpro/shared';
 import { createApiClient } from '../api-client';
 import { useAuthStore } from '../../store/auth.store';
 import type { CoachView } from './useCoachesQuery';
@@ -28,7 +29,7 @@ export function useCreateCoachMutation() {
   const client = useAdminClient();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (email: string) => client().post<CreateCoachResult>('/coaches', { email }),
+    mutationFn: (input: CreateCoachPayload) => client().post<CreateCoachResult>('/coaches', input),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['coaches'] });
     },

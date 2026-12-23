@@ -1,6 +1,7 @@
 export type ActiveRole = 'admin' | 'coach' | 'client';
 export * from './first-workout-guide';
 export * from './role-choice';
+export * from './coach-name';
 export { isHttpUrl } from './safe-url';
 export {
   chatMessageListSchema,

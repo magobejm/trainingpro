@@ -4,37 +4,37 @@ import { Pressable, Text, View } from 'react-native';
 import { Button, Modal, TextField } from '@trainerpro/ui';
 import { QueryResult } from '../../components/AsyncStatus';
 import '../../i18n';
+import { buildCreateCoachPayload, type CreateCoachPayload } from '@trainerpro/shared';
 import { type CreateCoachResult } from '../../data/hooks/useCoachMutations';
 import { type CoachView } from '../../data/hooks/useCoachesQuery';
 
 import { styles } from './CoachesScreen.styles';
 import { MONO_FONT_PROPS } from '../../layout/font-props';
-import { coachDisplayName } from './coach-display-name';
+import { coachName } from './coach-display-name';
 
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 export function CreateCoachModal(props: {
   isLoading: boolean;
   onClose: () => void;
-  onSubmit: (email: string) => void;
+  onSubmit: (input: CreateCoachPayload) => void;
   t: (key: string) => string;
   visible: boolean;
 }): React.JSX.Element {
-  const [email, setEmail] = useState('');
+  const [draft, setDraft] = useState(EMPTY_COACH_DRAFT);
+  const payload = buildCreateCoachPayload(draft);
 
   const handleSubmit = () => {
-    const trimmed = email.trim();
-    if (!trimmed) return;
-    props.onSubmit(trimmed);
-    setEmail('');
+    if (!payload) return;
+    props.onSubmit(payload);
+    setDraft(EMPTY_COACH_DRAFT);
   };
 
   const handleClose = () => {
-    setEmail('');
+    setDraft(EMPTY_COACH_DRAFT);
     props.onClose();
   };
 
-  const canSubmit = email.trim().length > 0;
   return (
     <Modal
       closeLabel={props.t('common.close')}
@@ -42,7 +42,7 @@ export function CreateCoachModal(props: {
         <>
           <Button label={props.t('admin.coaches.createModal.cancel')} onPress={handleClose} variant="secondary" />
           <Button
-            disabled={!canSubmit}
+            disabled={!payload}
             label={
               props.isLoading ? props.t('admin.coaches.createModal.loading') : props.t('admin.coaches.createModal.submit')
             }
@@ -56,15 +56,42 @@ export function CreateCoachModal(props: {
       title={props.t('admin.coaches.createModal.title')}
       visible={props.visible}
     >
+      <CreateCoachFields draft={draft} onChange={setDraft} t={props.t} />
+    </Modal>
+  );
+}
+
+const EMPTY_COACH_DRAFT = { email: '', firstName: '', lastName: '' };
+
+function CreateCoachFields(props: {
+  draft: typeof EMPTY_COACH_DRAFT;
+  onChange: (draft: typeof EMPTY_COACH_DRAFT) => void;
+  t: (key: string) => string;
+}): React.JSX.Element {
+  const set = (key: keyof typeof EMPTY_COACH_DRAFT) => (value: string) => props.onChange({ ...props.draft, [key]: value });
+  return (
+    <View style={styles.formFields}>
+      <TextField
+        autoComplete={'given-name'}
+        label={props.t('admin.coaches.createModal.firstName')}
+        onChangeText={set('firstName')}
+        value={props.draft.firstName}
+      />
+      <TextField
+        autoComplete={'family-name'}
+        label={props.t('admin.coaches.createModal.lastName')}
+        onChangeText={set('lastName')}
+        value={props.draft.lastName}
+      />
       <TextField
         autoCapitalize={'none'}
         autoComplete={'email'}
         keyboardType={'email-address'}
         label={props.t('admin.coaches.createModal.emailPlaceholder')}
-        onChangeText={setEmail}
-        value={email}
+        onChangeText={set('email')}
+        value={props.draft.email}
       />
-    </Modal>
+    </View>
   );
 }
 
@@ -231,7 +258,7 @@ export function ArchiveCoachModal(props: {
   onConfirm: () => void;
   t: Translate;
 }): React.JSX.Element {
-  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  const name = props.coach ? coachName(props.coach) : '';
   return (
     <Modal
       closeLabel={props.t('common.close')}
@@ -263,7 +290,7 @@ export function ResetCoachPasswordModal(props: {
   onConfirm: () => void;
   t: Translate;
 }): React.JSX.Element {
-  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  const name = props.coach ? coachName(props.coach) : '';
   return (
     <Modal
       closeLabel={props.t('common.close')}
@@ -361,7 +388,7 @@ export function CoachClientEmailsModal(props: {
   onRetry: () => void;
   t: Translate;
 }): React.JSX.Element {
-  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  const name = props.coach ? coachName(props.coach) : '';
   return (
     <Modal
       closeLabel={props.t('common.close')}

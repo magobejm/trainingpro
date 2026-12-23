@@ -86,6 +86,7 @@ export function SubscriptionScreen(): React.JSX.Element {
             <MetricCard label={t('admin.subscription.current')} value={String(activeCount)} />
             <MetricCard label={t('admin.subscription.max')} value={String(currentLimit)} />
           </View>
+          <Text style={styles.subtitle}>{t('admin.subscription.activeRule')}</Text>
           <TextField
             {...LIMIT_INPUT_PROPS}
             containerStyle={styles.input}

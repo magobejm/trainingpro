@@ -23,6 +23,7 @@ import { RoleSelectScreen } from './screens/auth/RoleSelectScreen';
 import { TopBar } from './layout/ShellChrome';
 import { UNAUTHORIZED_EVENT } from './data/api-client';
 import { markSessionExpired } from './data/session-end';
+import { useSessionIdle } from './data/hooks/useSessionIdle';
 import { useSessionSync } from './data/hooks/useSessionSync';
 import { usePresenceHeartbeat } from './data/hooks/useChatPresence';
 import { useMeQuery } from './data/hooks/useMeQuery';
@@ -103,6 +104,7 @@ export function App(): React.JSX.Element {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const accessToken = useAuthStore((state) => state.accessToken);
+  useSessionIdle(Boolean(accessToken));
   const activeRole = useAuthStore((state) => state.activeRole);
   const availableRoles = useAuthStore((state) => state.availableRoles);
   const sessionHydrated = useAuthStore((state) => state.sessionHydrated);

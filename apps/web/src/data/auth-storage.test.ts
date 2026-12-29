@@ -126,16 +126,20 @@ describe('webAuthStorage', () => {
     setAuthPersistenceMode('session');
     localMock.setItem('trainerpro.web.auth', '{}');
     localMock.setItem('sb-abc-auth-token', 'tok1');
+    localMock.setItem('trainerpro.web.auth.lastActivity', '1');
     localMock.setItem('unrelated.key', 'keep-me');
     sessionMock.setItem('trainerpro.web.auth', '{}');
     sessionMock.setItem('sb-abc-auth-token', 'tok2');
+    sessionMock.setItem('trainerpro.web.auth.lastActivity', '2');
 
     clearAllWebAuthStorage('trainerpro.web.auth');
 
     expect(localMock.getItem('trainerpro.web.auth')).toBeNull();
     expect(localMock.getItem('sb-abc-auth-token')).toBeNull();
+    expect(localMock.getItem('trainerpro.web.auth.lastActivity')).toBeNull();
     expect(sessionMock.getItem('trainerpro.web.auth')).toBeNull();
     expect(sessionMock.getItem('sb-abc-auth-token')).toBeNull();
+    expect(sessionMock.getItem('trainerpro.web.auth.lastActivity')).toBeNull();
     expect(sessionMock.getItem(PERSISTENCE_MARKER_KEY)).toBeNull();
     expect(localMock.getItem('unrelated.key')).toBe('keep-me');
     expect(getAuthPersistenceMode()).toBe('local');

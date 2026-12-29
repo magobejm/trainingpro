@@ -44,4 +44,9 @@ describe('decideSessionTransition', () => {
     expect(decideSessionTransition('user-a', 'INITIAL_SESSION', null)).toBe('signedOut');
     expect(sessionTransitionClearsUserData('signedOut')).toBe(true);
   });
+
+  it('signs out when a refresh is rejected and the session disappears', () => {
+    expect(decideSessionTransition('user-a', 'TOKEN_REFRESHED', null)).toBe('signedOut');
+    expect(decideSessionTransition('user-a', 'SIGNED_OUT', null)).toBe('signedOut');
+  });
 });

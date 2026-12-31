@@ -3,12 +3,13 @@ import { buildNutritionCrumbs } from './nutrition-crumbs';
 
 const t = (key: string): string => key;
 
-function input(view: Parameters<typeof buildNutritionCrumbs>[0]['view'], clientId = '') {
+function input(view: Parameters<typeof buildNutritionCrumbs>[0]['view'] | 'foods', clientId = '') {
   return {
     clientId,
     clientName: 'Ana López',
     foodName: 'Avena',
     mealName: 'Desayuno',
+    onFoods: vi.fn(),
     onHub: vi.fn(),
     onMeals: vi.fn(),
     onPlans: vi.fn(),
@@ -27,6 +28,10 @@ describe('buildNutritionCrumbs', () => {
     ]);
     expect(buildNutritionCrumbs(input('createPlan')).at(-1)?.to).toBeNull();
     expect(buildNutritionCrumbs(input('wizard'))[1]?.onPress).toEqual(expect.any(Function));
+    expect(buildNutritionCrumbs(input('foods')).map((crumb) => crumb.label)).toEqual([
+      'coach.nutrition.title',
+      'coach.nutrition.hub.foodSearch',
+    ]);
   });
 
   it('keeps the client trail when a plan is created from the profile', () => {

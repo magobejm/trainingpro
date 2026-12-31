@@ -140,6 +140,7 @@ function formatDone(key: SetVariableKey, log: LoggedSetLike | undefined, type: S
 
 function formatValue(value: null | number | string | undefined): string {
   if (value == null || value === '') return '-';
+  if (typeof value === 'number') return new Intl.NumberFormat('es', { maximumFractionDigits: 2 }).format(value);
   return String(value);
 }
 

@@ -5,6 +5,7 @@ import type { MeasurementKey, ProgressPose } from './client-measures.helpers';
 
 export type ClientMeasurement = {
   createdAt: string;
+  measuredAt?: string | null;
   heightCm: number | null;
   hipCm: number | null;
   id: string;

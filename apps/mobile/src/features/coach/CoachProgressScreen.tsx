@@ -5,8 +5,10 @@ import type { SessionOutcome, ProgressRecordsResponse, SessionView } from '@trai
 import { BarsChart } from '@trainerpro/ui';
 import { useTranslation } from 'react-i18next';
 import { useCoachQuery } from '../../data/hooks/useCoachData';
-import { CoachButton, CoachField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
+import { CoachButton, CoachDateField, CoachPage, CoachSelect, CoachStatus, useCoachUi } from './CoachUi';
+import { formatCoachRoutineOption, formatCoachWeekLabel } from './coach-display-format';
 import { coachRange, isCoachDate } from './coach-calendar';
+import { formatCoachSessionDates, formatCoachShortDate } from '../../screens/coach/coach-home-day';
 import { coachProgressParams } from './coach-progress-query';
 import {
   adherenceText,
@@ -18,6 +20,9 @@ import {
   type Adherence,
 } from './coach-outcome-presentation';
 import { CoachPdfButton } from './CoachPdfButton';
+function formatCoachDecimal(value: number): string {
+  return new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(value);
+}
 type Overview = {
   strengthWeekly: {
     weekStart: string;
@@ -71,14 +76,14 @@ export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId:
   const showPanel = mode !== 'sessions';
   return (
     <CoachPage title={t('coachWorkspace.' + mode)}>
-      <CoachField label={t('coachWorkspace.from')} value={from} onChange={setFrom} />
-      <CoachField label={t('coachWorkspace.to')} value={to} onChange={setTo} />
+      <CoachDateField label={t('coachWorkspace.from')} value={from} onChange={setFrom} />
+      <CoachDateField label={t('coachWorkspace.to')} value={to} onChange={setTo} />
       {!valid ? <Text style={ui.error}>{t('coachWorkspace.invalidDates')}</Text> : null}
       {showPanel ? <CoachStatus query={overview} /> : null}
       {showPanel ? (
         <View style={ui.row}>
           {[
-            [t('coachWorkspace.volumeKg'), totalVolume],
+            [t('coachWorkspace.volumeKg'), totalVolume == null ? null : formatCoachDecimal(totalVolume)],
             [t('coachWorkspace.sets'), totalSets],
             [t('coachWorkspace.minutes'), totalMinutes == null ? '—' : Math.round(totalMinutes)],
           ].map(([label, value]) => (
@@ -101,20 +106,7 @@ export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId:
       ) : null}
       <Text style={ui.muted}>{t('training.recordedOnly')}</Text>
       {showPanel ? <ProgressCharts data={overview.data} sessions={sessions.data ?? []} /> : null}
-      {(showPanel ? (records.data?.records ?? []) : []).map((record) => (
-        <View key={record.exerciseId + record.sessionDate} style={ui.card}>
-          <Text style={ui.label}>{record.exerciseName}</Text>
-          <Text style={ui.title}>
-            {record.e1rm.toFixed(1)}
-            {' kg'}
-          </Text>
-          {record.previousBest && record.previousBest > 0 ? (
-            <Text style={ui.text}>
-              {t('coachWorkspace.improvement', { percent: ((record.e1rm / record.previousBest - 1) * 100).toFixed(1) })}
-            </Text>
-          ) : null}
-        </View>
-      ))}
+      {showPanel ? <RecordCards records={records.data?.records ?? []} /> : null}
       {showPanel ? <CoachStatus query={records} /> : null}
       <CoachStatus query={sessions} empty={sessions.data?.length === 0} />
       {(sessions.data ?? []).map((session) => (
@@ -124,27 +116,51 @@ export function CoachProgressScreen({ clientId, mode = 'progress' }: { clientId:
         title={t('coachWorkspace.progress')}
         sections={[
           {
-            title: from + ' — ' + to,
+            title: formatCoachShortDate(from) + ' — ' + formatCoachShortDate(to),
             lines: [t('coachWorkspace.volumeKg') + ': ' + (totalVolume ?? '—'), t('coachWorkspace.sets') + ': ' + totalSets],
           },
           ...(adherence.data ? [{ title: t('training.adherence.title'), lines: adherenceText(adherence.data, t) }] : []),
           {
             title: t('training.sessions'),
             lines: (sessions.data ?? []).flatMap((s) => [
-              `${s.sessionDate.slice(0, 10)} · ${sessionResultText(s, t)}${s.originDate ? ' · ' + t('training.originDate') + ': ' + s.originDate.slice(0, 10) : ''}`,
+              `${formatCoachSessionDates(s.sessionDate, s.originDate).session} · ${sessionResultText(s, t)}${s.originDate ? ' · ' + t('training.originDate') + ': ' + formatCoachSessionDates(s.sessionDate, s.originDate).origin : ''}`,
               ...coverageText(s.metricCoverage, t),
             ]),
           },
           {
             title: t('coachWorkspace.records'),
             lines: (records.data?.records ?? []).map(
-              (record) => record.exerciseName + ': ' + record.e1rm.toFixed(1) + ' kg',
+              (record) => record.exerciseName + ': ' + formatCoachDecimal(record.e1rm) + ' kg',
             ),
           },
         ]}
       />
       {showPanel ? <AdvancedProgress clientId={clientId} from={from} to={to} valid={valid} /> : null}
     </CoachPage>
+  );
+}
+function RecordCards({ records }: { records: ProgressRecordsResponse['records'] }) {
+  const { t } = useTranslation();
+  const ui = useCoachUi();
+  return (
+    <>
+      {records.map((record) => (
+        <View key={record.exerciseId + record.sessionDate} style={ui.card}>
+          <Text style={ui.label}>{record.exerciseName}</Text>
+          <Text style={ui.title}>
+            {formatCoachDecimal(record.e1rm)}
+            {' kg'}
+          </Text>
+          {record.previousBest && record.previousBest > 0 ? (
+            <Text style={ui.text}>
+              {t('coachWorkspace.improvement', {
+                percent: formatCoachDecimal((record.e1rm / record.previousBest - 1) * 100),
+              })}
+            </Text>
+          ) : null}
+        </View>
+      ))}
+    </>
   );
 }
 function ProgressCharts({
@@ -168,7 +184,7 @@ function ProgressCharts({
               .filter((row) => row.volumeKg != null)
               .map((row, i) => ({
                 id: row.weekStart + ':' + i,
-                label: row.weekStart.slice(5, 10),
+                label: formatCoachWeekLabel(row.weekStart),
                 value: row.volumeKg!,
               }))}
           />
@@ -177,7 +193,7 @@ function ProgressCharts({
             emptyLabel={t('coachWorkspace.empty')}
             bars={minuteBars.map((row) => ({
               id: row.weekStart,
-              label: row.weekStart.slice(5, 10),
+              label: formatCoachWeekLabel(row.weekStart),
               value: row.minutes,
             }))}
           />
@@ -188,7 +204,7 @@ function ProgressCharts({
               .filter((row) => row.totalSrpe != null)
               .map((row) => ({
                 id: row.weekStart,
-                label: row.weekStart.slice(5, 10),
+                label: formatCoachWeekLabel(row.weekStart),
                 value: row.totalSrpe!,
               }))}
           />
@@ -254,7 +270,10 @@ function AdvancedProgress({ clientId, from, to, valid }: { clientId: string; fro
         onChange={setTemplate}
         options={[
           { value: '', label: '—' },
-          ...(templates.data?.templates ?? []).map((item) => ({ value: item.id, label: item.name })),
+          ...(templates.data?.templates ?? []).map((item) => ({
+            value: item.id,
+            label: formatCoachRoutineOption(item.name),
+          })),
         ]}
       />
       {template ? (
@@ -276,7 +295,7 @@ export function CoachSessionView({ sessionId, onBack }: { sessionId: string; onB
       {query.data ? (
         <>
           <Text style={ui.label}>
-            {query.data.sessionDate.slice(0, 10)}
+            {formatCoachSessionDates(query.data.sessionDate, query.data.originDate).session}
             {' · '}
             {t('training.outcome.' + (query.data.outcome ?? sessionOutcome(query.data)))}
           </Text>
@@ -284,7 +303,7 @@ export function CoachSessionView({ sessionId, onBack }: { sessionId: string; onB
             <Text style={ui.muted}>
               {t('training.originDate')}
               {': '}
-              {query.data.originDate.slice(0, 10)}
+              {formatCoachSessionDates(query.data.sessionDate, query.data.originDate).origin}
             </Text>
           ) : null}
           {query.data.skipReason ? <Text style={ui.muted}>{query.data.skipReason}</Text> : null}
@@ -361,7 +380,7 @@ function SessionSummaryCard({ session, onOpen }: { session: Session; onOpen: () 
   return (
     <View style={ui.card} key={session.sessionId}>
       <Text style={ui.label}>
-        {session.sessionDate.slice(0, 10)}
+        {formatCoachSessionDates(session.sessionDate, session.originDate).session}
         {' · '}
         {session.outcome ? t('training.outcome.' + session.outcome) : '—'}
       </Text>
@@ -376,7 +395,7 @@ function SessionSummaryCard({ session, onOpen }: { session: Session; onOpen: () 
         <Text style={ui.muted}>
           {t('training.originDate')}
           {': '}
-          {session.originDate.slice(0, 10)}
+          {formatCoachSessionDates(session.sessionDate, session.originDate).origin}
         </Text>
       ) : null}
       {session.skipReason ? <Text style={ui.muted}>{session.skipReason}</Text> : null}

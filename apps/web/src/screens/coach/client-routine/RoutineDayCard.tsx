@@ -22,6 +22,23 @@ const OUTCOME_TONE: Record<string, BadgeTone> = {
 };
 const FOLD = { closed: '▸', open: '▾' };
 
+function dayStatus(
+  day: RoutineEditorDay,
+  cycleDays: number,
+  readOnlyPreview: boolean,
+  t: Translate,
+): { label: string; tone: BadgeTone } {
+  const outcome = day.outcome ?? 'pending';
+  if (outcome !== 'pending') {
+    return { label: t(`coach.clientRoutine.outcome.${outcome}`), tone: OUTCOME_TONE[outcome] ?? 'neutral' };
+  }
+  if (day.editable || readOnlyPreview) {
+    return { label: t('coach.clientRoutine.outcome.pending'), tone: OUTCOME_TONE.pending ?? 'neutral' };
+  }
+  const lockKey = isWeekPeriod(cycleDays) ? 'coach.clientRoutine.lock.week' : 'coach.clientRoutine.lock.cycle';
+  return { label: t(lockKey), tone: 'warning' };
+}
+
 export type RoutineDayActions = {
   onAddExercise: (dayId: string) => void;
   onAddSet: (ref: Ref) => void;
@@ -74,12 +91,7 @@ function DayHeader(props: {
 }) {
   const { day, t } = props;
   const narrow = useBreakpoint() === 'sm';
-  const closed = day.outcome && day.outcome !== 'pending';
-  const lockKey = closed
-    ? 'coach.clientRoutine.lock.day'
-    : isWeekPeriod(props.cycleDays)
-      ? 'coach.clientRoutine.lock.week'
-      : 'coach.clientRoutine.lock.cycle';
+  const status = dayStatus(day, props.cycleDays, Boolean(props.readOnlyPreview), t);
   return (
     <View style={[styles.header, narrow && styles.headerNarrow]}>
       <TouchableOpacity onPress={props.onToggle} style={styles.titleBlock}>
@@ -95,15 +107,7 @@ function DayHeader(props: {
           </>
         ) : null}
         <Badge label={`${props.count} ${t('coach.clientRoutine.itemsCount')}`} tone="neutral" />
-        <Badge
-          label={t(`coach.clientRoutine.outcome.${day.outcome ?? 'pending'}`)}
-          tone={OUTCOME_TONE[day.outcome ?? 'pending']}
-        />
-        {day.editable ? null : props.readOnlyPreview ? (
-          <Badge label={t('coach.clientRoutine.readOnly')} tone="neutral" />
-        ) : (
-          <Badge label={t(lockKey)} tone="warning" />
-        )}
+        <Badge label={status.label} tone={status.tone} />
       </View>
     </View>
   );

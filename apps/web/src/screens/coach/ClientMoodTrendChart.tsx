@@ -16,6 +16,7 @@ import { buildWellnessTrend, type WellnessTrendRange } from '@trainerpro/shared'
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
 import '../../i18n';
 import type { ClientWellnessCheckin, ClientWellnessSession } from '../../data/hooks/useClientWellness';
+import { formatDateLabel } from './client-mood.helpers';
 
 type SeriesKey = 'motivation' | 'recovery' | 'sleep';
 type Active = 'all' | SeriesKey;
@@ -47,16 +48,17 @@ const tickStyle = { fill: colors.textMuted, fontSize: 11 };
 const dotStyle = (fill: string) => ({ fill, r: 3.5, strokeWidth: 0 });
 
 export function ClientMoodTrendChart(props: Props): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const [range, setRange] = useState<WellnessTrendRange>(7);
   const [active, setActive] = useState<Active>('all');
   const rows = useMemo<Row[]>(
     () =>
       buildWellnessTrend({ checkins: props.checkins, endDate: props.endDate, range, sessions: props.sessions }).map((p) => ({
         ...p,
-        label: `${p.date.slice(8, 10)}/${p.date.slice(5, 7)}`,
+        label: formatDateLabel(p.date, locale),
       })),
-    [props.checkins, props.endDate, props.sessions, range],
+    [props.checkins, props.endDate, props.sessions, range, locale],
   );
   const visible = active === 'all' ? SERIES : [active];
 
@@ -126,14 +128,15 @@ export function ClientMoodTrendChart(props: Props): React.JSX.Element {
 type TooltipInput = { active?: boolean; payload?: ReadonlyArray<{ payload?: unknown }> };
 
 function MoodTooltip(props: TooltipInput): React.JSX.Element | null {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const row = props.payload?.[0]?.payload as Row | undefined;
   if (!props.active || !row) return null;
   const dash = '–';
   return (
     <View style={styles.tooltip}>
       <Text style={styles.tooltipTitle}>
-        {`${row.date} · ${t(row.trained ? 'coach.mood.chart.trained' : 'coach.mood.chart.rest')}`}
+        {`${formatDateLabel(row.date, locale)} · ${t(row.trained ? 'coach.mood.chart.trained' : 'coach.mood.chart.rest')}`}
       </Text>
       {SERIES.map((key) => (
         <Text key={key} style={styles.tooltipLine}>{`${t(`coach.mood.chart.series.${key}`)}: ${row[key] ?? dash}`}</Text>

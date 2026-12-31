@@ -5,13 +5,16 @@ import { Button, DateTimeField, Select } from '@trainerpro/ui';
 import { dashboardStyles as styles } from './dashboard.styles';
 import { defaultRange, inferRangePreset } from './dashboard-model';
 import type { DateRange } from './progress-screen.types';
+import { dateFieldLabels } from '../../../i18n/dateFieldLabels';
+import { formatIsoDateInLocale } from '../client-profile-format';
 
 export function DashboardRange(props: {
   range: DateRange;
   onChange: (range: DateRange) => void;
   historyFrom?: string | null;
 }): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const [preset, setPreset] = useState(() => inferRangePreset(props.range, defaultRange().to, props.historyFrom));
   const [draft, setDraft] = useState(props.range);
   useEffect(() => {
@@ -48,6 +51,7 @@ export function DashboardRange(props: {
           <View style={styles.row}>
             <DateTimeField
               type={'date'}
+              {...dateFieldLabels(t)}
               label={t('progressDashboard.from')}
               value={draft.from}
               onChange={(from) => setDraft((current) => ({ ...current, from }))}
@@ -55,6 +59,7 @@ export function DashboardRange(props: {
             />
             <DateTimeField
               type={'date'}
+              {...dateFieldLabels(t)}
               label={t('progressDashboard.to')}
               value={draft.to}
               onChange={(to) => setDraft((current) => ({ ...current, to }))}
@@ -73,7 +78,9 @@ export function DashboardRange(props: {
           ) : null}
         </>
       ) : (
-        <Text style={styles.muted}>{`${props.range.from} — ${props.range.to}`}</Text>
+        <Text style={styles.muted}>
+          {`${formatIsoDateInLocale(props.range.from, locale)} — ${formatIsoDateInLocale(props.range.to, locale)}`}
+        </Text>
       )}
     </View>
   );

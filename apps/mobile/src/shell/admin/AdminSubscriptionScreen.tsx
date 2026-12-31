@@ -36,6 +36,7 @@ function OccupancyCard(): React.JSX.Element {
       {query.data ? (
         <>
           <Text style={styles.label}>{t('mobile.admin.subscription.current', { count: query.data.activeClientCount })}</Text>
+          <Text style={styles.muted}>{t('mobile.admin.subscription.activeRule')}</Text>
           <Text style={styles.label}>{t('mobile.admin.subscription.limit', { count: query.data.clientLimit })}</Text>
         </>
       ) : null}

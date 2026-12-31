@@ -6,6 +6,7 @@ import '../../i18n';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useUnitPreferences } from '../../store/client-preferences.store';
 import { kgToDisplayWeight, weightUnitLabel, type WeightUnit } from '../../utils/units';
+import { formatClientDecimal, formatClientProgressDate } from './client-display-format';
 import { formatDelta, previousMeasure, type MeasurementKey } from './client-measures.helpers';
 import { useClientMeasurementsQuery, type ClientMeasurement } from './use-client-progress';
 
@@ -47,7 +48,7 @@ function HistoryRow(props: {
   );
   return (
     <View style={styles.row}>
-      <Text style={styles.when}>{`${formatWhen(props.item.createdAt)} · ${author}`}</Text>
+      <Text style={styles.when}>{`${formatWhen(props.item.measuredAt || props.item.createdAt)} · ${author}`}</Text>
       <Text style={styles.values}>{fieldsLine(props.item, props.items, props.index, props.t, props.weightUnit)}</Text>
     </View>
   );
@@ -68,19 +69,18 @@ function fieldsLine(
       const display = kgToDisplayWeight(value, weightUnit, 1);
       const prevDisplay = prev === null ? null : kgToDisplayWeight(prev, weightUnit, 1);
       const delta = formatDelta(display, prevDisplay);
-      const label = `${t(LABELS[key])} ${String(display)} ${weightUnitLabel(weightUnit)}`;
+      const label = `${t(LABELS[key])} ${display == null ? '—' : formatClientDecimal(display)} ${weightUnitLabel(weightUnit)}`;
       return [delta ? `${label} (${delta})` : label];
     }
     const delta = formatDelta(value, prev);
-    const label = `${t(LABELS[key])} ${String(value)}`;
+    const label = `${t(LABELS[key])} ${formatClientDecimal(value)}`;
     return [delta ? `${label} (${delta})` : label];
   }).join(' · ');
 }
 
 function formatWhen(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return '';
-  return date.toLocaleDateString(getCurrentLocale(), { day: 'numeric', month: 'short' });
+  const formatted = formatClientProgressDate(iso, getCurrentLocale());
+  return formatted.replace(/\s+\d{4}$/, '');
 }
 
 const createStyles = (t: MobileTheme) => ({

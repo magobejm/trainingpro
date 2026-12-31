@@ -15,6 +15,17 @@ export function warmupExerciseCount(warmups: ClientRoutineWarmup[] = []) {
   return warmups.reduce((count, warmup) => count + warmup.exercises.length, 0);
 }
 
+export function formatDayExerciseCount(
+  routineCount: number,
+  warmupCount: number,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  if (warmupCount > 0) {
+    return t('mobile.client.warmup.summary', { count: routineCount, routine: routineCount, warmup: warmupCount });
+  }
+  return t('client.planning.exercisesCount', { count: routineCount });
+}
+
 export function WarmupBadge({ warmups }: { warmups?: ClientRoutineWarmup[] }) {
   const { t } = useTranslation();
   const styles = useThemedStyles(createStyles);

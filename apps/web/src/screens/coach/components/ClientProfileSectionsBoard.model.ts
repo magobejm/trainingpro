@@ -121,7 +121,7 @@ export function groupSectionsByAction(activeSections: SectionItem[], signals: Se
     { id: 'tracking', items: tracking, titleKey: 'coach.clientProfile.sections.groups.tracking' },
     { id: 'history', items: [...historyBase, ...remaining], titleKey: 'coach.clientProfile.sections.groups.history' },
   ];
-  return groups.filter((group) => group.items.length > 0);
+  return groups.filter((group) => group.items.length > 0 || group.id === 'plans');
 }
 
 function compareByOrder(a: { sortOrder: number }, b: { sortOrder: number }): number {

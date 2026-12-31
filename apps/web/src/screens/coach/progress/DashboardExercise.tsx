@@ -12,6 +12,7 @@ import { CycleSelector } from './DashboardRoutine';
 import { DashboardExerciseResults } from './DashboardExerciseResults';
 import { defaultRange, exerciseKpis, type DashboardPoint } from './dashboard-model';
 import type { DateRange } from './progress-screen.types';
+import { formatIsoDateInLocale, humanizePlanName } from '../client-profile-format';
 
 export function DashboardExercise(props: {
   clientId: string;
@@ -23,7 +24,8 @@ export function DashboardExercise(props: {
   onSelection: (selected: number[]) => void;
   onRange: (range: DateRange) => void;
 }): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const catalog = useProgressRoutines(props.clientId);
   const [active, setActive] = useState<string[]>([]);
   const [detail, setDetail] = useState<DashboardMetric | null>(null);
@@ -81,11 +83,11 @@ export function DashboardExercise(props: {
           onToggle={toggle}
           onDetail={setDetail}
           context={[
-            `${range.from} — ${range.to}`,
+            `${formatIsoDateInLocale(range.from, locale)} — ${formatIsoDateInLocale(range.to, locale)}`,
             ...kpis.map((k) => `${t(`progressDashboard.${k.key}`)}: ${k.value}`),
             ...(props.routine
               ? [
-                  props.routine.routine.name,
+                  humanizePlanName(props.routine.routine.name),
                   t('progressDashboard.selectedCount', { count: props.selected.length || props.routine.cycles.length }),
                 ]
               : []),

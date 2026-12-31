@@ -12,6 +12,7 @@ import { DashboardRoutine } from './DashboardRoutine';
 import { DashboardExercise } from './DashboardExercise';
 import { defaultRange } from './dashboard-model';
 import { dashboardStyles as styles } from './dashboard.styles';
+import { humanizePlanName } from '../client-profile-format';
 export function ProgressDashboard(props: { onRouteChange?: (route: ShellRoute) => void }): React.JSX.Element {
   const { t } = useTranslation();
   const { clientId, clientDisplayName } = useProgressRouteClient();
@@ -47,7 +48,7 @@ function ClientDashboard(props: { clientId: string; clientName: string }): React
       setSelected([]);
       setCompare(false);
     },
-    routineName: assignmentId ? (routine.data?.routine.name ?? t('progressDashboard.routines')) : null,
+    routineName: assignmentId ? humanizePlanName(routine.data?.routine.name ?? t('progressDashboard.routines')) : null,
     t,
   });
   const selectRoutine = (id: string) => {

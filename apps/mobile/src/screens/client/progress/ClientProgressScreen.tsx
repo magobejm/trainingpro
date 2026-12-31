@@ -6,6 +6,7 @@ import '../../../i18n';
 import { OverlayBackHeader } from '../../../shell/client/client-shell.primitives';
 import { useScreenStyles } from '../../../theme/sessionStyles';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
+import { formatClientProgressTitle } from '../client-display-format';
 import { ExerciseProgress } from './ExerciseProgress';
 import { ExerciseSearch } from './ExerciseSearch';
 import { pickCurrentRoutine } from './exercise-filter';
@@ -48,7 +49,9 @@ export function ClientProgressScreen(props: { onClose: () => void }): React.JSX.
                 <Text style={styles.kicker}>{t('mobile.client.progress.currentRoutine')}</Text>
                 {current ? <Text style={styles.link}>{`${t('mobile.client.progress.viewAnalytics')} →`}</Text> : null}
               </View>
-              <Text style={styles.routineName}>{current ? current.name : t('mobile.client.progress.noRoutine')}</Text>
+              <Text style={styles.routineName}>
+                {current ? formatClientProgressTitle(current.name) : t('mobile.client.progress.noRoutine')}
+              </Text>
             </Pressable>
             <ExerciseSearch
               historyFrom={catalog.data?.historyFrom}

@@ -26,9 +26,24 @@ vi.mock('../../data/hooks/useNotificationPreferences', () => ({
   useNotificationPreferencesQuery: () => failingQuery(),
   useSetNotificationPreferenceMutation: () => ({ isPending: false }),
 }));
+vi.mock('../../data/hooks/useNotificationEvents', () => ({
+  useNotificationEventsQuery: () => ({
+    data: { data: [], nextCursor: null },
+    error: state.error ? new Error('Unavailable') : null,
+    isError: state.error,
+    isLoading: false,
+    refetch: vi.fn(),
+  }),
+}));
 vi.mock('../../data/hooks/useChatPresence', () => ({
   useChatPresencePreferenceQuery: () => ({ data: { showOnlineStatus: true }, isLoading: false }),
   useSetChatPresencePreferenceMutation: () => ({ isPending: false, mutate: vi.fn() }),
+}));
+vi.mock('../../layout/useShellRouter', () => ({
+  useShellRouter: () => ({ goTo: vi.fn() }),
+}));
+vi.mock('react-router', () => ({
+  useNavigate: () => vi.fn(),
 }));
 import i18n from '../../i18n';
 import { IncidentsScreen } from './IncidentsScreen';
@@ -47,10 +62,11 @@ describe('screen load failures', () => {
     expect(html).toContain(i18n.t('coach.status.retry'));
     expect(html).not.toContain(i18n.t('coach.notifications.topic.session_completed'));
   });
-  it('shows notification controls after a successful load', () => {
+  it('shows the notification inbox after a successful load', () => {
     state.error = false;
     const html = renderToStaticMarkup(React.createElement(NotificationSettingsScreen));
-    expect(html).toContain(i18n.t('coach.notifications.topic.session_completed'));
+    expect(html).toContain(i18n.t('coach.notifications.tab.inbox'));
+    expect(html).toContain(i18n.t('coach.notifications.inboxEmpty'));
     expect(html).not.toContain(i18n.t('coach.status.retry'));
   });
 });

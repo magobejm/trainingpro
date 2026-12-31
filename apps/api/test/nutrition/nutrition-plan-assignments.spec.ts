@@ -38,6 +38,36 @@ describe('NutritionRepository.listPlans assigned clients', () => {
       }),
     );
   });
+
+  it('lists a client whose active plan matches the library plan without a source link', async () => {
+    prisma.nutritionPlan.findMany.mockResolvedValueOnce([planRow({ derivedPlans: [] })]).mockResolvedValueOnce([
+      {
+        client: { firstName: 'Cliente', id: 'c-cinco', lastName: 'Cinco' },
+        name: 'Menú semanal 2000 kcal',
+        sourcePlanId: null,
+        type: 'ESTRUCTURADO',
+      },
+    ]);
+
+    const [plan] = await repo.listPlans(coachContext);
+
+    expect(plan?.derivedPlans).toEqual([{ client: { firstName: 'Cliente', id: 'c-cinco', lastName: 'Cinco' } }]);
+  });
+
+  it('does not treat a client plan with another name as assigned to the library plan', async () => {
+    prisma.nutritionPlan.findMany.mockResolvedValueOnce([planRow({ derivedPlans: [] })]).mockResolvedValueOnce([
+      {
+        client: { firstName: 'Cliente', id: 'c-diez', lastName: 'Diez' },
+        name: 'Plan libre 2000 kcal',
+        sourcePlanId: null,
+        type: 'LIBRE',
+      },
+    ]);
+
+    const [plan] = await repo.listPlans(coachContext);
+
+    expect(plan?.derivedPlans).toEqual([]);
+  });
 });
 
 function planRow(overrides: Record<string, unknown> = {}) {

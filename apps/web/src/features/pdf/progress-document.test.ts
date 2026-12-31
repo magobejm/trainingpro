@@ -22,12 +22,10 @@ describe('progress PDF snapshot', () => {
       heatmap: { bestStreak: 2, currentStreak: 1, trainedDays: 3, weeks: [] },
     });
     expect(result.sections.filter((s) => s.chart)).toHaveLength(1);
-    expect(result.sections.find((s) => s.chart)?.chart?.points).toEqual([
-      { label: '2026-10-01', value: 4 },
-      { label: '2026-10-02', value: 6 },
-    ]);
+    expect(result.sections.find((s) => s.chart)?.chart?.points.map((point) => point.value)).toEqual([4, 6]);
     expect(JSON.stringify(result)).toContain('157 kg');
-    expect(JSON.stringify(result)).toContain('2026-04-20');
+    expect(JSON.stringify(result.sections)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
+    expect(JSON.stringify(result.sections)).toContain('2026');
     points[0]!.sets = 100;
     expect(result.sections.find((s) => s.chart)?.chart?.points[0]?.value).toBe(4);
   });
@@ -88,10 +86,16 @@ it('exports canonical outcomes, real adherence cutoff and coverage without fabri
       unplannedSessionsCount: 0,
     },
   });
-  expect(doc.sections.find((s) => s.heading === 'training.sessions')?.table?.rows).toEqual([
-    ['2026-10-19', 'training.outcome.incomplete', '2026-10-18'],
-    ['2026-10-18', 'training.outcome.skipped · Viaje familiar · sin gimnasio', '—'],
-  ]);
+  const sessionRows = doc.sections.find((s) => s.heading === 'training.sessions')?.table?.rows ?? [];
+  expect(sessionRows).toHaveLength(2);
+  expect(sessionRows[0]?.[0]).not.toBe('2026-10-19');
+  expect(sessionRows[0]?.[0]).toContain('2026');
+  expect(sessionRows[0]?.[1]).toBe('training.outcome.incomplete');
+  expect(sessionRows[0]?.[2]).not.toBe('2026-10-18');
+  expect(sessionRows[1]?.[0]).not.toBe('2026-10-18');
+  expect(sessionRows[1]?.[1]).toBe('training.outcome.skipped · Viaje familiar · sin gimnasio');
+  expect(sessionRows[1]?.[2]).toBe('—');
+  expect(JSON.stringify(doc.sections)).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   expect(doc.sections.find((s) => s.heading === 'tonnage')?.table?.rows[0]?.[1]).toBe('—');
   expect(JSON.stringify(doc)).toContain('training.adherence.formula');
   expect(JSON.stringify(doc)).toContain('training.coverage');

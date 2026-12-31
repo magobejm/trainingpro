@@ -21,21 +21,37 @@ export function Logo({ size = 30 }: { size?: number }) {
 export function Nav() {
   const [open, setOpen] = useState(false);
   const burgerRef = useRef<HTMLButtonElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!open) return undefined;
+    const close = () => setOpen(false);
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setOpen(false);
+        close();
         burgerRef.current?.focus();
       }
     };
+    const onPointerDown = (e: PointerEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) close();
+    };
+    const onClickOutside = (e: MouseEvent) => {
+      if (!headerRef.current?.contains(e.target as Node)) close();
+    };
     window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('scroll', close, { passive: true });
+    window.addEventListener('pointerdown', onPointerDown);
+    window.document.addEventListener('click', onClickOutside);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('scroll', close);
+      window.removeEventListener('pointerdown', onPointerDown);
+      window.document.removeEventListener('click', onClickOutside);
+    };
   }, [open]);
 
   return (
-    <header className="nav">
+    <header className="nav" ref={headerRef}>
       <a className="skip-link" href="#contenido-principal">
         Saltar al contenido principal
       </a>
@@ -60,7 +76,7 @@ export function Nav() {
           ref={burgerRef}
           type="button"
         >
-          &#9776;
+          {open ? '×' : '☰'}
         </button>
       </div>
       <nav

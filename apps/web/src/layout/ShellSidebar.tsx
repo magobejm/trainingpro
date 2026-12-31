@@ -14,6 +14,7 @@ export type ShellSidebarProps = {
   email: string;
   items: ShellNavItem[];
   onLogout: () => void;
+  onPrefetch?: (route: ShellRoute) => void;
   onSelect: (route: ShellRoute) => void;
   roleLabel?: string;
   route: ShellRoute;
@@ -44,6 +45,7 @@ export function ShellSidebar(props: ShellSidebarProps): React.JSX.Element {
                 isActive={props.route === item.id}
                 item={item}
                 key={item.id}
+                onPrefetch={props.onPrefetch ? () => props.onPrefetch?.(item.id) : undefined}
                 onPress={() => props.onSelect(item.id)}
                 t={t}
               />
@@ -77,6 +79,7 @@ type NavButtonProps = {
   compact: boolean;
   isActive: boolean;
   item: ShellNavItem;
+  onPrefetch?: () => void;
   onPress: () => void;
   t: (key: string) => string;
 };
@@ -88,7 +91,10 @@ function NavButton(props: NavButtonProps): React.JSX.Element {
       accessibilityLabel={props.badge ? `${label} (${props.badge})` : label}
       accessibilityRole="link"
       aria-current={props.isActive ? 'page' : undefined}
+      onFocus={props.onPrefetch}
+      onHoverIn={props.onPrefetch}
       onPress={props.onPress}
+      onPressIn={props.onPrefetch}
       style={[styles.navButton, props.compact ? styles.navButtonCompact : null]}
       {...tooltip(props.compact ? label : undefined)}
     >

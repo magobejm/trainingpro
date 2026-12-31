@@ -1,10 +1,7 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
-import type {
-  OrgAdminRepositoryPort,
-  OrganizationOccupancy,
-} from '../../domain/org-admin.repository.port';
+import type { OrgAdminRepositoryPort, OrganizationOccupancy } from '../../domain/org-admin.repository.port';
 
 @Injectable()
 export class OrgAdminRepositoryPrisma implements OrgAdminRepositoryPort {
@@ -15,10 +12,7 @@ export class OrgAdminRepositoryPrisma implements OrgAdminRepositoryPort {
     return this.readOccupancy(organizationId);
   }
 
-  async updateClientLimitByAdmin(
-    adminSupabaseUid: string,
-    clientLimit: number,
-  ): Promise<OrganizationOccupancy> {
+  async updateClientLimitByAdmin(adminSupabaseUid: string, clientLimit: number): Promise<OrganizationOccupancy> {
     const organizationId = await this.resolveAdminOrganizationId(adminSupabaseUid);
     await this.prisma.organizationSubscription.upsert({
       where: { organizationId },
@@ -44,14 +38,29 @@ export class OrgAdminRepositoryPrisma implements OrgAdminRepositoryPort {
     return membership.organizationId;
   }
 
+  /**
+   * Occupancy is the real number of non-archived clients. The stored seat
+   * counter is rewritten under a row lock so a drifted value cannot block or
+   * over-allow claims, and a concurrent claim waits until after this write.
+   */
   private async readOccupancy(organizationId: string): Promise<OrganizationOccupancy> {
-    const subscription = await this.prisma.organizationSubscription.findUnique({
-      where: { organizationId },
-      select: { activeClientCount: true, clientLimit: true },
+    return this.prisma.$transaction(async (tx) => {
+      const subscription = await tx.organizationSubscription.findUnique({
+        where: { organizationId },
+        select: { clientLimit: true },
+      });
+      if (!subscription) {
+        return { activeClientCount: 0, clientLimit: 0, organizationId };
+      }
+      await tx.$queryRaw`
+        SELECT id FROM organization_subscription WHERE organization_id = ${organizationId}::uuid FOR UPDATE
+      `;
+      const activeClientCount = await tx.client.count({ where: { archivedAt: null, organizationId } });
+      await tx.organizationSubscription.updateMany({
+        where: { organizationId },
+        data: { activeClientCount },
+      });
+      return { activeClientCount, clientLimit: subscription.clientLimit, organizationId };
     });
-    if (!subscription) {
-      return { activeClientCount: 0, clientLimit: 0, organizationId };
-    }
-    return { ...subscription, organizationId };
   }
 }

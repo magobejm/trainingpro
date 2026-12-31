@@ -189,7 +189,7 @@ function Preview(props: { block: DraftBlock; count: number; rule: ProgressionRul
 
 function describe(row: PreviewRow, t: T): string {
   const rir = row.rir == null ? '-' : String(row.rir);
-  const weight = row.weightKg == null ? '' : ` · ${row.weightKg} kg`;
+  const weight = row.weightKg == null ? '' : ` · ${String(row.weightKg).replace('.', ',')} kg`;
   return `${t('coach.routine.progression.previewSets', { count: row.sets })} @ RIR ${rir}${weight}`;
 }
 

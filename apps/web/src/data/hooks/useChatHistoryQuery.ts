@@ -35,7 +35,10 @@ export function useChatHistoryQuery(threadId: string) {
       const previous = client.getQueryData<ChatHistory>(queryKey)?.messages ?? [];
       const history = await fetchChatRecent(fetchPage, previous);
       const hasNewMessages = history.messages.at(-1)?.id !== previous.at(-1)?.id;
-      if (activeRole === 'coach' && hasNewMessages) void client.invalidateQueries({ queryKey: ['coach', 'triage'] });
+      if (activeRole === 'coach') {
+        void client.invalidateQueries({ queryKey: ['chat-inbox', activeRole] });
+        if (hasNewMessages) void client.invalidateQueries({ queryKey: ['coach', 'triage'] });
+      }
       return history;
     },
     structuralSharing: (previous, incoming) =>

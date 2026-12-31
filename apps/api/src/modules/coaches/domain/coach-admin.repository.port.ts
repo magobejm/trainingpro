@@ -3,11 +3,19 @@ export type CoachAdminView = {
   archivedAt: null | string;
   coachMembershipId: string;
   email: string;
+  firstName: null | string;
   isActive: boolean;
+  lastName: null | string;
+  name: string;
   userId: string;
 };
 
-export type CreateCoachInput = {
+export type CoachName = {
+  firstName?: string;
+  lastName?: string;
+};
+
+export type CreateCoachInput = CoachName & {
   email: string;
   supabaseUid: string;
 };

@@ -3,6 +3,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { Card, colors, fontSize, space } from '@trainerpro/ui';
 import { useRecentSessionsQuery } from '../../../data/hooks/useRecentSessionsQuery';
 import { buildHeatmap, heatmapRange, type HeatCell, type HeatLevel } from './heatmap';
+import { formatIsoDateInLocale } from '../client-profile-format';
 
 const CELL = 12;
 const GAP = 3;
@@ -115,9 +116,10 @@ function HeatSwatch({ level }: { level: HeatLevel }): React.JSX.Element {
 }
 
 function cellTitle(cell: HeatCell, t: Translate): string {
-  if (!cell.active && cell.level === 0) return t('coach.progress.heatmap.rest', { date: cell.date });
+  const date = formatIsoDateInLocale(cell.date, 'es');
+  if (!cell.active && cell.level === 0) return t('coach.progress.heatmap.rest', { date });
   return t('coach.progress.heatmap.cell', {
-    date: cell.date,
+    date,
     tonnage: cell.tonnage == null ? '—' : Math.round(cell.tonnage),
   });
 }

@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import { useMutation, useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { createApiClient } from '../api-client';
 import { useAuth } from './use-api-auth';
 import type {
@@ -12,10 +12,19 @@ import type {
 
 type ListResponse<T> = { items: T[] };
 
-export function useNutritionMealsQuery(): UseQueryResult<NutritionMeal[], Error> {
+export function nutritionPlansQueryKey(role: string | null | undefined, userId: string | null | undefined) {
+  return ['nutrition', 'plans', role, userId] as const;
+}
+
+export async function fetchNutritionPlans(auth: NonNullable<ReturnType<typeof useAuth>>): Promise<NutritionPlan[]> {
+  const response = await createApiClient(auth).get<ListResponse<NutritionPlan>>('/nutrition/plans');
+  return response.items;
+}
+
+export function useNutritionMealsQuery(enabled = true): UseQueryResult<NutritionMeal[], Error> {
   const auth = useAuth();
   return useQuery({
-    enabled: Boolean(auth),
+    enabled: Boolean(auth) && enabled,
     queryFn: async () => {
       const response = await createApiClient(auth!).get<ListResponse<NutritionMeal>>('/nutrition/meals');
       return response.items;
@@ -56,11 +65,8 @@ export function useNutritionPlansQuery(): UseQueryResult<NutritionPlan[], Error>
   const auth = useAuth();
   return useQuery({
     enabled: Boolean(auth),
-    queryFn: async () => {
-      const response = await createApiClient(auth!).get<ListResponse<NutritionPlan>>('/nutrition/plans');
-      return response.items;
-    },
-    queryKey: ['nutrition', 'plans', auth?.activeRole, auth?.userId],
+    queryFn: () => fetchNutritionPlans(auth!),
+    queryKey: nutritionPlansQueryKey(auth?.activeRole, auth?.userId),
   });
 }
 
@@ -117,6 +123,40 @@ export function useUnassignNutritionPlansMutation(clientId: string) {
       void queryClient.invalidateQueries({ queryKey: ['nutrition', 'client-plans', clientId] });
     },
   });
+}
+
+export function useClientsNutritionPlansQuery(clientIds: string[]): {
+  data: Record<string, string>;
+  isError: boolean;
+  isLoading: boolean;
+  pendingClientIds: Set<string>;
+} {
+  const auth = useAuth();
+  const results = useQueries({
+    queries: clientIds.map((clientId) => ({
+      enabled: Boolean(auth) && Boolean(clientId),
+      queryFn: async () => {
+        const path = `/nutrition/clients/${clientId}/plans`;
+        const response = await createApiClient(auth!).get<ListResponse<NutritionPlan>>(path);
+        return response.items;
+      },
+      queryKey: ['nutrition', 'client-plans', clientId, auth?.activeRole, auth?.userId],
+    })),
+  });
+  const data: Record<string, string> = {};
+  const pendingClientIds = new Set<string>();
+  clientIds.forEach((clientId, index) => {
+    const result = results[index];
+    const name = result?.data?.[0]?.name;
+    if (name) data[clientId] = name;
+    else if (result?.isLoading) pendingClientIds.add(clientId);
+  });
+  return {
+    data,
+    isError: results.some((result) => result.isError),
+    isLoading: results.some((result) => result.isLoading),
+    pendingClientIds,
+  };
 }
 
 export function useClientNutritionPlansQuery(clientId: string): UseQueryResult<NutritionPlan[], Error> {

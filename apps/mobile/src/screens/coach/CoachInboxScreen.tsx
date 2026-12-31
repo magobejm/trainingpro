@@ -8,6 +8,7 @@ import type { Triage } from '../../features/coach/coach-triage-model';
 import { CoachNavRow, CoachSectionLabel } from '../../features/coach/CoachRows';
 import { CoachField, CoachPage, CoachStatus, useCoachUi } from '../../features/coach/CoachUi';
 import { useCoachCopy } from './coach-copy';
+import { formatCoachChatWhen } from './coach-home-day';
 
 export function CoachInboxScreen(props: { onOpen: (clientId: string) => void }): React.JSX.Element {
   const c = useCoachCopy();
@@ -62,7 +63,7 @@ function UnreadRow(props: { clientId: string; name: string; onPress: () => void;
   const thread = useThreadQuery(props.clientId, { polling: false });
   const history = useChatHistoryQuery(thread.data?.id ?? '', { polling: false });
   const excerpt = latestText(history.data);
-  const since = c('unreadSince', { date: shortWhen(props.since) });
+  const since = c('unreadSince', { date: formatCoachChatWhen(props.since) });
   return (
     <CoachNavRow
       badge={'●'}
@@ -80,10 +81,4 @@ function latestText(messages: ChatMessage[] | undefined): string {
     ?.text?.trim();
   if (!text) return '';
   return text.length > 80 ? text.slice(0, 78) + '…' : text;
-}
-
-function shortWhen(iso: string): string {
-  const date = new Date(iso);
-  if (Number.isNaN(date.getTime())) return iso;
-  return date.toLocaleString(undefined, { day: 'numeric', hour: '2-digit', minute: '2-digit', month: 'short' });
 }

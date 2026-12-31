@@ -85,6 +85,14 @@ export function LoadingState(props: { label: string; variant?: SkeletonVariant }
   );
 }
 
+export function CompactLoadingNotice(props: { label: string }): React.JSX.Element {
+  return (
+    <View accessibilityLabel={props.label} accessibilityRole="progressbar" style={styles.compact}>
+      <Text style={styles.compactText}>{props.label}</Text>
+    </View>
+  );
+}
+
 function IllustratedEmpty(props: {
   copy: { message?: string; title: string };
   emptyActionLabel?: string;
@@ -115,6 +123,15 @@ function StatusAction(props: { kind: QueryStatus; label: string; onRetry?: () =>
 const styles = StyleSheet.create({
   button: {
     marginTop: space.sm,
+  },
+  compact: {
+    paddingHorizontal: space.md,
+    paddingVertical: space.sm,
+  },
+  compactText: {
+    color: colors.textMuted,
+    fontSize: fontSize.xs,
+    fontWeight: '600',
   },
   message: {
     color: colors.textMuted,

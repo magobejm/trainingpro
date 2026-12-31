@@ -1,6 +1,8 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import { Button, Card, SegmentedControl, space, useBreakpoint } from '@trainerpro/ui';
+import { formatIsoDateInLocale } from '../client-profile-format';
 import type { AnalysisMode, DateRange, VariableDef } from './progress-screen.types';
 type Props = {
   mode: AnalysisMode;
@@ -81,7 +83,11 @@ function RangeSelector({
   onCustom: () => void;
   t: (k: string) => string;
 }) {
-  const customLabel = customRange ? `${customRange.from} – ${customRange.to}` : t('coach.progress.range.custom');
+  const { i18n } = useTranslation();
+  const locale = i18n.language || 'es';
+  const customLabel = customRange
+    ? `${formatIsoDateInLocale(customRange.from, locale)} – ${formatIsoDateInLocale(customRange.to, locale)}`
+    : t('coach.progress.range.custom');
   const options = [
     ...([4, 8, 12] as const).map((w) => ({ label: t(`coach.progress.range.${w}w`), value: String(w) })),
     { label: customLabel, value: 'custom' },

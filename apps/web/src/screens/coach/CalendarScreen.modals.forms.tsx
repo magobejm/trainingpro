@@ -11,6 +11,7 @@ import { Text, View } from 'react-native';
 import { Check } from 'lucide-react';
 import { CALL_COLOR, COACH_NOTE_COLOR } from './calendar-fixed-colors';
 import { Badge, Button, DateTimeField, Modal, TextField, colors as tk } from '@trainerpro/ui';
+import { dateFieldLabels } from '../../i18n/dateFieldLabels';
 const VARIANT_SECONDARY = 'secondary' as const;
 const SIZE_SM = 'sm' as const;
 const TONE_PRIMARY = 'primary' as const;
@@ -160,7 +161,13 @@ export function AddReminderModal({
             <Badge label={clientName} tone={TONE_SUCCESS} />
           </View>
         ) : null}
-        <DateTimeField label={t('coach.calendar.call.dateLabel')} type={'date'} value={date} onChange={setDate} />
+        <DateTimeField
+          {...dateFieldLabels(t)}
+          label={t('coach.calendar.call.dateLabel')}
+          type={'date'}
+          value={date}
+          onChange={setDate}
+        />
         <DateTimeField
           label={t('coach.calendar.reminder.time')}
           type={'time'}

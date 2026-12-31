@@ -12,6 +12,8 @@ import {
 } from '@trainerpro/shared';
 import { dashboardStyles as styles } from './dashboard.styles';
 import { formatMetric, type DashboardPoint } from './dashboard-model';
+import { formatChartAxisValue } from '../chart-axis-format';
+import { formatIsoDateInLocale } from '../client-profile-format';
 
 export type DashboardMetric = { key: string; unit: string; color: string; divisor?: number };
 const withColor = (def: DashboardMetricDef): DashboardMetric => ({
@@ -70,14 +72,15 @@ function DashboardPlot(props: {
   cycleDays?: number;
   expanded?: boolean;
 }): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   const data = props.points.map((point, index) => ({
     ...point,
     value:
       typeof point[props.metric.key] === 'number' ? Number(point[props.metric.key]) / (props.metric.divisor ?? 1) : null,
     axis: props.compare
       ? t(`progressDashboard.${props.cycleDays === 7 ? 'week' : 'cycle'}`, { count: (point.cycleIndex ?? index) + 1 })
-      : point.label || point.date,
+      : formatIsoDateInLocale(String(point.label || point.date), locale),
   }));
   const gradient = `dashboard-${props.metric.key}-${props.expanded ? 'detail' : 'card'}`;
   return (
@@ -97,7 +100,11 @@ function DashboardPlot(props: {
             </defs>
             <CartesianGrid stroke={colors.border} strokeDasharray={'3 3'} vertical={false} />
             <XAxis dataKey={'axis'} interval={0} tick={{ fontSize: fontSize.xs, fill: colors.textMuted }} />
-            <YAxis tick={{ fontSize: fontSize.xs, fill: colors.textMuted }} width={56} />
+            <YAxis
+              tick={{ fontSize: fontSize.xs, fill: colors.textMuted }}
+              tickFormatter={(value) => formatChartAxisValue(value, locale)}
+              width={56}
+            />
             <Tooltip
               contentStyle={{ backgroundColor: colors.surface, color: colors.text, borderColor: colors.border }}
               formatter={(value) => formatMetric(value, props.metric.unit)}

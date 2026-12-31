@@ -1,7 +1,9 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { Card, colors, fontSize, radius, space } from '@trainerpro/ui';
 import { useAdherenceQuery, type AdherenceResult } from '../../../data/hooks/useAdherenceQuery';
+import { adherenceCutoffLabel, formatAdherencePercent } from './adherence-presentation';
 
 type Translate = (key: string, options?: Record<string, string | number>) => string;
 const OUTCOMES = ['done', 'incomplete', 'skipped', 'pending', 'in_progress'] as const;
@@ -20,6 +22,8 @@ export function AdherenceSummary(props: {
   t: Translate;
 }) {
   const query = useAdherenceQuery(props);
+  const { i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   return (
     <Card style={styles.card}>
       <View style={styles.heading}>
@@ -27,7 +31,7 @@ export function AdherenceSummary(props: {
           {props.t('training.adherence.title')}
         </Text>
         {query.data ? (
-          <Text style={styles.cutoff}>{props.t('training.adherence.cutoff', { cutoff: query.data.cutoffDate })}</Text>
+          <Text style={styles.cutoff}>{adherenceCutoffLabel(query.data.cutoffDate, props.t, locale)}</Text>
         ) : null}
       </View>
       {query.isError ? (
@@ -35,7 +39,7 @@ export function AdherenceSummary(props: {
           {props.t('coach.progress.error')}
         </Text>
       ) : query.data ? (
-        <AdherenceContent result={query.data} t={props.t} />
+        <AdherenceContent locale={locale} result={query.data} t={props.t} />
       ) : (
         <Text style={styles.note}>{props.t('coach.progress.loading')}</Text>
       )}
@@ -43,11 +47,13 @@ export function AdherenceSummary(props: {
   );
 }
 
-function AdherenceContent({ result, t }: { result: AdherenceResult; t: Translate }) {
+function AdherenceContent({ result, t, locale }: { result: AdherenceResult; t: Translate; locale: string }) {
   return (
     <View style={styles.content}>
       <View style={styles.summary}>
-        <Text style={styles.percent}>{result.percent == null ? '—' : `${Math.round(result.percent * 10) / 10}%`}</Text>
+        <Text style={styles.percent}>
+          {result.percent == null ? '—' : `${formatAdherencePercent(result.percent, locale)}%`}
+        </Text>
         <Text style={styles.ratio}>
           {result.percent == null
             ? t('training.adherence.empty')
@@ -62,7 +68,7 @@ function AdherenceContent({ result, t }: { result: AdherenceResult; t: Translate
           {t('training.adherence.neat', {
             done: result.neat.done,
             expected: result.neat.expected,
-            percent: result.neat.percent,
+            percent: formatAdherencePercent(result.neat.percent, locale),
           })}
         </Text>
       ) : null}

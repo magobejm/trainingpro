@@ -76,7 +76,8 @@ export function formatDelta(current: number | null, previous: number | null): st
   if (current === null || previous === null) return null;
   const delta = Math.round((current - previous) * 10) / 10;
   if (delta === 0) return '0';
-  return delta > 0 ? `+${String(delta)}` : String(delta);
+  const text = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(delta);
+  return delta > 0 ? `+${text}` : text;
 }
 
 export function computeBmi(heightCm: null | number, weightKg: null | number): null | number {
@@ -86,13 +87,35 @@ export function computeBmi(heightCm: null | number, weightKg: null | number): nu
   return Math.round((Number(weightKg) / (heightM * heightM)) * 10) / 10;
 }
 
+const PLACEHOLDER_PHOTO_PATTERNS = [
+  /\/sample-\d+\.(png|jpe?g|webp)$/i,
+  /\/assets\/(avatars|placeholders)\//i,
+  /\/uploads\/demo\//i,
+];
+
+function stripUrlQuery(value: string): string {
+  return value.split(/[?#]/, 1)[0] ?? value;
+}
+
+export function isPlaceholderProgressPhoto(photo: Pick<ClientProgressPhoto, 'imagePath' | 'imageUrl'>): boolean {
+  const candidates = [photo.imagePath, photo.imageUrl].filter((value): value is string => Boolean(value?.trim()));
+  return candidates.some((raw) => {
+    const clean = stripUrlQuery(raw.trim());
+    return PLACEHOLDER_PHOTO_PATTERNS.some((pattern) => pattern.test(clean));
+  });
+}
+
 export function filterActivePhotos(photos: ClientProgressPhoto[]): ClientProgressPhoto[] {
-  return photos.filter((p) => !p.archived);
+  return photos.filter((p) => !p.archived && !isPlaceholderProgressPhoto(p));
 }
 
 export function formatMetric(value: null | number | string, unit: string): string {
   if (value === null || value === undefined || value === '') return '–';
-  return unit ? `${String(value)} ${unit}` : String(value);
+  const numeric = typeof value === 'number' ? value : Number(String(value).trim().replace(',', '.'));
+  const text = Number.isFinite(numeric)
+    ? new Intl.NumberFormat('es-ES', { maximumFractionDigits: 2 }).format(numeric)
+    : String(value);
+  return unit ? `${text} ${unit}` : text;
 }
 
 export function hasAnyMeasure(client: {

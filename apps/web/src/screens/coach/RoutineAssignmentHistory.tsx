@@ -7,13 +7,28 @@ import { useRoutineAssignmentDetailQuery, useRoutineAssignmentsQuery } from '../
 import { useFormatDate } from '../../i18n/useFormatDate';
 import { RoutineComparisonPanel } from './RoutineComparisonPanel';
 
-export function RoutineAssignmentHistory({ clientId }: { clientId: string }) {
-  const [open, setOpen] = useState(false);
+export function RoutineAssignmentHistory({
+  clientId,
+  onClose,
+  open,
+}: {
+  clientId: string;
+  onClose?: () => void;
+  open?: boolean;
+}) {
+  const [internalOpen, setInternalOpen] = useState(false);
   const { t } = useTranslation();
+  const visible = open ?? internalOpen;
+  const close = () => {
+    setInternalOpen(false);
+    onClose?.();
+  };
   return (
     <>
-      <Button variant="secondary" label={t('routineVersions.history')} onPress={() => setOpen(true)} />
-      {open ? <HistoryDialog key={clientId} clientId={clientId} onClose={() => setOpen(false)} /> : null}
+      {open === undefined ? (
+        <Button variant="secondary" label={t('routineVersions.history')} onPress={() => setInternalOpen(true)} />
+      ) : null}
+      {visible ? <HistoryDialog key={clientId} clientId={clientId} onClose={close} /> : null}
     </>
   );
 }

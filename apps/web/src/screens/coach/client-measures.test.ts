@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { defaultMeasureRange, inMeasureRange, measureRecords, measureSeries, type MeasureSource } from './client-measures';
+import {
+  defaultMeasureRange,
+  formatMeasureDate,
+  inMeasureRange,
+  measureRecords,
+  measureSeries,
+  type MeasureSource,
+} from './client-measures';
 import { measuresSubtitle } from './measures-subtitle';
 
 const t = (key: string, params?: Record<string, number | string>): string =>
@@ -96,7 +103,7 @@ describe('measuresSubtitle', () => {
       t,
       formatDate,
     );
-    expect(text).toBe('coach.measures.weightValue:68.5 · coach.measures.waistValue:78 · 2026-10-20');
+    expect(text).toBe('coach.measures.weightValue:68,5 · coach.measures.waistValue:78 · 2026-10-20');
   });
 
   it('keeps each date when they differ', () => {
@@ -105,6 +112,16 @@ describe('measuresSubtitle', () => {
       t,
       formatDate,
     );
-    expect(text).toBe('coach.measures.weightOn:2026-10-20,68.5 · coach.measures.waistOn:2026-10-09,78');
+    expect(text).toBe('coach.measures.weightOn:2026-10-20,68,5 · coach.measures.waistOn:2026-10-09,78');
+  });
+});
+
+describe('formatMeasureDate', () => {
+  it('shows a locale date instead of the ISO day', () => {
+    const formatted = formatMeasureDate('2026-12-21T10:00:00.000Z', 'es');
+    expect(formatted).not.toContain('2026-12-21');
+    expect(formatted).not.toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+    expect(formatted).toContain('2026');
+    expect(formatted).toContain('21');
   });
 });

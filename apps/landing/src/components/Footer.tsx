@@ -9,10 +9,18 @@ export function Faq() {
         <p className="eyebrow">Preguntas frecuentes</p>
         <h2>Lo que suelen preguntarnos</h2>
         <div className="faq">
-          {faqs.map(({ question, answer }, i) => (
+          {faqs.map(({ question, answer, privacyLink }, i) => (
             <details key={question} open={i === 0}>
               <summary>{question}</summary>
-              <p>{answer}</p>
+              <p>
+                {answer}
+                {privacyLink ? (
+                  <>
+                    {' '}
+                    <a href={`${config.coachWebUrl}/privacidad`}>Política de privacidad</a>
+                  </>
+                ) : null}
+              </p>
             </details>
           ))}
         </div>
@@ -41,6 +49,7 @@ export function Footer() {
   return (
     <footer className="wrap foot">
       <Logo size={22} />
+      <a href="/menu-navidad/">menú navidad</a>
       <nav aria-label="Pie">
         <a href={`${config.coachWebUrl}/privacidad`}>Privacidad</a>
         <a href="/aviso-legal">Aviso legal</a>

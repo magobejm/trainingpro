@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
 import { formatMeasureDate, type MeasurePhoto } from './client-measures';
@@ -21,12 +22,13 @@ export function MeasuresPhotos(props: { narrow: boolean; photos: MeasurePhoto[];
 }
 
 function PhotoFrame(props: { narrow: boolean; photo: MeasurePhoto }): React.JSX.Element {
+  const { i18n } = useTranslation();
   return (
     <View style={[styles.item, props.narrow && styles.itemNarrow]}>
       <View style={styles.frame}>
         <Image resizeMode={'contain'} source={{ uri: props.photo.imageUrl }} style={styles.image} />
       </View>
-      <Text style={styles.date}>{formatMeasureDate(props.photo.createdAt)}</Text>
+      <Text style={styles.date}>{formatMeasureDate(props.photo.createdAt, i18n.language || 'es')}</Text>
     </View>
   );
 }

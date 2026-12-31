@@ -102,6 +102,7 @@ jest.mock('../WorkoutWarmups', () => {
       react.createElement('div', { 'data-testid': 'routine-block' }, children),
     WorkoutSection: ({ children }: { children?: React.ReactNode }) => react.createElement('div', null, children),
     WorkoutWarmups: () => react.createElement('div', { 'data-testid': 'legacy-warmups' }),
+    formatDayExerciseCount: (routine: number, warmup: number) => `${routine}:${warmup}`,
     warmupExerciseCount: () => 0,
   };
 });

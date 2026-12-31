@@ -7,7 +7,9 @@ export type CoachView = {
   archivedAt: null | string;
   coachMembershipId: string;
   email: string;
+  firstName?: null | string;
   isActive: boolean;
+  lastName?: null | string;
   userId: string;
 };
 

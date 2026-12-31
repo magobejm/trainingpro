@@ -18,7 +18,12 @@ import { finishStartupTrace, resolveStartupCacheHit } from '../../data/startup-m
 import { useAuthStore } from '../../store/auth.store';
 import { todayAttentionCount } from '../../screens/client/client-calendar.helpers';
 import { useTodayKey } from '../../screens/client/useTodayKey';
-import { getMoveWindowRange, resolveRoutineWeekSchedule } from '../../screens/client/routine-schedule.utils';
+import {
+  getMoveWindowRange,
+  resolveNextScheduledWorkout,
+  resolveRoutineWeekSchedule,
+  restDayCardSubtitle,
+} from '../../screens/client/routine-schedule.utils';
 import { IconUser } from '../../theme/primitives';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { formatClientHomeDate, resolveTodayPrimaryTarget, type TodayPrimaryTarget } from './client-home.helpers';
@@ -103,6 +108,7 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
   const focusLabel = resolveFocusLabel(schedule, t);
   const target = resolveTodayPrimaryTarget(schedule);
   const todayCta = todayCardCta(target, schedule, t);
+  const restDetail = restDayHomeDetail(schedule, routine?.planDays ?? [], calendarQuery.data?.data ?? [], today, t);
   const todayError = (!routine && routineQuery.isError) || (!calendarQuery.data && calendarQuery.isError);
   const todayLoading =
     !todayError && ((!routine && routineQuery.isPending) || (!calendarQuery.data && calendarQuery.isPending));
@@ -126,6 +132,7 @@ export function HomeHub(props: HomeHubProps): React.JSX.Element {
         onOpenProfile={props.onOpenProfile}
         onOpenToday={onTodayPress}
         onRetryToday={onRetryToday}
+        restDetail={restDetail}
         t={t}
         todayCta={todayCta}
         todayError={todayError}
@@ -148,6 +155,7 @@ function HomeTopCards(props: {
   onOpenProfile: () => void;
   onOpenToday: () => void;
   onRetryToday: () => void;
+  restDetail: string | null;
   t: (key: string, options?: Record<string, unknown>) => string;
   todayCta: string | null;
   todayError: boolean;
@@ -171,6 +179,7 @@ function HomeTopCards(props: {
             dateLabel={props.dateLabel}
             focusLabel={props.focusLabel}
             onRetry={props.onRetryToday}
+            restDetail={props.restDetail}
             t={props.t}
             todayCta={props.todayCta}
             todayError={props.todayError}
@@ -197,6 +206,7 @@ function TodayCardBody(props: {
   dateLabel: string;
   focusLabel: string;
   onRetry: () => void;
+  restDetail: string | null;
   t: (key: string, options?: Record<string, unknown>) => string;
   todayCta: string | null;
   todayError: boolean;
@@ -207,7 +217,9 @@ function TodayCardBody(props: {
   if (props.todayLoading) {
     return (
       <View style={gridStyles.skeletonWrap} testID="today-card-skeleton">
-        <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+        <Text adjustsFontSizeToFit ellipsizeMode={'tail'} minimumFontScale={0.85} numberOfLines={1} style={s.todayCardDate}>
+          {props.dateLabel}
+        </Text>
         <View style={gridStyles.skeletonBarLong} />
         <View style={gridStyles.skeletonBarShort} />
       </View>
@@ -216,7 +228,9 @@ function TodayCardBody(props: {
   if (props.todayError) {
     return (
       <View style={gridStyles.skeletonWrap}>
-        <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+        <Text adjustsFontSizeToFit ellipsizeMode={'tail'} minimumFontScale={0.85} numberOfLines={1} style={s.todayCardDate}>
+          {props.dateLabel}
+        </Text>
         <Pressable accessibilityRole="button" onPress={props.onRetry} style={gridStyles.retryBtn} testID="today-card-retry">
           <Text style={gridStyles.retryText}>{props.t('mobile.client.sync.retry')}</Text>
         </Pressable>
@@ -224,9 +238,12 @@ function TodayCardBody(props: {
     );
   }
   return (
-    <View style={{ flex: 1, paddingRight: 8 }}>
-      <Text style={s.todayCardDate}>{props.dateLabel}</Text>
+    <View style={{ flex: 1, minWidth: 0, paddingRight: 6 }}>
+      <Text adjustsFontSizeToFit ellipsizeMode={'tail'} minimumFontScale={0.85} numberOfLines={1} style={s.todayCardDate}>
+        {props.dateLabel}
+      </Text>
       <Text style={s.todayCardFocus}>{props.focusLabel}</Text>
+      {props.restDetail ? <Text style={s.todayCardCta}>{props.restDetail}</Text> : null}
       {props.todayCta ? <Text style={s.todayCardCta}>{props.todayCta}</Text> : null}
     </View>
   );
@@ -329,6 +346,19 @@ function resolveFocusLabel(
   return t('mobile.client.routine.restDay');
 }
 
+function restDayHomeDetail(
+  schedule: ReturnType<typeof resolveRoutineWeekSchedule> | null,
+  planDays: Parameters<typeof resolveNextScheduledWorkout>[0],
+  calendarEvents: Parameters<typeof resolveNextScheduledWorkout>[1],
+  today: Date,
+  t: (key: string, options?: Record<string, unknown>) => string,
+): string | null {
+  if (!schedule) return null;
+  if (schedule.mode === 'calendar' && schedule.todayWorkouts.length > 0) return null;
+  const next = resolveNextScheduledWorkout(planDays, calendarEvents, today);
+  return next ? restDayCardSubtitle(next, t) : null;
+}
+
 function createGridStyles(t: MobileTheme) {
   return StyleSheet.create({
     copy: { flex: 1, gap: 2 },
@@ -364,7 +394,7 @@ function createGridStyles(t: MobileTheme) {
       opacity: 0.55,
       width: '50%',
     },
-    skeletonWrap: { flex: 1, gap: 6, paddingRight: 8 },
+    skeletonWrap: { flex: 1, gap: 6, minWidth: 0, paddingRight: 6 },
     sub: { color: t.textMuted, fontSize: 12, lineHeight: 16 },
     tile: {
       alignItems: 'center',

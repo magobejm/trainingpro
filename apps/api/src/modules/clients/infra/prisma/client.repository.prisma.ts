@@ -537,7 +537,8 @@ export class ClientRepositoryPrisma implements ClientsRepositoryPort {
     const rows = await this.prisma.clientObjective.findMany({
       orderBy: [{ sortOrder: 'asc' }, { label: 'asc' }],
     });
-    return rows.map(mapObjective);
+    // Los datos de prueba usan un UUID como código; los objetivos reales usan un código legible.
+    return rows.filter((row) => !isPostgresUuid(row.code)).map(mapObjective);
   }
 
   async findClientByEmail(email: string): Promise<Client | null> {

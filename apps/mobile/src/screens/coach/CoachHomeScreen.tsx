@@ -10,6 +10,7 @@ import { CoachPage, CoachButton, CoachStatus } from '../../features/coach/CoachU
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { useCoachCopy } from './coach-copy';
 import { CoachHomeQueues } from './coach-home-queues';
+import { coachHomePendingCount } from './coach-home-day';
 import { buildTodaySessions, formatCoachLongDate } from './coach-home.helpers';
 
 type Props = {
@@ -47,12 +48,7 @@ export function CoachHomeScreen(props: Props): React.JSX.Element {
     () => buildTodaySessions(agenda.data?.data ?? [], clients.data?.items ?? []),
     [agenda.data?.data, clients.data?.items],
   );
-  const pending =
-    (triage.data?.chat.length ?? 0) +
-    (triage.data?.incidents.length ?? 0) +
-    (triage.data?.routines.length ?? 0) +
-    (triage.data?.nutrition.length ?? 0) +
-    (triage.data?.followups?.length ?? 0);
+  const pending = coachHomePendingCount(triage.data);
 
   if (editing) {
     return (

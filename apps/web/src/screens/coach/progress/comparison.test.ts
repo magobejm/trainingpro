@@ -40,7 +40,7 @@ describe('buildMeasureComparison', () => {
     ];
     expect(comparisonDates([], [], measures)).toEqual(['2026-07-15', '2026-10-09']);
     expect(buildMeasureComparison(measures, '2026-07-15', '2026-10-09')).toEqual([
-      { after: '68.5 kg', before: '74 kg', delta: '-5.5 kg', name: 'weightKg' },
+      { after: '68,5 kg', before: '74 kg', delta: '-5,5 kg', name: 'weightKg' },
       { after: '78 cm', before: '86 cm', delta: '-8 cm', name: 'waistCm' },
       { after: '98 cm', before: '102 cm', delta: '-4 cm', name: 'hipCm' },
       { after: '18 %', before: '22 %', delta: '-4 %', name: 'bodyFatPct' },

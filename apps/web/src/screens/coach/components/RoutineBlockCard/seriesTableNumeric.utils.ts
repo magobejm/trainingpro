@@ -42,7 +42,7 @@ export function formatStoredNumber(value: number, mode: SeriesNumericMode): stri
   }
   if (mode === 'distance' || mode === 'minutes') return String(value);
   const fixed = value.toFixed(2);
-  return fixed.replace(/\.?0+$/, '');
+  return fixed.replace(/\.?0+$/, '').replace('.', ',');
 }
 
 export function parseAndValidateNumericInput(text: string, mode: SeriesNumericMode): number | undefined {

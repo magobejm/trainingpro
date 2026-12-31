@@ -19,12 +19,20 @@ type ListClientObjectivesResponse = {
   items: ClientObjectiveView[];
 };
 
+export function clientsListQueryKey(role: string | null | undefined, userId: string | null | undefined) {
+  return ['clients', 'list', role, userId] as const;
+}
+
+export function clientObjectivesQueryKey(role: string | null | undefined, userId: string | null | undefined) {
+  return ['clients', 'objectives', role, userId] as const;
+}
+
 export function useClientsQuery(): UseQueryResult<ClientView[], Error> {
   const auth = useAuth();
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchClients(auth),
-    queryKey: ['clients', 'list', auth?.activeRole, auth?.userId],
+    queryKey: clientsListQueryKey(auth?.activeRole, auth?.userId),
     refetchOnWindowFocus: true,
     staleTime: CLIENT_STALE_MS,
   });
@@ -70,7 +78,7 @@ export function useClientObjectivesQuery(): UseQueryResult<ClientObjectiveView[]
   return useQuery({
     enabled: Boolean(auth),
     queryFn: () => fetchClientObjectives(auth),
-    queryKey: ['clients', 'objectives', auth?.activeRole, auth?.userId],
+    queryKey: clientObjectivesQueryKey(auth?.activeRole, auth?.userId),
   });
 }
 
@@ -81,7 +89,7 @@ async function fetchClientById(auth: ReturnType<typeof useAuth>, clientId: strin
   return createApiClient(auth).getParsed(`/clients/${clientId}`, clientViewSchema);
 }
 
-async function fetchClients(auth: ReturnType<typeof useAuth>): Promise<ClientView[]> {
+export async function fetchClients(auth: ReturnType<typeof useAuth>): Promise<ClientView[]> {
   if (!auth) {
     throw new Error('Missing authenticated context');
   }
@@ -96,7 +104,7 @@ async function fetchMeasurements(auth: ReturnType<typeof useAuth>, clientId: str
   return response.items;
 }
 
-async function fetchClientObjectives(auth: ReturnType<typeof useAuth>): Promise<ClientObjectiveView[]> {
+export async function fetchClientObjectives(auth: ReturnType<typeof useAuth>): Promise<ClientObjectiveView[]> {
   if (!auth) {
     throw new Error('Missing authenticated context');
   }

@@ -231,7 +231,8 @@ describe('ClientRoutineScreen vertical layout and edit draft workflow', () => {
     expect(screen.queryByLabelText('Subir')).toBeNull();
     expect(screen.queryByText('+ Añadir día')).toBeNull();
     expect(screen.getByText('Editar')).toBeTruthy();
-    expect(screen.getAllByText('coach.clientRoutine.readOnly').length).toBe(2);
+    expect(screen.getAllByText('coach.clientRoutine.outcome.pending').length).toBe(2);
+    expect(screen.queryByText('coach.clientRoutine.readOnly')).toBeNull();
     expect(screen.queryByText('coach.clientRoutine.lock.week')).toBeNull();
 
     fireEvent.click(screen.getByText('Editar'));

@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
 import '../../i18n';
 import type { ClientWellnessSession, ClientWellnessWeeklyLoad } from '../../data/hooks/useClientWellness';
+import { formatDateLabel } from './client-mood.helpers';
 
 type AdherenceProps = {
   nutritionAssigned: boolean;
@@ -41,7 +42,7 @@ type JournalProps = { sessions: ClientWellnessSession[]; weeklyLoads: ClientWell
 type Tab = 'comments' | 'load';
 
 export function MoodJournalTabs(props: JournalProps): React.JSX.Element {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [tab, setTab] = useState<Tab>('comments');
   const comments = props.sessions.filter((s) => s.finishComment !== null && s.finishComment.trim() !== '');
   return (
@@ -73,7 +74,9 @@ export function MoodJournalTabs(props: JournalProps): React.JSX.Element {
           {props.weeklyLoads.length === 0 ? <Text style={styles.muted}>{t('coach.mood.journal.loadEmpty')}</Text> : null}
           {props.weeklyLoads.map((load) => (
             <View key={load.id} style={styles.item}>
-              <Text style={styles.itemMeta}>{t('coach.mood.weeklyReport.weekOf', { date: load.weekStartDate })}</Text>
+              <Text style={styles.itemMeta}>
+                {t('coach.mood.weeklyReport.weekOf', { date: formatDateLabel(load.weekStartDate, i18n.language) })}
+              </Text>
               <Text style={styles.itemText}>{load.content}</Text>
             </View>
           ))}

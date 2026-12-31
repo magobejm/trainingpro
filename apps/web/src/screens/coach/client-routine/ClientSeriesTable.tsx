@@ -8,7 +8,7 @@ import {
   type SetVariableKey,
 } from '@trainerpro/shared';
 import { VariableHint } from '../components/VariableHint';
-import { columnWidth, ValueCell } from './ClientSeriesValue';
+import { columnWidth, PerformedCell, ValueCell } from './ClientSeriesValue';
 
 type Translate = (key: string) => string;
 
@@ -85,7 +85,7 @@ function IndexCell(props: { advancedOn: boolean; onPress: () => void; set: GridS
 }
 
 function tableWidth(keys: SetVariableKey[]): number {
-  return INDEX + ACTIONS + keys.reduce((sum, key) => sum + columnWidth(key), 0) + (keys.length + 1) * space.sm;
+  return INDEX + ACTIONS + keys.reduce((sum, key) => sum + columnWidth(key) * 2, 0) + (keys.length * 2 + 1) * space.sm;
 }
 
 /** Keeps the table inside the space it actually has, including after the window is resized. */
@@ -140,19 +140,26 @@ export function ClientSeriesTable(props: ClientSeriesTableProps): React.JSX.Elem
               <Text style={styles.index}>{props.t('coach.clientRoutine.set')}</Text>
             </VariableHint>
             {variables.map((key) => (
-              <View key={key} style={[styles.headCell, { width: columnWidth(key) }]}>
-                <VariableHint id={key} style={styles.headHint}>
+              <React.Fragment key={key}>
+                <View style={[styles.headCell, { width: columnWidth(key) }]}>
+                  <VariableHint id={key} style={styles.headHint}>
+                    <Text style={styles.head}>{label(key)}</Text>
+                  </VariableHint>
+                  <Text style={styles.head}>{props.t('coach.clientRoutine.planned')}</Text>
+                  {props.editable ? (
+                    <TouchableOpacity
+                      accessibilityLabel={props.t('coach.clientRoutine.lockColumn')}
+                      onPress={() => props.onToggleLock(key)}
+                    >
+                      <Text style={styles.lock}>{props.lockedFields.includes(key) ? LOCK_ON : LOCK_OFF}</Text>
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                <View style={[styles.headCell, { width: columnWidth(key) }]}>
                   <Text style={styles.head}>{label(key)}</Text>
-                </VariableHint>
-                {props.editable ? (
-                  <TouchableOpacity
-                    accessibilityLabel={props.t('coach.clientRoutine.lockColumn')}
-                    onPress={() => props.onToggleLock(key)}
-                  >
-                    <Text style={styles.lock}>{props.lockedFields.includes(key) ? LOCK_ON : LOCK_OFF}</Text>
-                  </TouchableOpacity>
-                ) : null}
-              </View>
+                  <Text style={styles.head}>{props.t('coach.clientRoutine.performed')}</Text>
+                </View>
+              </React.Fragment>
             ))}
             <View style={styles.actions} />
           </View>
@@ -160,18 +167,27 @@ export function ClientSeriesTable(props: ClientSeriesTableProps): React.JSX.Elem
             <View key={set.id} style={styles.row}>
               <IndexCell advancedOn={props.advancedOn} onPress={() => props.onOpenAdvanced(set)} set={set} />
               {variables.map((key) => (
-                <ValueCell
-                  editable={props.editable}
-                  key={key}
-                  label={label(key)}
-                  locked={props.lockedFields.includes(key)}
-                  logged={set.logged}
-                  onPatch={(patch) => props.onPatch(set.id, patch)}
-                  placeholder={dash}
-                  set={set}
-                  t={props.t}
-                  variable={key}
-                />
+                <React.Fragment key={key}>
+                  <ValueCell
+                    editable={props.editable}
+                    label={label(key)}
+                    locked={props.lockedFields.includes(key)}
+                    logged={set.logged}
+                    onPatch={(patch) => props.onPatch(set.id, patch)}
+                    placeholder={dash}
+                    set={set}
+                    setNumber={set.setIndex + 1}
+                    t={props.t}
+                    variable={key}
+                  />
+                  <PerformedCell
+                    label={label(key)}
+                    logged={set.logged}
+                    setNumber={set.setIndex + 1}
+                    t={props.t}
+                    variable={key}
+                  />
+                </React.Fragment>
               ))}
               <RowActions
                 editable={props.editable}

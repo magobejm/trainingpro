@@ -1,4 +1,4 @@
-import { QueryResult } from '../../components/AsyncStatus';
+import { CompactLoadingNotice, QueryResult } from '../../components/AsyncStatus';
 import { PagedListFooter } from '../../components/PagedListFooter';
 import { loadNextPage, shouldLoadNextPage } from '../../data/hooks/usePagedList';
 import { useTranslation } from 'react-i18next';
@@ -31,6 +31,7 @@ import { Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import { Clock } from 'lucide-react';
 import type { ClientData, NoteData } from './notes-screen.types';
 import { formatNoteDate } from './notes-screen.utils';
+import { dateFieldLabels } from '../../i18n/dateFieldLabels';
 import { Button, DateTimeField, IconButton, colors as tk, fontSize, radius, space } from '@trainerpro/ui';
 export {
   DeleteConfirmModal,
@@ -65,6 +66,8 @@ function HistoryNoteRow({ note, onEdit, onDelete, t }: HistoryNoteRowProps): Rea
   const layoutStyle8 = getLayoutStyle7;
   const layoutStyle9 = getLayoutStyle8;
   const layoutStyle10 = getLayoutStyle9;
+  const [title, ...rest] = note.content.split('\n');
+  const body = rest.join('\n').trim() ? rest.join('\n') : '';
   return (
     <View {...{ dataSet: { 'density-row': 'true' } }} style={layoutStyle1}>
       <View style={layoutStyle2}>
@@ -87,12 +90,8 @@ function HistoryNoteRow({ note, onEdit, onDelete, t }: HistoryNoteRowProps): Rea
       </View>
       <Pressable onPress={() => onEdit(note)}>
         <View>
-          <Text style={layoutStyle8} numberOfLines={1}>
-            {note.content.split('\n')[0]}
-          </Text>
-          <Text style={layoutStyle9} numberOfLines={2}>
-            {note.content.split('\n').slice(1).join('\n') || note.content}
-          </Text>
+          <Text style={layoutStyle8}>{title}</Text>
+          {body ? <Text style={layoutStyle9}>{body}</Text> : null}
         </View>
       </Pressable>
       <View style={layoutStyle10} />
@@ -149,7 +148,10 @@ function HistoryDateFilters(props: { props: HistorySidebarFiltersProps }): React
   );
 }
 function DateFilterInput(props: { label: string; onChange: (value: string) => void; value: string }): React.JSX.Element {
-  return <DateTimeField type={'date'} label={props.label} value={props.value} onChange={props.onChange} />;
+  const { t } = useTranslation();
+  return (
+    <DateTimeField {...dateFieldLabels(t)} type={'date'} label={props.label} value={props.value} onChange={props.onChange} />
+  );
 }
 function HistoryTypeFilters(props: { props: HistorySidebarFiltersProps }): React.JSX.Element {
   const t = props.props.t;
@@ -204,7 +206,6 @@ function HistoryFilterChip(props: { active: boolean; label: string; onPress: () 
     </Pressable>
   );
 }
-const HISTORY_STACKED_HEIGHT = 560;
 export type HistorySidebarProps = {
   stacked?: boolean;
   notesQuery: {
@@ -212,9 +213,11 @@ export type HistorySidebarProps = {
     fetchNextPage: () => unknown;
     hasNextPage: boolean;
     isError: boolean;
+    isFetching?: boolean;
     isFetchingNextPage: boolean;
     isFetchNextPageError: boolean;
     isLoading: boolean;
+    isPlaceholderData?: boolean;
     refetch: () => unknown;
   };
   onCreateNote: () => void;
@@ -237,32 +240,40 @@ export type HistorySidebarProps = {
 export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
   const { displayedNotes, showAllHistory, t } = props;
   const filtered = Boolean(props.dateFrom || props.dateTo || props.historyFilter !== 'all' || props.selectedClient);
-  const historyList = (
-    <QueryResult
-      emptyIllustration={'notes'}
-      emptyTitle={t('coach.notes.history.empty')}
-      emptyMessage={t('coach.notes.history.emptyInvite')}
-      emptyActionLabel={t('coach.notes.private.title')}
-      onEmptyAction={props.onCreateNote}
-      skeleton={'rows'}
-      isLoading={props.notesQuery.isLoading}
-      isError={props.notesQuery.isError && displayedNotes.length === 0}
-      error={props.notesQuery.error}
-      itemCount={displayedNotes.length}
-      hasActiveFilter={filtered}
-      onRetry={() => void props.notesQuery.refetch()}
-      onClearFilters={() => {
-        props.setDateFrom('');
-        props.setDateTo('');
-        props.setHistoryFilter('all');
-        props.setShowAllHistory(true);
-        props.onClearClient();
-      }}
-    >
-      {displayedNotes.map((note: NoteData) => (
-        <HistoryNoteRow key={note.id} note={note} onDelete={props.onDeleteNote} onEdit={props.onEditNote} t={t} />
-      ))}
-    </QueryResult>
+  const showCompactLoading = displayedNotes.length === 0 && props.notesQuery.isLoading;
+  const showUpdating =
+    displayedNotes.length > 0 && Boolean(props.notesQuery.isFetching || props.notesQuery.isPlaceholderData);
+  const historyList = showCompactLoading ? (
+    <CompactLoadingNotice label={t('coach.notes.history.loading')} />
+  ) : (
+    <>
+      {showUpdating ? <CompactLoadingNotice label={t('coach.notes.history.updating')} /> : null}
+      <QueryResult
+        emptyIllustration={'notes'}
+        emptyTitle={t('coach.notes.history.empty')}
+        emptyMessage={t('coach.notes.history.emptyInvite')}
+        emptyActionLabel={t('coach.notes.private.title')}
+        onEmptyAction={props.onCreateNote}
+        skeleton={'rows'}
+        isLoading={false}
+        isError={props.notesQuery.isError && displayedNotes.length === 0}
+        error={props.notesQuery.error}
+        itemCount={displayedNotes.length}
+        hasActiveFilter={filtered}
+        onRetry={() => void props.notesQuery.refetch()}
+        onClearFilters={() => {
+          props.setDateFrom('');
+          props.setDateTo('');
+          props.setHistoryFilter('all');
+          props.setShowAllHistory(true);
+          props.onClearClient();
+        }}
+      >
+        {displayedNotes.map((note: NoteData) => (
+          <HistoryNoteRow key={note.id} note={note} onDelete={props.onDeleteNote} onEdit={props.onEditNote} t={t} />
+        ))}
+      </QueryResult>
+    </>
   );
   const footer = (
     <PagedListFooter
@@ -283,13 +294,7 @@ export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
       void props.notesQuery.fetchNextPage();
     }
   };
-  const layoutStyle19 = getLayoutStyle19(
-    props.stacked ? '100%' : 380,
-    props.stacked ? HISTORY_STACKED_HEIGHT : undefined,
-    props.stacked ? undefined : ('100%' as unknown as number),
-    props.stacked ? 0 : 1,
-    props.stacked ? 1 : 0,
-  );
+  const layoutStyle19 = getLayoutStyle19(Boolean(props.stacked));
   const layoutStyle20 = getLayoutStyle20;
   const layoutStyle21 = getLayoutStyle21;
   const layoutStyle22 = getLayoutStyle22;
@@ -306,7 +311,7 @@ export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
         t={t}
       />
       {Platform.OS === 'web' ? (
-        <WebBox data-density-list={'true'} onScroll={handleWebScroll} style={historyScrollStyle}>
+        <WebBox data-density-list={'true'} onScroll={handleWebScroll} style={historyScrollStyle(props.stacked)}>
           {historyList}
           {footer}
         </WebBox>
@@ -336,6 +341,7 @@ export function HistorySidebar(props: HistorySidebarProps): React.JSX.Element {
     </View>
   );
 }
+const HISTORY_MIN_HEIGHT = 240;
 function historyChipStyle(active: boolean) {
   return {
     paddingHorizontal: space.md,
@@ -353,13 +359,19 @@ function historyChipTextStyle(active: boolean) {
   };
 }
 
-const historyScrollStyle: React.CSSProperties = {
-  flexGrow: 1,
-  flexShrink: 1,
-  flexBasis: 0,
-  minHeight: 0,
-  overflowY: 'auto',
-  padding: space.xl,
-  paddingBottom: space.sm,
-  WebkitOverflowScrolling: 'touch',
-};
+/**
+ * La lista tiene scroll propio. En escritorio ocupa el hueco libre con un mínimo utilizable (si no cabe,
+ * se desplaza la columna entera); apilada crece con su contenido hasta 70vh y se desplaza la página.
+ */
+function historyScrollStyle(stacked?: boolean): React.CSSProperties {
+  const size: React.CSSProperties = stacked
+    ? { flexShrink: 0, maxHeight: '70vh' }
+    : { flexGrow: 1, flexShrink: 0, flexBasis: 0, minHeight: HISTORY_MIN_HEIGHT };
+  return {
+    ...size,
+    overflowY: 'auto',
+    padding: space.xl,
+    paddingBottom: space.sm,
+    WebkitOverflowScrolling: 'touch',
+  };
+}

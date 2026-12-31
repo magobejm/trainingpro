@@ -16,7 +16,7 @@ import { isListedExerciseDone } from './session-completion.utils';
 import { MiniRestTimer } from './MiniRestTimer';
 import { ClientRoutinePdfButton } from './ClientRoutinePdfButton';
 import { sessionToRoutineDay } from './client-routine-pdf';
-import { WorkoutWarmups, RoutineBlock, warmupExerciseCount } from './WorkoutWarmups';
+import { formatDayExerciseCount, WorkoutWarmups, RoutineBlock, warmupExerciseCount } from './WorkoutWarmups';
 import { useClientPreferencesStore } from '../../store/client-preferences.store';
 import { RoutineDayPreviewCards } from './cards/RoutineDayPreviewCards';
 import { ActiveDayCardDeck } from './cards/ActiveDayCardDeck';
@@ -80,12 +80,11 @@ function PreviewDay(props: PreviewProps): React.JSX.Element {
         {warmupExerciseCount(props.day.warmups) ? (
           <View style={styles.activeHeader}>
             <Text style={styles.activeTitle}>{props.day.title}</Text>
-            <Text style={s.dayExPillText}>
-              {t('mobile.client.warmup.summary', {
-                routine: props.day.exercises.length,
-                warmup: warmupExerciseCount(props.day.warmups),
-              })}
-            </Text>
+            <View style={s.dayExPill}>
+              <Text style={s.dayExPillText}>
+                {formatDayExerciseCount(props.day.exercises.length, warmupExerciseCount(props.day.warmups), t)}
+              </Text>
+            </View>
           </View>
         ) : null}
         {cardView ? (
@@ -167,12 +166,7 @@ function ActiveDay(props: ActiveProps): React.JSX.Element {
             <View style={styles.summarySlot}>
               <View style={s.dayExPill}>
                 <Text style={s.dayExPillText}>
-                  {warmupExerciseCount(props.warmups)
-                    ? t('mobile.client.warmup.summary', {
-                        routine: props.exercises.length,
-                        warmup: warmupExerciseCount(props.warmups),
-                      })
-                    : t('client.planning.exercisesCount', { count: props.exercises.length })}
+                  {formatDayExerciseCount(props.exercises.length, warmupExerciseCount(props.warmups), t)}
                 </Text>
               </View>
             </View>
@@ -355,6 +349,8 @@ function createHeaderStyles(t: MobileTheme) {
     activeHeader: {
       alignItems: 'center' as const,
       flexDirection: 'row' as const,
+      flexWrap: 'wrap' as const,
+      gap: 8,
       justifyContent: 'space-between' as const,
       marginBottom: 16,
     },

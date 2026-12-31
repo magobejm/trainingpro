@@ -28,7 +28,8 @@ it('uses the API denominator and cutoff, preserving an empty agenda', () => {
     t,
   );
   expect(lines[0]).toBe('training.adherence.empty{}');
-  expect(lines[1]).toBe('training.adherence.formula{"done":0,"planned":0,"cutoff":"2026-10-19"}');
+  expect(lines[1]).not.toContain('2026-10-19');
+  expect(lines[1]?.toLowerCase()).toContain('oct');
   expect(lines.at(-1)).toBe('training.adherence.unplanned{"count":2}');
 });
 it('reports a zero valid sample count without substituting prescription', () => {

@@ -173,15 +173,18 @@ export function useLibraryExercisesQuery(filter: {
   });
 }
 
-export function useLibraryFoodsQuery(filter: {
-  foodCategory?: string;
-  foodType?: string;
-  query?: string;
-  servingUnit?: string;
-}): UseQueryResult<FoodLibraryItem[], Error> {
+export function useLibraryFoodsQuery(
+  filter: {
+    foodCategory?: string;
+    foodType?: string;
+    query?: string;
+    servingUnit?: string;
+  },
+  enabled = true,
+): UseQueryResult<FoodLibraryItem[], Error> {
   const auth = useAuth();
   return useQuery({
-    enabled: Boolean(auth),
+    enabled: Boolean(auth) && enabled,
     queryFn: () => fetchLibraryList<FoodLibraryItem>(auth, '/library/foods', filter),
     queryKey: ['library', 'foods', filter, auth?.activeRole, auth?.userId],
   });

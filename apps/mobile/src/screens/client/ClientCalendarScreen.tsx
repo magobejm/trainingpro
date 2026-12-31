@@ -1,5 +1,6 @@
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
 import '../../i18n';
 import {
@@ -31,9 +32,13 @@ type Props = {
   onOpenTest?: (scheduleId: string) => void;
 };
 
+export function calendarScrollBottomPadding(insetBottom: number): number {
+  return Math.max(96, 80 + Math.max(0, insetBottom));
+}
+
 export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, onOpenTest }: Props): React.JSX.Element {
   const { t } = useTranslation();
-  const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
   const screenStyles = useScreenStyles();
   const [showMonth, setShowMonth] = useState(false);
   const [selectedDate, setSelectedDate] = useState(() => new Date());
@@ -51,9 +56,10 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
   const monthSessions = useClientCalendarSessionsQuery(grid.from, grid.to);
   const summaryQuery = useClientCalendarSummaryQuery(selectedMonthStart, selectedMonthEnd);
 
-  const dayData = useMemo(() => {
-    return mergeDayData(monthEvents.data?.data ?? [], monthSessions.data ?? []);
-  }, [monthEvents.data, monthSessions.data]);
+  const dayData = useMemo(
+    () => mergeDayData(monthEvents.data?.data ?? [], monthSessions.data ?? []),
+    [monthEvents.data, monthSessions.data],
+  );
 
   const todayStr = useMemo(() => toDateStr(new Date()), []);
   const monthName = t(`client.calendar.month.${String(currentMonth.getMonth() + 1)}`);
@@ -95,32 +101,23 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
       ) : (
         <CalendarHeaderBar onClose={onClose} onOpenMonth={openMonth} />
       )}
-      <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
-        {showMonth ? (
-          <MonthGrid
-            cells={buildMonthGrid(currentMonth, weekStart)}
-            dayData={dayData}
-            onSelectDay={setPopupDate}
-            todayStr={todayStr}
-            weekStart={weekStart}
-          />
-        ) : (
-          <CalendarWeekView
-            data={selectedDay}
-            dayData={dayData}
-            exerciseCountFor={countFor}
-            onOpenPlanDay={openPlanDay}
-            onOpenSession={onOpenSession}
-            onOpenTest={(scheduleId) => onOpenTest?.(scheduleId)}
-            onSelectDate={setSelectedDate}
-            selectedDate={selectedDate}
-            summary={summaryQuery.data}
-            todayStr={todayStr}
-            week={buildWeekDates(selectedDate, weekStart)}
-            weekStart={weekStart}
-          />
-        )}
-      </ScrollView>
+      <CalendarScrollBody
+        bottomPadding={calendarScrollBottomPadding(insets.bottom)}
+        countFor={countFor}
+        currentMonth={currentMonth}
+        dayData={dayData}
+        onOpenPlanDay={openPlanDay}
+        onOpenSession={onOpenSession}
+        onOpenTest={onOpenTest}
+        onSelectDate={setSelectedDate}
+        onSelectDay={setPopupDate}
+        selectedDate={selectedDate}
+        selectedDay={selectedDay}
+        showMonth={showMonth}
+        summary={summaryQuery.data}
+        todayStr={todayStr}
+        weekStart={weekStart}
+      />
       <DayPopup
         countFor={countFor}
         data={popupDate ? dayData.get(popupDate) : undefined}
@@ -131,6 +128,59 @@ export function ClientCalendarScreen({ onClose, onOpenPlanDay, onOpenSession, on
         onOpenTest={onOpenTest}
       />
     </View>
+  );
+}
+
+function CalendarScrollBody(props: {
+  bottomPadding: number;
+  countFor: (planDayId: string | null, dateStr?: string) => number | null;
+  currentMonth: Date;
+  dayData: Map<string, DayData>;
+  onOpenPlanDay: (planDayId: string | null | undefined, view?: PlanDayView) => void;
+  onOpenSession: (sessionId: string) => void;
+  onOpenTest?: (scheduleId: string) => void;
+  onSelectDate: (date: Date) => void;
+  onSelectDay: (dateStr: string) => void;
+  selectedDate: Date;
+  selectedDay: DayData | undefined;
+  showMonth: boolean;
+  summary: ReturnType<typeof useClientCalendarSummaryQuery>['data'];
+  todayStr: string;
+  weekStart: ReturnType<typeof useClientPreferencesStore.getState>['weekStart'];
+}): React.JSX.Element {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <ScrollView
+      contentContainerStyle={[styles.content, { paddingBottom: props.bottomPadding }]}
+      key={props.showMonth ? 'month' : 'week'}
+      showsVerticalScrollIndicator={false}
+      style={styles.scroll}
+    >
+      {props.showMonth ? (
+        <MonthGrid
+          cells={buildMonthGrid(props.currentMonth, props.weekStart)}
+          dayData={props.dayData}
+          onSelectDay={props.onSelectDay}
+          todayStr={props.todayStr}
+          weekStart={props.weekStart}
+        />
+      ) : (
+        <CalendarWeekView
+          data={props.selectedDay}
+          dayData={props.dayData}
+          exerciseCountFor={props.countFor}
+          onOpenPlanDay={props.onOpenPlanDay}
+          onOpenSession={props.onOpenSession}
+          onOpenTest={(scheduleId) => props.onOpenTest?.(scheduleId)}
+          onSelectDate={props.onSelectDate}
+          selectedDate={props.selectedDate}
+          summary={props.summary}
+          todayStr={props.todayStr}
+          week={buildWeekDates(props.selectedDate, props.weekStart)}
+          weekStart={props.weekStart}
+        />
+      )}
+    </ScrollView>
   );
 }
 
@@ -220,6 +270,7 @@ const createStyles = (t: MobileTheme) => ({
   backButton: { padding: 8 },
   backIcon: { color: t.textStrong, fontSize: 22, fontWeight: '700' as const },
   content: { paddingBottom: 32, paddingHorizontal: 12 },
+  scroll: { flex: 1, minHeight: 0 },
   headerBar: {
     alignItems: 'center' as const,
     backgroundColor: t.bgCard,

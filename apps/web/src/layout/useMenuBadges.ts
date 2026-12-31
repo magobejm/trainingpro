@@ -14,6 +14,6 @@ export function useCoachMenuBadges(): MenuBadges {
   return {
     'coach.chat': triage?.chat.length ?? 0,
     'coach.home': totalOpenCount(triage, triage?.collapsed ?? []),
-    'coach.incidents': triage?.incidents.length ?? 0,
+    'coach.incidents': triage?.openIncidentCount ?? triage?.incidents.length ?? 0,
   };
 }

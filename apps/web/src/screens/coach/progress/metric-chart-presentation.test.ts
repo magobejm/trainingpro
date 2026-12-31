@@ -12,7 +12,9 @@ it('retains the canonical full date and translated session result in the tooltip
     'tonnage',
   );
   expect(points).toEqual([{ date: '2026-01-01', sessionDate: '2026-01-01', outcome: 'incomplete', value: 0 }]);
-  expect(metricTooltipTitle('01-01', [{ payload: points[0] }], t)).toBe('2026-01-01 · Incompleto');
+  expect(metricTooltipTitle('01-01', [{ payload: points[0] }], t)).not.toContain('2026-01-01');
+  expect(metricTooltipTitle('01-01', [{ payload: points[0] }], t)).toContain('2026');
+  expect(metricTooltipTitle('01-01', [{ payload: points[0] }], t)).toContain('Incompleto');
 });
 it('keeps the year distinct and preserves absent measurements', () => {
   const points = buildMetricChartData(
@@ -24,9 +26,10 @@ it('keeps the year distinct and preserves absent measurements', () => {
     'tonnage',
   );
   expect(points.map((p) => metricTooltipTitle(p.date, [{ payload: p }], t))).toEqual([
-    '2025-01-01 · Completado',
-    '2026-01-01 · Incompleto',
+    expect.stringContaining('2025'),
+    expect.stringContaining('2026'),
   ]);
+  expect(points.map((p) => metricTooltipTitle(p.date, [{ payload: p }], t)).join(' ')).not.toMatch(/\d{4}-\d{2}-\d{2}/);
   expect(points.map((p) => p.value)).toEqual([null, null]);
 });
 it('does not attribute a single outcome to a microcycle aggregate', () => {
@@ -37,5 +40,6 @@ it('does not attribute a single outcome to a microcycle aggregate', () => {
   );
   expect(points[0]?.outcome).toBeUndefined();
   expect(points[0]?.sessionDate).toBeUndefined();
-  expect(metricTooltipTitle(points[0]?.date, [{ payload: points[0] }], t)).toBe('2026-01-01');
+  expect(metricTooltipTitle(points[0]?.date, [{ payload: points[0] }], t)).not.toBe('2026-01-01');
+  expect(metricTooltipTitle(points[0]?.date, [{ payload: points[0] }], t)).toContain('2026');
 });

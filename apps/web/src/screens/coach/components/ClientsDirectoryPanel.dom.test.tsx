@@ -6,7 +6,7 @@ import type { ClientView } from '../../../data/hooks/useClientsQuery';
 import { ClientsDirectoryPanel } from './ClientsDirectoryPanel';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'es' } }),
 }));
 
 const t = (key: string) => key;
@@ -42,6 +42,7 @@ function makeClient(id: string, firstName: string, trainingPlanId: string | null
     updatedAt: '2026-01-01T00:00:00.000Z',
     waistCm: null,
     weightKg: 75,
+    lastActivityAt: '2026-12-18T10:00:00.000Z',
   };
 }
 
@@ -94,11 +95,35 @@ describe('ClientsDirectoryPanel', () => {
     expect(screen.getByText('Ana Tester')).toBeTruthy();
     expect(screen.getByText('Luis Tester')).toBeTruthy();
     expect(screen.getAllByText('75 kg')).toHaveLength(2);
-    expect(screen.getByText('coach.clients.card.planAssigned')).toBeTruthy();
-    expect(screen.getByText('coach.clients.card.planPending')).toBeTruthy();
+    expect(screen.getByText('coach.clients.card.next.reviewAdherence')).toBeTruthy();
+    expect(screen.getByText('coach.clients.card.next.assignPlan')).toBeTruthy();
+    expect(screen.queryByText('coach.clients.card.planAssigned')).toBeNull();
+    expect(screen.getAllByText('coach.clients.card.lastSession')).toHaveLength(2);
     expect(screen.getAllByLabelText(/^coach\.clients\.status\.amber/)).toHaveLength(4);
     expect(screen.getAllByText('coach.clients.status.reason.adherence_low')).toHaveLength(2);
     expect(screen.getByRole('button', { name: /^Ana Tester\. coach\.clients\.status\.amber/ })).toBeTruthy();
+  });
+
+  it('shows weight, last session and next action, and keeps adherence visible', () => {
+    const trained = makeClient('c1', 'Ana', 'plan-1');
+    const never = {
+      ...makeClient('c2', 'Luis', 'plan-2'),
+      lastActivityAt: null,
+      status: { level: 'amber' as const, reasons: [{ code: 'inactive' as const, days: 42 }] },
+      weightKg: null,
+    };
+    const onSelectClient = vi.fn();
+    render(<ClientsDirectoryPanel {...baseProps({ clients: [trained, never], onSelectClient })} />);
+    expect(screen.getByText('75 kg')).toBeTruthy();
+    expect(screen.getByText('coach.clients.card.weightEmpty')).toBeTruthy();
+    expect(screen.getByText('coach.clients.card.lastSession')).toBeTruthy();
+    expect(screen.getByText('coach.clients.status.reason.inactiveNever')).toBeTruthy();
+    expect(screen.getByText('coach.clients.status.reason.adherence_low')).toBeTruthy();
+    expect(screen.getByText('coach.clients.status.reason.inactive')).toBeTruthy();
+    expect(screen.getByText('coach.clients.card.next.reviewAdherence')).toBeTruthy();
+    expect(screen.getByText('coach.clients.card.next.reviewSession')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /^Ana Tester\. coach\.clients\.status\.amber/ }));
+    expect(onSelectClient).toHaveBeenCalledWith('c1');
   });
 
   it('explains the available bulk actions before any client is selected', () => {

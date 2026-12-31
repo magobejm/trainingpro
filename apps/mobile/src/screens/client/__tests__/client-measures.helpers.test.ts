@@ -1,7 +1,10 @@
 import {
   computeBmi,
+  filterActivePhotos,
   formatDelta,
+  formatMetric,
   groupPhotosByPose,
+  isPlaceholderProgressPhoto,
   parseDecimalInput,
   readMeasurementForm,
   weightBoundsForUnit,
@@ -42,7 +45,7 @@ it('reads a valid form and rejects an out of range value', () => {
 });
 
 it('formats the difference against the previous value', () => {
-  expect(formatDelta(72.5, 72.1)).toBe('+0.4');
+  expect(formatDelta(72.5, 72.1)).toBe('+0,4');
   expect(formatDelta(80, 81)).toBe('-1');
   expect(formatDelta(80, null)).toBeNull();
 });
@@ -57,8 +60,39 @@ it('converts pound weight inputs to kg and validates converted API limits', () =
   expect(readMeasurementForm({ ...empty, weightKg: '882' }, 'lb')).toEqual({ error: 'invalid' });
 });
 
+it('formats metric values with a comma decimal', () => {
+  expect(formatMetric(68.5, 'kg')).toBe('68,5 kg');
+});
+
 it('keeps computeBmi strictly metric (kg and cm)', () => {
   expect(computeBmi(180, 81)).toBe(25);
   expect(computeBmi(175, 70)).toBe(22.9);
   expect(computeBmi(null, 70)).toBeNull();
+});
+
+it('filters out placeholder/demo progress photos while keeping real uploads (#289)', () => {
+  const sample = {
+    ...photo('sample'),
+    imagePath: 'clients/progress/f2c6a7ac/sample-1.png',
+    imageUrl: 'https://storage.example.com/sign/sample-1.png?token=abc',
+  };
+  const avatar = {
+    ...photo('avatar'),
+    imageUrl: 'https://api.example.com/assets/avatars/pixar-1.png',
+  };
+  const demo = {
+    ...photo('demo'),
+    imageUrl: 'https://api.example.com/uploads/demo/compare-2026-07-15.jpg?v=1',
+  };
+  const real = {
+    ...photo('real', 'front'),
+    imagePath: 'clients/progress/c1/1772818277265-front.jpg',
+    imageUrl: 'https://storage.example.com/sign/1772818277265-front.jpg?token=xyz',
+  };
+
+  expect(isPlaceholderProgressPhoto(sample)).toBe(true);
+  expect(isPlaceholderProgressPhoto(avatar)).toBe(true);
+  expect(isPlaceholderProgressPhoto(demo)).toBe(true);
+  expect(isPlaceholderProgressPhoto(real)).toBe(false);
+  expect(filterActivePhotos([sample, avatar, demo, real]).map((item) => item.id)).toEqual(['real']);
 });

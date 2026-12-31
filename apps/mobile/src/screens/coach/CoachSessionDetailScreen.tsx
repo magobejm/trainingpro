@@ -5,6 +5,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 import '../../i18n';
 import { useSessionQuery, type SessionItem } from '../../data/hooks/useTodaySession';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { formatCoachSessionDates } from './coach-home-day';
 
 type Props = {
   sessionId: string;
@@ -25,7 +26,7 @@ export function CoachSessionDetailScreen(props: Props): React.JSX.Element {
     <ScrollView style={styles.scroll} contentContainerStyle={styles.page}>
       <Text style={styles.title}>{t('coach.notice.sessionTitle')}</Text>
       <Text style={styles.status}>
-        {query.data.sessionDate.slice(0, 10)}
+        {formatCoachSessionDates(query.data.sessionDate, query.data.originDate).session}
         {' · '}
         {t('training.outcome.' + (query.data.outcome ?? sessionOutcome(query.data)))}
       </Text>
@@ -33,7 +34,7 @@ export function CoachSessionDetailScreen(props: Props): React.JSX.Element {
         <Text style={styles.status}>
           {t('training.originDate')}
           {': '}
-          {query.data.originDate.slice(0, 10)}
+          {formatCoachSessionDates(query.data.sessionDate, query.data.originDate).origin}
         </Text>
       ) : null}
       {query.data.skipReason ? <Text style={styles.status}>{query.data.skipReason}</Text> : null}

@@ -203,6 +203,7 @@ function CoachDetail(props: {
         clientId={route.clientId}
         onOpen={props.onOpen}
         onChat={(clientId) => props.open({ kind: 'chat', clientId })}
+        onSession={(sessionId) => props.open({ kind: 'session', sessionId })}
         onArchived={props.back}
       />
     );

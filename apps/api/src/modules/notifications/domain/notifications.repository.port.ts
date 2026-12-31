@@ -30,10 +30,29 @@ export type NotificationEventInput = {
   topic: NotificationTopic;
 };
 
+export type ListNotificationEventsQuery = {
+  cursor?: string;
+  limit?: number;
+};
+
+export type NotificationEventView = {
+  clientId: string | null;
+  clientName: string | null;
+  createdAt: string;
+  id: string;
+  incidentId: string | null;
+  sessionId: string | null;
+  topic: NotificationTopic;
+};
+
 export interface NotificationsRepositoryPort {
   deactivateDeviceToken(context: AuthContext, token: string): Promise<void>;
   emitIncidentCriticalEvent(incidentId: string): Promise<void>;
   emitSessionCompletedEvent(sessionId: string): Promise<void>;
+  listEventsForCoach(
+    context: AuthContext,
+    query: ListNotificationEventsQuery,
+  ): Promise<{ items: NotificationEventView[]; nextCursor?: string | null }>;
   listPreferencesForCoach(context: AuthContext): Promise<NotificationPreferenceView[]>;
   registerDeviceToken(context: AuthContext, input: RegisterDeviceTokenInput): Promise<void>;
   runBatchJobs(now: Date): Promise<{ createdEvents: number }>;

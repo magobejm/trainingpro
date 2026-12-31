@@ -38,7 +38,12 @@ export function ClientMeasuresScreen({ onClose }: Props): React.JSX.Element {
             <Text style={styles.actionSecondaryText}>{t('client.measures.record')}</Text>
           </Pressable>
         </View>
-        <MeasuresBody query={query} t={t} />
+        <MeasuresBody
+          onAddHeight={() => setForm(true)}
+          onUpload={() => void openCapture(setCapture, setCaptureScreen)}
+          query={query}
+          t={t}
+        />
         <ClientMeasuresHistory />
       </ScrollView>
       {capture && Capture ? <Capture onClose={() => setCapture(false)} /> : null}
@@ -56,7 +61,12 @@ async function openCapture(
   setOpen(true);
 }
 
-function MeasuresBody(props: { query: ReturnType<typeof useClientMeQuery>; t: (key: string) => string }): React.JSX.Element {
+function MeasuresBody(props: {
+  onAddHeight: () => void;
+  onUpload: () => void;
+  query: ReturnType<typeof useClientMeQuery>;
+  t: (key: string) => string;
+}): React.JSX.Element {
   const { theme } = useMobileTheme();
   const styles = useThemedStyles(createStyles);
   if (props.query.isLoading) {
@@ -78,8 +88,8 @@ function MeasuresBody(props: { query: ReturnType<typeof useClientMeQuery>; t: (k
   return (
     <>
       {empty ? <Text style={styles.empty}>{props.t('client.measures.empty')}</Text> : null}
-      <MeasuresGrid client={props.query.data} />
-      <MeasuresPhotos photos={photos} />
+      <MeasuresGrid client={props.query.data} onAddHeight={props.onAddHeight} />
+      <MeasuresPhotos onUpload={props.onUpload} photos={photos} />
     </>
   );
 }

@@ -13,6 +13,7 @@ export type CoachMetric = {
   adherencePercent: number | null;
   archivedClients: number | null;
   coachEmail: string;
+  coachName?: string;
   incidentResponseHours: number | null;
 };
 

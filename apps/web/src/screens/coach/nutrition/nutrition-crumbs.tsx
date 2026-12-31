@@ -12,6 +12,7 @@ export type NutritionCrumbView =
   | 'createMeal'
   | 'createPlan'
   | 'foodDetail'
+  | 'foods'
   | 'mealDetail'
   | 'meals'
   | 'wizard';
@@ -23,6 +24,7 @@ type CrumbInput = {
   clientName: string;
   foodName: string;
   mealName: string;
+  onFoods: () => void;
   onHub: () => void;
   onMeals: () => void;
   onPlans: () => void;
@@ -63,6 +65,8 @@ function moduleRoot(input: CrumbInput): Crumb {
 function sectionSteps(input: CrumbInput): Crumb[] {
   const meals: Crumb = { label: input.t('coach.nutrition.meals.title'), onPress: input.onMeals, to: null };
   const plans: Crumb = { label: input.t('coach.nutrition.plans.title'), onPress: input.onPlans, to: null };
+  const foods: Crumb = { label: input.t('coach.nutrition.hub.foodSearch'), onPress: input.onFoods, to: null };
+  if (input.view === 'foods') return [foods];
   if (input.view === 'meals') return [meals];
   if (input.view === 'createMeal') return [meals, current(input.t('coach.nutrition.meals.create'))];
   if (input.view === 'mealDetail')
@@ -72,7 +76,7 @@ function sectionSteps(input: CrumbInput): Crumb[] {
   if (input.view === 'buildFree' || input.view === 'buildStructured') {
     return [plans, current(input.planName.trim() || input.t('coach.nutrition.plans.title'))];
   }
-  return [current(input.foodName.trim() || input.t('coach.nutrition.food.notFound'))];
+  return [foods, current(input.foodName.trim() || input.t('coach.nutrition.food.notFound'))];
 }
 
 function current(label: string): Crumb {

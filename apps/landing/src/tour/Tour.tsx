@@ -53,6 +53,68 @@ function useTourVisibility(tourRef: RefObject<HTMLDivElement | null>) {
   return { inView, hasEnteredView, pageVisible };
 }
 
+function TourShot({
+  step,
+  mobileCrop,
+  width,
+  height,
+}: {
+  step: TourStep;
+  mobileCrop: boolean;
+  width: number;
+  height: number;
+}) {
+  const [enlarged, setEnlarged] = useState(false);
+
+  useEffect(() => {
+    if (!enlarged) return undefined;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setEnlarged(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [enlarged]);
+
+  return (
+    <>
+      <button
+        aria-label={`Ampliar captura: ${step.title}`}
+        className="shot-enlarge"
+        onClick={() => setEnlarged(true)}
+        type="button"
+      >
+        <picture>
+          {mobileCrop ? <source media="(max-width: 900px)" srcSet={`/tour/${step.image}-m.webp`} /> : null}
+          <img
+            alt={step.alt}
+            className="shot"
+            decoding="async"
+            height={height}
+            loading="lazy"
+            src={`/tour/${step.image}.webp`}
+            width={width}
+          />
+        </picture>
+        <span className="shot-enlarge-label">Ampliar captura</span>
+      </button>
+      {enlarged ? (
+        <div
+          aria-label={step.alt}
+          aria-modal="true"
+          className="shot-lightbox"
+          onClick={() => setEnlarged(false)}
+          role="dialog"
+        >
+          <img alt={step.alt} src={`/tour/${step.image}.webp`} />
+          <button className="btn btn-white" onClick={() => setEnlarged(false)} type="button">
+            Cerrar captura
+          </button>
+        </div>
+      ) : null}
+    </>
+  );
+}
+
 function BrowserFrame({ step }: { step: TourStep }) {
   return (
     <div className="browser">
@@ -62,15 +124,7 @@ function BrowserFrame({ step }: { step: TourStep }) {
         ))}
         <span className="url">{`${config.coachWebUrl.replace('https://', '')}/${step.route}`}</span>
       </div>
-      <img
-        alt={step.alt}
-        className="shot"
-        decoding="async"
-        height={900}
-        loading="lazy"
-        src={`/tour/${step.image}.webp`}
-        width={1440}
-      />
+      <TourShot height={900} mobileCrop step={step} width={1440} />
     </div>
   );
 }
@@ -78,15 +132,7 @@ function BrowserFrame({ step }: { step: TourStep }) {
 function PhoneFrame({ step }: { step: TourStep }) {
   return (
     <div className="app-phone">
-      <img
-        alt={step.alt}
-        className="shot"
-        decoding="async"
-        height={844}
-        loading="lazy"
-        src={`/tour/${step.image}.webp`}
-        width={390}
-      />
+      <TourShot height={844} mobileCrop={false} step={step} width={390} />
     </div>
   );
 }

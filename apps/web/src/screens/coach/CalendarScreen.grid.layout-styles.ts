@@ -122,7 +122,6 @@ export const getLayoutStyle12: React.CSSProperties = {
 export const getLayoutStyle13: React.CSSProperties = {
   fontSize: fontSize.xs,
   fontWeight: 600,
-  overflow: 'hidden',
-  textOverflow: 'ellipsis',
-  whiteSpace: 'nowrap',
+  overflowWrap: 'anywhere',
+  whiteSpace: 'normal',
 };

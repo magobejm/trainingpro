@@ -2,7 +2,7 @@ import { Prisma } from '@prisma/client';
 import { microcycleIndex, microcycleStart } from '@trainerpro/shared';
 import type { PrismaService } from '../../../../common/prisma/prisma.service';
 import { cloneTemplateForClient } from './client-routine-clone';
-import { weekIndexesToSync } from './client-routine-sync';
+import { weekIndexesForPlan, weekIndexesToSync } from './client-routine-sync';
 
 type Tx = Prisma.TransactionClient;
 const WEEK_TX = { maxWait: 10_000, timeout: 30_000 } as const;
@@ -176,7 +176,7 @@ export async function syncClientRoutineWeeks(
     },
     select: { date: true },
   });
-  const wanted = events.map((event) => microcycleIndex(start, event.date.toISOString().slice(0, 10), routine.cycleDays));
+  const eventWeeks = events.map((event) => microcycleIndex(start, event.date.toISOString().slice(0, 10), routine.cycleDays));
   const existing = new Set(
     (
       await prisma.clientRoutineWeek.findMany({
@@ -185,8 +185,10 @@ export async function syncClientRoutineWeeks(
       })
     ).map((week) => week.weekIndex - 1),
   );
+  const current = microcycleIndex(start, todayKey(), routine.cycleDays);
+  const wanted = weekIndexesForPlan({ current, existing, wanted: eventWeeks });
   const batch = weekIndexesToSync({
-    current: microcycleIndex(start, todayKey(), routine.cycleDays),
+    current,
     existing,
     maxNewWeeks: options?.maxNewWeeks,
     wanted,

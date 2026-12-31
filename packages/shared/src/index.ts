@@ -1,6 +1,7 @@
 export type ActiveRole = 'admin' | 'coach' | 'client';
 export * from './first-workout-guide';
 export * from './role-choice';
+export * from './coach-name';
 export { isHttpUrl } from './safe-url';
 export {
   chatMessageListSchema,
@@ -160,6 +161,7 @@ export {
   type FetchChatPage,
 } from './chat-history';
 export { chatMessageDayKey, formatChatDayLabel, formatChatMessageTime, type ChatDayLabels } from './chat-timestamps';
+export { groupChatTimeline, isAppChatNotice, type ChatTimelineItem } from './chat-notices';
 
 export * from './coach-routine-contract';
 export * from './coach-warmup-contract';
@@ -248,6 +250,7 @@ export {
   RISK_INACTIVE_DAYS,
 } from './triage/thresholds';
 export {
+  INCIDENT_OVERDUE_DAYS,
   isLowAdherence,
   isLowMorningCheckin,
   lowCheckinFields,
@@ -333,3 +336,4 @@ export {
 } from './wellness-trend';
 export * from './client-followup';
 export * from './chat-presence';
+export * from './triage/coach-triage-count';

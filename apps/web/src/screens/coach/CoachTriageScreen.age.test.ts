@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageLabel } from './CoachTriageScreen';
+import { ageLabel } from './coach-triage-card';
 
 const t = (key: string, options?: Record<string, unknown>) => (options ? `${key}:${String(options.count)}` : key);
 

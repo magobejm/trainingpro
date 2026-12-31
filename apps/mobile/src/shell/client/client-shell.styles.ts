@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
+import { createClientPhotoStyles } from './client-shell-photo.styles';
 
 function createChromeAndDayStyles(t: MobileTheme) {
   return {
@@ -168,8 +169,8 @@ function createHeroAndMedicalStyles(t: MobileTheme) {
     heroStatusDot: { backgroundColor: t.emerald, borderRadius: t.radiusFull, height: 8, width: 8 },
     heroStatusRow: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 6, marginTop: 4 },
     heroStatusText: { color: t.success, fontSize: 12, fontWeight: '600' as const },
-    homeContent: { gap: 12, paddingBottom: 100, paddingHorizontal: 24, paddingTop: 12 },
-    homeHeader: { flexDirection: 'row' as const, gap: 16, paddingHorizontal: 24, paddingTop: 32 },
+    homeContent: { gap: 12, paddingBottom: 100, paddingHorizontal: 16, paddingTop: 12 },
+    homeHeader: { flexDirection: 'row' as const, gap: 12, paddingHorizontal: 16, paddingTop: 32 },
     homeScroll: { flex: 1 },
     homeScrollContent: { flexGrow: 1 },
     levelLabel: {
@@ -289,20 +290,6 @@ function createMoreAndOverlayStyles(t: MobileTheme) {
     overlayRightAction: { marginLeft: 'auto' as const },
     overlayTitle: { color: t.textStrong, flex: 1, fontSize: 18, fontWeight: '800' as const },
     panelContent: { gap: 16, padding: 20, paddingBottom: 40 },
-    photoBtn: {
-      alignItems: 'center' as const,
-      backgroundColor: t.bgCard,
-      borderColor: t.border,
-      borderRadius: t.radiusXl,
-      borderWidth: 1,
-      flex: 1,
-      justifyContent: 'center' as const,
-      minHeight: 120,
-      padding: 16,
-    },
-    photoBtnText: { color: t.text, fontSize: 14, fontWeight: '600' as const, marginTop: 8 },
-    photoThumb: { borderColor: t.borderStrong, borderRadius: t.radiusSm, borderWidth: 1, height: 80, width: 80 },
-    photosRow: { gap: 10 },
   };
 }
 
@@ -315,7 +302,7 @@ function createProfileAndRoutineStyles(t: MobileTheme) {
       borderWidth: 1,
       flex: 1,
       justifyContent: 'center' as const,
-      padding: 16,
+      padding: 14,
     },
     profileCardAvatar: {
       alignItems: 'center' as const,
@@ -336,7 +323,7 @@ function createProfileAndRoutineStyles(t: MobileTheme) {
     },
     profileCardName: { color: t.textStrong, fontSize: 14, fontWeight: '600' as const },
     profileCardRow: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 12 },
-    profileHero: { alignItems: 'center' as const, flexDirection: 'row' as const, gap: 16 },
+    profileHero: { alignItems: 'center' as const, flexDirection: 'row' as const, flexWrap: 'wrap' as const, gap: 16 },
     profileStatCol: { alignItems: 'center' as const },
     profileStatLabel: {
       color: t.textMuted,
@@ -428,9 +415,9 @@ function createSectionAndTodayStyles(t: MobileTheme) {
       borderRadius: t.radiusXl,
       flex: 1,
       justifyContent: 'center' as const,
-      padding: 16,
+      padding: 14,
     },
-    todayCardDate: { color: t.textOnNavyMuted, fontSize: 12, fontWeight: '500' as const },
+    todayCardDate: { color: t.textOnNavyMuted, flexShrink: 1, fontSize: 12, fontWeight: '500' as const, lineHeight: 16 },
     todayCardCta: { color: t.textOnNavyMuted, fontSize: 12, fontWeight: '700' as const, marginTop: 6 },
     todayCardFocus: { color: t.textOnNavy, fontSize: 18, fontWeight: '800' as const, lineHeight: 22 },
     todayCardIcon: { color: t.textOnNavyMuted, fontSize: 18 },
@@ -476,6 +463,7 @@ export function createClientShellStyles(t: MobileTheme) {
     ...createDetailAndExerciseStyles(t),
     ...createHeroAndMedicalStyles(t),
     ...createMoreAndOverlayStyles(t),
+    ...createClientPhotoStyles(t),
     ...createProfileAndRoutineStyles(t),
     ...createSectionAndTodayStyles(t),
   });

@@ -4,12 +4,15 @@ import {
   currentMicrocycleRange,
   describePendingMove,
   formatLocalDate,
+  formatNextWorkoutDateLabel,
   formatScheduledDateLabel,
   getWeekDateRange,
   isPlaceholderRoutineDay,
   isSelectedPlanDayScheduledForToday,
   resolveDayStartGate,
+  resolveNextScheduledWorkout,
   resolveRoutineWeekSchedule,
+  restDayCardSubtitle,
   scheduledTitleForToday,
   scheduledWorkoutToRoutineDay,
 } from '../routine-schedule.utils';
@@ -37,6 +40,88 @@ describe('routine-schedule.utils dates', () => {
     const label = formatScheduledDateLabel('2026-09-03', 'es-ES').toLowerCase();
     expect(label).toContain('3');
     expect(label).toContain('septiembre');
+  });
+
+  it('formats the next workout date as weekday and day number', () => {
+    expect(formatNextWorkoutDateLabel('2026-12-23', 'es-ES').toLowerCase()).toBe('miércoles 23');
+  });
+});
+
+describe('routine-schedule.utils next workout on rest days', () => {
+  const planDays: ClientRoutineDay[] = [
+    {
+      dayIndex: 1,
+      exercises: [],
+      id: 'day-1',
+      notes: null,
+      title: 'Pata',
+    },
+    {
+      dayIndex: 2,
+      exercises: [],
+      id: 'day-2',
+      notes: null,
+      title: 'Día 2',
+    },
+  ];
+
+  const calendarEvent = (overrides: Partial<ClientCalendarEvent>): ClientCalendarEvent => ({
+    color: null,
+    content: null,
+    date: '2026-12-19',
+    id: 'event-1',
+    planDayId: 'day-1',
+    planDayTitle: 'Pata',
+    time: null,
+    title: 'Pata',
+    type: 'workout',
+    ...overrides,
+  });
+
+  const translate = (key: string, options?: Record<string, unknown>) => {
+    if (key === 'mobile.client.routine.restDayHint') {
+      return 'Hoy no tienes entrenamiento programado en tu calendario.';
+    }
+    if (key === 'mobile.client.routine.nextWorkout') {
+      return `Próximo: ${String(options?.title)}, ${String(options?.date)}`;
+    }
+    return key;
+  };
+
+  it('picks the next later workout and skips earlier days in the same week', () => {
+    const next = resolveNextScheduledWorkout(
+      planDays,
+      [
+        calendarEvent({ date: '2026-12-18', id: 'past', planDayId: 'day-1', planDayTitle: 'Pata', title: 'Pata' }),
+        calendarEvent({ date: '2026-12-23', id: 'next', planDayId: 'day-2', planDayTitle: 'Día 2', title: 'Día 2' }),
+      ],
+      new Date(2026, 11, 19),
+    );
+
+    expect(next?.title).toBe('Día 2');
+    expect(next?.date).toBe('2026-12-23');
+  });
+
+  it('returns null when no later workout remains', () => {
+    const next = resolveNextScheduledWorkout(
+      planDays,
+      [calendarEvent({ date: '2026-12-18', id: 'past' })],
+      new Date(2026, 11, 19),
+    );
+    expect(next).toBeNull();
+  });
+
+  it('describes the next workout with title and weekday date', () => {
+    const next = resolveNextScheduledWorkout(
+      planDays,
+      [calendarEvent({ date: '2026-12-23', id: 'next', planDayId: 'day-2', planDayTitle: 'Día 2', title: 'Día 2' })],
+      new Date(2026, 11, 19),
+    );
+    expect(restDayCardSubtitle(next, translate, 'es-ES')).toBe('Próximo: Día 2, miércoles 23');
+  });
+
+  it('keeps the current rest-day hint when no later workout remains', () => {
+    expect(restDayCardSubtitle(null, translate, 'es-ES')).toBe('Hoy no tienes entrenamiento programado en tu calendario.');
   });
 });
 

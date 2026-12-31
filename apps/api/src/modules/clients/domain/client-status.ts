@@ -1,8 +1,8 @@
 export const STATUS_WINDOW_DAYS = 14;
 export const ADHERENCE_AMBER_RATIO = 0.8;
+export const ADHERENCE_RED_RATIO = 0.5;
 export const MOOD_LOW_MAX = 4;
 export const INACTIVE_AMBER_DAYS = 7;
-export const INACTIVE_RED_DAYS = 14;
 export const MIN_SESSIONS_FOR_ADHERENCE = 2;
 const MS_PER_DAY = 86_400_000;
 
@@ -69,6 +69,7 @@ function adherenceReasons(input: ClientStatusInput): ScoredReason[] {
   if (input.plannedSessions < MIN_SESSIONS_FOR_ADHERENCE) return [];
   const ratio = input.completedSessions / input.plannedSessions;
   const adherencePercent = Math.round(ratio * 100);
+  if (ratio < ADHERENCE_RED_RATIO) return [{ level: 'red', reason: { code: 'adherence_low', adherencePercent } }];
   if (ratio < ADHERENCE_AMBER_RATIO) return [{ level: 'amber', reason: { code: 'adherence_low', adherencePercent } }];
   return [];
 }
@@ -80,10 +81,7 @@ function moodReasons(input: ClientStatusInput): ScoredReason[] {
 
 function inactivityReasons(input: ClientStatusInput): ScoredReason[] {
   if (!input.hasPlan) return [];
-  if (input.daysSinceActivity === null) return [{ level: 'red', reason: { code: 'inactive' } }];
-  if (input.daysSinceActivity > INACTIVE_RED_DAYS) {
-    return [{ level: 'red', reason: { code: 'inactive', days: input.daysSinceActivity } }];
-  }
+  if (input.daysSinceActivity === null) return [{ level: 'amber', reason: { code: 'inactive' } }];
   if (input.daysSinceActivity >= INACTIVE_AMBER_DAYS) {
     return [{ level: 'amber', reason: { code: 'inactive', days: input.daysSinceActivity } }];
   }

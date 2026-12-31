@@ -22,8 +22,6 @@ import { useNutritionContextStore } from '../../store/nutritionContext.store';
 import type { ShellRoute } from '../../layout/usePersistentShellRoute';
 import { useDeferredDelete } from '../../layout/useDeferredDelete';
 import { ProfileEditModal, SummarySection } from './ClientProfileScreen.sections';
-import { RoutineAssignmentHistory } from './RoutineAssignmentHistory';
-import { ClientRoutineLink } from './client-routine/ClientRoutineLink';
 import { ClientFollowupsPanel } from './ClientFollowupsPanel';
 
 type Props = {
@@ -392,8 +390,6 @@ function LoadedClientView(props: { vm: ViewModel }): React.JSX.Element {
     <View style={styles.page}>
       <SummarySection vm={props.vm} />
       <ClientFollowupsPanel key={props.vm.query.data!.id} clientId={props.vm.query.data!.id} />
-      <RoutineAssignmentHistory clientId={props.vm.query.data!.id} />
-      {props.vm.trainingPlan ? <ClientRoutineLink clientId={props.vm.query.data!.id} /> : null}
       <ClientProfileSectionsBoard
         clientId={props.vm.query.data!.id}
         clientName={`${props.vm.query.data!.firstName} ${props.vm.query.data!.lastName}`.trim()}

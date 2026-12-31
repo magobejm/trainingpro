@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { DateRange } from './progress-screen.types';
 import { Button, DateTimeField, WebBox, Modal, space } from '@trainerpro/ui';
+import { dateFieldLabels } from '../../../i18n/dateFieldLabels';
 
 type Props = {
   visible: boolean;
@@ -55,6 +56,7 @@ export function CalendarRangeModal({ visible, range, onConfirm, onClose }: Props
     >
       <WebBox style={column}>
         <DateTimeField
+          {...dateFieldLabels(t)}
           label={t('coach.progress.range.from')}
           error={fromError}
           required
@@ -64,6 +66,7 @@ export function CalendarRangeModal({ visible, range, onConfirm, onClose }: Props
           onChange={setFrom}
         />
         <DateTimeField
+          {...dateFieldLabels(t)}
           label={t('coach.progress.range.to')}
           error={toError}
           required

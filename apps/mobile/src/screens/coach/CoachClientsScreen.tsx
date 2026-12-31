@@ -46,9 +46,7 @@ export function CoachClientsScreen(props: {
       ),
     [query.data, search, order, objective, status],
   );
-  const goals = Array.from(
-    new Map((query.data?.items ?? []).map((item) => [item.objectiveId, item.objective])).entries(),
-  ).map(([value, label]) => ({ value, label }));
+  const goals = buildGoalOptions(query.data?.items ?? []);
   return (
     <View style={styles.root}>
       <FlatList
@@ -66,14 +64,14 @@ export function CoachClientsScreen(props: {
         ListHeaderComponent={
           <View style={styles.header}>
             {props.onCreate ? <CoachButton label={c('newClient')} onPress={props.onCreate} /> : null}
-            <CoachNavRow
-              title={filtersOpen ? c('hideFilters') : c('filters')}
-              onPress={() => setFiltersOpen((open) => !open)}
-            />
-            {filtersOpen ? (
+            <CoachField label={c('search')} value={search} onChange={setSearch} />
+            {!props.selecting ? (
               <>
-                <CoachField label={c('search')} value={search} onChange={setSearch} />
-                {!props.selecting ? (
+                <CoachNavRow
+                  title={filtersOpen ? c('hideFilters') : c('filters')}
+                  onPress={() => setFiltersOpen((open) => !open)}
+                />
+                {filtersOpen ? (
                   <>
                     <CoachSelect
                       label={c('sort')}
@@ -119,6 +117,15 @@ export function CoachClientsScreen(props: {
     </View>
   );
 }
+function buildGoalOptions(items: ClientView[]) {
+  return Array.from(
+    new Map(
+      items
+        .filter((item) => Boolean(item.objectiveId && item.objective?.trim()))
+        .map((item) => [item.objectiveId, item.objective.trim()]),
+    ).entries(),
+  ).map(([value, label]) => ({ value, label }));
+}
 export function clientCardItem(
   client: ClientView,
   c: ReturnType<typeof useCoachCopy>,
@@ -128,12 +135,13 @@ export function clientCardItem(
   const level = client.status?.level ?? 'none';
   const reason = clientStatusDetail(client, c);
   const hint = clientNameHint(client, peers);
+  const objective = client.objective?.trim() || c('noObjective');
   const subtitle = [unreadLabel ? '● ' + unreadLabel : '', reason, hint].filter(Boolean).join(' · ');
   return {
     id: client.id,
     title: [client.firstName, client.lastName].join(' '),
-    subtitle: subtitle || client.objective,
-    objective: client.objective,
+    subtitle,
+    objective,
     avatarUrl: client.avatarUrl,
     statusLabel: c(level),
     statusTone:

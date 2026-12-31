@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, Text, TextInput, View } from 'react-native';
 import { defaultRange, inferRangePreset, type DateRange } from '@trainerpro/shared';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
+import { formatClientProgressRange } from '../client-display-format';
 import { isValidDateInput } from './exercise-filter';
 
 const NO_CAPS = 'none' as const;
@@ -83,7 +84,7 @@ export function ProgressPeriod(props: {
           {invalid ? <Text style={styles.error}>{t('progressDashboard.invalidRange')}</Text> : null}
         </View>
       ) : (
-        <Text style={styles.muted}>{`${props.range.from} — ${props.range.to}`}</Text>
+        <Text style={styles.muted}>{formatClientProgressRange(props.range.from, props.range.to)}</Text>
       )}
     </View>
   );

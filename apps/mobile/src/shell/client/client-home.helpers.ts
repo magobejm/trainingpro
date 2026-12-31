@@ -3,9 +3,15 @@ import { finishedSessionId, type RoutineWeekSchedule } from '../../screens/clien
 
 export type TodayPrimaryTarget = { kind: 'session'; sessionId: string } | { kind: 'calendar' };
 
-/** Formats the client home date including weekday, day, and month name (e.g. "viernes 11 de diciembre"). */
+/** Formats the client home date in a compact single-line form (e.g. "martes 22 dic"). */
 export function formatClientHomeDate(date: Date, locale = getCurrentLocale()): string {
-  return date.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' }).replace(/,/g, '');
+  return date
+    .toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'short' })
+    .replace(/,/g, '')
+    .replace(/\bde\s+/gi, '')
+    .replace(/\./g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
 }
 
 /** Today's card opens the week. It opens a session only when every workout today is already finished. */

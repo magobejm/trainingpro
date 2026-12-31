@@ -21,6 +21,7 @@ import type { SectionId, SectionItem } from './ClientProfileSectionsBoard.types'
 import { ClientProfileArchivedDrawer } from './ClientProfileSectionsBoard.ArchivedDrawer';
 import { ClientProfileSectionsBoardHeader } from './ClientProfileSectionsBoard.Header';
 import { ClientProfileSectionRow } from './ClientProfileSectionsBoard.Row';
+import { ClientProfilePlanRows } from './ClientProfilePlanRows';
 import { ClientTimelineDrawer } from './ClientTimelineDrawer';
 import { ClientExternalDrawer } from '../ClientExternalDrawer';
 import { useClientWellnessQuery, type ClientWellnessResponse } from '../../../data/hooks/useClientWellness';
@@ -270,6 +271,13 @@ function SectionGroupBlock(input: {
             input.onUnassignNutrition,
           ),
         )}
+        {group.id === 'plans' ? (
+          <ClientProfilePlanRows
+            clientId={props.clientId}
+            hasTrainingPlan={props.hasTrainingPlan}
+            trainingPlanName={props.trainingPlanName}
+          />
+        ) : null}
       </View>
     </View>
   );

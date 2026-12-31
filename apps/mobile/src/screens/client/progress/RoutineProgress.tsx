@@ -9,6 +9,7 @@ import {
   type ProgressRoutineCycle,
 } from '@trainerpro/shared';
 import { useUnitPreferences } from '../../../store/client-preferences.store';
+import { formatClientProgressRange, formatClientProgressTitle } from '../client-display-format';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../../theme/theme';
 import { MetricCard, MetricDetailSheet } from './ProgressMetricViews';
 import { adaptMetricDefs } from './progress-units';
@@ -41,21 +42,7 @@ export function RoutineProgress(props: { assignmentId: string }): React.JSX.Elem
   const scope = { compare, cycleDays };
   return (
     <View style={styles.stack}>
-      <View style={styles.card}>
-        <View style={styles.between}>
-          <Text style={[styles.title, styles.flex]}>{routine.name}</Text>
-          <Text style={routine.active ? styles.active : styles.muted}>
-            {t(`progressDashboard.${routine.active ? 'active' : 'past'}`)}
-          </Text>
-        </View>
-        <Text style={styles.muted}>
-          {`${routine.from} — ${routine.to ?? t(`progressDashboard.${routine.active ? 'ongoing' : 'unknownEnd'}`)}`}
-        </Text>
-        <Text style={styles.muted}>
-          {`${t('progressDashboard.objectives')}: ${routine.objectives.join(', ') || t('progressDashboard.noObjective')}`}
-        </Text>
-        <Text style={styles.muted}>{t('progressDashboard.cycleDays', { count: cycleDays })}</Text>
-      </View>
+      <RoutineHeader cycleDays={cycleDays} routine={routine} t={t} />
       <View style={styles.card}>
         <View style={styles.between}>
           <Text style={styles.heading}>{t(`progressDashboard.${cycleDays === 7 ? 'cycles' : 'otherCycles'}`)}</Text>
@@ -97,7 +84,7 @@ export function RoutineProgress(props: { assignmentId: string }): React.JSX.Elem
           onClose={() => setDetailKey(null)}
           points={points}
           scope={scope}
-          title={routine.name}
+          title={formatClientProgressTitle(routine.name)}
         />
       ) : null}
       {picking ? (
@@ -137,6 +124,34 @@ function AdherenceCard(props: { adherence: ReturnType<typeof selectedAdherence> 
   );
 }
 
+function RoutineHeader(props: {
+  cycleDays: number;
+  routine: { active: boolean; from: string; name: string; objectives: string[]; to: string | null };
+  t: (key: string, options?: Record<string, string | number>) => string;
+}) {
+  const styles = useThemedStyles(createStyles);
+  return (
+    <View style={styles.card}>
+      <View style={styles.between}>
+        <Text style={[styles.title, styles.flex]}>{formatClientProgressTitle(props.routine.name)}</Text>
+        <Text style={props.routine.active ? styles.active : styles.muted}>
+          {props.t(`progressDashboard.${props.routine.active ? 'active' : 'past'}`)}
+        </Text>
+      </View>
+      <Text style={styles.muted}>
+        {formatClientProgressRange(
+          props.routine.from,
+          props.routine.to ?? props.t(`progressDashboard.${props.routine.active ? 'ongoing' : 'unknownEnd'}`),
+        )}
+      </Text>
+      <Text style={styles.muted}>
+        {`${props.t('progressDashboard.objectives')}: ${props.routine.objectives.join(', ') || props.t('progressDashboard.noObjective')}`}
+      </Text>
+      <Text style={styles.muted}>{props.t('progressDashboard.cycleDays', { count: props.cycleDays })}</Text>
+    </View>
+  );
+}
+
 function CycleTile(props: { cycle: ProgressRoutineCycle; label: string; on: boolean; onPress: () => void }) {
   const styles = useThemedStyles(createStyles);
   return (
@@ -147,7 +162,7 @@ function CycleTile(props: { cycle: ProgressRoutineCycle; label: string; on: bool
       style={[styles.tile, props.on && styles.tileOn]}
     >
       <Text style={styles.heading}>{props.label}</Text>
-      <Text style={styles.muted}>{`${props.cycle.from} — ${props.cycle.to}`}</Text>
+      <Text style={styles.muted}>{formatClientProgressRange(props.cycle.from, props.cycle.to)}</Text>
     </Pressable>
   );
 }
@@ -178,7 +193,7 @@ function CyclePicker(props: {
               style={[styles.tile, styles.tileWide, draft.includes(cycle.index) && styles.tileOn]}
             >
               <Text style={styles.heading}>{props.label(cycle.index)}</Text>
-              <Text style={styles.muted}>{`${cycle.from} — ${cycle.to}`}</Text>
+              <Text style={styles.muted}>{formatClientProgressRange(cycle.from, cycle.to)}</Text>
             </Pressable>
           ))}
         </ScrollView>

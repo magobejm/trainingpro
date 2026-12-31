@@ -6,10 +6,13 @@ import { useCoachQuery, useCoachWrite } from '../../data/hooks/useCoachData';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 import { CoachPage, CoachStatus, useCoachUi } from './CoachUi';
 import { useReadonlyCopy } from './coach-readonly-copy';
+import { formatTriageFollowupDetail, formatTriageReportWeek, formatTriageSeverity } from './coach-display-format';
 import {
   TRIAGE_TABS,
   categoryCount,
   openCount,
+  splitTriageIncidents,
+  todayOpenCount,
   totalOpenCount,
   type Triage,
   type TriageCategoryId,
@@ -32,13 +35,13 @@ export function CoachTriageScreen(props: TriageActions): React.JSX.Element {
   const c = useReadonlyCopy();
   const ui = useCoachUi();
   const styles = useThemedStyles(createStyles);
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const query = useCoachQuery<Triage>('/coach/triage');
   const write = useCoachWrite();
   const [tab, setTab] = useState<TriageTabId>('chat');
   const data = query.data;
   const collapsed = data?.collapsed ?? [];
-  const sections = buildSections(data, c, i18n.language, props);
+  const sections = buildSections(data, c, i18n.language, props, t);
   const toggle = (id: TriageCategoryId) => {
     const next = collapsed.includes(id) ? collapsed.filter((value) => value !== id) : [...collapsed, id];
     write.mutate({ path: '/coach/triage/collapsed', method: 'PUT', body: { collapsed: next } });
@@ -47,7 +50,11 @@ export function CoachTriageScreen(props: TriageActions): React.JSX.Element {
   return (
     <CoachPage title={c('triage.title')}>
       <Text style={ui.muted}>{c('triage.subtitle')}</Text>
-      <Text style={ui.label}>{c('triage.pending', { count: totalOpenCount(data, collapsed) })}</Text>
+      <Text style={ui.label}>{c('triage.pendingToday', { count: todayOpenCount(data, collapsed) })}</Text>
+      {categoryCount(data, 'overdue') > 0 ? (
+        <Text style={ui.label}>{c('triage.pendingOverdue', { count: categoryCount(data, 'overdue') })}</Text>
+      ) : null}
+      <Text style={ui.muted}>{c('triage.pending', { count: totalOpenCount(data, collapsed) })}</Text>
       <CoachStatus query={query} />
       <View style={styles.tabs}>
         {TRIAGE_TABS.map((entry) => (
@@ -139,12 +146,14 @@ function buildSections(
   c: Copy,
   language: string,
   go: TriageActions,
+  t: (key: string, options?: Record<string, string | number>) => string,
 ): Partial<Record<TriageCategoryId, { hint?: string; title: string; rows: Row[] }>> {
   const adherenceHint = c('triage.adherenceHint', {
     days: NO_WORKOUT_DAYS,
     percent: Math.round(RISK_ADHERENCE * 100),
   });
   return {
+    ...followupAndIncidentSections(data, c, go, t),
     chat: {
       hint: c('triage.chatHint'),
       title: c('triage.chat'),
@@ -153,15 +162,6 @@ function buildSections(
         name: row.name,
         detail: c('triage.chatSince', { date: formatSince(row.since, language) }),
         onPress: () => go.onChat(row.clientId),
-      })),
-    },
-    incidents: {
-      title: c('triage.incidents'),
-      rows: (data?.incidents ?? []).map((row) => ({
-        key: row.id,
-        name: row.name,
-        detail: row.severity,
-        onPress: () => go.onIncident(row.id),
       })),
     },
     calls: {
@@ -198,7 +198,7 @@ function buildSections(
       rows: (data?.reports ?? []).map((row) => ({
         key: row.id,
         name: row.name,
-        detail: row.weekStart,
+        detail: formatTriageReportWeek(row.weekStart),
         onPress: () => go.onClient(row.clientId),
       })),
     },
@@ -231,6 +231,34 @@ function buildSections(
         onPress: () => go.onClient(row.clientId),
       })),
     },
+  };
+}
+
+function followupAndIncidentSections(
+  data: Triage | undefined,
+  c: Copy,
+  go: TriageActions,
+  t: (key: string, options?: Record<string, string | number>) => string,
+) {
+  const split = splitTriageIncidents(data?.incidents);
+  const incidentRow = (row: Triage['incidents'][number]) => ({
+    key: row.id,
+    name: row.name,
+    detail: formatTriageSeverity(row.severity, t),
+    onPress: () => go.onIncident(row.id),
+  });
+  return {
+    followups: {
+      title: c('triage.followups'),
+      rows: (data?.followups ?? []).map((row) => ({
+        key: row.id,
+        name: row.name,
+        detail: formatTriageFollowupDetail(row.dueDate, row.note),
+        onPress: () => go.onClient(row.clientId),
+      })),
+    },
+    incidents: { title: c('triage.incidents'), rows: split.recent.map(incidentRow) },
+    overdue: { title: c('triage.overdue'), rows: split.overdue.map(incidentRow) },
   };
 }
 
@@ -269,7 +297,10 @@ function moodDetail(row: Triage['mood'][number], c: Copy): string {
 
 function wearableDetail(row: { hrvMs: number | null; sleepMinutes: number | null }, c: Copy): string {
   const parts: string[] = [];
-  if (row.sleepMinutes !== null) parts.push(c('triage.sleep', { hours: (row.sleepMinutes / 60).toFixed(1) }));
+  if (row.sleepMinutes !== null) {
+    const hours = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 }).format(row.sleepMinutes / 60);
+    parts.push(c('triage.sleep', { hours }));
+  }
   if (row.hrvMs !== null) parts.push(c('triage.hrv', { value: Math.round(row.hrvMs) }));
   return parts.join(' · ');
 }

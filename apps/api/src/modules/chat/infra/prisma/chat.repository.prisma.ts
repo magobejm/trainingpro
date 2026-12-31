@@ -1,14 +1,25 @@
-import { BadRequestException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, Inject, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { Role } from '@prisma/client';
 import { resolvePeerPresence, type ChatPeerPresence, type ChatPresencePreference } from '@trainerpro/shared';
 import type { AuthContext } from '../../../../common/auth-context/auth-context';
 import { PrismaService } from '../../../../common/prisma/prisma.service';
-import { CHAT_PAGE_SIZE } from '../../domain/chat.constants';
-import type { ChatRepositoryPort, ResolveChatThreadInput, SendChatMessageInput } from '../../domain/chat.repository.port';
-import { ChatMessagePolicy } from '../../domain/policies/chat-message.policy';
+import { readUnreadChats } from '../../../coach-home/coach-home-signals.prisma';
+import { FILE_STORAGE, type FileStoragePort } from '../../../files/domain/file-storage.port';
 import { PrivateMediaUrlSigner } from '../../../files/domain/private-media-url-signer';
+import { toStoredFileUrls } from '../../../files/domain/resolve-stored-file-url';
+import { CHAT_PAGE_SIZE } from '../../domain/chat.constants';
+import { chatInboxAvatarUrl } from '../../domain/chat-inbox-avatar';
+import { chatInboxPreview } from '../../domain/chat-inbox-preview';
+import type {
+  ChatInboxItemView,
+  ChatRepositoryPort,
+  ResolveChatThreadInput,
+  SendChatMessageInput,
+} from '../../domain/chat.repository.port';
+import { ChatMessagePolicy } from '../../domain/policies/chat-message.policy';
 import { mapChatMessage, mapChatThread } from './chat-prisma.mappers';
 import { ChatThreadAccessService } from './chat-thread-access.service';
+import { CoachDisplayNameResolver, resolveCoachFallbackName } from '../supabase/coach-display-name.resolver';
 
 @Injectable()
 export class ChatRepositoryPrisma implements ChatRepositoryPort {
@@ -17,7 +28,65 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     private readonly prisma: PrismaService,
     private readonly mediaUrls: PrivateMediaUrlSigner,
     private readonly threadAccess: ChatThreadAccessService,
+    @Optional() @Inject(FILE_STORAGE) private readonly storage?: FileStoragePort,
+    @Optional() private readonly coachNameResolver?: CoachDisplayNameResolver,
   ) {}
+
+  async listCoachInbox(context: AuthContext): Promise<ChatInboxItemView[]> {
+    if (context.activeRole !== 'coach') {
+      throw new ForbiddenException('Only coach can list chat inbox');
+    }
+    const membership = await this.readCoachMembershipByEmail(context.email);
+    const clients = await this.prisma.client.findMany({
+      orderBy: [{ firstName: 'asc' }, { lastName: 'asc' }],
+      select: { avatarUrl: true, email: true, firstName: true, id: true, lastName: true },
+      where: { archivedAt: null, coachMembershipId: membership.id },
+    });
+    const clientIds = clients.map((client) => client.id);
+    const now = new Date();
+    const threads = clientIds.length
+      ? await this.prisma.chatThread.findMany({
+          select: { clientId: true, id: true },
+          where: { archivedAt: null, clientId: { in: clientIds }, coachMembershipId: membership.id },
+        })
+      : [];
+    const threadIds = threads.map((thread) => thread.id);
+    const [messages, unreadRows] = await Promise.all([
+      threadIds.length
+        ? this.prisma.chatMessage.findMany({
+            distinct: ['threadId'],
+            include: { attachments: { select: { kind: true }, take: 1 } },
+            orderBy: [{ threadId: 'asc' }, { createdAt: 'desc' }, { id: 'desc' }],
+            where: { expiresAt: { gt: now }, threadId: { in: threadIds } },
+          })
+        : Promise.resolve([]),
+      readUnreadChats(this.prisma, membership.id, clientIds, now),
+    ]);
+    const lastByThread = new Map<string, (typeof messages)[number]>();
+    for (const message of messages) {
+      if (!lastByThread.has(message.threadId)) lastByThread.set(message.threadId, message);
+    }
+    const unreadIds = new Set(unreadRows.map((row) => row.clientId));
+    const threadByClient = new Map(threads.map((thread) => [thread.clientId, thread.id]));
+    const urls = this.storage ? toStoredFileUrls(this.storage, this.mediaUrls) : undefined;
+    return clients
+      .map((client) => {
+        const threadId = threadByClient.get(client.id);
+        const last = threadId ? lastByThread.get(threadId) : undefined;
+        return {
+          avatarUrl: chatInboxAvatarUrl({ avatarUrl: client.avatarUrl, clientId: client.id, urls }),
+          clientId: client.id,
+          email: client.email,
+          lastMessageAt: last?.createdAt.toISOString() ?? null,
+          lastMessagePreview: last
+            ? chatInboxPreview({ attachmentKind: last.attachments[0]?.kind ?? null, text: last.text })
+            : null,
+          name: `${client.firstName} ${client.lastName}`.trim(),
+          unread: unreadIds.has(client.id),
+        };
+      })
+      .sort(compareInboxItems);
+  }
 
   async listMessagesByThread(context: AuthContext, threadId: string, before?: Date, beforeId?: string) {
     const grant = await this.threadAccess.assertAccess(context, threadId);
@@ -61,7 +130,7 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
         archivedAt: null,
       },
     });
-    return mapChatThread(row, participant.peerPresence, participant.coachPresence);
+    return mapChatThread(row, participant.peerPresence, participant.coachPresence, participant.peerName);
   }
 
   async recordPresenceHeartbeat(context: AuthContext, now: Date): Promise<{ ok: true }> {
@@ -165,11 +234,16 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
       lastActiveAt: client.coachMembership?.lastActiveAt ?? null,
       showOnlineStatus: client.coachMembership?.showOnlineStatus ?? true,
     });
+    const coachUser = client.coachMembership?.user;
+    const peerName = this.coachNameResolver
+      ? await this.coachNameResolver.resolve({ email: coachUser?.email, supabaseUid: coachUser?.supabaseUid })
+      : resolveCoachFallbackName(coachUser?.email);
     return {
       clientId: client.id,
       coachMembershipId: client.coachMembershipId,
       coachPresence,
       organizationId: client.organizationId,
+      peerName,
       peerPresence: coachPresence,
     };
   }
@@ -192,8 +266,11 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
       where: { archivedAt: null, coachMembershipId, id: clientId },
       select: {
         coachMembershipId: true,
+        email: true,
+        firstName: true,
         id: true,
         lastActiveAt: true,
+        lastName: true,
         organizationId: true,
         showOnlineStatus: true,
       },
@@ -201,11 +278,13 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     if (!client) {
       throw new ForbiddenException('Coach cannot access requested client chat');
     }
+    const peerName = [client.firstName, client.lastName].filter(Boolean).join(' ').trim() || client.email?.trim() || null;
     return {
       clientId: client.id,
       coachMembershipId: client.coachMembershipId,
       coachPresence: undefined as ChatPeerPresence | undefined,
       organizationId: client.organizationId,
+      peerName,
       peerPresence: resolvePeerPresence({
         lastActiveAt: client.lastActiveAt ?? null,
         showOnlineStatus: client.showOnlineStatus ?? true,
@@ -221,6 +300,12 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
           select: {
             lastActiveAt: true,
             showOnlineStatus: true,
+            user: {
+              select: {
+                email: true,
+                supabaseUid: true,
+              },
+            },
           },
         },
         coachMembershipId: true,
@@ -250,4 +335,12 @@ export class ChatRepositoryPrisma implements ChatRepositoryPort {
     }
     return membership;
   }
+}
+
+function compareInboxItems(left: ChatInboxItemView, right: ChatInboxItemView): number {
+  if (left.unread !== right.unread) return left.unread ? -1 : 1;
+  if (left.lastMessageAt && right.lastMessageAt) return right.lastMessageAt.localeCompare(left.lastMessageAt);
+  if (left.lastMessageAt) return -1;
+  if (right.lastMessageAt) return 1;
+  return left.name.localeCompare(right.name);
 }

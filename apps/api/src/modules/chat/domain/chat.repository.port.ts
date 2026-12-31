@@ -58,14 +58,26 @@ export type ChatThreadView = {
   coachPresence?: ChatPeerPresence;
   id: string;
   organizationId: string;
+  peerName?: null | string;
   peerPresence: ChatPeerPresence;
   updatedAt: Date;
+};
+
+export type ChatInboxItemView = {
+  avatarUrl: null | string;
+  clientId: string;
+  email: string;
+  lastMessageAt: null | string;
+  lastMessagePreview: null | string;
+  name: string;
+  unread: boolean;
 };
 
 export type ChatRepositoryPort = {
   getPresencePreference(
     context: import('../../../common/auth-context/auth-context').AuthContext,
   ): Promise<ChatPresencePreference>;
+  listCoachInbox(context: import('../../../common/auth-context/auth-context').AuthContext): Promise<ChatInboxItemView[]>;
   listMessagesByThread(
     context: import('../../../common/auth-context/auth-context').AuthContext,
     threadId: string,

@@ -1,16 +1,20 @@
 import { ForbiddenException, Injectable } from '@nestjs/common';
 import { Role } from '@prisma/client';
-import { estimateBilling } from '@trainerpro/shared';
+import { coachDisplayName, coachName, estimateBilling } from '@trainerpro/shared';
 import { PrismaService } from '../../../common/prisma/prisma.service';
+import { CoachDisplayNameResolver } from '../../chat/infra/supabase/coach-display-name.resolver';
 
 @Injectable()
 export class OrgMetricsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly names: CoachDisplayNameResolver,
+  ) {}
 
   async coachMetrics(adminUid: string) {
     const organizationId = await this.organizationId(adminUid);
     const coaches = await this.prisma.organizationMember.findMany({
-      select: { id: true, user: { select: { email: true } } },
+      select: { id: true, user: { select: { email: true, firstName: true, lastName: true, supabaseUid: true } } },
       where: { archivedAt: null, isActive: true, organizationId, role: Role.COACH },
     });
     if (coaches.length === 0) {
@@ -45,8 +49,8 @@ export class OrgMetricsService {
     const countsByCoach = new Map(clientCounts.map((row) => [row.coachMembershipId, row]));
     const adherenceByCoach = new Map(adherenceRows.map((row) => [row.coachMembershipId, row._avg.adherencePercent ?? null]));
     const responseByCoach = new Map(incidentRows.map((row) => [row.coachMembershipId, row.avgHours]));
-    return {
-      coaches: coaches.map((coach) => {
+    const coachesWithNames = await Promise.all(
+      coaches.map(async (coach) => {
         const counts = countsByCoach.get(coach.id);
         const active = counts?.active ?? 0;
         const archived = counts?.archived ?? 0;
@@ -57,10 +61,25 @@ export class OrgMetricsService {
           adherencePercent: active === 0 ? 0 : (adherenceByCoach.get(coach.id) ?? 0),
           archivedClients: archived,
           coachEmail: coach.user.email,
+          coachName: await this.metricName(coach.user),
           incidentResponseHours: responseHours,
         };
       }),
-    };
+    );
+    return { coaches: coachesWithNames };
+  }
+
+  private async metricName(user: {
+    email: string;
+    firstName: null | string;
+    lastName: null | string;
+    supabaseUid: string;
+  }): Promise<string> {
+    const stored = coachName(user);
+    if (stored !== coachDisplayName(user.email)) return stored;
+    const fromAuth = await this.names.resolve({ email: user.email, supabaseUid: user.supabaseUid });
+    if (fromAuth && fromAuth !== user.email) return fromAuth;
+    return stored;
   }
 
   async billingEstimate(adminUid: string) {
@@ -83,19 +102,27 @@ export class OrgMetricsService {
 
   async recordDailySnapshots(now = new Date()): Promise<{ recorded: number }> {
     const day = utcDay(now);
-    const [organizations, counts] = await Promise.all([
-      this.prisma.organization.findMany({ select: { id: true } }),
-      this.prisma.client.groupBy({
-        by: ['organizationId'],
-        where: { archivedAt: null },
-        _count: { _all: true },
-      }),
-    ]);
-    const activeByOrg = new Map(counts.map((row) => [row.organizationId, row._count._all]));
+    const organizations = await this.prisma.organization.findMany({ select: { id: true } });
     for (const organization of organizations) {
-      await this.writeSnapshot(organization.id, day, activeByOrg.get(organization.id) ?? 0);
+      await this.writeSnapshot(organization.id, day, await this.reconcileSeatCounter(organization.id));
     }
     return { recorded: organizations.length };
+  }
+
+  /**
+   * Stores the real number of non-archived clients as the seat counter.
+   * The subscription row is locked before counting, so a concurrent claim or
+   * release waits and then applies on top of the reconciled value.
+   */
+  async reconcileSeatCounter(organizationId: string): Promise<number> {
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$queryRaw`
+        SELECT id FROM organization_subscription WHERE organization_id = ${organizationId}::uuid FOR UPDATE
+      `;
+      const active = await tx.client.count({ where: { archivedAt: null, organizationId } });
+      await tx.organizationSubscription.updateMany({ where: { organizationId }, data: { activeClientCount: active } });
+      return active;
+    });
   }
 
   private async recordOrganization(organizationId: string, day: Date): Promise<number> {

@@ -4,6 +4,7 @@ import type { StateStorage } from 'zustand/middleware';
 export type AuthPersistenceMode = 'local' | 'session';
 
 export const PERSISTENCE_MARKER_KEY = 'trainerpro.web.auth.persistence';
+const SESSION_ACTIVITY_KEY = 'trainerpro.web.auth.lastActivity';
 
 const memoryLocal = new Map<string, string>();
 const memorySession = new Map<string, string>();
@@ -117,6 +118,7 @@ export function scrubLegacyPersistedAccessToken(storageKey: string): void {
 export function clearAllWebAuthStorage(authStoreKey: string): void {
   for (const kind of ['local', 'session'] as const) {
     removeFromKind(kind, authStoreKey);
+    removeFromKind(kind, SESSION_ACTIVITY_KEY);
     for (const key of listStorageKeys(kind)) {
       if (isSupabaseAuthStorageKey(key)) {
         removeFromKind(kind, key);

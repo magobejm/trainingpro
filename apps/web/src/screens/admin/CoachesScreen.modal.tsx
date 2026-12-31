@@ -1,40 +1,40 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 
 import { Pressable, Text, View } from 'react-native';
 import { Button, Modal, TextField } from '@trainerpro/ui';
 import { QueryResult } from '../../components/AsyncStatus';
 import '../../i18n';
+import { buildCreateCoachPayload, type CreateCoachPayload } from '@trainerpro/shared';
 import { type CreateCoachResult } from '../../data/hooks/useCoachMutations';
 import { type CoachView } from '../../data/hooks/useCoachesQuery';
 
 import { styles } from './CoachesScreen.styles';
 import { MONO_FONT_PROPS } from '../../layout/font-props';
-import { coachDisplayName } from './coach-display-name';
+import { coachName } from './coach-display-name';
 
 export type Translate = (key: string, options?: Record<string, unknown>) => string;
 
 export function CreateCoachModal(props: {
   isLoading: boolean;
   onClose: () => void;
-  onSubmit: (email: string) => void;
+  onSubmit: (input: CreateCoachPayload) => void;
   t: (key: string) => string;
   visible: boolean;
 }): React.JSX.Element {
-  const [email, setEmail] = useState('');
+  const [draft, setDraft] = useState(EMPTY_COACH_DRAFT);
+  const payload = buildCreateCoachPayload(draft);
 
   const handleSubmit = () => {
-    const trimmed = email.trim();
-    if (!trimmed) return;
-    props.onSubmit(trimmed);
-    setEmail('');
+    if (!payload) return;
+    props.onSubmit(payload);
+    setDraft(EMPTY_COACH_DRAFT);
   };
 
   const handleClose = () => {
-    setEmail('');
+    setDraft(EMPTY_COACH_DRAFT);
     props.onClose();
   };
 
-  const canSubmit = email.trim().length > 0;
   return (
     <Modal
       closeLabel={props.t('common.close')}
@@ -42,7 +42,7 @@ export function CreateCoachModal(props: {
         <>
           <Button label={props.t('admin.coaches.createModal.cancel')} onPress={handleClose} variant="secondary" />
           <Button
-            disabled={!canSubmit}
+            disabled={!payload}
             label={
               props.isLoading ? props.t('admin.coaches.createModal.loading') : props.t('admin.coaches.createModal.submit')
             }
@@ -56,15 +56,42 @@ export function CreateCoachModal(props: {
       title={props.t('admin.coaches.createModal.title')}
       visible={props.visible}
     >
+      <CreateCoachFields draft={draft} onChange={setDraft} t={props.t} />
+    </Modal>
+  );
+}
+
+const EMPTY_COACH_DRAFT = { email: '', firstName: '', lastName: '' };
+
+function CreateCoachFields(props: {
+  draft: typeof EMPTY_COACH_DRAFT;
+  onChange: (draft: typeof EMPTY_COACH_DRAFT) => void;
+  t: (key: string) => string;
+}): React.JSX.Element {
+  const set = (key: keyof typeof EMPTY_COACH_DRAFT) => (value: string) => props.onChange({ ...props.draft, [key]: value });
+  return (
+    <View style={styles.formFields}>
+      <TextField
+        autoComplete={'given-name'}
+        label={props.t('admin.coaches.createModal.firstName')}
+        onChangeText={set('firstName')}
+        value={props.draft.firstName}
+      />
+      <TextField
+        autoComplete={'family-name'}
+        label={props.t('admin.coaches.createModal.lastName')}
+        onChangeText={set('lastName')}
+        value={props.draft.lastName}
+      />
       <TextField
         autoCapitalize={'none'}
         autoComplete={'email'}
         keyboardType={'email-address'}
         label={props.t('admin.coaches.createModal.emailPlaceholder')}
-        onChangeText={setEmail}
-        value={email}
+        onChangeText={set('email')}
+        value={props.draft.email}
       />
-    </Modal>
+    </View>
   );
 }
 
@@ -124,8 +151,27 @@ export function readInitials(label: string): string {
   return `${a ?? 'C'}${b ?? 'O'}`;
 }
 
+const DEFAULT_MENU_HEIGHT = 180;
+const DEFAULT_MENU_MARGIN = 16;
+
+export function shouldOpenMenuUpward(input: {
+  isNearListEnd?: boolean;
+  margin?: number;
+  menuHeight?: number;
+  triggerBottom: number;
+  viewportHeight: number;
+}): boolean {
+  const menuHeight = input.menuHeight ?? DEFAULT_MENU_HEIGHT;
+  const margin = input.margin ?? DEFAULT_MENU_MARGIN;
+  if (input.viewportHeight > 0 && input.triggerBottom > 0) {
+    return input.viewportHeight - input.triggerBottom < menuHeight + margin;
+  }
+  return Boolean(input.isNearListEnd);
+}
+
 export function CoachActions(props: {
   coach: CoachView;
+  isNearListEnd?: boolean;
   onArchive: (coach: CoachView) => void;
   onClientEmails: (coach: CoachView) => void;
   onOpenChange: (open: boolean) => void;
@@ -134,16 +180,24 @@ export function CoachActions(props: {
   t: Translate;
 }): React.JSX.Element {
   const [open, setOpen] = useState(false);
+  const [openUpward, setOpenUpward] = useState(false);
+  const triggerRef = useRef<View>(null);
   const close = (): void => {
     setOpen(false);
     props.onOpenChange(false);
   };
   return (
-    <View style={styles.actions}>
+    <View ref={triggerRef} style={styles.actions}>
       <Button
         label={props.t('admin.coaches.actions')}
         onPress={() => {
           const next = !open;
+          if (next) {
+            const node = triggerRef.current as unknown as { getBoundingClientRect?: () => { bottom: number } } | null;
+            const triggerBottom = node?.getBoundingClientRect?.()?.bottom ?? 0;
+            const viewportHeight = typeof window !== 'undefined' ? window.innerHeight : 0;
+            setOpenUpward(shouldOpenMenuUpward({ isNearListEnd: props.isNearListEnd, triggerBottom, viewportHeight }));
+          }
           setOpen(next);
           props.onOpenChange(next);
         }}
@@ -151,7 +205,10 @@ export function CoachActions(props: {
         variant="secondary"
       />
       {open ? (
-        <View style={styles.menu}>
+        <View
+          style={[styles.menu, openUpward ? styles.menuUp : styles.menuDown]}
+          testID={openUpward ? 'coach-actions-menu-up' : 'coach-actions-menu-down'}
+        >
           <Pressable
             onPress={() => {
               close();
@@ -201,7 +258,7 @@ export function ArchiveCoachModal(props: {
   onConfirm: () => void;
   t: Translate;
 }): React.JSX.Element {
-  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  const name = props.coach ? coachName(props.coach) : '';
   return (
     <Modal
       closeLabel={props.t('common.close')}
@@ -233,7 +290,7 @@ export function ResetCoachPasswordModal(props: {
   onConfirm: () => void;
   t: Translate;
 }): React.JSX.Element {
-  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  const name = props.coach ? coachName(props.coach) : '';
   return (
     <Modal
       closeLabel={props.t('common.close')}
@@ -331,7 +388,7 @@ export function CoachClientEmailsModal(props: {
   onRetry: () => void;
   t: Translate;
 }): React.JSX.Element {
-  const name = props.coach ? coachDisplayName(props.coach.email) : '';
+  const name = props.coach ? coachName(props.coach) : '';
   return (
     <Modal
       closeLabel={props.t('common.close')}

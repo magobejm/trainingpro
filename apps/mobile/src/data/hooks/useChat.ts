@@ -30,6 +30,7 @@ export const CHAT_THREAD_STALE_MS = 60_000;
 export type ChatThreadResponse = {
   coachPresence?: ChatPeerPresence;
   id: string;
+  peerName?: null | string;
   peerPresence?: ChatPeerPresence;
 };
 

@@ -6,6 +6,7 @@ import { RolesGuard } from '../../../auth/presentation/guards/roles.guard';
 import type { HttpAuthRequest } from '../../../auth/presentation/http-auth-request';
 import { GetChatPresencePreferenceUseCase } from '../../application/use-cases/get-chat-presence-preference.usecase';
 import { ListChatMessagesUseCase } from '../../application/use-cases/list-chat-messages.usecase';
+import { ListCoachChatInboxUseCase } from '../../application/use-cases/list-coach-chat-inbox.usecase';
 import { RecordChatPresenceUseCase } from '../../application/use-cases/record-chat-presence.usecase';
 import { ResolveChatThreadUseCase } from '../../application/use-cases/resolve-chat-thread.usecase';
 import { SendChatMessageUseCase } from '../../application/use-cases/send-chat-message.usecase';
@@ -21,12 +22,20 @@ import { UpdateChatPresencePreferenceDto } from '../dto/update-chat-presence-pre
 export class ChatController {
   constructor(
     private readonly getPresencePreferenceUseCase: GetChatPresencePreferenceUseCase,
+    private readonly listInboxUseCase: ListCoachChatInboxUseCase,
     private readonly listMessagesUseCase: ListChatMessagesUseCase,
     private readonly recordPresenceUseCase: RecordChatPresenceUseCase,
     private readonly resolveThreadUseCase: ResolveChatThreadUseCase,
     private readonly sendMessageUseCase: SendChatMessageUseCase,
     private readonly setPresencePreferenceUseCase: SetChatPresencePreferenceUseCase,
   ) {}
+
+  @Get('threads')
+  @Roles('coach')
+  listInbox(@Req() request: HttpAuthRequest) {
+    const auth = readAuthContext(request);
+    return this.listInboxUseCase.execute(auth);
+  }
 
   @Get('thread')
   resolveThread(@Query() query: ResolveChatThreadQueryDto, @Req() request: HttpAuthRequest) {

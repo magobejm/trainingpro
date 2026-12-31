@@ -1,6 +1,8 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { formatChartAxisValue } from './chart-axis-format';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
 import {
   markEvolution,
@@ -70,6 +72,8 @@ function ChartCardView(props: { card: ChartCard }): React.JSX.Element {
 }
 
 function Trend(props: { chart: ChartCard }): React.JSX.Element | null {
+  const { i18n } = useTranslation();
+  const locale = i18n.language || 'es';
   if (props.chart.points.length < 2) return null;
   return (
     <View style={styles.plot}>
@@ -77,8 +81,13 @@ function Trend(props: { chart: ChartCard }): React.JSX.Element | null {
         <LineChart data={props.chart.points}>
           <CartesianGrid stroke={colors.border} />
           <XAxis dataKey={DAY} tick={tickStyle} tickFormatter={formatTick} />
-          <YAxis domain={chartDomain} tick={tickStyle} width={40} />
-          <Tooltip labelFormatter={formatTick} />
+          <YAxis
+            domain={chartDomain}
+            tick={tickStyle}
+            tickFormatter={(value) => formatChartAxisValue(value, locale)}
+            width={40}
+          />
+          <Tooltip formatter={(value) => formatChartAxisValue(value, locale)} labelFormatter={formatTick} />
           <Line
             dataKey={VALUE}
             dot={dotStyle}

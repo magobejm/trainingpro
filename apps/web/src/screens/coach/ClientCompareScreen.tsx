@@ -14,6 +14,8 @@ import {
   type CompareMeasure,
   type ComparePhoto,
 } from './progress/comparison';
+import { formatIsoDateInLocale } from './client-profile-format';
+import { useTranslation } from 'react-i18next';
 
 type Translate = (key: string) => string;
 
@@ -76,12 +78,13 @@ function DateChoice(props: {
   t: Translate;
   which: 'from' | 'to';
 }): React.JSX.Element {
+  const { i18n } = useTranslation();
   return (
     <View style={styles.date}>
       <Select
         label={props.t(`coach.compare.${props.which}`)}
         onChange={props.onChange}
-        options={props.dates.map((date) => ({ label: formatDay(date), value: date }))}
+        options={props.dates.map((date) => ({ label: formatDay(date, i18n.language || 'es'), value: date }))}
         value={props.date}
       />
     </View>
@@ -125,9 +128,8 @@ function readMeasures(
   }));
 }
 
-function formatDay(value: string): string {
-  const [year, month, day] = value.split('-');
-  return year && month && day ? `${day}/${month}/${year}` : value;
+function formatDay(value: string, locale: string): string {
+  return formatIsoDateInLocale(value, locale);
 }
 
 const styles = StyleSheet.create({

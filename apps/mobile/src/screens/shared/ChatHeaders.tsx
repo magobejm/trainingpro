@@ -4,19 +4,31 @@ import { Banner } from '@trainerpro/ui';
 import type { ChatPresenceDisplayModel } from '../../data/hooks/useChatPresence';
 import { useThemedStyles, type MobileTheme } from '../../theme/theme';
 
+export function resolveChatInterlocutorName(
+  interlocutorName: string | undefined,
+  peerName: string | null | undefined,
+  fallback: string,
+): string {
+  return interlocutorName?.trim() || peerName?.trim() || fallback;
+}
+
 export function EmbeddedChatHeader(props: { name: string; presence: ChatPresenceDisplayModel | null }): React.JSX.Element {
-  const styles = useThemedStyles(createStyles);
+  const styles = useThemedStyles(createChatHeaderStyles);
   return (
     <View style={styles.embeddedHeader}>
       <View style={styles.embeddedAvatar}>
-        <Text style={{ fontSize: 24 }}>{'👤'}</Text>
+        <Text style={styles.embeddedAvatarIcon}>{'👤'}</Text>
       </View>
-      <View>
-        <Text style={styles.embeddedCoachName}>{props.name}</Text>
+      <View style={styles.embeddedCopy}>
+        <Text numberOfLines={1} style={styles.embeddedCoachName}>
+          {props.name}
+        </Text>
         {props.presence ? (
           <View style={styles.presenceRow}>
-            {props.presence.isOnline ? <View style={styles.presenceDotOnNavy} /> : null}
-            <Text style={styles.embeddedOnline}>{props.presence.label}</Text>
+            {props.presence.isOnline ? <View style={styles.presenceDotLight} /> : null}
+            <Text numberOfLines={1} style={styles.embeddedOnline}>
+              {props.presence.label}
+            </Text>
           </View>
         ) : null}
       </View>
@@ -30,7 +42,7 @@ export function ChatHeader(props: {
   subtitle: string;
   title: string;
 }): React.JSX.Element {
-  const styles = useThemedStyles(createStyles);
+  const styles = useThemedStyles(createChatHeaderStyles);
   return (
     <>
       <View style={styles.titleBlock}>
@@ -47,39 +59,35 @@ export function ChatHeader(props: {
   );
 }
 
-function createStyles(t: MobileTheme) {
+export function createChatHeaderStyles(t: MobileTheme) {
   return StyleSheet.create({
     embeddedAvatar: {
       alignItems: 'center',
-      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+      backgroundColor: t.accentSoft,
       borderRadius: t.radiusFull,
       height: 40,
       justifyContent: 'center',
       overflow: 'hidden',
       width: 40,
     },
-    embeddedCoachName: { color: t.textOnNavy, fontSize: 16, fontWeight: '800' },
+    embeddedAvatarIcon: { color: t.accentText, fontSize: 20 },
+    embeddedCoachName: { color: t.textStrong, fontSize: 16, fontWeight: '800' },
+    embeddedCopy: { flex: 1, gap: 2, minWidth: 0 },
     embeddedHeader: {
       alignItems: 'center',
-      backgroundColor: t.emeraldBg,
+      backgroundColor: t.bgCard,
+      borderBottomColor: t.border,
+      borderBottomWidth: 1,
       flexDirection: 'row',
       gap: 12,
       paddingHorizontal: 16,
       paddingVertical: 12,
     },
-    embeddedOnline: { color: t.textOnNavy, fontSize: 12, fontWeight: '500' },
+    embeddedOnline: { color: t.textMuted, fontSize: 12, fontWeight: '600' },
     headerPresence: { color: t.textMuted, fontSize: 13, fontWeight: '600' },
     presenceDotLight: {
       backgroundColor: t.success,
       borderRadius: t.radiusFull,
-      height: 8,
-      width: 8,
-    },
-    presenceDotOnNavy: {
-      backgroundColor: t.success,
-      borderColor: t.textOnNavy,
-      borderRadius: t.radiusFull,
-      borderWidth: 1,
       height: 8,
       width: 8,
     },

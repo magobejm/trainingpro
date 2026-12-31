@@ -6,6 +6,7 @@ import { useCoachDraft } from '../../data/hooks/useCoachDraft';
 import { CoachClientPicker } from './CoachClientPicker';
 import { CoachButton, CoachConflict, CoachField, CoachPage, CoachSelect, CoachStatus, confirmCoachDelete } from './CoachUi';
 import type { CoachCalendarEvent } from './CoachCalendarScreen';
+import { calendarEditorTitleKey } from './coach-calendar-editor-title';
 import { isCoachDate } from './coach-calendar';
 import { stableDraftValue } from '../../data/coach-draft-policy';
 import { useCoachSaveGuard } from './useCoachSaveGuard';
@@ -89,7 +90,7 @@ export function CalendarEditor({
     validCoachEvent(value) &&
     (event || value.type !== 'workout' || (routine.data?.days ?? []).some((day) => day.id === value.planDayId));
   return (
-    <CoachPage title={t('coachWorkspace.newEvent')} onBack={onClose}>
+    <CoachPage title={t(calendarEditorTitleKey(Boolean(event)))} onBack={onClose}>
       <CoachConflict conflict={draft.conflict || guard.conflict} onDiscard={() => void draft.clear().then(onClose)} />
       <CalendarTypeField event={event} value={value.type} onChange={(next) => set('type', next)} />
       {!event ? (

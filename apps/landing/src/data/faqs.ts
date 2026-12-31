@@ -1,6 +1,7 @@
 export type FaqItem = {
   question: string;
   answer: string;
+  privacyLink?: boolean;
 };
 
 export const faqs: readonly FaqItem[] = [
@@ -24,6 +25,8 @@ export const faqs: readonly FaqItem[] = [
   },
   {
     question: '¿Dónde se guardan los datos?',
-    answer: 'Las fotos y adjuntos de tus clientes son privados y solo se sirven con enlaces firmados que caducan.',
+    answer:
+      'Los datos se alojan en Google Cloud. Guardamos la cuenta (nombre, correo y rol), el entrenamiento (rutinas, sesiones, progreso y reportes), el chat entre entrenador y cliente, y las fotos o adjuntos. La cuenta la ve su titular. El entrenamiento, el chat y las fotos de un cliente los ven ese cliente y su entrenador asignado. La administración solo accede para operar el servicio. Las fotos y adjuntos se sirven con enlaces firmados que caducan. Se conservan mientras existe la cuenta; puedes pedir una copia o el borrado.',
+    privacyLink: true,
   },
 ];

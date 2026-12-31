@@ -15,6 +15,7 @@ import {
   type MeasurePhoto,
   type MeasureSource,
 } from './client-measures';
+import { dateFieldLabels } from '../../i18n/dateFieldLabels';
 
 type Translate = (key: string, params?: Record<string, number | string>) => string;
 
@@ -75,6 +76,7 @@ function MeasureRange(props: {
       <View style={styles.date}>
         <DateTimeField
           label={props.t('coach.compare.from')}
+          {...dateFieldLabels(props.t)}
           max={props.to}
           onChange={props.onFrom}
           type={'date'}
@@ -84,6 +86,7 @@ function MeasureRange(props: {
       <View style={styles.date}>
         <DateTimeField
           label={props.t('coach.compare.to')}
+          {...dateFieldLabels(props.t)}
           min={props.from}
           onChange={props.onTo}
           type={'date'}

@@ -1,8 +1,10 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Animated, FlatList, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { NativeScrollEvent, NativeSyntheticEvent, ViewToken } from 'react-native';
-import type { ChatMessage, useChatMessagesQuery } from '../../data/hooks/useChat';
+import { groupChatTimeline, type ChatMessage, type ChatTimelineItem } from '@trainerpro/shared';
+import type { useChatMessagesQuery } from '../../data/hooks/useChat';
+import { ChatNoticeGroup } from './ChatNoticeGroup';
 import { useChatListAnchor } from './useChatListAnchor';
 import { useMobileTheme, useThemedStyles, type MobileTheme } from '../../theme/theme';
 import {
@@ -28,8 +30,8 @@ type FloatingDateState = {
 export function ChatHistoryList({ query, renderMessage, sentVersion }: Props): React.JSX.Element {
   const { t, i18n } = useTranslation();
   const styles = useThemedStyles(createStyles);
-  const list = useRef<FlatList<ChatMessage>>(null);
-  const data = query.data ?? [];
+  const list = useRef<FlatList<ChatTimelineItem>>(null);
+  const data = useMemo(() => groupChatTimeline(query.data ?? []), [query.data]);
   const floating = useFloatingDatePill(list, data);
   const reading = useListReading({
     data,
@@ -41,7 +43,7 @@ export function ChatHistoryList({ query, renderMessage, sentVersion }: Props): R
   });
   const floatingHandlerRef = useRef(floating.onViewableItemsChanged);
   floatingHandlerRef.current = floating.onViewableItemsChanged;
-  const onViewableItemsChanged = useRef((info: { viewableItems: ViewToken<ChatMessage>[] }) => {
+  const onViewableItemsChanged = useRef((info: { viewableItems: ViewToken<ChatTimelineItem>[] }) => {
     reading.anchor.onViewableItemsChanged(info);
     floatingHandlerRef.current(info.viewableItems);
   }).current;
@@ -88,7 +90,7 @@ export function ChatHistoryList({ query, renderMessage, sentVersion }: Props): R
                 }}
                 onLayout={() => reading.anchor.restore(data[0]?.id)}
               >
-                {renderMessage(item)}
+                {item.kind === 'message' ? renderMessage(item.message) : <ChatNoticeGroup messages={item.messages} />}
               </View>
             </View>
           );
@@ -112,7 +114,7 @@ export function ChatHistoryList({ query, renderMessage, sentVersion }: Props): R
   );
 }
 
-function readWebFloatingState(node: HTMLElement, messages: ChatMessage[]): FloatingDateState | null {
+function readWebFloatingState(node: HTMLElement, messages: ChatTimelineItem[]): FloatingDateState | null {
   const viewport = node.getBoundingClientRect();
   const rows = [...node.querySelectorAll<HTMLElement>('[id^="chat-message-"]')];
   const topRow = rows.find((element) => {
@@ -129,7 +131,7 @@ function readWebFloatingState(node: HTMLElement, messages: ChatMessage[]): Float
   return { dayKey: resolved.dayKey, createdAt: resolved.createdAt, hiddenByInline };
 }
 
-function useFloatingDatePill(list: React.RefObject<FlatList<ChatMessage> | null>, data: ChatMessage[]) {
+function useFloatingDatePill(list: React.RefObject<FlatList<ChatTimelineItem> | null>, data: ChatTimelineItem[]) {
   const dataRef = useRef(data);
   dataRef.current = data;
   const opacity = useRef(new Animated.Value(0)).current;
@@ -186,7 +188,7 @@ function useFloatingDatePill(list: React.RefObject<FlatList<ChatMessage> | null>
     }, 1200);
   };
 
-  const onViewableItemsChanged = (viewableItems: ViewToken<ChatMessage>[]) => {
+  const onViewableItemsChanged = (viewableItems: ViewToken<ChatTimelineItem>[]) => {
     if (Platform.OS === 'web') {
       syncWeb();
       return;
@@ -222,7 +224,7 @@ function useFloatingDatePill(list: React.RefObject<FlatList<ChatMessage> | null>
   };
 }
 
-function useWebReadingEvents(list: React.RefObject<FlatList<ChatMessage> | null>, onBeginReading: () => void) {
+function useWebReadingEvents(list: React.RefObject<FlatList<ChatTimelineItem> | null>, onBeginReading: () => void) {
   const callbackRef = useRef(onBeginReading);
   callbackRef.current = onBeginReading;
   useEffect(() => {
@@ -235,7 +237,11 @@ function useWebReadingEvents(list: React.RefObject<FlatList<ChatMessage> | null>
   }, [list]);
 }
 
-function useOlderLoader(anchor: ReturnType<typeof useChatListAnchor>, data: ChatMessage[], query: Props['query']) {
+function useOlderLoader(
+  anchor: ReturnType<typeof useChatListAnchor<ChatTimelineItem>>,
+  data: ChatTimelineItem[],
+  query: Props['query'],
+) {
   const loading = useRef(false);
   return async () => {
     if (loading.current || query.isLoadingOlder) return;
@@ -250,15 +256,15 @@ function useOlderLoader(anchor: ReturnType<typeof useChatListAnchor>, data: Chat
 }
 
 function useListReading(params: {
-  data: ChatMessage[];
-  list: React.RefObject<FlatList<ChatMessage> | null>;
+  data: ChatTimelineItem[];
+  list: React.RefObject<FlatList<ChatTimelineItem> | null>;
   onBeginReading: () => void;
   onScrollActivity: () => void;
   query: Props['query'];
   sentVersion: number;
 }) {
   const { data, list, onBeginReading, onScrollActivity, query, sentVersion } = params;
-  const anchor = useChatListAnchor(list);
+  const anchor = useChatListAnchor<ChatTimelineItem>(list);
   const initialized = useRef(false);
   const positioning = useRef(true);
   const interacted = useRef(false);
@@ -271,7 +277,7 @@ function useListReading(params: {
   useWebReadingEvents(list, beginReading);
   const viewportHeight = useRef(0);
   const contentHeight = useRef(0);
-  const previous = useRef<ChatMessage[]>([]);
+  const previous = useRef<ChatTimelineItem[]>([]);
   const nearBottom = useRef(true);
   const follow = useRef(true);
   const [unread, setUnread] = useState(0);

@@ -1,6 +1,7 @@
 import React from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { useThemeColors } from '../../theme/ThemeProvider';
+import { formatBarsChartValue } from './bars-chart-format';
 
 export type BarsChartPoint = {
   id: string;
@@ -41,7 +42,7 @@ function ChartBody(props: Props & { maxHeight: number }) {
       <View style={[styles.chartArea, { borderTopColor: palette.border, height: props.maxHeight + 24 }]}>
         {props.bars.map((item) => (
           <View key={item.id} style={styles.barItem}>
-            <Text style={[styles.value, { color: palette.text }]}>{formatValue(item.value)}</Text>
+            <Text style={[styles.value, { color: palette.text }]}>{formatBarsChartValue(item.value)}</Text>
             <View
               style={[
                 styles.bar,
@@ -66,10 +67,6 @@ function readBarHeight(value: number, maxValue: number, maxHeight: number): numb
 
 function readMaxValue(bars: BarsChartPoint[]): number {
   return bars.reduce((max, item) => Math.max(max, item.value), 0);
-}
-
-function formatValue(value: number): string {
-  return Number.isInteger(value) ? `${value}` : value.toFixed(1);
 }
 
 const styles = StyleSheet.create({

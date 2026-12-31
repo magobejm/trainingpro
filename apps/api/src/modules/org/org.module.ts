@@ -7,6 +7,7 @@ import { UpdateClientLimitUseCase } from './application/update-client-limit.usec
 import { OrgMetricsService } from './application/org-metrics.service';
 import { OrgAdminController } from './presentation/controllers/org-admin.controller';
 import { OrgMetricsController } from './presentation/controllers/org-metrics.controller';
+import { CoachDisplayNameResolver } from '../chat/infra/supabase/coach-display-name.resolver';
 
 @Module({
   imports: [AuthModule],
@@ -14,6 +15,7 @@ import { OrgMetricsController } from './presentation/controllers/org-metrics.con
   exports: [OrgMetricsService],
   providers: [
     GetOrgOccupancyUseCase,
+    CoachDisplayNameResolver,
     OrgMetricsService,
     UpdateClientLimitUseCase,
     OrgAdminRepositoryPrisma,

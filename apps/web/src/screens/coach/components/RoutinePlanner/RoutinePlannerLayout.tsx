@@ -421,10 +421,7 @@ function RoutineLayoutSections(props: {
       <RoutinePlannerOrigin {...props.props} clientContextName={resolvedClientName} />
       {props.props.statusNode}
       <RoutinePlannerTopSection
-        clientName={resolvedClientName}
         draft={draftState.draft}
-        editingId={uiState.editingId}
-        isClientPlan={Boolean(clientId)}
         isDraft={Boolean(props.props.isDraft)}
         isReadOnly={isReadOnly}
         labels={labels}

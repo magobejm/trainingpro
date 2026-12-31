@@ -1,20 +1,26 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
-import { QueryResult } from '../../components/AsyncStatus';
-import { Banner, Button, ClientCardRow, TextField, colors, fontSize, radius, space } from '@trainerpro/ui';
-import '../../i18n';
+import { CompactLoadingNotice, QueryResult } from '../../components/AsyncStatus';
 import { useClientsQuery } from '../../data/hooks/useClientsQuery';
-import { useChatMessagesQuery, useCoachThreadQuery, useSendChatMessageMutation } from '../../data/hooks/useChat';
+import { Banner, Button, TextField, colors, fontSize, radius, space, useBreakpoint } from '@trainerpro/ui';
+import '../../i18n';
+import {
+  useChatMessagesQuery,
+  useCoachChatInboxQuery,
+  useCoachThreadQuery,
+  useSendChatMessageMutation,
+} from '../../data/hooks/useChat';
 import { formatPresenceLabel } from '../../data/hooks/useChatPresence';
 import { AttachmentsPicker, type AttachmentDraft } from '../../features/chat/AttachmentsPicker';
-import { clientCardItems } from './client-card-items';
+import { ChatHistoryPanel } from '../../features/chat/ChatHistoryPanel';
 import { Breadcrumbs } from '../../layout/Breadcrumbs';
 import { buildClientCrumbs } from '../../layout/crumbs';
 import { LIST_KEYS } from '../../layout/list-context';
 import { useMenuEpoch } from '../../layout/menu-client-context';
 import { reviveClientId, useListContext, useRouteClient } from '../../layout/useListContext';
-import { ChatHistoryPanel } from '../../features/chat/ChatHistoryPanel';
+import { ChatClientAvatar, ChatInboxList } from './ChatInboxList';
+import { buildProvisionalInboxItems, chatInboxRows } from './chat-inbox-rows';
 import { styles as clientStyles } from './clients-screen.styles';
 
 type ChatSelection = { clientId: string; fromProfile: boolean };
@@ -25,7 +31,8 @@ export function ChatScreen(): React.JSX.Element {
 }
 
 function useChatViewModel() {
-  const { t } = useTranslation();
+  const { i18n, t } = useTranslation();
+  const inboxQuery = useCoachChatInboxQuery();
   const clientsQuery = useClientsQuery();
   const [client, setClient] = useListContext(LIST_KEYS.chat, { clientId: '', fromProfile: false }, reviveChat);
   const clientId = client.clientId;
@@ -33,18 +40,22 @@ function useChatViewModel() {
     setClient((prev) => ({ clientId: nextId, fromProfile: nextId === prev.clientId && prev.fromProfile }));
   useLeaveProfileOrigin(setClient);
   useRouteClient(clientId);
-  useDefaultClient(clientId, clientsQuery.data, setClientId);
   const threadQuery = useCoachThreadQuery(clientId);
   const threadId = threadQuery.data?.id ?? '';
   const messagesQuery = useChatMessagesQuery(threadId);
-  const clientItems = useMemo(() => clientCardItems(clientsQuery.data ?? [], t), [clientsQuery.data, t]);
-  const selected = clientItems.find((item) => item.id === clientId);
+  const inboxItems = useMemo(() => {
+    if (inboxQuery.data && inboxQuery.data.length > 0) return inboxQuery.data;
+    if (inboxQuery.isLoading) return buildProvisionalInboxItems(clientsQuery.data ?? []);
+    return inboxQuery.data ?? [];
+  }, [clientsQuery.data, inboxQuery.data, inboxQuery.isLoading]);
+  const inboxRows = useMemo(() => chatInboxRows(inboxItems, t, i18n.language), [i18n.language, inboxItems, t]);
+  const selected = inboxRows.find((item) => item.clientId === clientId);
   return {
     clientId,
-    clientItems,
-    clientName: selected?.title ?? '',
-    clientsQuery,
+    clientName: selected?.name ?? '',
     fromProfile: client.fromProfile && clientId.length > 0,
+    inboxQuery,
+    inboxRows,
     messagesQuery,
     setClientId,
     threadQuery,
@@ -66,18 +77,6 @@ function useLeaveProfileOrigin(setClient: React.Dispatch<React.SetStateAction<Ch
     seen.current = epoch;
     setClient((prev) => ({ ...prev, fromProfile: false }));
   }, [epoch, setClient]);
-}
-
-function useDefaultClient(
-  clientId: string,
-  clients: Array<{ id: string }> | undefined,
-  setClientId: (value: string) => void,
-): void {
-  useEffect(() => {
-    if (!clientId && clients?.[0]) {
-      setClientId(clients[0].id);
-    }
-  }, [clientId, clients, setClientId]);
 }
 
 function useMessageComposer(threadId: string, t: (key: string) => string) {
@@ -147,9 +146,24 @@ function ChatView(props: ChatModel) {
         retentionTitle={props.t('coach.chat.retention.title')}
         retentionSubtitle={props.t('coach.chat.retention.subtitle')}
       />
-      {renderClientStrip(props)}
-      <ChatConversationContainer key={props.threadId} {...props} />
+      <ChatWorkspace {...props} />
     </ScrollView>
+  );
+}
+
+function ChatWorkspace(props: ChatModel): React.JSX.Element {
+  const wide = useBreakpoint() !== 'sm';
+  return (
+    <View style={[styles.workspace, wide ? styles.workspaceWide : null]}>
+      <View style={wide ? styles.inboxPane : styles.fullPane}>{renderInbox(props)}</View>
+      <View style={wide ? styles.threadPane : styles.fullPane}>
+        {props.clientId ? (
+          <ChatConversationContainer key={props.threadId} {...props} />
+        ) : (
+          <Text style={styles.pickConversation}>{props.t('coach.chat.pickConversation')}</Text>
+        )}
+      </View>
+    </View>
   );
 }
 
@@ -158,26 +172,22 @@ function ChatConversationContainer(props: ChatModel): React.JSX.Element {
   return <ChatConversation {...props} {...composer} />;
 }
 function ChatConversation(props: ViewModel): React.JSX.Element {
-  const selectedClient = props.clientItems.find((client) => client.id === props.clientId);
-  const initials = selectedClient?.title
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0])
-    .join('')
-    .toUpperCase();
+  const selectedClient = props.inboxRows.find((client) => client.clientId === props.clientId);
   const presence = props.threadQuery.isError ? null : (props.threadQuery.data?.peerPresence ?? null);
   const presenceDisplay = formatPresenceLabel(presence, props.t);
   return (
     <View style={styles.conversationFrame}>
       <View style={styles.conversationHeader}>
-        <View style={styles.conversationAvatar}>
-          <Text style={styles.conversationInitials}>{initials || '·'}</Text>
-        </View>
+        <ChatClientAvatar avatarUrl={selectedClient?.avatarUrl ?? null} name={selectedClient?.name ?? ''} />
         <View style={styles.conversationTitleWrap}>
           <Text numberOfLines={1} style={styles.conversationName}>
-            {selectedClient?.title ?? props.t('coach.chat.title')}
+            {selectedClient?.name ?? props.t('coach.chat.title')}
           </Text>
+          {selectedClient?.distinction ? (
+            <Text numberOfLines={1} style={styles.conversationDistinction}>
+              {selectedClient.distinction}
+            </Text>
+          ) : null}
           {presenceDisplay ? (
             <View style={styles.presenceRow}>
               {presenceDisplay.isOnline ? <View style={styles.presenceDot} /> : null}
@@ -234,18 +244,20 @@ function ChatComposer(props: ViewModel) {
   );
 }
 
-function renderClientStrip(props: ChatModel): React.JSX.Element {
+function renderInbox(props: ChatModel): React.JSX.Element {
+  const syncing = props.inboxRows.length > 0 && (props.inboxQuery.isLoading || props.inboxQuery.isPlaceholderData);
   return (
     <QueryResult
       emptyTitle={props.t('coach.clients.empty')}
       skeleton={'rows'}
-      error={props.clientsQuery.error}
-      isError={props.clientsQuery.isError}
-      isLoading={props.clientsQuery.isLoading}
-      itemCount={props.clientItems.length}
-      onRetry={() => void props.clientsQuery.refetch()}
+      error={props.inboxQuery.error}
+      isError={props.inboxQuery.isError && props.inboxRows.length === 0}
+      isLoading={props.inboxQuery.isLoading && props.inboxRows.length === 0}
+      itemCount={props.inboxRows.length}
+      onRetry={() => void props.inboxQuery.refetch()}
     >
-      <ClientCardRow items={props.clientItems} onItemPress={props.setClientId} selectedId={props.clientId} />
+      {syncing ? <CompactLoadingNotice label={props.t('coach.chat.syncingInbox')} /> : null}
+      <ChatInboxList onSelect={props.setClientId} rows={props.inboxRows} selectedId={props.clientId} />
     </QueryResult>
   );
 }
@@ -253,17 +265,21 @@ function renderClientStrip(props: ChatModel): React.JSX.Element {
 function ChatMessagesPanel(props: ViewModel): React.JSX.Element | null {
   const messages = props.messagesQuery.data ?? [];
 
-  if (props.clientsQuery.isLoading || props.clientsQuery.isError || props.clientItems.length === 0) {
+  if (props.inboxQuery.isError && props.inboxRows.length === 0) {
     return null;
   }
   const waitingForThread = props.clientId.length > 0 && props.threadId.length === 0 && !props.threadQuery.isError;
+  const isLoadingMessages = props.threadQuery.isLoading || props.messagesQuery.isLoading || waitingForThread;
+  if (isLoadingMessages && messages.length === 0 && !props.threadQuery.isError && !props.messagesQuery.isError) {
+    return <CompactLoadingNotice label={props.t('coach.chat.loadingMessages')} />;
+  }
   return (
     <QueryResult
       emptyTitle={props.t('coach.chat.empty')}
       skeleton={'rows'}
       error={props.threadQuery.error ?? props.messagesQuery.error}
       isError={props.threadQuery.isError || props.messagesQuery.isError}
-      isLoading={props.threadQuery.isLoading || props.messagesQuery.isLoading || waitingForThread}
+      isLoading={isLoadingMessages}
       itemCount={messages.length || (!props.messagesQuery.isLoading && !props.messagesQuery.isError ? 1 : 0)}
       onRetry={() => {
         void props.threadQuery.refetch();
@@ -280,14 +296,6 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
     fontSize: fontSize.xs,
     fontWeight: '700',
-  },
-  conversationAvatar: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    height: 40,
-    justifyContent: 'center',
-    width: 40,
   },
   conversationFrame: {
     backgroundColor: colors.surface,
@@ -306,10 +314,10 @@ const styles = StyleSheet.create({
     paddingHorizontal: space.lg,
     paddingVertical: space.sm,
   },
-  conversationInitials: {
-    color: colors.chartTeal,
-    fontSize: fontSize.sm,
-    fontWeight: '800',
+  conversationDistinction: {
+    color: colors.onPrimary,
+    fontSize: fontSize.xs,
+    opacity: 0.9,
   },
   conversationName: {
     color: colors.onPrimary,
@@ -366,11 +374,38 @@ const styles = StyleSheet.create({
     minHeight: 260,
     width: '100%',
   },
+  fullPane: {
+    width: '100%',
+  },
+  inboxPane: {
+    flexBasis: 320,
+    flexGrow: 0,
+    flexShrink: 0,
+    maxWidth: 360,
+    width: 320,
+  },
   page: {
     backgroundColor: colors.background,
     gap: space.md,
     minHeight: '100%',
     padding: space.lg,
+  },
+  pickConversation: {
+    color: colors.textMuted,
+    fontSize: fontSize.sm,
+    padding: space.lg,
+  },
+  threadPane: {
+    flex: 1,
+    minWidth: 0,
+  },
+  workspace: {
+    gap: space.md,
+    width: '100%',
+  },
+  workspaceWide: {
+    alignItems: 'stretch',
+    flexDirection: 'row',
   },
   subtitle: {
     color: colors.textMuted,

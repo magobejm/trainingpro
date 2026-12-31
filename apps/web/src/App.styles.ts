@@ -1,5 +1,6 @@
 import { StyleSheet } from 'react-native';
 import { colors, fontSize, radius, space } from '@trainerpro/ui';
+import { SIDEBAR_LOGOUT_LABEL_COLOR } from './layout/sidebar-footer';
 
 const COLORS = {
   accent: colors.primary,
@@ -105,7 +106,7 @@ export const styles = StyleSheet.create({
     marginTop: space.lg,
   },
   logoutLabel: {
-    color: colors.dangerSoft,
+    color: SIDEBAR_LOGOUT_LABEL_COLOR,
     fontSize: fontSize.sm,
     fontWeight: '600',
   },

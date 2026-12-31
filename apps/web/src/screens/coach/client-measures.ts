@@ -1,3 +1,5 @@
+import { formatIsoDateInLocale } from './client-profile-format';
+
 export type MeasureSource = {
   bodyFatPct?: number | null;
   createdAt: string;
@@ -67,9 +69,8 @@ export function readMeasurePhotos(photos: (MeasurePhoto & { archived: boolean })
     .map((photo) => ({ createdAt: photo.createdAt, id: photo.id, imageUrl: photo.imageUrl }));
 }
 
-export function formatMeasureDate(iso: string): string {
-  const [year, month, day] = iso.slice(0, 10).split('-');
-  return year && month && day ? `${day}/${month}/${year}` : iso;
+export function formatMeasureDate(iso: string, locale = 'es'): string {
+  return formatIsoDateInLocale(iso, locale);
 }
 
 function seriesOf(key: string, items: MeasureSource[], read: (item: MeasureSource) => number | null): MeasureSeries {

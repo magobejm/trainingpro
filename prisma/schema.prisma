@@ -185,6 +185,8 @@ model User {
   id          String               @id @default(uuid()) @db.Uuid
   email       String               @unique @db.VarChar(320)
   supabaseUid String               @unique @map("supabase_uid") @db.Uuid
+  firstName   String?              @map("first_name") @db.VarChar(80)
+  lastName    String?              @map("last_name") @db.VarChar(80)
   isActive    Boolean              @default(true) @map("is_active")
   createdAt   DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -236,6 +238,8 @@ model OrganizationMember {
   meals                    Meal[]                    @relation("coach_meals")
   nutritionPlans           NutritionPlan[]           @relation("coach_nutrition_plans")
   dailyCheckins            DailyCheckin[]
+
+  triageSnoozes TriageSnooze[]
 
   @@unique([organizationId, userId, role], map: "uq_org_user_role")
   @@index([organizationId, role], map: "idx_org_member_org_role")
@@ -433,6 +437,8 @@ model Client {
   wearableActivities        WearableActivity[]
   dailyHealthMetrics        DailyHealthMetric[]
   garminWorkoutSyncs        GarminWorkoutSync[]
+
+  triageSnoozes TriageSnooze[]
 
   @@index([organizationId, archivedAt], map: "idx_client_org_archived")
   @@index([coachMembershipId, archivedAt], map: "idx_client_coach_archived")
@@ -2606,4 +2612,20 @@ model ClientPhysicalTestSchedule {
 
   @@index([clientId, scheduledDate], map: "idx_client_physical_test_schedule_client_date")
   @@map("client_physical_test_schedule")
+}
+
+model TriageSnooze {
+  id                String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  coachMembershipId String             @map("coach_membership_id") @db.Uuid
+  clientId          String             @map("client_id") @db.Uuid
+  category          String             @db.VarChar(20)
+  itemKey           String             @map("item_key") @db.VarChar(64)
+  snoozedUntil      DateTime           @map("snoozed_until") @db.Date
+  createdAt         DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  client            Client             @relation(fields: [clientId], references: [id], onDelete: Cascade, map: "triage_snooze_client_fkey")
+  coach             OrganizationMember @relation(fields: [coachMembershipId], references: [id], onDelete: Cascade, map: "triage_snooze_coach_fkey")
+
+  @@unique([coachMembershipId, category, itemKey], map: "uq_triage_snooze_item")
+  @@index([clientId], map: "idx_triage_snooze_client")
+  @@map("triage_snooze")
 }

@@ -15,12 +15,19 @@ type ConfirmModalProps = {
   onConfirm: () => void;
 };
 
-export function ConfirmModal(props: ConfirmModalProps): React.JSX.Element {
+export function ConfirmModal(props: ConfirmModalProps): React.JSX.Element | null {
   const styles = useThemedStyles(createConfirmStyles);
+  if (!props.visible) return null;
   return (
-    <Modal visible={props.visible} transparent animationType={'fade'} onRequestClose={props.onCancel}>
-      <Pressable style={styles.backdrop} onPress={props.onCancel}>
-        <Pressable style={styles.sheet} onPress={(event) => event.stopPropagation()}>
+    <Modal visible transparent animationType={'none'} onRequestClose={props.onCancel}>
+      <View style={styles.backdrop}>
+        <Pressable
+          accessibilityRole="button"
+          onPress={props.onCancel}
+          style={StyleSheet.absoluteFill}
+          testID="confirm-modal-backdrop"
+        />
+        <View accessibilityViewIsModal role={'dialog'} style={styles.sheet} testID="confirm-modal-sheet">
           <Text style={styles.title}>{props.title}</Text>
           {props.message ? <Text style={styles.message}>{props.message}</Text> : null}
           {props.question ? <Text style={styles.question}>{props.question}</Text> : null}
@@ -35,8 +42,8 @@ export function ConfirmModal(props: ConfirmModalProps): React.JSX.Element {
               <Text style={styles.confirmText}>{props.confirmLabel}</Text>
             </Pressable>
           </View>
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

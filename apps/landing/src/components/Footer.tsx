@@ -49,6 +49,7 @@ export function Footer() {
   return (
     <footer className="wrap foot">
       <Logo size={22} />
+      <a href="/menu-navidad/">menú navidad</a>
       <nav aria-label="Pie">
         <a href={`${config.coachWebUrl}/privacidad`}>Privacidad</a>
         <a href="/aviso-legal">Aviso legal</a>

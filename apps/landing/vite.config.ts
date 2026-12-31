@@ -31,6 +31,9 @@ function legalNoticePlugin(): Plugin {
     if (pathname === '/aviso-legal' || pathname === '/aviso-legal/') {
       req.url = `/aviso-legal.html${query ? `?${query}` : ''}`;
     }
+    if (pathname === '/menu-navidad' || pathname === '/menu-navidad/') {
+      req.url = `/menu-navidad/index.html${query ? `?${query}` : ''}`;
+    }
   };
 
   return {

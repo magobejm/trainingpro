@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Menú de Navidad</title>
+    <link rel="stylesheet" href="/menu-navidad/menu-navidad.css" />
+  </head>
+  <body>
+    <header>
+      <div class="star" aria-hidden="true">✧ ✦ ✧</div>
+      <h1><span>Menú de</span>Navidad</h1>
+    </header>
+    <nav aria-label="Filtrar la carta"></nav>
+    <main>
+      <section data-group="Embutidos">
+        <h2>Embutidos</h2>
+        <p>Jamón 100 % bellota</p>
+        <p>Queso de Arribes</p>
+        <p>Salchichón y chorizo</p>
+      </section>
+      <section data-group="Tapas">
+        <h2>Tapas de Patri</h2>
+        <p>Gildas variadas</p>
+        <small>Queso · Salmón · Pimiento</small>
+        <p>Setas con poché</p>
+      </section>
+      <section data-group="Tapas">
+        <h2>Tapas de Jose</h2>
+        <p>Lengua estofada</p>
+        <p>Callos de bacalao</p>
+      </section>
+      <section data-group="Del mar">
+        <h2>Del mar</h2>
+        <p>Brocheta de bonito y pulpo</p>
+        <p>Gambas al ajillo</p>
+        <p>Gambón a la plancha</p>
+      </section>
+      <section data-group="Principal">
+        <h2>Plato principal</h2>
+        <p>Carré de cordero con salsa de piñones</p>
+      </section>
+      <section data-group="Postre">
+        <h2>Postre</h2>
+        <p>Flan de turrón de Jijona</p>
+      </section>
+      <section data-group="Vinos">
+        <h2>Vinos blancos</h2>
+        <p>Albariño Ruta 49</p>
+        <p>Lolo</p>
+      </section>
+      <section data-group="Vinos">
+        <h2>Vino rosado</h2>
+        <p>El Astronauta</p>
+      </section>
+      <section data-group="Vinos">
+        <h2>Vinos tintos</h2>
+        <p>Ricardo Seisdedos</p>
+        <p>Aguja del Fraile</p>
+      </section>
+    </main>
+    <footer>
+      <div class="star">✦</div>
+      <p>¡Felices fiestas!</p>
+      <a class="back" href="/">Volver a TrainerPro</a>
+    </footer>
+    <button id="share" type="button" aria-label="Compartir carta por QR">
+      <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M1 1h6v6H1zM13 1h6v6h-6zM1 13h6v6H1zM12 11v4h4v4M19 11v4M11 18h2" />
+      </svg>
+      <span>Compartir carta</span>
+    </button>
+    <dialog aria-label="Compartir carta">
+      <strong>Menú de Navidad</strong>
+      <small>Escanea el código para abrir la carta.</small>
+      <img src="/menu-navidad/qr.png" alt="Código QR de la carta" />
+      <small>https://trainerpro-landing.web.app/menu-navidad/</small>
+      <form method="dialog"><button>Cerrar</button></form>
+    </dialog>
+    <script src="/menu-navidad/menu-navidad.js"></script>
+  </body>
+</html>

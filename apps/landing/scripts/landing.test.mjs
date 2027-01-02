@@ -71,8 +71,8 @@ describe('landing smoke suite', () => {
       assert.ok(html.includes(item.answer), `Missing FAQ answer "${item.answer}"`);
     }
     assert.ok(html.includes('href="/aviso-legal"'));
-    assert.ok(html.includes('href="/menu-navidad/"'));
-    assert.ok(html.includes('menú navidad'));
+    assert.equal(html.includes('href="/menu-navidad/"'), false);
+    assert.equal(html.includes('menú navidad'), false);
     assert.match(html, /class="qr"[^>]*>[\s\S]*<svg\b/);
     assert.match(html, /<img[^>]*loading="lazy"/);
     assert.match(html, /<img[^>]*decoding="async"/);
@@ -115,15 +115,8 @@ describe('landing smoke suite', () => {
     assert.ok(sitemap.includes('https://trainerpro-landing.web.app/aviso-legal'));
   });
 
-  it('provides a CSP-clean Christmas menu page', () => {
-    const menuPath = resolve(landingDir, 'public/menu-navidad/index.html');
-    assert.ok(existsSync(menuPath), 'public/menu-navidad/index.html must exist');
-    const html = readFileSync(menuPath, 'utf8');
-    assert.match(html, /<h1\b/);
-    assert.ok(html.includes('href="/"'), 'Christmas menu must link back to /');
-    assert.doesNotMatch(html, /<script(?![^>]*\bsrc=)/i, 'Christmas menu must not contain inline scripts');
-    assert.ok(existsSync(resolve(landingDir, 'public/menu-navidad/menu-navidad.js')));
-    assert.ok(existsSync(resolve(landingDir, 'public/menu-navidad/navidad.png')));
+  it('does not publish a Christmas menu page', () => {
+    assert.equal(existsSync(resolve(landingDir, 'public/menu-navidad')), false);
   });
 
   it('provides CSP-clean static aviso-legal.html and 404.html pages', () => {
@@ -144,28 +137,6 @@ describe('landing smoke suite', () => {
     assert.match(legalHtml, /condiciones de uso/i);
     assert.match(legalHtml, /[Ff]echa de actualizaci[oó]n/);
     assert.doesNotMatch(legalHtml, /Entrena con datos, no con intuición/);
-  });
-
-  it('serves the Christmas menu HTML at /menu-navidad without the home page', async () => {
-    const menuServer = await createServer({
-      root: landingDir,
-      configFile: resolve(landingDir, 'vite.config.ts'),
-      server: { host: '127.0.0.1', port: 0 },
-      logLevel: 'silent',
-    });
-    await menuServer.listen();
-    try {
-      const address = menuServer.httpServer?.address();
-      assert.ok(address && typeof address === 'object', 'Vite server must expose a TCP address');
-      const response = await fetch(`http://127.0.0.1:${address.port}/menu-navidad`);
-      const html = await response.text();
-      assert.equal(response.status, 200);
-      assert.match(html, /<h1\b[^>]*>[\s\S]*Navidad/);
-      assert.equal(html.includes('Entrena con datos, no con intuición.'), false);
-      assert.ok(html.includes('href="/"'), '/menu-navidad must link back to the landing');
-    } finally {
-      await menuServer.close();
-    }
   });
 
   it('serves the legal notice HTML at /aviso-legal without the home page', async () => {
